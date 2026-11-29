@@ -115,18 +115,47 @@ test the configuration with the installed NGINX binary and start NGINX.
 sudo "$NGINX_BIN" -t && sudo systemctl start nginx
 ```
 
-To roll back, use `PRE_CANDIDATE_BACKUP` from the first upgrade while holding
-the lock acquired above. Set `MODULE_LOCK` to the same lock path if you are in
-a new shell. If upgrades overlapped, verify that the backup contains the
-pre-candidate module before you restore it. If you cannot verify it, restore
-a verified copy from a trusted pre-candidate archive to that backup path.
-Stop the rollback if you have no verified copy. A repeat upgrade's backup can
-contain the candidate.
+To roll back in a new shell, set `MODULES_DIR`, `PRE_CANDIDATE_BACKUP`, and
+`NGINX_BIN` to the absolute paths recorded during the upgrade. Keep the
+upgrade lock. The block checks these values, the backup file, and the lock
+before it stops NGINX.
 
-Stop NGINX before you replace the mapped module. Then test the configuration
-with `NGINX_BIN` from the upgrade and start NGINX to load the previous module:
+If upgrades overlapped, verify that `PRE_CANDIDATE_BACKUP` contains the
+pre-candidate module before you run this block. If you cannot verify it,
+restore a verified copy from a trusted pre-candidate archive to that backup
+path. Stop the rollback if you have no verified copy. A repeat upgrade's
+backup can contain the candidate.
 
 ```bash
+set -eu
+: "${MODULES_DIR:?Set MODULES_DIR to the upgrade module directory}"
+: "${PRE_CANDIDATE_BACKUP:?Set PRE_CANDIDATE_BACKUP to the first-upgrade backup}"
+: "${NGINX_BIN:?Set NGINX_BIN to the installed NGINX binary}"
+
+[[ "$MODULES_DIR" = /* && -d "$MODULES_DIR" ]] || {
+  echo "ERROR: MODULES_DIR must be an existing absolute directory" >&2
+  exit 1
+}
+[[ "$PRE_CANDIDATE_BACKUP" = /* ]] || {
+  echo "ERROR: PRE_CANDIDATE_BACKUP must be an absolute path" >&2
+  exit 1
+}
+sudo test -f "$PRE_CANDIDATE_BACKUP" &&
+  sudo test -r "$PRE_CANDIDATE_BACKUP" || {
+  echo "ERROR: PRE_CANDIDATE_BACKUP must be a readable regular file" >&2
+  exit 1
+}
+[[ "$NGINX_BIN" = /* && -x "$NGINX_BIN" ]] || {
+  echo "ERROR: NGINX_BIN must be an executable absolute path" >&2
+  exit 1
+}
+
+MODULE_LOCK="$MODULES_DIR/.ngx_http_markdown_filter_module.so.upgrade-lock"
+sudo test -d "$MODULE_LOCK" || {
+  echo "ERROR: the upgrade lock is not held at $MODULE_LOCK" >&2
+  exit 1
+}
+
 sudo systemctl stop nginx &&
   sudo cp "$PRE_CANDIDATE_BACKUP" \
     "$MODULES_DIR/ngx_http_markdown_filter_module.so" &&
