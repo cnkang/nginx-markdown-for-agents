@@ -132,8 +132,12 @@ set -eu
 : "${PRE_CANDIDATE_BACKUP:?Set PRE_CANDIDATE_BACKUP to the first-upgrade backup}"
 : "${NGINX_BIN:?Set NGINX_BIN to the installed NGINX binary}"
 
-[[ "$MODULES_DIR" = /* && -d "$MODULES_DIR" ]] || {
+[[ "$MODULES_DIR" = /* ]] || {
   echo "ERROR: MODULES_DIR must be an existing absolute directory" >&2
+  exit 1
+}
+sudo test -d "$MODULES_DIR" || {
+  echo "ERROR: MODULES_DIR must be an existing directory" >&2
   exit 1
 }
 [[ "$PRE_CANDIDATE_BACKUP" = /* ]] || {
@@ -145,8 +149,12 @@ sudo test -f "$PRE_CANDIDATE_BACKUP" &&
   echo "ERROR: PRE_CANDIDATE_BACKUP must be a readable regular file" >&2
   exit 1
 }
-[[ "$NGINX_BIN" = /* && -x "$NGINX_BIN" ]] || {
+[[ "$NGINX_BIN" = /* ]] || {
   echo "ERROR: NGINX_BIN must be an executable absolute path" >&2
+  exit 1
+}
+sudo test -x "$NGINX_BIN" || {
+  echo "ERROR: NGINX_BIN must be executable" >&2
   exit 1
 }
 
