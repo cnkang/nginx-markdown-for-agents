@@ -2437,6 +2437,24 @@ def test_release_state_contract_ignores_history_and_fenced_examples(tmp_path):
     assert docs_checker.check_release_state_contract(tmp_path) == []
 
 
+def test_rc_upgrade_rollback_checks_privileged_paths_with_sudo():
+    guide = (
+        docs_checker.ROOT / "docs/guides/UPGRADE-TO-1.0.0-rc.1.md"
+    ).read_text(encoding="utf-8")
+    rollback = guide[guide.index("To roll back in a new shell"):]
+    script_start = rollback.index("```bash\n") + len("```bash\n")
+    script_end = rollback.index("\n```", script_start)
+    script = rollback[script_start:script_end]
+
+    assert '[[ "$MODULES_DIR" = /* ]]' in script
+    assert 'sudo test -d "$MODULES_DIR"' in script
+    assert '[[ "$NGINX_BIN" = /* ]]' in script
+    assert 'sudo test -x "$NGINX_BIN"' in script
+    stop_command = script.index("sudo systemctl stop nginx")
+    assert script.index('sudo test -d "$MODULES_DIR"') < stop_command
+    assert script.index('sudo test -x "$NGINX_BIN"') < stop_command
+
+
 def test_release_state_contract_accepts_post_publication_state(tmp_path):
     """A dated top changelog entry flips the same contract to the released side."""
     _write_pending_state(
