@@ -2,7 +2,7 @@
   "schema_version": 1,
   "generated_from": {
     "path": "tools/release-matrix.json",
-    "sha256": "sha256:33a3ebce3f8262a44342248219fe36dbfec2f38918d2b742ff35ab4f5286594e"
+    "sha256": "sha256:77d19ced15132f0ebf7c0b6d25f681332ce922b3006f699bc72b2568d76bb28e"
   },
   "entries": [
     {
@@ -691,7 +691,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
       }
     },
     {
@@ -708,7 +708,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
       }
     },
     {
@@ -725,7 +725,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
       }
     },
     {
@@ -742,7 +742,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
       }
     },
     {
@@ -827,7 +827,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
       }
     },
     {
@@ -844,7 +844,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
       }
     },
     {
@@ -861,7 +861,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
       }
     },
     {
@@ -878,7 +878,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
       }
     }
   ],

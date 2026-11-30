@@ -116,11 +116,11 @@ validate_key_state() {
                 ;;
             e)
                 if [[ "${fingerprint}" == "${anchor}" ]]; then
-                    printf 'WARNING: documented anchor is expired: %s\n' \
-                        "${fingerprint}" >&2
+                    printf 'WARNING: documented anchor is expired: %s\n' >&2 \
+                        "${fingerprint}"
                 else
-                    printf 'ERROR: signing key is expired: %s\n' \
-                        "${fingerprint}" >&2
+                    printf 'ERROR: signing key is expired: %s\n' >&2 \
+                        "${fingerprint}"
                     violations=$((violations + 1))
                 fi
                 ;;
@@ -138,11 +138,11 @@ validate_key_state() {
         if [[ "${expiry}" =~ ^[0-9]+$ ]] && [[ "${expiry}" -gt 0 ]] \
             && [[ "${expiry}" -le "${now}" ]]; then
             if [[ "${fingerprint}" == "${anchor}" ]]; then
-                printf 'WARNING: documented anchor is past its expiry: %s\n' \
-                    "${fingerprint}" >&2
+                printf 'WARNING: documented anchor is past its expiry: %s\n' >&2 \
+                    "${fingerprint}"
             else
-                printf 'ERROR: signing key is past its expiry: %s\n' \
-                    "${fingerprint}" >&2
+                printf 'ERROR: signing key is past its expiry: %s\n' >&2 \
+                    "${fingerprint}"
                 violations=$((violations + 1))
             fi
         fi
@@ -171,19 +171,19 @@ compare_key_sets() {
             status = 0
             for (key in approved) {
                 if (!(key in found)) {
-                    printf "ERROR: approved signing key is missing: %s\n", key > "/dev/stderr"
+                    print "ERROR: approved signing key is missing: " key
                     status = 1
                 }
             }
             for (key in found) {
                 if (!(key in approved)) {
-                    printf "ERROR: unexpected signing key is present: %s\n", key > "/dev/stderr"
+                    print "ERROR: unexpected signing key is present: " key
                     status = 1
                 }
             }
             exit status
         }
-    ' "${inspected}.approved" "${inspected}.found"; then
+    ' "${inspected}.approved" "${inspected}.found" >&2; then
         fail "signing key bundle does not match the approved fingerprint set"
         return 1
     fi
