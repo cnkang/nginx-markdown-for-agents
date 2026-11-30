@@ -657,7 +657,14 @@ CONF
         # gpgkey= would otherwise trust whatever the host serves.
         if ! command -v gpg >/dev/null 2>&1; then
             info "Installing gnupg2 for signing-key verification..."
-            dnf install -y gnupg2 >>"${INSTALL_LOG}" 2>&1 \
+            if command -v dnf >/dev/null 2>&1; then
+                PKG_MGR="dnf"
+            elif command -v yum >/dev/null 2>&1; then
+                PKG_MGR="yum"
+            else
+                die "Neither dnf nor yum is available to install gnupg2"
+            fi
+            "${PKG_MGR}" install -y gnupg2 >>"${INSTALL_LOG}" 2>&1 \
                 || die "Failed to install gnupg2"
         fi
         KEY_BUNDLE="$(mktemp)"
