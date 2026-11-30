@@ -97,9 +97,12 @@ inspect_bundle() {
     return 0
 }
 
-# Reject keys that cannot authenticate a current signature.
+# Reject keys that cannot authenticate a current signature.  The documented
+# anchor is allowed to be expired: nginx.org keeps the legacy key in the
+# bundle after it stops signing, and identity continuity still matters.
 validate_key_state() {
     local inspected="$1"
+    local anchor="$2"
     local now
     now="$(date +%s)"
     local violations=0
@@ -112,8 +115,14 @@ validate_key_state() {
                 violations=$((violations + 1))
                 ;;
             e)
-                printf 'ERROR: signing key is expired: %s\n' "${fingerprint}" >&2
-                violations=$((violations + 1))
+                if [[ "${fingerprint}" == "${anchor}" ]]; then
+                    printf 'WARNING: documented anchor is expired: %s\n' \
+                        "${fingerprint}" >&2
+                else
+                    printf 'ERROR: signing key is expired: %s\n' \
+                        "${fingerprint}" >&2
+                    violations=$((violations + 1))
+                fi
                 ;;
             d)
                 printf 'ERROR: signing key is disabled: %s\n' "${fingerprint}" >&2
@@ -128,8 +137,14 @@ validate_key_state() {
         esac
         if [[ "${expiry}" =~ ^[0-9]+$ ]] && [[ "${expiry}" -gt 0 ]] \
             && [[ "${expiry}" -le "${now}" ]]; then
-            printf 'ERROR: signing key is past its expiry: %s\n' "${fingerprint}" >&2
-            violations=$((violations + 1))
+            if [[ "${fingerprint}" == "${anchor}" ]]; then
+                printf 'WARNING: documented anchor is past its expiry: %s\n' \
+                    "${fingerprint}" >&2
+            else
+                printf 'ERROR: signing key is past its expiry: %s\n' \
+                    "${fingerprint}" >&2
+                violations=$((violations + 1))
+            fi
         fi
     done < "${inspected}"
 
@@ -141,14 +156,34 @@ validate_key_state() {
 
 # Compare the bundle's primary-key set with the approved set.  Exact equality
 # is deliberate: an unexpected extra key is as much a trust change as a
-# missing one.
+# missing one.  The comparison is done in awk so the helper does not depend on
+# diffutils, which is absent from minimal RPM images such as almalinux:9.
 compare_key_sets() {
     local inspected="$1"
     local allowlist="$2"
     awk '{ print $1 }' "${inspected}" | sort -u > "${inspected}.found"
     sort -u "${allowlist}" > "${inspected}.approved"
 
-    if ! diff -u "${inspected}.approved" "${inspected}.found" >&2; then
+    if ! awk '
+        NR == FNR { approved[$0] = 1; next }
+        { found[$0] = 1 }
+        END {
+            status = 0
+            for (key in approved) {
+                if (!(key in found)) {
+                    printf "ERROR: approved signing key is missing: %s\n", key > "/dev/stderr"
+                    status = 1
+                }
+            }
+            for (key in found) {
+                if (!(key in approved)) {
+                    printf "ERROR: unexpected signing key is present: %s\n", key > "/dev/stderr"
+                    status = 1
+                }
+            }
+            exit status
+        }
+    ' "${inspected}.approved" "${inspected}.found"; then
         fail "signing key bundle does not match the approved fingerprint set"
         return 1
     fi
@@ -197,21 +232,27 @@ main() {
         fail "--key-file is required"
         return 1
     fi
+    anchor="$(printf '%s' "${anchor}" | tr '[:lower:]' '[:upper:]')"
+    if [[ ! "${anchor}" =~ ^[0-9A-F]{40}$ ]]; then
+        fail "anchor fingerprint must be 40 hexadecimal characters"
+        return 1
+    fi
 
     gnupg_home="$(mktemp -d "${TMPDIR:-/tmp}/nsk.XXXXXX")" \
         || { fail "cannot create temporary GNUPGHOME"; return 1; }
     approved="${gnupg_home}/approved.txt"
     inspected="${gnupg_home}/inspected.txt"
-    # shellcheck disable=SC2064 # The path is expanded now on purpose.
-    trap "rm -rf '${gnupg_home}'" EXIT
+    NSK_GNUPG_HOME="${gnupg_home}"
+    # shellcheck disable=SC2064 # The variable is expanded when the trap runs.
+    trap 'rm -rf -- "${NSK_GNUPG_HOME}"' EXIT INT TERM
     chmod 700 "${gnupg_home}"
 
     read_allowlist "${allowlist}" "${approved}" || return 1
     inspect_bundle "${key_file}" "${gnupg_home}" "${inspected}" || return 1
-    validate_key_state "${inspected}" || return 1
+    validate_key_state "${inspected}" "${anchor}" || return 1
     compare_key_sets "${inspected}" "${approved}" || return 1
 
-    if ! awk '{ print $1 }' "${inspected}" | grep -qx "${anchor}"; then
+    if ! awk '{ print $1 }' "${inspected}" | grep -Fqx -- "${anchor}"; then
         fail "documented anchor fingerprint is absent: ${anchor}"
         return 1
     fi

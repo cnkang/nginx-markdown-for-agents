@@ -655,6 +655,11 @@ CONF
 
         # Verify the signing key before rpm or dnf can import it.  A URL in
         # gpgkey= would otherwise trust whatever the host serves.
+        if ! command -v gpg >/dev/null 2>&1; then
+            info "Installing gnupg2 for signing-key verification..."
+            dnf install -y gnupg2 >>"${INSTALL_LOG}" 2>&1 \
+                || die "Failed to install gnupg2"
+        fi
         KEY_BUNDLE="$(mktemp)"
         curl -fsSL https://nginx.org/keys/nginx_signing.key -o "${KEY_BUNDLE}" \
             2>>"${INSTALL_LOG}" || die "Failed to download nginx.org signing key"

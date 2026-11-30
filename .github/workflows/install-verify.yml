@@ -486,6 +486,17 @@ jobs:
           ${SUDO} git fetch --depth=1 origin "${CHECKOUT_REF}"
           ${SUDO} git checkout --force FETCH_HEAD
 
+      # The trust policy travels with the workflow, not with the ref under
+      # test.  A dispatch may target an older tag whose tree predates the
+      # helper, so keep a second checkout pinned to the workflow commit.
+      - name: Checkout trust-policy helper
+        if: matrix.target.pkg_manager == 'apt' && matrix.target.nginx_install_method == 'repo'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.workflow_sha }}
+          path: .ci-harness
+
       - name: Install target nginx version from nginx.org repo (apt)
         if: matrix.target.pkg_manager == 'apt' && matrix.target.nginx_install_method == 'repo'
         env:
@@ -508,7 +519,7 @@ jobs:
           curl -fsSL https://nginx.org/keys/nginx_signing.key -o "${KEY_BUNDLE}"
           ${SUDO} gpg --dearmor -o /usr/share/keyrings/nginx-archive-keyring.gpg \
             < "${KEY_BUNDLE}"
-          bash tools/ci/verify_nginx_signing_key.sh \
+          bash .ci-harness/tools/ci/verify_nginx_signing_key.sh \
             --key-file /usr/share/keyrings/nginx-archive-keyring.gpg
           rm -f "${KEY_BUNDLE}"
           CODENAME=$(. /etc/os-release && echo "$VERSION_CODENAME")
@@ -536,17 +547,31 @@ jobs:
             | ${SUDO} tee /etc/apt/preferences.d/99-nginx > /dev/null
           ${SUDO} apt-get update -qq
 
-          # Install the exact target version.  A different package must never
-          # satisfy this target: installing "latest" here would test an
-          # untested version and only fail later at the version assertion.
-          TARGET_PKG="nginx=${TARGET_NGINX}-*"
-          if ! apt-cache show "${TARGET_PKG}" > /dev/null 2>&1; then
-            echo "::error::Exact nginx package ${TARGET_PKG} is not available from nginx.org for ${DISTRO_ID} ${CODENAME}."
-            echo "Available nginx.org versions for this target:"
+          # Install the exact target version from the nginx.org origin only.
+          # apt version matching is a prefix match across every enabled source,
+          # so a bare "nginx=1.24.0-*" can silently select a distribution
+          # package (for example Ubuntu's 1.24.0-2ubuntu7.21) and still satisfy
+          # the upstream-version assertion.  Resolve the candidate explicitly
+          # and fail when nginx.org does not publish that version.
+          TARGET_VERSION="$(apt-cache madison nginx \
+            | awk -F'|' -v prefix="${TARGET_NGINX}-" '
+                {
+                  gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
+                  gsub(/^[[:space:]]+|[[:space:]]+$/, "", $3)
+                  if ($3 ~ /nginx\.org/ && index($2, prefix) == 1) print $2
+                }' \
+            | sort -V | tail -n 1)"
+          if [[ -z "${TARGET_VERSION}" ]]; then
+            echo "::error::nginx.org does not publish nginx ${TARGET_NGINX} for ${DISTRO_ID} ${CODENAME}."
+            echo "Available nginx versions (origin | version):"
             apt-cache madison nginx || true
             exit 1
           fi
-          ${SUDO} apt-get install -y -qq "${TARGET_PKG}"
+          echo "Resolved nginx.org package: nginx=${TARGET_VERSION}"
+          mkdir -p "${{ runner.temp }}/install-verify"
+          printf '%s\n' "${TARGET_VERSION}" \
+            > "${{ runner.temp }}/install-verify/resolved-version.txt"
+          ${SUDO} apt-get install -y -qq "nginx=${TARGET_VERSION}"
 
       - name: Verify preinstalled nginx in official image
         if: matrix.target.nginx_install_method == 'preinstalled'
@@ -582,8 +607,17 @@ jobs:
         run: |
           RESULTS_DIR="${{ runner.temp }}/install-verify"
           mkdir -p "${RESULTS_DIR}"
+          resolved="$(cat "${RESULTS_DIR}/resolved-version.txt" 2>/dev/null || true)"
+          if [[ -n "${resolved}" ]]; then
+            installed="$(dpkg-query -W -f='${Version}' nginx 2>/dev/null || true)"
+            if [[ "${installed}" != "${resolved}" ]]; then
+              echo "::error::Installed nginx version '${installed}' does not match the resolved nginx.org package '${resolved}'."
+              exit 1
+            fi
+          fi
           {
             echo "target_nginx=${TARGET_NGINX}"
+            echo "resolved_package=${resolved:-not-applicable}"
             echo "architecture=$(uname -m)"
             echo "libc=$(ldd --version 2>&1 | head -n1 || true)"
             if command -v dpkg-query >/dev/null 2>&1; then
