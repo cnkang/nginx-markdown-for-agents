@@ -75,6 +75,22 @@ package revision and one ABI provide. The release workflow refuses to build
 when the archive revision differs from the recorded revision. This rule makes
 the maintainer review the new revision before a release can use it.
 
+The maintainer decision of 2026-11-30 keeps Ubuntu 24.04 LTS with Canonical's
+native NGINX 1.24.0 as a first-class supported and release-blocking target on
+amd64 and arm64. The global NGINX compatibility floor remains 1.24.0. The
+nginx.org channel does not publish 1.24.0 for noble. That is a channel
+availability fact, not a reduction of Ubuntu-native support. Installation
+verification therefore tests two separate contracts:
+
+- Ubuntu-native 1.24.0 from the Ubuntu Archive on 24.04, amd64 and arm64.
+- The lowest nginx.org version that the release matrix supports for noble,
+  currently 1.26.3, on 24.04 amd64.
+
+The two contracts use different package names and different binary
+compatibility signatures. A module built for one channel does not load on the
+other. Users must select the artifact that matches their NGINX distribution.
+The project does not imply cross-channel binary compatibility.
+
 The v0.9.4 candidate targets nginx.org stable 1.30.7 and mainline 1.31.9.
 Ubuntu published `1.24.0-2ubuntu7.21` for 24.04 and `1.28.3-2ubuntu1.14`
 for 26.04 in [USN-9182-1](https://ubuntu.com/security/notices/USN-9182-1).
