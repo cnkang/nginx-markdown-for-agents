@@ -25,6 +25,9 @@ jobs:
       contents: read
     outputs:
       targets: ${{ steps.resolve.outputs.targets }}
+      ubuntu_targets: ${{ steps.resolve.outputs.ubuntu_targets }}
+      manifest_url: ${{ steps.resolve.outputs.manifest_url }}
+      manifest_signature_url: ${{ steps.resolve.outputs.manifest_signature_url }}
       checkout_ref: ${{ steps.ref.outputs.checkout_ref }}
     steps:
       - name: Validate ref input
@@ -72,6 +75,16 @@ jobs:
           persist-credentials: false
           ref: ${{ steps.ref.outputs.checkout_ref }}
 
+      # The target model and trust policy travel with the workflow, not with
+      # the ref under test.  A dispatch against an older tag must still use the
+      # current source-aware selection rules.
+      - name: Checkout target model from the workflow commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.workflow_sha }}
+          path: .ci-harness
+
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -89,6 +102,12 @@ jobs:
           import re
           import sys
           from urllib.request import Request, urlopen
+
+          sys.path.insert(0, ".ci-harness")
+          from tools.ci.ubuntu_native_targets import (
+              nginx_org_version_for_suite,
+              ubuntu_native_targets,
+          )
 
           with open("tools/release-matrix.json", "r") as f:
               data = json.load(f)
@@ -156,6 +175,15 @@ jobs:
           release_assets = {
               asset.get("name", "") for asset in release_asset_records
           }
+          asset_urls = {
+              asset.get("name", ""): asset.get("browser_download_url", "")
+              for asset in release_asset_records
+          }
+          release_version = str(release_data.get("tag_name", "")).lstrip("v")
+          if not release_version:
+              raise SystemExit(
+                  f"Published release at {release_url} has no tag name"
+              )
           if not release_assets:
               raise SystemExit(
                   f"Published release at {release_url} has no downloadable assets"
@@ -173,7 +201,16 @@ jobs:
               ),
               "",
           )
+          manifest_signature_url = next(
+              (
+                  asset.get("browser_download_url", "")
+                  for asset in release_asset_records
+                  if asset.get("name") == "SHA256SUMS.asc"
+              ),
+              "",
+          )
           signed_asset_names = set()
+          manifest_digests = {}
           if manifest_url:
               try:
                   # The SHA256SUMS asset is public and its browser_download_url
@@ -198,6 +235,7 @@ jobs:
                       r"[0-9a-fA-F]{64}", parts[0]
                   ):
                       signed_asset_names.add(parts[1].lstrip("*"))
+                      manifest_digests[parts[1].lstrip("*")] = parts[0].lower()
 
           def version_tuple(version: str) -> tuple[int, ...]:
               return tuple(int(part) for part in version.split("."))
@@ -279,6 +317,7 @@ jobs:
                       "pkg_manager": "apt",
                       "label": "Ubuntu 22.04 (glibc x86_64)",
                       "env_slug": "ubuntu-22.04-glibc-x86_64",
+                      "suite": "22.04",
                   },
                   {
                       "runner": "ubuntu-24.04",
@@ -286,6 +325,7 @@ jobs:
                       "pkg_manager": "apt",
                       "label": "Ubuntu 24.04 (glibc x86_64)",
                       "env_slug": "ubuntu-24.04-glibc-x86_64",
+                      "suite": "24.04",
                   },
               ],
               ("glibc", "aarch64"): [
@@ -295,6 +335,7 @@ jobs:
                       "pkg_manager": "apt",
                       "label": "Debian 12 (glibc aarch64)",
                       "env_slug": "debian-12-glibc-aarch64",
+                      "suite": "12",
                   },
               ],
           }
@@ -370,8 +411,13 @@ jobs:
                       "stable-upper": "latest stable",
                       "upstream-upper": "latest upstream",
                   }[item["variant"]]
+                  env_nginx = nginx
+                  if item["variant"] == "lower-bound" and env.get("suite"):
+                      env_nginx = nginx_org_version_for_suite(
+                          nginx, env["suite"]
+                      )
                   asset_name = (
-                      f"ngx_http_markdown_filter_module-{nginx}-{os_type}-{arch}.tar.gz"
+                      f"ngx_http_markdown_filter_module-{env_nginx}-{os_type}-{arch}.tar.gz"
                   )
                   if asset_name not in release_assets:
                       expected_error_category = "version_mismatch"
@@ -382,27 +428,46 @@ jobs:
                       expected_error_category = "checksum"
                   else:
                       expected_error_category = ""
+                  install_method = env.get("nginx_install_method", "repo")
                   targets.append({
-                      "nginx": nginx,
+                      "source": (
+                          "nginx.org"
+                          if install_method == "repo"
+                          else "official-image"
+                      ),
+                      "nginx": env_nginx,
                       "os_type": os_type,
                       "arch": arch,
-                      "name": f"{env['label']} — nginx {nginx} ({suffix})",
+                      "name": f"{env['label']} — nginx {env_nginx} ({suffix})",
                       "runner": env["runner"],
-                      "container": env.get("container_template", env.get("container", "")).format(nginx=nginx),
+                      "container": env.get("container_template", env.get("container", "")).format(nginx=env_nginx),
                       "pkg_manager": env["pkg_manager"],
-                      "nginx_install_method": env.get("nginx_install_method", "repo"),
+                      "nginx_install_method": install_method,
                       "environment_slug": env["env_slug"],
-                      "artifact_name": f"install-verify-{env['env_slug']}-{item['variant']}-{nginx}",
+                      "artifact_name": f"install-verify-{env['env_slug']}-{item['variant']}-{env_nginx}",
                       "variant": item["variant"],
                       "expected_error_category": expected_error_category,
                       "expected_install_success": expected_error_category == "",
                   })
 
+          ubuntu_targets = ubuntu_native_targets(
+              release_version,
+              release_assets,
+              asset_urls,
+              manifest_digests,
+          )
+
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"targets={json.dumps(targets)}\n")
+              out.write(f"ubuntu_targets={json.dumps(ubuntu_targets)}\n")
+              out.write(f"manifest_url={manifest_url}\n")
+              out.write(f"manifest_signature_url={manifest_signature_url}\n")
 
-          print(f"Selected {len(targets)} install targets:")
+          print(f"Selected {len(targets)} nginx.org and image install targets:")
           for t in targets:
+              print(f"  {t['name']}")
+          print(f"Selected {len(ubuntu_targets)} Ubuntu-native install targets:")
+          for t in ubuntu_targets:
               print(f"  {t['name']}")
           PY
 
@@ -1057,3 +1122,232 @@ jobs:
               echo
             } | tee -a "${SUMMARY_FILE}"
           done
+
+  # Ubuntu-native packages come from Canonical's archive, not nginx.org.  The
+  # target selection keeps that source identity explicit, and this job installs
+  # the published Ubuntu-native DEB against the exact archive revision recorded
+  # in its asset name.  It is separate from the nginx.org matrix so neither
+  # channel can silently satisfy the other.
+  ubuntu-native-verify:
+    name: Verify Ubuntu-native — ${{ matrix.target.name }}
+    needs: resolve-matrix
+    runs-on: ${{ matrix.target.runner }}
+    container: ${{ matrix.target.container }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.resolve-matrix.outputs.ubuntu_targets) }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Require a resolvable target
+        env:
+          EXPECTED_INSTALL_SUCCESS: ${{ matrix.target.expected_install_success }}
+          EXPECTED_ERROR_CATEGORY: ${{ matrix.target.expected_error_category }}
+          EXPECTED_ARTIFACT: ${{ matrix.target.expected_artifact_name }}
+        run: |
+          if [[ "${EXPECTED_INSTALL_SUCCESS}" != "true" ]]; then
+            echo "::error::Ubuntu-native target cannot run: ${EXPECTED_ERROR_CATEGORY} (${EXPECTED_ARTIFACT:-no asset})"
+            exit 1
+          fi
+
+      - name: Install prerequisites
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            --no-install-recommends ca-certificates curl git gnupg python3 dpkg-dev
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify the signed release manifest
+        env:
+          MANIFEST_URL: ${{ needs.resolve-matrix.outputs.manifest_url }}
+          MANIFEST_SIGNATURE_URL: ${{ needs.resolve-matrix.outputs.manifest_signature_url }}
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            -o /tmp/SHA256SUMS "${MANIFEST_URL}"
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            -o /tmp/SHA256SUMS.asc "${MANIFEST_SIGNATURE_URL}"
+
+          python3 - <<'PY'
+          import re
+
+          text = open("tools/install.sh", encoding="utf-8").read()
+          begin = "-----BEGIN PGP PUBLIC KEY BLOCK-----"
+          end = "-----END PGP PUBLIC KEY BLOCK-----"
+          start = text.index(begin)
+          stop = text.index(end, start) + len(end)
+          with open("/tmp/release-key.asc", "w", encoding="utf-8") as key:
+              key.write(text[start:stop] + "\n")
+          match = re.search(
+              r'TRUSTED_FINGERPRINT="\$\{TRUSTED_FINGERPRINT:-([0-9A-Fa-f]{40})\}"',
+              text,
+          )
+          if match is None:
+              raise SystemExit("release fingerprint is not embedded in install.sh")
+          with open("/tmp/release-fingerprint", "w", encoding="utf-8") as pin:
+              pin.write(match.group(1).upper())
+          PY
+
+          gpg_home="$(mktemp -d)"
+          chmod 700 "${gpg_home}"
+          GNUPGHOME="${gpg_home}" gpg --batch --import \
+            /tmp/release-key.asc >/dev/null 2>&1
+          status="$(GNUPGHOME="${gpg_home}" gpg --batch --status-fd=1 \
+            --verify /tmp/SHA256SUMS.asc /tmp/SHA256SUMS 2>/dev/null)"
+          rm -rf "${gpg_home}"
+          expected="$(cat /tmp/release-fingerprint)"
+          if ! grep -q "VALIDSIG ${expected}" <<<"${status}"; then
+            echo "::error::SHA256SUMS signature does not match ${expected}"
+            exit 1
+          fi
+
+      - name: Install the Ubuntu-native NGINX and module
+        env:
+          TARGET_SUITE: ${{ matrix.target.ubuntu_suite }}
+          TARGET_ARCH: ${{ matrix.target.ubuntu_arch }}
+          TARGET_REVISION: ${{ matrix.target.expected_nginx_revision }}
+          TARGET_NGINX: ${{ matrix.target.nginx }}
+          ASSET_NAME: ${{ matrix.target.expected_artifact_name }}
+          ASSET_URL: ${{ matrix.target.asset_url }}
+          ASSET_SHA256: ${{ matrix.target.expected_sha256 }}
+        run: |
+          set -euo pipefail
+          RESULTS_DIR="${{ runner.temp }}/install-verify"
+          mkdir -p "${RESULTS_DIR}"
+
+          # The Ubuntu Archive package is the supported native NGINX build.
+          # Do not add the nginx.org repository here.
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            --no-install-recommends nginx
+          installed_revision="$(dpkg-query -W -f='${Version}' nginx)"
+          if [[ "${installed_revision}" != "${TARGET_REVISION}" ]]; then
+            echo "::error::Ubuntu archive nginx revision ${installed_revision} does not match the release asset revision ${TARGET_REVISION}."
+            echo "The published Ubuntu-native module is qualified for ${TARGET_REVISION}."
+            exit 1
+          fi
+
+          # The release asset digest is the signed SHA256SUMS entry.  A
+          # missing or mismatched digest is a hard failure.
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            -o "${RESULTS_DIR}/${ASSET_NAME}" "${ASSET_URL}"
+          printf '%s  %s\n' "${ASSET_SHA256}" "${RESULTS_DIR}/${ASSET_NAME}" \
+            | sha256sum -c -
+
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            "${RESULTS_DIR}/${ASSET_NAME}"
+
+          package="nginx-module-markdown-for-agents-ubuntu"
+          dpkg-query -W -f='${Package} ${Version} ${Provides}\n' "${package}"
+          test -f /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so
+          test -L /etc/nginx/modules-enabled/50-mod-markdown.conf
+
+          {
+            echo "target_suite=${TARGET_SUITE}"
+            echo "target_arch=${TARGET_ARCH}"
+            echo "target_nginx=${TARGET_NGINX}"
+            echo "expected_nginx_revision=${TARGET_REVISION}"
+            echo "installed_nginx_revision=${installed_revision}"
+            echo "nginx_version_line=$(nginx -v 2>&1 || true)"
+            echo "module_package=$(dpkg-query -W -f='${Package} ${Version}' "${package}")"
+            echo "module_sha256=$(sha256sum /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so | awk '{print $1}')"
+            echo "artifact_name=${ASSET_NAME}"
+            echo "artifact_sha256=${ASSET_SHA256}"
+            echo "architecture=$(uname -m)"
+            echo "--- nginx -V ---"
+            nginx -V 2>&1 || true
+          } > "${RESULTS_DIR}/installed-identity.txt"
+          cat "${RESULTS_DIR}/installed-identity.txt"
+
+      - name: Verify module behavior
+        env:
+          TARGET_SUITE: ${{ matrix.target.ubuntu_suite }}
+        run: |
+          set -euo pipefail
+          RESULTS_DIR="${{ runner.temp }}/install-verify"
+          WORK="$(mktemp -d "${RUNNER_TEMP}/ubuntu-native-smoke.XXXXXX")"
+          mkdir -p "${WORK}/html" "${WORK}/logs"
+          cat > "${WORK}/html/index.html" <<'HTML'
+          <!doctype html>
+          <html><head><title>Ubuntu native</title></head>
+          <body><h1>Ubuntu native</h1><p>Native package smoke test.</p></body></html>
+          HTML
+
+          cat > "${WORK}/nginx.conf" <<CONF
+          load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+          pid ${WORK}/nginx.pid;
+          error_log ${WORK}/error.log notice;
+          events { worker_connections 64; }
+          http {
+              access_log off;
+              server {
+                  listen 127.0.0.1:18081;
+                  root ${WORK}/html;
+                  location / { markdown_filter on; }
+              }
+          }
+          CONF
+
+          cleanup() {
+            nginx -p "${WORK}" -c "${WORK}/nginx.conf" -s stop \
+              >/dev/null 2>&1 || true
+            rm -rf "${WORK}"
+            return 0
+          }
+          trap cleanup EXIT
+
+          nginx -t -p "${WORK}" -c "${WORK}/nginx.conf"
+          nginx -p "${WORK}" -c "${WORK}/nginx.conf"
+
+          ready=0
+          for _ in $(seq 1 50); do
+            if curl -sf -o /dev/null "http://127.0.0.1:18081/"; then
+              ready=1
+              break
+            fi
+            sleep 0.1
+          done
+          if [[ "${ready}" -ne 1 ]]; then
+            echo "::error::Ubuntu-native nginx did not become ready"
+            exit 1
+          fi
+
+          html_headers="${RESULTS_DIR}/html-headers.txt"
+          html_body="${RESULTS_DIR}/html-body.html"
+          curl -sf -D "${html_headers}" -o "${html_body}" \
+            -H 'Accept: text/html' "http://127.0.0.1:18081/"
+          grep -qi '^Content-Type: *text/html' "${html_headers}"
+          grep -q '<h1>Ubuntu native</h1>' "${html_body}"
+
+          md_headers="${RESULTS_DIR}/markdown-headers.txt"
+          md_body="${RESULTS_DIR}/markdown-body.md"
+          curl -sf -D "${md_headers}" -o "${md_body}" \
+            -H 'Accept: text/markdown' "http://127.0.0.1:18081/"
+          grep -qi '^Content-Type: *text/markdown' "${md_headers}"
+          grep -q '^# Ubuntu native' "${md_body}"
+          grep -qi '^Vary:.*Accept' "${md_headers}"
+
+          nginx -p "${WORK}" -c "${WORK}/nginx.conf" -s reload
+          sleep 0.2
+          curl -sf -o /dev/null -H 'Accept: text/markdown' \
+            "http://127.0.0.1:18081/"
+
+          echo "PASS: Ubuntu ${TARGET_SUITE} native package serves HTML and Markdown"
+
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.target.artifact_name }}
+          path: ${{ runner.temp }}/install-verify/
+          if-no-files-found: ignore
+          retention-days: 30

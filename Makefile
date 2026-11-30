@@ -805,6 +805,7 @@ test-harness:
 	PYTHONPATH=. python3 -m pytest tools/ci/test_install_recipe_asset_name.py -q --tb=short
 	bash tools/ci/test_verify_official_nginx_docker_binding.sh
 	bash tools/ci/test_verify_nginx_signing_key.sh
+	PYTHONPATH=. python3 -m pytest tools/ci/test_ubuntu_native_targets.py -q --tb=short
 	PYTHONPATH=. python3 -m pytest tools/ci/test_retry_transient.py -q --tb=short
 	PYTHONPATH=. python3 -m pytest tools/harness/tests/test_detect_continuation_comments.py -q --tb=short
 	PYTHONPATH=. python3 -m pytest tools/harness/tests/test_detect_script_exec_bits.py -q --tb=short
