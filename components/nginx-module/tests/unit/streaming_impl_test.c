@@ -1446,6 +1446,17 @@ ngx_http_markdown_pending_output_current(void)
 }
 
 /*
+ * The streaming terminal path clears upstream trailers after the body
+ * completes.  The header implementation is not part of this unit build, so
+ * provide the minimal symbol; the E2E trailer test exercises the real one.
+ */
+void
+ngx_http_markdown_clear_trailers(ngx_http_request_t *r)
+{
+    (void) r;
+}
+
+/*
  * Include the streaming implementation header after all stubs are defined.
  * This pulls in the inline/static helper functions that are the actual
  * subjects under test, compiled against the stub NGINX runtime above.

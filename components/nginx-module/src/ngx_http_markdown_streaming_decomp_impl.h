@@ -996,9 +996,21 @@ ngx_http_markdown_streaming_decomp_grow_output_buf(
     if (decomp->max_decompressed_size > 0) {
         remaining = decomp->max_decompressed_size
                     - decomp->total_decompressed;
-        if (*buf_size_ptr >= remaining) {
+        if (*buf_size_ptr > remaining) {
             ngx_http_markdown_streaming_decomp_free_heap(heap_buf_ptr);
             return NGX_HTTP_MARKDOWN_DECOMP_BUDGET_EXCEEDED;
+        }
+        if (*buf_size_ptr == remaining) {
+            /*
+             * check_limit() accepts output that fills the budget exactly.
+             * Keep one probe byte so the decoder can report Z_STREAM_END
+             * without the grow path rejecting the valid stream.
+             */
+            if (remaining == (size_t) -1) {
+                ngx_http_markdown_streaming_decomp_free_heap(heap_buf_ptr);
+                return NGX_HTTP_MARKDOWN_DECOMP_OVERFLOW_ERROR;
+            }
+            remaining += 1;
         }
     }
 

@@ -3825,10 +3825,14 @@ ngx_http_markdown_streaming_record_finalize_stats(
     size_t  peak_memory_bytes;
 
     if (result->etag != NULL && result->etag_len > 0) {
-        ngx_log_debug3(NGX_LOG_DEBUG_HTTP,
+        ngx_str_t  etag_view;
+
+        etag_view.data = result->etag;
+        etag_view.len = result->etag_len;
+        ngx_log_debug2(NGX_LOG_DEBUG_HTTP,
             r->connection->log, 0,
-            "markdown: finalize ETag value=\"%*s\", len=%uz",
-            result->etag_len, result->etag, result->etag_len);
+            "markdown: finalize ETag value=\"%V\", len=%uz",
+            &etag_view, result->etag_len);
         ngx_log_error(NGX_LOG_INFO, r->connection->log, 0,
             "markdown: etag_len=%uz uri_len=%uz out_bytes=%uz tokens=%ui",
             result->etag_len, r->uri.len,
@@ -6128,6 +6132,15 @@ ngx_http_markdown_streaming_body_filter(
     }
 
     /* Handle last_buf: finalize */
+    if (last_buf && ctx->stream_sm.headers_committed) {
+        /*
+         * Upstream trailers are populated after the body completes, which is
+         * after the commit-time representation clear ran.  Clear them again
+         * here so a converted streaming response cannot emit HTML-body
+         * Digest/Content-Digest trailer fields next to Markdown bytes.
+         */
+        ngx_http_markdown_clear_trailers(r);
+    }
     return ngx_http_markdown_streaming_finalize_on_last_buf(
         r, ctx, conf, in, last_buf);
 }
