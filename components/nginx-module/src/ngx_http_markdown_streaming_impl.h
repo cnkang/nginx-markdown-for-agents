@@ -5455,6 +5455,9 @@ ngx_http_markdown_streaming_handle_null_input(
         && ctx->eligible)
     {
         ctx->streaming.completion.upstream_terminal_seen = 0;
+        if (ctx->stream_sm.headers_committed) {
+            ngx_http_markdown_clear_trailers(r);
+        }
         return ngx_http_markdown_streaming_finalize_and_dispatch_fallback(
             r, ctx, conf, 1);
     }
@@ -5469,6 +5472,9 @@ ngx_http_markdown_streaming_handle_null_input(
      */
     if (ctx->streaming.completion.finalize_after_pending) {
         ctx->streaming.completion.finalize_after_pending = 0;
+        if (ctx->stream_sm.headers_committed) {
+            ngx_http_markdown_clear_trailers(r);
+        }
         return ngx_http_markdown_streaming_finalize_and_dispatch_fallback(
             r, ctx, conf, 1);
     }
