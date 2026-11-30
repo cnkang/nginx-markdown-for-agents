@@ -2292,6 +2292,7 @@ jobs:
             --statuses-file "${statuses}" \
             --tag-sha "${TAG_SHA}" \
             --branch "${DEFAULT_BRANCH}" \
+            --contract-file tools/ci/required-check-contexts.json \
             --required-checks-output "${required_checks}"
 
           {
@@ -2814,6 +2815,7 @@ jobs:
             --require-ci
             --candidate-sha "${GITHUB_SHA}"
             --workflow-run-url "${RUN_URL}"
+            --require-promotion-identity
           )
           if [[ "${METADATA_PHASE}" == "final" || "${REQUIRE_BLOCKING_INPUT:-false}" == "true" ]]; then
             EVIDENCE_ARGS+=(--require-blocking)

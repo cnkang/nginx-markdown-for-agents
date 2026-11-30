@@ -400,6 +400,38 @@ def test_finalized_prerelease_rejects_duplicate_release_note_date_fields(
     assert any("exactly one Date field" in error for error in errors), errors
 
 
+def test_stable_release_rejects_duplicate_release_note_status_fields(
+    tmp_path: Path,
+) -> None:
+    """The stable final path must enforce the same exactly-one rule."""
+    _write_release_surfaces(tmp_path, finalized=True)
+    notes = tmp_path / "docs" / "releases" / "0.9.1-release-notes.md"
+    notes.write_text(
+        notes.read_text(encoding="utf-8") + "**Status**: Stable release\n",
+        encoding="utf-8",
+    )
+
+    errors = validate_release_metadata(tmp_path, "0.9.1")
+
+    assert any("exactly one Status field" in error for error in errors), errors
+
+
+def test_stable_release_rejects_duplicate_release_note_date_fields(
+    tmp_path: Path,
+) -> None:
+    """A second unfenced Date is rejected on the stable final path too."""
+    _write_release_surfaces(tmp_path, finalized=True)
+    notes = tmp_path / "docs" / "releases" / "0.9.1-release-notes.md"
+    notes.write_text(
+        notes.read_text(encoding="utf-8") + "**Date**: 2026-07-29\n",
+        encoding="utf-8",
+    )
+
+    errors = validate_release_metadata(tmp_path, "0.9.1")
+
+    assert any("exactly one Date field" in error for error in errors), errors
+
+
 def test_finalized_prerelease_checks_publication_date_in_release_note_status(
     tmp_path: Path,
 ) -> None:
@@ -878,6 +910,7 @@ def test_workflow_routes_metadata_phase_without_bypassing_validation(
             "tools/release/matrix/validate_compatibility_evidence.py",
             "--evidence-dir", str(tmp_path / "compat-evidence"),
             "--require-ci", "--candidate-sha", candidate_sha, "--workflow-run-url", run_url,
+            "--require-promotion-identity",
         ]
         if blocking:
             expected_evidence.append("--require-blocking")

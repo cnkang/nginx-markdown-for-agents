@@ -16,6 +16,7 @@ from tools.release.gates.verify_tag_sha_checks import (
     _status_errors,
     _status_state_errors,
     _write_required_checks,
+    contract_context_errors,
     main,
     required_checks,
     validate_required_checks,
@@ -45,6 +46,36 @@ def _required_rules_with_apps(*checks: tuple[str, int | None]) -> list[dict[str,
             },
         }
     ]
+
+
+def test_contract_context_errors_accepts_registered_contexts() -> None:
+    checks = [
+        RequiredCheck("Detect Changed Areas", None),
+        RequiredCheck("Cross-Release Compatibility Gates", None),
+    ]
+    contract = {
+        "required_contexts": [
+            "Detect Changed Areas",
+            "Cross-Release Compatibility Gates",
+        ]
+    }
+
+    assert contract_context_errors(checks, contract) == []
+
+
+def test_contract_context_errors_reports_unregistered_context() -> None:
+    checks = [RequiredCheck("Detect Changed Areas", None)]
+    contract = {"required_contexts": ["Cross-Release Compatibility Gates"]}
+
+    errors = contract_context_errors(checks, contract)
+
+    assert len(errors) == 1
+    assert "Cross-Release Compatibility Gates" in errors[0]
+
+
+def test_contract_context_errors_rejects_malformed_contract() -> None:
+    with pytest.raises(ValueError, match="required_contexts"):
+        contract_context_errors([], {"required_contexts": "not-a-list"})
 
 
 def _check_run(
