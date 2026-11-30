@@ -473,6 +473,36 @@ ngx_http_markdown_apply_header_plan(ngx_http_request_t *r,
             break;
         case 2: /* MODIFY (ETag placeholder) */
             break;
+        case 3: /* DELETE_ALL */
+            {
+                ngx_list_part_t  *part;
+                ngx_table_elt_t  *header;
+                ngx_uint_t        index;
+
+                part = &r->headers_out.headers.part;
+                header = part->elts;
+                for (index = 0; /* void */; index++) {
+                    if (index >= part->nelts) {
+                        if (part->next == NULL) {
+                            break;
+                        }
+                        part = part->next;
+                        header = part->elts;
+                        index = 0;
+                    }
+                    if (header[index].hash == 0) {
+                        continue;
+                    }
+                    if (header[index].key.len == entry->key_len
+                        && ngx_strncasecmp(header[index].key.data,
+                            (u_char *) entry->key,
+                            entry->key_len) == 0)
+                    {
+                        header[index].hash = 0;
+                    }
+                }
+            }
+            break;
         default:
             break;
         }

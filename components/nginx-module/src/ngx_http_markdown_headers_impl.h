@@ -610,6 +610,15 @@ ngx_http_markdown_set_etag(ngx_http_request_t *r, const u_char *etag, size_t eta
 
     h->value.data = ngx_pnalloc(r->pool, etag_len);
     if (h->value.data == NULL) {
+        /*
+         * ngx_list_push does not zero the slot.  Leave the entry inert so a
+         * caller that does not roll the header list back cannot emit an
+         * uninitialized value length.
+         */
+        h->hash = 0;
+        h->key.data = NULL;
+        h->key.len = 0;
+        h->value.len = 0;
         return NGX_ERROR;
     }
 

@@ -1107,6 +1107,16 @@ ngx_http_markdown_forward_prechecked_headers(
     return rc;
 }
 
+static ngx_inline void
+ngx_http_markdown_record_bypass(ngx_http_markdown_ctx_t *ctx)
+{
+    NGX_HTTP_MARKDOWN_METRIC_INC(conversions_bypassed);
+    if (ctx != NULL) {
+        ctx->conversion.bypass_counted = 1;
+    }
+}
+
+
 static ngx_flag_t
 ngx_http_markdown_header_precheck(ngx_http_request_t *r,
     const ngx_http_markdown_conf_t *conf,
@@ -1121,7 +1131,7 @@ ngx_http_markdown_header_precheck(ngx_http_request_t *r,
         NGX_HTTP_MARKDOWN_METRIC_INC(requests_entered);
         ngx_http_markdown_metric_inc_skip(
             NGX_HTTP_MARKDOWN_INELIGIBLE_CONFIG);
-        NGX_HTTP_MARKDOWN_METRIC_INC(conversions_bypassed);
+        ngx_http_markdown_record_bypass(ctx);
         ngx_http_markdown_log_decision(r, conf, early_eff,
             ngx_http_markdown_reason_from_eligibility(
                 NGX_HTTP_MARKDOWN_INELIGIBLE_CONFIG,
@@ -1143,7 +1153,7 @@ ngx_http_markdown_header_precheck(ngx_http_request_t *r,
                       ngx_http_markdown_eligibility_string(
                           eligibility));
         ngx_http_markdown_metric_inc_skip(eligibility);
-        NGX_HTTP_MARKDOWN_METRIC_INC(conversions_bypassed);
+        ngx_http_markdown_record_bypass(ctx);
         ngx_http_markdown_log_decision(r, conf, early_eff,
             ngx_http_markdown_reason_from_eligibility(
                 eligibility, r->connection->log));
@@ -1158,7 +1168,7 @@ ngx_http_markdown_header_precheck(ngx_http_request_t *r,
     {
         ngx_http_markdown_metric_inc_skip(
             NGX_HTTP_MARKDOWN_INELIGIBLE_AUTH);
-        NGX_HTTP_MARKDOWN_METRIC_INC(conversions_bypassed);
+        ngx_http_markdown_record_bypass(ctx);
         ngx_http_markdown_log_decision(r, conf, early_eff,
             ngx_http_markdown_reason_from_eligibility(
                 NGX_HTTP_MARKDOWN_INELIGIBLE_AUTH,
@@ -1174,7 +1184,7 @@ ngx_http_markdown_header_precheck(ngx_http_request_t *r,
                       "markdown: Cache-Control: no-transform present, "
                       "bypassing conversion");
         NGX_HTTP_MARKDOWN_METRIC_INC(skips.no_transform);
-        NGX_HTTP_MARKDOWN_METRIC_INC(conversions_bypassed);
+        ngx_http_markdown_record_bypass(ctx);
         ngx_http_markdown_log_decision(r, conf, early_eff,
             ngx_http_markdown_reason_bypass_no_transform());
         ngx_http_markdown_log_header_terminal_decision(
@@ -1193,8 +1203,10 @@ ngx_http_markdown_header_precheck(ngx_http_request_t *r,
                     r, ctx, vary_rc, rc);
             }
         }
-        NGX_HTTP_MARKDOWN_METRIC_INC(skips.accept);
-        NGX_HTTP_MARKDOWN_METRIC_INC(conversions_bypassed);
+        if (accept_reason != NEGOTIATE_REASON_NO_ACCEPT) {
+            NGX_HTTP_MARKDOWN_METRIC_INC(skips.accept);
+        }
+        ngx_http_markdown_record_bypass(ctx);
         ngx_http_markdown_log_accept_skip(r, conf, early_eff,
             accept_reason);
         *rc = ngx_http_markdown_forward_prechecked_headers(r, ctx, conf);
@@ -1230,7 +1242,7 @@ ngx_http_markdown_check_inflight(ngx_http_request_t *r,
 
     if (inflight_rc == NGX_DECLINED) {
         /* Overloaded — apply error policy */
-        NGX_HTTP_MARKDOWN_METRIC_INC(conversions_bypassed);
+        ngx_http_markdown_record_bypass(ctx);
 
         if (ngx_http_markdown_effective_error_policy(
                 ctx->effective_conf, conf)

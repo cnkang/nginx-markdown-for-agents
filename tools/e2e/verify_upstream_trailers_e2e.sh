@@ -253,6 +253,18 @@ http {
             markdown_accept force;
             markdown_streaming off;
         }
+
+        location = /trailers-md-streaming {
+            proxy_pass http://trailer_backend/trailers;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "te";
+            proxy_set_header TE "trailers";
+            proxy_pass_trailers on;
+            proxy_set_header Accept "text/markdown";
+            markdown_filter on;
+            markdown_accept force;
+            markdown_streaming force;
+        }
     }
 }
 EOF
@@ -327,6 +339,46 @@ if grep -q 'trailer-probe-marker' "${md_body}"; then
     pass "converted body carries the document content"
 else
     fail "converted body lost the document content"
+fi
+
+# --- Streaming conversion: the commit-time clear runs before upstream
+# --- trailers exist, so the terminal path must clear them again.
+
+stream_headers="${BUILDROOT}/stream-headers.txt"
+stream_body="${BUILDROOT}/stream-body.bin"
+stream_status=0
+curl -sf --raw -D "${stream_headers}" -o "${stream_body}" \
+    -H 'Accept: text/markdown' \
+    -H 'TE: trailers' -H 'Connection: TE' \
+    "http://127.0.0.1:${PORT}/trailers-md-streaming" || stream_status=$?
+
+if [[ "${stream_status}" -ne 0 ]]; then
+    fail "streaming converted request failed (curl rc=${stream_status})"
+    exit 1
+fi
+if ! grep -qi '^Content-Type: *text/markdown' "${stream_headers}"; then
+    fail "streaming converted response is missing the text/markdown content type"
+    exit 1
+fi
+pass "streaming converted request succeeds"
+
+if grep -qiE '^(trailer|digest|content-digest|repr-digest|content-md5):' \
+    "${stream_headers}"; then
+    fail "streaming converted response still carries trailer/digest headers"
+else
+    pass "streaming converted headers carry no Trailer/Digest family fields"
+fi
+
+if grep -qai 'digest' "${stream_body}"; then
+    fail "streaming converted wire bytes still contain a trailer field"
+else
+    pass "streaming converted wire bytes contain no trailer bytes"
+fi
+
+if grep -q 'trailer-probe-marker' "${stream_body}"; then
+    pass "streaming converted body carries the document content"
+else
+    fail "streaming converted body lost the document content"
 fi
 
 printf '\n  Results: %d passed, %d failed\n' "${PASS_COUNT}" "${FAIL_COUNT}" >&2
