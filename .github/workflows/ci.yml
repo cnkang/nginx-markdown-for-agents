@@ -100,6 +100,8 @@ permissions: {}
 #   - brotli-build-matrix    — Brotli streaming build matrix (on/off, Ubuntu 22.04)
 #   - release-092-contract-gates — active release source metadata, ABI, version,
 #                                  reason-code and release contract gates
+#   - compatibility-contract-gates — frozen cross-release anchors and candidate
+#                                    comparison (make compatibility-contract-check)
 #
 # EXPERIMENTAL (non-blocking — informational, continue-on-error or nightly):
 #   - perf-artifacts         — Performance baseline collection (continue-on-error: true)
@@ -866,6 +868,8 @@ jobs:
           ./tools/e2e/verify_config_merge_e2e.sh
           ./tools/e2e/verify_large_markdown_response_e2e.sh
           ./tools/e2e/verify_streaming_failure_cache_e2e.sh
+          ./tools/e2e/verify_auth_cache_e2e.sh
+          ./tools/e2e/verify_status_codes_e2e.sh
 
       - name: Run Accept and conditional request regressions in Rust
         env:
