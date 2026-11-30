@@ -157,6 +157,10 @@ fi
 ##############################################################################
 
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    # Pull with retry so a transient registry failure does not turn the
+    # required ordering check into a false failure.
+    bash tools/ci/retry_transient.sh -- docker pull ubuntu:24.04 \
+        >/dev/null 2>&1 || true
     deb_smoke="$(
         docker run --rm -e "DEB_RC1=${DEB_RC1}" -e "DEB_RC2=${DEB_RC2}" \
             -e "DEB_GA=${DEB_GA}" ubuntu:24.04 bash -c '
@@ -221,6 +225,8 @@ RPM_ALPHA_DOT2="$(matrix_field 1.0.0-alpha.2 rpm_version)-$(matrix_field 1.0.0-a
 RPM_ALPHA_DOT10="$(matrix_field 1.0.0-alpha.10 rpm_version)-$(matrix_field 1.0.0-alpha.10 rpm_release)"
 
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    bash tools/ci/retry_transient.sh -- docker pull rockylinux:9 \
+        >/dev/null 2>&1 || true
     rpm_smoke="$(
         docker run --rm -e "RPM_094=${RPM_094}" -e "RPM_RC1=${RPM_RC1}" \
             -e "RPM_RC2=${RPM_RC2}" -e "RPM_GA=${RPM_GA}" \

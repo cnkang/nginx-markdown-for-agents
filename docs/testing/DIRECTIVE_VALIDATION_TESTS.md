@@ -279,7 +279,7 @@ markdown_cache_validation full off;    # Error: too many arguments
 - Default: ims_only
 - Context: http, server, location
 - `full`: generates transformed ETag + If-None-Match + If-Modified-Since
-- `ims_only`: If-Modified-Since via upstream Last-Modified (no ETag)
+- `ims_only`: no markdown validator. Source If-Modified-Since applies to pass-through responses only (a converted response never returns 304 on a source validator)
 - `off`: no conditional request support
 
 ---
