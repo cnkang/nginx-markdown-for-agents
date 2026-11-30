@@ -463,6 +463,29 @@ jobs:
         with:
           python-version: '3.14.6'
 
+      # Check out before installing nginx: the install step runs the repository's
+      # signing-key policy helper, so the checkout must exist first.
+      - name: Checkout repository
+        if: ${{ steps.js_actions_support.outputs.supported == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.resolve-matrix.outputs.checkout_ref }}
+
+      - name: Checkout repository (Alpine arm64 fallback)
+        if: ${{ steps.js_actions_support.outputs.supported != 'true' }}
+        env:
+          REPO_URL: https://github.com/${{ github.repository }}.git
+          CHECKOUT_REF: ${{ needs.resolve-matrix.outputs.checkout_ref }}
+        run: |
+          SUDO=""
+          if [ "${{ matrix.target.container }}" = "" ]; then SUDO="sudo"; fi
+          ${SUDO} git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+          ${SUDO} git init .
+          ${SUDO} git remote add origin "${REPO_URL}"
+          ${SUDO} git fetch --depth=1 origin "${CHECKOUT_REF}"
+          ${SUDO} git checkout --force FETCH_HEAD
+
       - name: Install target nginx version from nginx.org repo (apt)
         if: matrix.target.pkg_manager == 'apt' && matrix.target.nginx_install_method == 'repo'
         env:
@@ -476,14 +499,18 @@ jobs:
             SUDO="sudo"
           fi
 
-          # Add nginx.org official signing key and repository
-          curl -fsSL https://nginx.org/keys/nginx_signing.key | ${SUDO} gpg --dearmor -o /usr/share/keyrings/nginx-archive-keyring.gpg
-          # The key is the only authenticator for the HTTP package repository,
-          # so pin its fingerprint before trusting it.
-          gpg --show-keys --with-colons /usr/share/keyrings/nginx-archive-keyring.gpg \
-            | awk -F: '$1 == "fpr" { print $10; exit }' \
-            | grep -qx '573BFD6B3D8FBC641079A6ABABF5BD827BD9BF62' \
-            || { echo "::error::nginx.org signing key fingerprint mismatch" >&2; exit 1; }
+          # Add the nginx.org signing key and pin the approved primary-key set.
+          # The bundle is downloaded from the same host as the packages, so it
+          # is not trusted on its own: the helper requires the complete approved
+          # fingerprint set and rejects missing, extra, revoked, expired or
+          # malformed keys before apt uses the keyring.
+          KEY_BUNDLE="$(mktemp)"
+          curl -fsSL https://nginx.org/keys/nginx_signing.key -o "${KEY_BUNDLE}"
+          ${SUDO} gpg --dearmor -o /usr/share/keyrings/nginx-archive-keyring.gpg \
+            < "${KEY_BUNDLE}"
+          bash tools/ci/verify_nginx_signing_key.sh \
+            --key-file /usr/share/keyrings/nginx-archive-keyring.gpg
+          rm -f "${KEY_BUNDLE}"
           CODENAME=$(. /etc/os-release && echo "$VERSION_CODENAME")
           # Detect distro: nginx.org uses packages/debian/ for Debian,
           # packages/ubuntu/ for Ubuntu.  ID is "debian" or "ubuntu".
@@ -509,14 +536,17 @@ jobs:
             | ${SUDO} tee /etc/apt/preferences.d/99-nginx > /dev/null
           ${SUDO} apt-get update -qq
 
-          # Install the exact target version if available, otherwise closest match
+          # Install the exact target version.  A different package must never
+          # satisfy this target: installing "latest" here would test an
+          # untested version and only fail later at the version assertion.
           TARGET_PKG="nginx=${TARGET_NGINX}-*"
-          if apt-cache show "$TARGET_PKG" > /dev/null 2>&1; then
-            ${SUDO} apt-get install -y -qq "$TARGET_PKG" > /dev/null 2>&1
-          else
-            echo "::warning::Exact package ${TARGET_PKG} not found, installing latest nginx from nginx.org"
-            ${SUDO} apt-get install -y -qq nginx > /dev/null 2>&1
+          if ! apt-cache show "${TARGET_PKG}" > /dev/null 2>&1; then
+            echo "::error::Exact nginx package ${TARGET_PKG} is not available from nginx.org for ${DISTRO_ID} ${CODENAME}."
+            echo "Available nginx.org versions for this target:"
+            apt-cache madison nginx || true
+            exit 1
           fi
+          ${SUDO} apt-get install -y -qq "${TARGET_PKG}"
 
       - name: Verify preinstalled nginx in official image
         if: matrix.target.nginx_install_method == 'preinstalled'
@@ -546,24 +576,28 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout repository
-        if: ${{ steps.js_actions_support.outputs.supported == 'true' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ needs.resolve-matrix.outputs.checkout_ref }}
-
-      - name: Checkout repository (Alpine arm64 fallback)
-        if: ${{ steps.js_actions_support.outputs.supported != 'true' }}
+      - name: Record installed package identity
         env:
-          REPO_URL: https://github.com/${{ github.repository }}.git
-          CHECKOUT_REF: ${{ needs.resolve-matrix.outputs.checkout_ref }}
+          TARGET_NGINX: ${{ matrix.target.nginx }}
         run: |
-          git config --global --add safe.directory "${GITHUB_WORKSPACE}"
-          git init .
-          git remote add origin "${REPO_URL}"
-          git fetch --depth=1 origin "${CHECKOUT_REF}"
-          git checkout --force FETCH_HEAD
+          RESULTS_DIR="${{ runner.temp }}/install-verify"
+          mkdir -p "${RESULTS_DIR}"
+          {
+            echo "target_nginx=${TARGET_NGINX}"
+            echo "architecture=$(uname -m)"
+            echo "libc=$(ldd --version 2>&1 | head -n1 || true)"
+            if command -v dpkg-query >/dev/null 2>&1; then
+              echo "package=$(dpkg-query -W -f='${Package} ${Version}' nginx 2>/dev/null || echo unknown)"
+            elif command -v apk >/dev/null 2>&1; then
+              echo "package=$(apk info -e -v nginx 2>/dev/null || echo unknown)"
+            else
+              echo "package=unknown"
+            fi
+            echo "nginx_version_line=$(nginx -v 2>&1 || true)"
+            echo "--- nginx -V ---"
+            nginx -V 2>&1 || true
+          } > "${RESULTS_DIR}/installed-identity.txt"
+          cat "${RESULTS_DIR}/installed-identity.txt"
 
       - name: Prepare results directory
         run: |
@@ -975,7 +1009,8 @@ jobs:
             nginx-smoke-config.log \
             nginx-start-stderr.log \
             smoke-curl-stderr.log \
-            module-check.log
+            module-check.log \
+            installed-identity.txt
           do
             path="${RESULTS_DIR}/${artifact}"
             {
