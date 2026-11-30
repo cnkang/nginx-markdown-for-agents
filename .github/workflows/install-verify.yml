@@ -1224,6 +1224,15 @@ jobs:
 
       - name: Install prerequisites
         run: |
+          # Prefer HTTPS for the Ubuntu archive.  Some hosted runners cannot
+          # reach the archive over port 80; the signed HTTPS endpoint serves
+          # the same APT metadata and packages.
+          if [[ -f /etc/apt/sources.list.d/ubuntu.sources ]]; then
+            sed -i \
+              -e 's|http://archive.ubuntu.com/ubuntu/|https://archive.ubuntu.com/ubuntu/|g' \
+              -e 's|http://security.ubuntu.com/ubuntu/|https://security.ubuntu.com/ubuntu/|g' \
+              /etc/apt/sources.list.d/ubuntu.sources
+          fi
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
             --no-install-recommends ca-certificates curl git gnupg python3 dpkg-dev
