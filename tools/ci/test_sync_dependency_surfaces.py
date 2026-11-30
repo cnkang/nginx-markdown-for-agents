@@ -165,27 +165,50 @@ class SyncDependencySurfacesTests(unittest.TestCase):
         self.output = stdout.getvalue()
         return code
 
-    def _write_cascade_stub(
+    def _write_cargo_stub(
         self, replacements: list[tuple[str, str]]
     ) -> tuple[Path, Path]:
-        """Write a cargo stub that rewrites the fuzz lock on every call.
+        """Write a cargo stub that applies the requested precise update.
 
         Models cargo moving a shared transitive dependency as a side effect of
-        updating another package: the plan records the pre-cascade versions,
-        and every stub invocation applies the recorded rewrite.
+        updating another package, then applies the ``--package name@old
+        --precise new`` update to the lock named by ``--manifest-path``.  Apply
+        mode re-plans after the update, so the stub must leave the lock in the
+        state real cargo would produce.
         """
         command_log = self.root / "cargo-commands.log"
         stub = self.root / "stub-cargo"
         stub.write_text(
             "#!/usr/bin/env python3\n"
-            "import pathlib, sys\n"
-            f"with pathlib.Path({str(command_log)!r}).open("
-            "'a', encoding='utf-8') as log:\n"
-            "    log.write(' '.join(sys.argv[1:]) + '\\n')\n"
-            f"lock = pathlib.Path({str(self.fuzz_lock)!r})\n"
+            "import pathlib, re, sys\n"
+            f"log = pathlib.Path({str(command_log)!r})\n"
+            "with log.open('a', encoding='utf-8') as handle:\n"
+            "    handle.write(' '.join(sys.argv[1:]) + '\\n')\n"
+            "args = sys.argv[1:]\n"
+            "lock = None\n"
+            "package = None\n"
+            "precise = None\n"
+            "for index, arg in enumerate(args):\n"
+            "    if arg == '--manifest-path':\n"
+            "        lock = pathlib.Path(args[index + 1]).with_name('Cargo.lock')\n"
+            "    elif arg == '--package':\n"
+            "        package = args[index + 1]\n"
+            "    elif arg == '--precise':\n"
+            "        precise = args[index + 1]\n"
+            "if lock is None:\n"
+            "    raise SystemExit('stub cargo: missing --manifest-path')\n"
             "text = lock.read_text(encoding='utf-8')\n"
             f"for old, new in {replacements!r}:\n"
             "    text = text.replace(old, new)\n"
+            "if package and precise and '@' in package:\n"
+            "    name, old = package.rsplit('@', 1)\n"
+            "    pattern = re.compile(\n"
+            "        r'(\\[\\[package\\]\\]\\nname = \"' + re.escape(name)\n"
+            "        + r'\"\\nversion = \")' + re.escape(old) + r'(\")'\n"
+            "    )\n"
+            "    text = pattern.sub(\n"
+            "        lambda match: match.group(1) + precise + match.group(2), text\n"
+            "    )\n"
             "lock.write_text(text, encoding='utf-8')\n",
             encoding="utf-8",
         )
@@ -219,7 +242,7 @@ class SyncDependencySurfacesTests(unittest.TestCase):
             "Section B: crates\n\n9.  regex 1.13.2\n"
             "12. brotli 9.1.1 (Rust crate)\n",
         )
-        stub, command_log = self._write_cascade_stub(
+        stub, command_log = self._write_cargo_stub(
             [('"1.13.1"', '"1.13.2"'), ('"0.4.16"', '"0.4.19"')]
         )
 
@@ -240,7 +263,7 @@ class SyncDependencySurfacesTests(unittest.TestCase):
             "Section B: crates\n\n9.  regex 1.13.2\n"
             "12. brotli 9.1.1 (Rust crate)\n",
         )
-        stub, command_log = self._write_cascade_stub(
+        stub, command_log = self._write_cargo_stub(
             [('"1.13.1"', '"1.13.2"'), ('"0.4.16"', '"0.4.20"')]
         )
 
@@ -298,31 +321,16 @@ class SyncDependencySurfacesTests(unittest.TestCase):
     def test_apply_runs_targeted_cargo_updates_and_rewrites_notices(self) -> None:
         """Apply mode calls cargo once per stale pair and rewrites notices."""
         self.allowed = {str(self.e2e_lock): {"brotli": {"8.0.4"}}}
-        command_log = self.root / "cargo-commands.log"
-        stub = self.root / "stub-cargo"
-        stub.write_text(
-            f"#!/bin/sh\nfor arg in \"$@\"; do echo \"$arg\" >> {command_log}; done\n"
-            "exit 0\n",
-            encoding="utf-8",
-        )
-        stub.chmod(0o755)
+        stub, command_log = self._write_cargo_stub([])
 
         exit_code = self._run_sync(check_only=False, cargo=str(stub))
 
         self.assertEqual(exit_code, 0)
         commands = command_log.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(
-            commands,
-            [
-                "update",
-                "--manifest-path",
-                str(self.fuzz_toml),
-                "--package",
-                "brotli-decompressor@6.3.0",
-                "--precise",
-                "6.3.1",
-            ],
-        )
+        self.assertEqual(len(commands), 1)
+        self.assertIn(f"--manifest-path {self.fuzz_toml}", commands[0])
+        self.assertIn("--package brotli-decompressor@6.3.0", commands[0])
+        self.assertIn("--precise 6.3.1", commands[0])
         notices = self.notices_path.read_text(encoding="utf-8")
         self.assertIn("13. brotli-decompressor 6.3.1 (Rust crate)", notices)
         self.assertIn("10. encoding_rs 0.8.44", notices)
@@ -523,6 +531,69 @@ class SyncDependencySurfacesTests(unittest.TestCase):
                 "6.3.1",
             ],
         )
+
+    def _use_zero_x_cascade_fixture(self) -> None:
+        """Install a 0.x transitive pair that crosses a breaking minor."""
+        self.allowed = {}
+        self.baseline_lock.write_text(
+            '[[package]]\nname = "blake3"\nversion = "1.8.8"\n'
+            'dependencies = ["constant_time_eq"]\n'
+            '\n[[package]]\nname = "constant_time_eq"\nversion = "0.6.2"\n',
+            encoding="utf-8",
+        )
+        self.fuzz_lock.write_text(
+            '[[package]]\nname = "blake3"\nversion = "1.8.7"\n'
+            'dependencies = ["constant_time_eq"]\n'
+            '\n[[package]]\nname = "constant_time_eq"\nversion = "0.4.2"\n',
+            encoding="utf-8",
+        )
+        self.e2e_lock.write_text(
+            '[[package]]\nname = "blake3"\nversion = "1.8.8"\n'
+            '\n[[package]]\nname = "constant_time_eq"\nversion = "0.6.2"\n',
+            encoding="utf-8",
+        )
+        self.notices_path.write_text(
+            "Section B: crates\n\n7.  blake3 1.8.8\n", encoding="utf-8"
+        )
+
+    def test_apply_resolves_manual_item_through_planned_cascade(self) -> None:
+        """A 0.x cascade is applied and re-checked, not blocked at planning."""
+        self._use_zero_x_cascade_fixture()
+        stub, command_log = self._write_cargo_stub(
+            [('"1.8.7"', '"1.8.8"'), ('"0.4.2"', '"0.6.2"')]
+        )
+
+        exit_code = self._run_sync(check_only=False, cargo=str(stub))
+
+        self.assertEqual(exit_code, 0)
+        commands = command_log.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(commands), 1)
+        self.assertIn("blake3@1.8.7", commands[0])
+        self.assertIn("--precise 1.8.8", commands[0])
+        self.assertNotIn("constant_time_eq@0.4.2", "\n".join(commands))
+        self.assertIn(
+            'version = "0.6.2"', self.fuzz_lock.read_text(encoding="utf-8")
+        )
+
+    def test_apply_fails_when_cascade_does_not_move_manual_item(self) -> None:
+        """A deferred 0.x item still fails when the cascade leaves it stale."""
+        self._use_zero_x_cascade_fixture()
+        stub, command_log = self._write_cargo_stub(
+            [('"1.8.7"', '"1.8.8"')]
+        )
+
+        exit_code = self._run_sync(check_only=False, cargo=str(stub))
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(
+            len(command_log.read_text(encoding="utf-8").splitlines()), 1
+        )
+        self.assertIn(
+            "constant_time_eq 0.4.2 is stale but the baseline has no "
+            "compatible version (0.6.2); sync needs manual attention",
+            self.output,
+        )
+        self.assertIn("still out of sync", self.output)
 
     def test_plan_notices_rewrites_skips_non_baseline_crates(self) -> None:
         """Entries for crates absent from the baseline are never touched."""

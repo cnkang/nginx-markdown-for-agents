@@ -28,6 +28,13 @@ A dependency with no notices entry yet cannot be synced automatically: the
 entry needs a license URL that only a human can supply. The coverage checker
 keeps that failure red, and the dependabot sync workflow refuses to push
 while the checker still fails.
+
+A stale package with no compatible baseline version (a 0.x crate that crosses
+a breaking minor) is normally reported for manual attention.  It can also be a
+transitive dependency of another planned update, where the update itself moves
+it to the baseline version.  Apply mode runs the planned updates first and
+re-plans afterwards, so a resolved cascade no longer blocks the sync while an
+unresolved one still fails the run.
 """
 
 from __future__ import annotations
@@ -507,36 +514,75 @@ def _report_check(plan: SyncPlan, baseline_lock: Path) -> int:
     return 1
 
 
+def _report_manual_attention(plan: SyncPlan) -> None:
+    """Print the findings that only a human can resolve."""
+    for line in plan.manual_attention + plan.errors:
+        print(f"  - {line}")
+
+
 def _apply_plan(
     plan: SyncPlan,
     notices_path: Path,
     cargo: str | None,
     allowed: dict[str, dict[str, set[str]]],
+    *,
+    baseline_lock: Path,
+    sub_workspaces: list[tuple[Path, Path]],
 ) -> int:
-    """Apply the sync plan and map the outcome to an exit code."""
+    """Apply the sync plan and map the outcome to an exit code.
+
+    A stale package with no compatible baseline version is reported for manual
+    attention, but it can be a transitive dependency of another planned
+    update: blake3 1.8.7 -> 1.8.8 pulls constant_time_eq 0.6.2, which is a
+    breaking minor move for a 0.x crate.  Applying the planned updates first
+    and re-planning afterwards lets that cascade resolve the finding instead
+    of blocking the whole sync at planning time.  A finding the cascade does
+    not move still fails the run.
+    """
     if not plan.out_of_sync():
         print("dependency surfaces are already in sync")
         return 0
-    if plan.errors or plan.manual_attention:
-        for line in plan.manual_attention + plan.errors:
-            print(f"  - {line}")
+    if plan.errors:
+        _report_manual_attention(plan)
+        print("cannot sync automatically; fix the items above by hand")
+        return 1
+    if not plan.lock_updates and not plan.notice_rewrites:
+        _report_manual_attention(plan)
         print("cannot sync automatically; fix the items above by hand")
         return 1
     for line in describe_changes(plan):
         print(line)
-    if cargo is None:
-        print("cargo is unavailable; cannot run the targeted lock updates")
-        return 1
-    errors = apply_lock_updates(
-        plan.lock_updates, cargo, plan.baseline_packages, allowed
-    )
-    errors.extend(apply_notice_rewrites(notices_path, plan.notice_rewrites))
+    errors: list[str] = []
+    if plan.lock_updates:
+        if cargo is None:
+            print("cargo is unavailable; cannot run the targeted lock updates")
+            return 1
+        errors = apply_lock_updates(
+            plan.lock_updates, cargo, plan.baseline_packages, allowed
+        )
+    if not errors:
+        errors = apply_notice_rewrites(notices_path, plan.notice_rewrites)
     if errors:
         for line in errors:
             print(f"  - {line}")
         print(
             "sync failed; re-run python3 tools/ci/sync_dependency_surfaces.py "
             "to finish"
+        )
+        return 1
+    residual_text, residual_errors = _load_notices_text(notices_path)
+    residual = build_sync_plan(
+        baseline_lock, sub_workspaces, allowed, residual_text
+    )
+    residual.errors.extend(residual_errors)
+    if residual.out_of_sync():
+        for line in describe_changes(residual):
+            print(f"  - {line}")
+        _report_manual_attention(residual)
+        print(
+            "sync applied but dependency surfaces are still out of sync; "
+            "fix the items above by hand, then re-run "
+            "python3 tools/ci/sync_dependency_surfaces.py"
         )
         return 1
     print(
@@ -561,7 +607,14 @@ def run_sync(
     plan.errors.extend(load_errors)
     if check_only:
         return _report_check(plan, baseline_lock)
-    return _apply_plan(plan, notices_path, cargo, allowed)
+    return _apply_plan(
+        plan,
+        notices_path,
+        cargo,
+        allowed,
+        baseline_lock=baseline_lock,
+        sub_workspaces=sub_workspaces,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

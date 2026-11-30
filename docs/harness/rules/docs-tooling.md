@@ -77,6 +77,10 @@ Required:
   rewrite the documented divergences. A targeted update can also move a shared
   transitive dependency past a later planned entry. The sync tool rechecks each
   package against the lock before it runs that package's cargo command.
+  A 0.x dependency can cross a breaking minor as a cascade: blake3 1.8.8 pulls
+  constant_time_eq 0.6.2. Apply mode runs the compatible updates first and
+  re-plans afterwards. A finding the cascade resolves does not block the sync,
+  and a finding the cascade leaves stale still fails the run.
 - Verify all dependency surfaces with one command: `python3
   tools/ci/sync_dependency_surfaces.py --check`. The check mode writes nothing
   and runs no cargo. It is safe offline. Apply the sync by running the same
