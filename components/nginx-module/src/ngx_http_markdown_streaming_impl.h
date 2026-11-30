@@ -3833,6 +3833,9 @@ ngx_http_markdown_streaming_record_finalize_stats(
             r->connection->log, 0,
             "markdown: finalize ETag value=\"%V\", len=%uz",
             &etag_view, result->etag_len);
+        /* etag_view feeds only the debug log above, which compiles out when
+         * NGX_DEBUG is disabled; keep it referenced in release builds. */
+        (void) etag_view;
         ngx_log_error(NGX_LOG_INFO, r->connection->log, 0,
             "markdown: etag_len=%uz uri_len=%uz out_bytes=%uz tokens=%ui",
             result->etag_len, r->uri.len,
