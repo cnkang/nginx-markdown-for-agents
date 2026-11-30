@@ -1254,11 +1254,24 @@ jobs:
             exit 1
           fi
 
-          # The release asset digest is the signed SHA256SUMS entry.  A
-          # missing or mismatched digest is a hard failure.
+          # The release asset digest is the signed SHA256SUMS entry.  Read it
+          # from the manifest that the previous step authenticated, not from
+          # the resolver's unverified copy.
           curl --proto '=https' --tlsv1.2 -fsSL \
             -o "${RESULTS_DIR}/${ASSET_NAME}" "${ASSET_URL}"
-          printf '%s  %s\n' "${ASSET_SHA256}" "${RESULTS_DIR}/${ASSET_NAME}" \
+          signed_sha256="$(awk -v name="${ASSET_NAME}" '
+            { file = $2; sub(/^\*/, "", file) }
+            file == name { print tolower($1) }
+          ' /tmp/SHA256SUMS)"
+          if [[ -z "${signed_sha256}" ]]; then
+            echo "::error::${ASSET_NAME} is missing from the signed SHA256SUMS."
+            exit 1
+          fi
+          if [[ -n "${ASSET_SHA256}" && "${ASSET_SHA256}" != "${signed_sha256}" ]]; then
+            echo "::error::Resolver digest ${ASSET_SHA256} does not match the signed manifest digest ${signed_sha256}."
+            exit 1
+          fi
+          printf '%s  %s\n' "${signed_sha256}" "${RESULTS_DIR}/${ASSET_NAME}" \
             | sha256sum -c -
 
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
@@ -1279,7 +1292,7 @@ jobs:
             echo "module_package=$(dpkg-query -W -f='${Package} ${Version}' "${package}")"
             echo "module_sha256=$(sha256sum /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so | awk '{print $1}')"
             echo "artifact_name=${ASSET_NAME}"
-            echo "artifact_sha256=${ASSET_SHA256}"
+            echo "artifact_sha256=${signed_sha256}"
             echo "architecture=$(uname -m)"
             echo "--- nginx -V ---"
             nginx -V 2>&1 || true
