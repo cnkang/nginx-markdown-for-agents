@@ -1,0 +1,25 @@
+# Approved nginx.org signing key fingerprints.
+#
+# The bundle at https://nginx.org/keys/nginx_signing.key is the only
+# authenticator for the nginx.org package repositories, so its primary key set
+# is pinned here.  The helper accepts the bundle only when every primary key is
+# listed and every listed key is present.
+#
+# 573BFD6B3D8FBC641079A6ABABF5BD827BD9BF62
+#   Documented anchor.  nginx.org/en/linux_packages.html publishes this
+#   fingerprint and says the downloaded bundle may contain other keys.
+#   Expires 2027-05-24.
+# 8540A6F18833A80E9C1653A42FD21310B49F6B46
+#   "nginx signing key <signing-key-2@nginx.com>".  Signs the current
+#   repository Release files (verified against dists/jammy/Release.gpg and
+#   dists/bookworm/Release.gpg on 2026-11-30).
+# 9E9BE90EACBCDE69FE9B204CBCDCD8A38D88A2B3
+#   "nginx signing key <signing-key-3@nginx.com>".  Published in the same
+#   bundle; no current repository metadata uses it.
+#
+# Update this list only for a documented nginx.org key rotation.  Adding a key
+# that appears in the downloaded bundle without a documented rotation defeats
+# the pin.
+573BFD6B3D8FBC641079A6ABABF5BD827BD9BF62
+8540A6F18833A80E9C1653A42FD21310B49F6B46
+9E9BE90EACBCDE69FE9B204CBCDCD8A38D88A2B3

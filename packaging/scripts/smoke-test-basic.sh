@@ -546,10 +546,18 @@ case "$PKG_FORMAT" in
         apt-get install -y -qq curl gnupg2 ca-certificates lsb-release \
             >>"${INSTALL_LOG}" 2>&1 || die "Failed to install prerequisites"
 
-        # Import nginx.org signing key
-        curl -fsSL https://nginx.org/keys/nginx_signing.key \
-            | gpg --dearmor -o /usr/share/keyrings/nginx-archive-keyring.gpg \
-            2>>"${INSTALL_LOG}" || die "Failed to import nginx.org signing key"
+        # Import the nginx.org signing key, then check the complete approved
+        # fingerprint set before apt trusts the keyring.
+        KEY_BUNDLE="$(mktemp)"
+        curl -fsSL https://nginx.org/keys/nginx_signing.key -o "${KEY_BUNDLE}" \
+            2>>"${INSTALL_LOG}" || die "Failed to download nginx.org signing key"
+        gpg --dearmor -o /usr/share/keyrings/nginx-archive-keyring.gpg \
+            < "${KEY_BUNDLE}" 2>>"${INSTALL_LOG}" \
+            || die "Failed to import nginx.org signing key"
+        bash "${SCRIPT_DIR}/../../tools/ci/verify_nginx_signing_key.sh" \
+            --key-file /usr/share/keyrings/nginx-archive-keyring.gpg \
+            || die "nginx.org signing key failed the approved trust policy"
+        rm -f "${KEY_BUNDLE}"
 
         # Add nginx.org repository — select path based on distro ID and
         # channel (stable vs mainline) by NGINX minor-version parity.
@@ -645,13 +653,23 @@ CONF
         info "Adding nginx.org yum repository..."
         NGINX_REPO_BASEURL="$(detect_rpm_repo_baseurl)"
 
+        # Verify the signing key before rpm or dnf can import it.  A URL in
+        # gpgkey= would otherwise trust whatever the host serves.
+        KEY_BUNDLE="$(mktemp)"
+        curl -fsSL https://nginx.org/keys/nginx_signing.key -o "${KEY_BUNDLE}" \
+            2>>"${INSTALL_LOG}" || die "Failed to download nginx.org signing key"
+        bash "${SCRIPT_DIR}/../../tools/ci/verify_nginx_signing_key.sh" \
+            --key-file "${KEY_BUNDLE}" \
+            || die "nginx.org signing key failed the approved trust policy"
+        chmod 644 "${KEY_BUNDLE}"
+
         cat > /etc/yum.repos.d/nginx.repo <<REPO
 [nginx-stable]
 name=nginx stable repo
 baseurl=${NGINX_REPO_BASEURL}
 gpgcheck=1
 enabled=1
-gpgkey=https://nginx.org/keys/nginx_signing.key
+gpgkey=file://${KEY_BUNDLE}
 module_hotfixes=true
 REPO
 
