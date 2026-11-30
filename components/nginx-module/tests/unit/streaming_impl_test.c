@@ -1450,9 +1450,12 @@ ngx_http_markdown_pending_output_current(void)
  * completes.  The header implementation is not part of this unit build, so
  * provide the minimal symbol; the E2E trailer test exercises the real one.
  */
+static int g_clear_trailers_calls = 0;
+
 void
 ngx_http_markdown_clear_trailers(ngx_http_request_t *r)
 {
+    g_clear_trailers_calls++;
     (void) r;
 }
 
@@ -2901,11 +2904,15 @@ test_null_input_tracking_and_body_filter_entry(void)
     ctx.streaming.pending_output = NULL;
     ctx.streaming.completion.finalize_after_pending = 1;
     ctx.streaming.handle = NULL;
+    ctx.stream_sm.headers_committed = 1;
+    g_clear_trailers_calls = 0;
     g_next_body_filter_rc = NGX_OK;
     rc = ngx_http_markdown_streaming_handle_null_input(
         &r, &ctx, &conf);
     TEST_ASSERT(rc == NGX_OK,
         "null-input handler should finalize when pending drain completes");
+    TEST_ASSERT(g_clear_trailers_calls == 1,
+        "deferred finalize must clear upstream trailers");
 
     last_buf = 0;
     fallback_cl = NULL;
