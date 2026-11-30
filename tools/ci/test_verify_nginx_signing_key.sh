@@ -53,18 +53,27 @@ create_key() {
 run_verifier() {
     local expected_status="$1"
     local name="$2"
-    shift 2
+    local expected_pattern="$3"
+    shift 3
     local output="${WORK_DIR}/output.txt"
 
     if bash "${VERIFIER}" "$@" > "${output}" 2>&1; then
         if [[ "${expected_status}" == "pass" ]]; then
-            pass "${name}"
+            if grep -Fq -- "${expected_pattern}" "${output}"; then
+                pass "${name}"
+            else
+                fail "${name}" "success without expected message: $(cat "${output}")"
+            fi
         else
             fail "${name}" "expected failure, got success: $(cat "${output}")"
         fi
     else
         if [[ "${expected_status}" == "fail" ]]; then
-            pass "${name}"
+            if grep -Fq -- "${expected_pattern}" "${output}"; then
+                pass "${name}"
+            else
+                fail "${name}" "failed without expected message: $(cat "${output}")"
+            fi
         else
             fail "${name}" "expected success, got failure: $(cat "${output}")"
         fi
@@ -106,34 +115,39 @@ cat "${WORK_DIR}/one.asc" "${WORK_DIR}/two.asc" \
 cat "${WORK_DIR}/one.asc" "${WORK_DIR}/two.asc" "${WORK_DIR}/three.asc" \
     "${WORK_DIR}/four.asc" > "${WORK_DIR}/bundle-four.asc"
 
-run_verifier pass "approved bundle passes" \
+run_verifier pass "approved bundle passes" "verification passed" \
     --key-file "${WORK_DIR}/bundle-three.asc" \
     --allowlist "${WORK_DIR}/allowlist-three.txt" \
     --require-anchor "${fp_two}"
 
 run_verifier fail "unexpected extra key is rejected" \
+    "unexpected signing key is present" \
     --key-file "${WORK_DIR}/bundle-four.asc" \
     --allowlist "${WORK_DIR}/allowlist-three.txt" \
     --require-anchor "${fp_two}"
 
 run_verifier fail "missing approved key is rejected" \
+    "approved signing key is missing" \
     --key-file "${WORK_DIR}/bundle-two.asc" \
     --allowlist "${WORK_DIR}/allowlist-three.txt" \
     --require-anchor "${fp_two}"
 
 run_verifier fail "absent anchor is rejected" \
+    "anchor fingerprint is absent" \
     --key-file "${WORK_DIR}/bundle-three.asc" \
     --allowlist "${WORK_DIR}/allowlist-three.txt" \
     --require-anchor "0000000000000000000000000000000000000000"
 
 printf 'not a key\n' > "${WORK_DIR}/not-a-key.asc"
 run_verifier fail "malformed bundle is rejected" \
+    "not a readable OpenPGP key" \
     --key-file "${WORK_DIR}/not-a-key.asc" \
     --allowlist "${WORK_DIR}/allowlist-three.txt" \
     --require-anchor "${fp_two}"
 
 : > "${WORK_DIR}/empty.asc"
 run_verifier fail "empty bundle is rejected" \
+    "empty or missing" \
     --key-file "${WORK_DIR}/empty.asc" \
     --allowlist "${WORK_DIR}/allowlist-three.txt" \
     --require-anchor "${fp_two}"
@@ -154,6 +168,7 @@ if [[ -n "${revocation_file}" ]] && [[ -f "${revocation_file}" ]]; then
         "revoked@example.test" > "${WORK_DIR}/revoked.asc"
     printf '%s\n' "${fp_revoked}" > "${WORK_DIR}/allowlist-revoked.txt"
     run_verifier fail "revoked key is rejected" \
+        "signing key is revoked" \
         --key-file "${WORK_DIR}/revoked.asc" \
         --allowlist "${WORK_DIR}/allowlist-revoked.txt" \
         --require-anchor "${fp_revoked}"
@@ -174,18 +189,50 @@ if GNUPGHOME="${expired_home}" gpg --batch --quiet --passphrase '' \
         'expired@example.test' > "${WORK_DIR}/expired.asc"
 fi
 if [[ -n "${fp_expired}" ]] && [[ -s "${WORK_DIR}/expired.asc" ]]; then
-    printf '%s\n' "${fp_expired}" > "${WORK_DIR}/allowlist-expired.txt"
-    run_verifier fail "expired key is rejected" \
-        --key-file "${WORK_DIR}/expired.asc" \
+    # The expired key must not be the anchor: the anchor is allowed to be
+    # expired for identity continuity, every other key must be current.
+    printf '%s\n%s\n' "${fp_one}" "${fp_expired}" \
+        > "${WORK_DIR}/allowlist-expired.txt"
+    cat "${WORK_DIR}/one.asc" "${WORK_DIR}/expired.asc" \
+        > "${WORK_DIR}/bundle-expired.asc"
+    run_verifier fail "expired non-anchor key is rejected" \
+        "signing key is expired" \
+        --key-file "${WORK_DIR}/bundle-expired.asc" \
         --allowlist "${WORK_DIR}/allowlist-expired.txt" \
+        --require-anchor "${fp_one}"
+
+    printf '%s\n' "${fp_expired}" > "${WORK_DIR}/allowlist-expired-anchor.txt"
+    run_verifier pass "expired anchor is tolerated" \
+        "verification passed" \
+        --key-file "${WORK_DIR}/expired.asc" \
+        --allowlist "${WORK_DIR}/allowlist-expired-anchor.txt" \
         --require-anchor "${fp_expired}"
 else
     fail "expired key fixture was not produced"
 fi
 
-if [[ -f "${REPO_ROOT}/tools/ci/nginx-signing-key-fingerprints.txt" ]]; then
-    # The checked-in policy must remain parseable.  A live-network check is a
-    # separate CI job; this only guards the file shape.
+policy_file="${REPO_ROOT}/tools/ci/nginx-signing-key-fingerprints.txt"
+if [[ -f "${policy_file}" ]]; then
+    policy_fingerprints="$(awk '
+        /^[[:space:]]*#/ { next }
+        /^[[:space:]]*$/ { next }
+        { gsub(/[[:space:]]/, ""); print toupper($0) }
+    ' "${policy_file}")"
+    policy_count="$(printf '%s\n' "${policy_fingerprints}" | wc -l | tr -d ' ')"
+    policy_unique="$(printf '%s\n' "${policy_fingerprints}" | sort -u | wc -l | tr -d ' ')"
+    if [[ "${policy_count}" -ne 3 ]] || [[ "${policy_unique}" -ne 3 ]]; then
+        fail "checked-in allowlist must contain exactly three unique fingerprints" \
+            "count=${policy_count} unique=${policy_unique}"
+    elif ! printf '%s\n' "${policy_fingerprints}" \
+        | grep -Fqx '573BFD6B3D8FBC641079A6ABABF5BD827BD9BF62'; then
+        fail "checked-in allowlist is missing the documented anchor"
+    elif ! printf '%s\n' "${policy_fingerprints}" \
+        | awk '!/^[0-9A-F]{40}$/ { exit 1 }'; then
+        fail "checked-in allowlist contains a malformed fingerprint"
+    else
+        pass "checked-in allowlist shape is valid"
+    fi
+
     if bash "${VERIFIER}" --help >/dev/null 2>&1; then
         pass "helper usage exits successfully"
     else
