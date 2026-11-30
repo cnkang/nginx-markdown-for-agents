@@ -54,6 +54,38 @@ def _checkout_step(steps: list[dict[str, Any]]) -> dict[str, Any] | None:
     return None
 
 
+def _check_checkout(checkout: dict[str, Any] | None) -> list[str]:
+    violations: list[str] = []
+    if checkout is None:
+        violations.append("release-gate has no checkout step")
+        return violations
+    options = checkout.get("with", {})
+    if isinstance(options, dict):
+        if str(options.get("fetch-depth")) != "0":
+            violations.append("release-gate checkout does not fetch full history")
+        if options.get("fetch-tags") is not True:
+            violations.append("release-gate checkout does not fetch tags")
+    else:
+        violations.append("release-gate checkout options are not a mapping")
+    return violations
+
+
+def _check_publish(publish: dict[str, Any] | None) -> list[str]:
+    violations: list[str] = []
+    if not isinstance(publish, dict):
+        violations.append("publish job is missing")
+        return violations
+    needs = publish.get("needs", [])
+    if not isinstance(needs, list) or "release-gate" not in needs:
+        violations.append("publish does not depend on the release gate")
+    condition = publish.get("if", "")
+    if not isinstance(condition, str) or (
+        "needs.release-gate.result == 'success'" not in condition
+    ):
+        violations.append("publish is not gated on release-gate success")
+    return violations
+
+
 def gate_violations(document: dict[str, Any]) -> list[str]:
     """Return every way the release workflow fails to enforce the gate."""
     violations: list[str] = []
@@ -66,30 +98,11 @@ def gate_violations(document: dict[str, Any]) -> list[str]:
         violations.append("release-gate does not run the cross-release gate")
 
     checkout = _checkout_step(steps)
-    if checkout is None:
-        violations.append("release-gate has no checkout step")
-    else:
-        options = checkout.get("with", {})
-        if isinstance(options, dict):
-            if str(options.get("fetch-depth")) != "0":
-                violations.append("release-gate checkout does not fetch full history")
-            if options.get("fetch-tags") is not True:
-                violations.append("release-gate checkout does not fetch tags")
-        else:
-            violations.append("release-gate checkout options are not a mapping")
+    violations.extend(_check_checkout(checkout))
 
     publish = document.get("jobs", {}).get("publish")
-    if not isinstance(publish, dict):
-        violations.append("publish job is missing")
-        return violations
-    needs = publish.get("needs", [])
-    if not isinstance(needs, list) or "release-gate" not in needs:
-        violations.append("publish does not depend on the release gate")
-    condition = publish.get("if", "")
-    if not isinstance(condition, str) or (
-        "needs.release-gate.result == 'success'" not in condition
-    ):
-        violations.append("publish is not gated on release-gate success")
+    violations.extend(_check_publish(publish))
+
     return violations
 
 
