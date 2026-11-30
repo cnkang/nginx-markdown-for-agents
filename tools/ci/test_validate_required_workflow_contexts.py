@@ -68,6 +68,22 @@ def test_job_id_is_used_when_job_name_is_omitted() -> None:
     assert validate_workflow_contract(workflow, contract) == []
 
 
+def test_repository_contract_covers_the_cross_release_gate() -> None:
+    """The checked-in contract and workflow must agree on the gate.
+
+    The cross-release gate is only a merge barrier once branch protection
+    names it and the workflow exposes a runnable job with that exact name.
+    Both sides live in this repository, so a rename on either side has to fail
+    here instead of silently unprotecting ``main``.
+    """
+    repo_root = Path(__file__).resolve().parents[2]
+    contract = _load_json(repo_root / "tools" / "ci" / "required-check-contexts.json")
+    workflow = _load_yaml(repo_root / ".github" / "workflows" / "ci.yml")
+
+    assert "Cross-Release Compatibility Gates" in contract["required_contexts"]
+    assert validate_workflow_contract(workflow, contract) == []
+
+
 @pytest.mark.parametrize("loader", (_load_yaml, _load_json))
 def test_loaders_contain_paths_within_declared_root(loader, tmp_path) -> None:
     """A realpath-resolved location outside the declared root is refused."""
