@@ -8,7 +8,10 @@ Ubuntu source package for the release you run. It is not the nginx.org build.
 arm64.
 
 **Status**: Verified for the releases and package revisions in the support
-matrix. Run `bash tools/doctor/nginx-markdown-doctor.sh` to check your host.
+matrix. Ubuntu 24.04 with Canonical's native NGINX 1.24.0 is a supported and
+release-blocking target on both architectures. The global NGINX compatibility
+floor remains 1.24.0. Run `bash tools/doctor/nginx-markdown-doctor.sh` to check
+your host.
 
 ## 1. Why the Ubuntu build is different
 

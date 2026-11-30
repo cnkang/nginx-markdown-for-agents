@@ -395,6 +395,16 @@ wget https://nginx.org/download/nginx-1.24.0.tar.gz
 tar -xzf nginx-1.24.0.tar.gz
 ```
 
+#### Ubuntu-native NGINX package
+
+If your host uses the NGINX package from the Ubuntu archive, install
+`nginx-module-markdown-for-agents-ubuntu`, not the nginx.org module package.
+The two channels have different binary compatibility signatures. A module
+built for one channel does not load on the other. See
+[UBUNTU-LTS-NGINX-COMPATIBILITY.md](UBUNTU-LTS-NGINX-COMPATIBILITY.md) for
+the native package procedure. The project supports and release-blocks Ubuntu
+24.04 with native NGINX 1.24.0 on amd64 and arm64.
+
 #### CentOS / RHEL / Rocky Linux
 
 ```bash
