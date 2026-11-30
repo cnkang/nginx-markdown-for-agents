@@ -284,7 +284,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
       }
     },
     {
@@ -306,7 +306,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
       }
     },
     {
@@ -328,7 +328,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
       }
     },
     {
@@ -350,7 +350,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
       }
     },
     {
@@ -372,7 +372,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
       }
     },
     {
@@ -394,7 +394,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
       }
     },
     {
@@ -416,7 +416,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
       }
     },
     {
@@ -438,7 +438,7 @@
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
       }
     },
     {

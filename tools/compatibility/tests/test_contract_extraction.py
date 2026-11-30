@@ -1183,7 +1183,7 @@ def test_compatibility_workflow_watches_runtime_default_sources() -> None:
     has_job_if = False
     for line in lines[job_start + 1 :]:
         indentation = len(line) - len(line.lstrip())
-        if indentation < job_indent + 2:
+        if line.strip() and indentation < job_indent + 2:
             break
         if indentation == job_indent + 2 and line.strip().startswith("if:"):
             has_job_if = True

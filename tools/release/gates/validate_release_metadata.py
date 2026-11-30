@@ -176,19 +176,24 @@ def _validate_release_notes(
     unfenced = "\n".join(_unfenced_lines(text))
     if re.search(rf"^# Release Notes: {re.escape(version)}\s*$", unfenced, re.MULTILINE) is None:
         errors.append(f"{path}: missing '# Release Notes: {version}' title")
-    notes_date = _release_note_field(text, "Date")
-    notes_status = _release_note_field(text, "Status")
-    if notes_date is None:
+    notes_dates = _release_note_fields(text, "Date")
+    notes_statuses = _release_note_fields(text, "Status")
+    if not notes_dates:
         errors.append(f"{path}: missing release date")
+    elif len(notes_dates) > 1:
+        errors.append(f"{path}: release notes must contain exactly one Date field")
     else:
+        notes_date = notes_dates[0]
         if release_date is not None and notes_date != release_date:
             errors.append(
                 f"{path}: date {notes_date!r} "
                 f"does not match CHANGELOG date {release_date!r}"
             )
-    if notes_status is None:
+    if not notes_statuses:
         errors.append(f"{path}: missing release status")
-    elif notes_status.casefold() != "stable release":
+    elif len(notes_statuses) > 1:
+        errors.append(f"{path}: release notes must contain exactly one Status field")
+    elif notes_statuses[0].casefold() != "stable release":
         errors.append(f"{path}: {version} is not marked Stable release")
     return errors
 

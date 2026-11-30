@@ -132,6 +132,34 @@ def required_checks(active_rules: Any) -> list[RequiredCheck]:
     return sorted(checks, key=lambda check: (check.context, check.integration_id or 0))
 
 
+def contract_context_errors(
+    checks: list[RequiredCheck], contract: Any
+) -> list[str]:
+    """Report contract contexts that the live branch rules do not require.
+
+    ``required-check-contexts.json`` is the repository-owned contract; the
+    branch ruleset is the enforcement surface.  A context that exists only in
+    the file cannot block a merge, so the tag gate must fail closed when the
+    two disagree.
+    """
+    if not isinstance(contract, dict):
+        raise ValueError("required-check contract must be a JSON object")
+    required = contract.get("required_contexts")
+    if not isinstance(required, list):
+        raise ValueError("required-check contract has no required_contexts list")
+    registered = {check.context for check in checks}
+    errors: list[str] = []
+    for context in required:
+        if not isinstance(context, str) or not context.strip():
+            raise ValueError("required-check contract contains an invalid context")
+        if context not in registered:
+            errors.append(
+                "required-check contract context is not registered on the "
+                f"protected branch: {context}"
+            )
+    return errors
+
+
 def _timestamp(run: dict[str, Any]) -> float:
     """Return a sortable timestamp for a check run, defaulting safely to zero."""
     for field in ("started_at", "created_at", "completed_at"):
@@ -553,6 +581,13 @@ def main() -> int:
     parser.add_argument("--tag-sha", required=True)
     parser.add_argument("--branch", required=True)
     parser.add_argument(
+        "--contract-file",
+        type=Path,
+        default=None,
+        help="Optional repository-owned required-check contract; every context "
+        "it names must be registered on the protected branch.",
+    )
+    parser.add_argument(
         "--required-checks-output",
         type=Path,
         default=None,
@@ -570,6 +605,10 @@ def main() -> int:
             _load_json(args.statuses_file) if args.statuses_file else None,
             branch=args.branch,
         )
+        if args.contract_file is not None:
+            errors.extend(
+                contract_context_errors(checks, _load_json(args.contract_file))
+            )
     except (OSError, ValueError) as error:
         print(f"ERROR: Unable to read GitHub API response: {error}", file=sys.stderr)
         return 1

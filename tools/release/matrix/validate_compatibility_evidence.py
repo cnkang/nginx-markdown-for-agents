@@ -103,6 +103,8 @@ def _record_problems(
 def _verified_without_record(
     entries: list[dict[str, Any]],
     records: list[tuple[pathlib.Path, dict[str, Any]]],
+    *,
+    require_promotion_identity: bool = False,
 ) -> list[str]:
     """Return verified rows that no valid record covers."""
     problems: list[str] = []
@@ -110,7 +112,12 @@ def _verified_without_record(
         if entry.get("verification_state") != "verified":
             continue
         if not any(
-            is_promotable(record) and record_covers_entry(record, entry)
+            is_promotable(record)
+            and record_covers_entry(
+                record,
+                entry,
+                require_promotion_identity=require_promotion_identity,
+            )
             for _, record in records
         ):
             problems.append(
@@ -124,6 +131,8 @@ def _verified_without_record(
 def _blocking_without_record(
     entries: list[dict[str, Any]],
     records: list[tuple[pathlib.Path, dict[str, Any]]],
+    *,
+    require_promotion_identity: bool = False,
 ) -> list[str]:
     """Return release-blocking rows that no valid record covers."""
     problems: list[str] = []
@@ -131,7 +140,12 @@ def _blocking_without_record(
         if entry.get("release_blocking") is not True:
             continue
         if not any(
-            is_promotable(record) and record_covers_entry(record, entry)
+            is_promotable(record)
+            and record_covers_entry(
+                record,
+                entry,
+                require_promotion_identity=require_promotion_identity,
+            )
             for _, record in records
         ):
             problems.append(
@@ -151,6 +165,7 @@ def validate(
     require_ci: bool = False,
     candidate_sha: str = "",
     workflow_run_url: str = "",
+    require_promotion_identity: bool = False,
 ) -> list[str]:
     """Return every evidence-contract and matrix-binding violation."""
     problems = _record_problems(
@@ -160,9 +175,21 @@ def validate(
         workflow_run_url=workflow_run_url,
     )
     entries = matrix["entries"]
-    problems.extend(_verified_without_record(entries, records))
+    problems.extend(
+        _verified_without_record(
+            entries,
+            records,
+            require_promotion_identity=require_promotion_identity,
+        )
+    )
     if require_blocking:
-        problems.extend(_blocking_without_record(entries, records))
+        problems.extend(
+            _blocking_without_record(
+                entries,
+                records,
+                require_promotion_identity=require_promotion_identity,
+            )
+        )
     return problems
 
 
@@ -192,6 +219,12 @@ def _parser() -> argparse.ArgumentParser:
         default="",
         help="require every record to name this workflow run (release stage)",
     )
+    parser.add_argument(
+        "--require-promotion-identity",
+        action="store_true",
+        help="require the canonical module build identity (feature manifest "
+        "digest and ABI version) on every covering record",
+    )
     return parser
 
 
@@ -214,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:
         require_ci=args.require_ci,
         candidate_sha=args.candidate_sha,
         workflow_run_url=args.workflow_run_url,
+        require_promotion_identity=args.require_promotion_identity,
     )
     if problems:
         for problem in problems:
