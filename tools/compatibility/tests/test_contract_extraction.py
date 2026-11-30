@@ -67,6 +67,34 @@ REPO = Path(__file__).resolve().parents[3]
 INDEX = REPO / "tools" / "compatibility" / "contracts" / "INDEX.json"
 
 
+def _assert_compatibility_filter_covers_config_merge_sources(workflow: str) -> None:
+    """Assert the compatibility_contract filter block covers CONFIG_MERGE_SOURCES.
+
+    This helper isolates the filter parsing logic so the test function stays
+    within the cognitive complexity threshold.
+    """
+    lines = workflow.splitlines()
+    filter_start = next(
+        (i for i, line in enumerate(lines) if line.strip() == "compatibility_contract:"),
+        None,
+    )
+    if filter_start is None:
+        raise AssertionError("compatibility_contract filter expected but not found")
+    filter_indent = len(lines[filter_start]) - len(lines[filter_start].lstrip())
+    filter_lines = []
+    for line in lines[filter_start + 1 :]:
+        indentation = len(line) - len(line.lstrip())
+        if line.strip() and indentation <= filter_indent:
+            break
+        filter_lines.append(line)
+    watched_paths = {
+        line.strip()[3:-1]
+        for line in filter_lines
+        if line.strip().startswith("- '") and line.strip().endswith("'")
+    }
+    assert set(CONFIG_MERGE_SOURCES) <= watched_paths
+
+
 @pytest.fixture(scope="module")
 def worktree_surfaces():
     """Extract the working tree contract once for the module."""
@@ -1128,8 +1156,10 @@ def test_compatibility_workflow_watches_runtime_default_sources() -> None:
     """The contract gate runs when any hashed runtime-default source changes.
 
     The gate is now unconditional (it always runs on pull requests), which is
-    strictly stronger than a path filter.  This test accepts either the old
-    filter-based design or the new unconditional design.
+    strictly stronger than the old filter-based design.  This test accepts either
+    design: if the job has a top-level 'if:' condition, assert its filter covers
+    CONFIG_MERGE_SOURCES; otherwise the unconditional job trivially satisfies the
+    requirement.
     """
     workflow = (REPO / ".github" / "workflows" / "ci.yml").read_text(
         encoding="utf-8"
@@ -1137,12 +1167,10 @@ def test_compatibility_workflow_watches_runtime_default_sources() -> None:
     lines = workflow.splitlines()
 
     # Try to find the compatibility_contract job.
-    job_start = None
-    for index, line in enumerate(lines):
-        if line.strip() == "compatibility-contract-gates:":
-            job_start = index
-            break
-
+    job_start = next(
+        (i for i, line in enumerate(lines) if line.strip() == "compatibility-contract-gates:"),
+        None,
+    )
     if job_start is None:
         raise AssertionError("compatibility-contract-gates job not found in ci.yml")
 
@@ -1161,38 +1189,12 @@ def test_compatibility_workflow_watches_runtime_default_sources() -> None:
             has_job_if = True
             break
 
-    if has_job_if:
-        # Old filter-based design: find the filter block and assert it covers
-        # CONFIG_MERGE_SOURCES.  The filter block lives under
-        # needs.changes.outputs.compatibility_contract.
-        filter_start = next(
-            (
-                index
-                for index, line in enumerate(lines)
-                if line.strip() == "compatibility_contract:"
-            ),
-            None,
-        )
-        if filter_start is None:
-            raise AssertionError(
-                "compatibility_contract filter expected but not found"
-            )
-        filter_indent = len(lines[filter_start]) - len(lines[filter_start].lstrip())
-        filter_lines = []
-        for line in lines[filter_start + 1 :]:
-            indentation = len(line) - len(line.lstrip())
-            if line.strip() and indentation <= filter_indent:
-                break
-            filter_lines.append(line)
-        watched_paths = {
-            line.strip()[3:-1]
-            for line in filter_lines
-            if line.strip().startswith("- '") and line.strip().endswith("'")
-        }
-        assert set(CONFIG_MERGE_SOURCES) <= watched_paths
-    else:
+    if not has_job_if:
         # New unconditional design: no filter required, the job always runs.
-        pass
+        return
+
+    # Old filter-based design: delegate to helper.
+    _assert_compatibility_filter_covers_config_merge_sources(workflow)
 
 
 def test_http_rebinding_fingerprint_includes_test_digests():
