@@ -198,8 +198,11 @@ main() {
     local inspected
     local approved
 
+    local argument
+
     while [[ $# -gt 0 ]]; do
-        case "$1" in
+        argument="$1"
+        case "${argument}" in
             --key-file)
                 [[ $# -ge 2 ]] || { usage; return 1; }
                 key_file="$2"
@@ -221,7 +224,7 @@ main() {
                 ;;
             *)
                 usage
-                fail "unknown argument: $1"
+                fail "unknown argument: ${argument}"
                 return 1
                 ;;
         esac
