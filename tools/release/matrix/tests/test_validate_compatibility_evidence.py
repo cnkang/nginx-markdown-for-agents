@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from tools.release.matrix.evidence_contract import canonical_build_identity
 from tools.release.matrix.tests.test_evidence_contract import _record, _ubuntu_record
 from tools.release.matrix.validate_compatibility_evidence import (
     main,
@@ -35,6 +36,13 @@ def _matrix(*rows: dict) -> dict:
     return {"entries": list(rows)}
 
 
+def _canonical_row(**overrides) -> dict:
+    _, digest, abi_version = canonical_build_identity()
+    row = _row(feature_manifest_digest=digest, abi_version=abi_version)
+    row.update(overrides)
+    return row
+
+
 def _write(directory: Path, name: str, record: dict) -> tuple[Path, dict]:
     path = directory / name
     path.write_text(json.dumps(record), encoding="utf-8")
@@ -49,6 +57,90 @@ def test_verified_row_with_record_passes(tmp_path: Path) -> None:
 def test_verified_row_without_record_fails() -> None:
     problems = validate(_matrix(_row()), [])
     assert any("verified without a matching evidence record" in p for p in problems)
+
+
+def test_require_promotion_identity_accepts_canonical_record(
+    tmp_path: Path,
+) -> None:
+    records = [_write(tmp_path, "a.json", _record())]
+
+    assert (
+        validate(
+            _matrix(_canonical_row()),
+            records,
+            require_blocking=True,
+            require_promotion_identity=True,
+        )
+        == []
+    )
+
+
+def test_require_promotion_identity_rejects_other_feature_digest(
+    tmp_path: Path,
+) -> None:
+    records = [
+        _write(
+            tmp_path,
+            "a.json",
+            _record(feature_manifest_digest="sha256:" + "f" * 64),
+        )
+    ]
+
+    problems = validate(
+        _matrix(_canonical_row()),
+        records,
+        require_blocking=True,
+        require_promotion_identity=True,
+    )
+
+    assert any("release-blocking without" in p for p in problems)
+
+
+def test_require_promotion_identity_rejects_other_abi(
+    tmp_path: Path,
+) -> None:
+    records = [_write(tmp_path, "a.json", _record(abi_version=99))]
+
+    problems = validate(
+        _matrix(_canonical_row()),
+        records,
+        require_blocking=True,
+        require_promotion_identity=True,
+    )
+
+    assert any("release-blocking without" in p for p in problems)
+
+
+def test_require_promotion_identity_rejects_absent_identity(
+    tmp_path: Path,
+) -> None:
+    record = _record()
+    del record["feature_manifest_digest"]
+    del record["abi_version"]
+    records = [_write(tmp_path, "a.json", record)]
+
+    problems = validate(
+        _matrix(_canonical_row()),
+        records,
+        require_blocking=True,
+        require_promotion_identity=True,
+    )
+
+    assert any("release-blocking without" in p for p in problems)
+
+
+def test_require_promotion_identity_default_preserves_previous_behavior(
+    tmp_path: Path,
+) -> None:
+    records = [
+        _write(
+            tmp_path,
+            "a.json",
+            _record(feature_manifest_digest="sha256:" + "f" * 64),
+        )
+    ]
+
+    assert validate(_matrix(_row()), records) == []
 
 
 def test_unverified_row_needs_no_record() -> None:
