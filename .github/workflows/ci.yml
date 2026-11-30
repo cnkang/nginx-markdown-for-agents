@@ -127,7 +127,6 @@ jobs:
       corpus_tools: ${{ steps.filter.outputs.corpus_tools }}
       harness_tooling: ${{ steps.filter.outputs.harness_tooling }}
       contract_gates: ${{ steps.filter.outputs.contract_gates }}
-      compatibility_contract: ${{ steps.filter.outputs.compatibility_contract }}
       workflows: ${{ steps.filter.outputs.workflows }}
     steps:
       - name: Checkout repository
@@ -217,6 +216,10 @@ jobs:
               - 'tools/ci/coverage_gate.py'
               - 'tools/ci/validate_required_workflow_contexts.py'
               - 'tools/ci/test_validate_required_workflow_contexts.py'
+              - 'tools/ci/required-check-contexts.json'
+              - 'tools/ci/verify_nginx_signing_key.sh'
+              - 'tools/ci/nginx-signing-key-fingerprints.txt'
+              - 'tools/ci/test_verify_nginx_signing_key.sh'
               - 'tools/ci/verify_real_nginx_ims.sh'
               - 'tools/ci/retry_transient.sh'
               - 'tools/ci/test_retry_transient.py'
@@ -256,29 +259,6 @@ jobs:
               # Package metadata and the shipped module snippets are validated
               # by this job, so packaging changes must trigger it.
               - 'packaging/**'
-            compatibility_contract:
-              # Every path the cross-release contract manifest reads.  A change
-              # to any of them can move a frozen surface, so the gate that
-              # compares against the published anchors has to run.
-              - 'tools/compatibility/**'
-              - 'schemas/metrics-v1.registry.json'
-              - 'schemas/diagnostics.schema.json'
-              - 'components/rust-converter/reason_registry.toml'
-              - 'components/rust-converter/include/markdown_converter.h'
-              - 'components/nginx-module/src/ngx_http_markdown_config_directives_impl.h'
-              - 'components/nginx-module/src/ngx_http_markdown_config_merge_impl.h'
-              - 'components/nginx-module/src/ngx_http_markdown_directive_names.h'
-              - 'components/nginx-module/src/ngx_http_markdown_filter_module.h'
-              - 'components/nginx-module/src/ngx_http_markdown_metrics_v1_renderer.h'
-              - 'components/nginx-module/tests/unit/**'
-              - 'tools/e2e/**'
-              - 'tools/release-matrix.json'
-              - 'packaging/nfpm/nfpm.yaml'
-              - 'packaging/scripts/release_version.py'
-              - 'packaging/scripts/validate-version.sh'
-              - 'packaging/tests/test-version-ordering.sh'
-              - 'docs/harness/public-surface-inventory.json'
-              - 'Makefile'
             workflows:
               - '.github/workflows/**'
 
@@ -683,12 +663,12 @@ jobs:
   compatibility-contract-gates:
     name: Cross-Release Compatibility Gates
     needs: changes
-    # Blocking.  The gate compares the candidate against frozen manifests of
-    # published release tags, which the current-surface drift gate cannot do:
-    # one change can edit the implementation and its inventory together.
-    if: >-
-      needs.changes.outputs.compatibility_contract == 'true' ||
-      needs.changes.outputs.workflows == 'true'
+    # Blocking and unconditional.  The gate compares the candidate against
+    # frozen manifests of published release tags, which the current-surface
+    # drift gate cannot do: one change can edit the implementation and its
+    # inventory together.  Running on every pull request keeps the required
+    # check honest: a path filter cannot make it skip a relevant change, and
+    # the job is lightweight (anchors + contract fixtures).
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

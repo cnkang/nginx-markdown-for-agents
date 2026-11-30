@@ -1392,8 +1392,20 @@ jobs:
             if [[ $((minor % 2)) -ne 0 ]]; then
               channel="mainline/"
             fi
+            # Pin the approved key set before dnf can trust the repository.
+            # A gpgkey= URL would import whatever the host serves.
+            key_bundle="$(mktemp)"
+            bash tools/ci/retry_transient.sh -- \
+              curl -fsSL https://nginx.org/keys/nginx_signing.key -o "${key_bundle}"
+            bash tools/ci/verify_nginx_signing_key.sh --key-file "${key_bundle}"
+            docker exec nginx-org-host mkdir -p /etc/pki/rpm-gpg
+            docker cp "${key_bundle}" \
+              nginx-org-host:/etc/pki/rpm-gpg/nginx_signing.key
+            docker exec nginx-org-host chmod 644 \
+              /etc/pki/rpm-gpg/nginx_signing.key
+            rm -f "${key_bundle}"
             docker exec -e CHANNEL="${channel}" nginx-org-host sh -c \
-              'printf "[nginx-org]\nname=nginx.org\nbaseurl=https://nginx.org/packages/%scentos/\$releasever/\$basearch/\ngpgcheck=1\nenabled=1\ngpgkey=https://nginx.org/keys/nginx_signing.key\nmodule_hotfixes=true\n" "${CHANNEL}" > /etc/yum.repos.d/nginx.repo'
+              'printf "[nginx-org]\nname=nginx.org\nbaseurl=https://nginx.org/packages/%scentos/\$releasever/\$basearch/\ngpgcheck=1\nenabled=1\ngpgkey=file:///etc/pki/rpm-gpg/nginx_signing.key\nmodule_hotfixes=true\n" "${CHANNEL}" > /etc/yum.repos.d/nginx.repo'
             bash tools/ci/retry_transient.sh -- docker exec nginx-org-host \
               dnf install -y python3 binutils "nginx-${NGINX_VERSION}"
           fi
@@ -2196,8 +2208,10 @@ jobs:
           persist-credentials: false
           # Full history is required to resolve a merge base against origin/main
           # when this job runs on a non-main branch (shallow checkouts have no
-          # common ancestor and make STYLE_BASE unresolvable).
+          # common ancestor and make STYLE_BASE unresolvable).  Tags are
+          # required by the cross-release compatibility anchors.
           fetch-depth: 0
+          fetch-tags: true
 
       - name: Set up Python for release gates
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -2355,6 +2369,19 @@ jobs:
             exit 1
           }
           echo "Python release dependencies ${dependency_versions} are available."
+        shell: bash
+
+      - name: Verify every frozen compatibility anchor
+        # The cross-release contract compares the candidate with manifests
+        # extracted from the published release tags.  The gate is part of the
+        # required pull-request checks; running it here as well makes the
+        # canonical release path fail closed when an anchor is missing or a
+        # frozen surface moved.
+        run: PYTHONPATH=. python3 -m tools.compatibility verify-anchors --repo-root .
+        shell: bash
+
+      - name: Run the blocking cross-release compatibility gate
+        run: make compatibility-contract-check
         shell: bash
 
       - name: Download all DEB artifacts
