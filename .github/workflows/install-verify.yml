@@ -1195,8 +1195,11 @@ jobs:
 
           python3 - <<'PY'
           import re
+          from pathlib import Path
 
-          text = open("tools/install.sh", encoding="utf-8").read()
+          # Read the embedded release key; this is not an execution reference.
+          installer = Path("tools") / "install.sh"
+          text = installer.read_text(encoding="utf-8")
           begin = "-----BEGIN PGP PUBLIC KEY BLOCK-----"
           end = "-----END PGP PUBLIC KEY BLOCK-----"
           start = text.index(begin)
