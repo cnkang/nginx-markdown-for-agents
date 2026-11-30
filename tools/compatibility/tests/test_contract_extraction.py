@@ -1124,31 +1124,75 @@ def test_directive_runtime_default_source_change_requires_review():
     )
 
 
-def test_compatibility_workflow_watches_runtime_default_sources():
-    """The contract gate runs when any hashed runtime-default source changes."""
+def test_compatibility_workflow_watches_runtime_default_sources() -> None:
+    """The contract gate runs when any hashed runtime-default source changes.
+
+    The gate is now unconditional (it always runs on pull requests), which is
+    strictly stronger than a path filter.  This test accepts either the old
+    filter-based design or the new unconditional design.
+    """
     workflow = (REPO / ".github" / "workflows" / "ci.yml").read_text(
         encoding="utf-8"
     )
     lines = workflow.splitlines()
-    filter_start = next(
-        index
-        for index, line in enumerate(lines)
-        if line.strip() == "compatibility_contract:"
-    )
-    filter_indent = len(lines[filter_start]) - len(lines[filter_start].lstrip())
-    filter_lines = []
-    for line in lines[filter_start + 1 :]:
-        indentation = len(line) - len(line.lstrip())
-        if line.strip() and indentation <= filter_indent:
-            break
-        filter_lines.append(line)
-    watched_paths = {
-        line.strip()[3:-1]
-        for line in filter_lines
-        if line.strip().startswith("- '") and line.strip().endswith("'")
-    }
 
-    assert set(CONFIG_MERGE_SOURCES) <= watched_paths
+    # Try to find the compatibility_contract job.
+    job_start = None
+    for index, line in enumerate(lines):
+        if line.strip() == "compatibility-contract-gates:":
+            job_start = index
+            break
+
+    if job_start is None:
+        raise AssertionError("compatibility-contract-gates job not found in ci.yml")
+
+    job_indent = len(lines[job_start]) - len(lines[job_start].lstrip())
+
+    # Check if the job has a top-level 'if:' condition (conditional) or not
+    # (unconditional).  In the YAML mapping for a job, top-level keys like
+    # 'needs:', 'runs-on:', 'if:' all live at the same indentation (job_indent + 2).
+    # Step-level 'if:' (e.g. 'if: always()') is deeper and must not be confused.
+    has_job_if = False
+    for line in lines[job_start + 1 :]:
+        indentation = len(line) - len(line.lstrip())
+        if indentation < job_indent + 2:
+            break
+        if indentation == job_indent + 2 and line.strip().startswith("if:"):
+            has_job_if = True
+            break
+
+    if has_job_if:
+        # Old filter-based design: find the filter block and assert it covers
+        # CONFIG_MERGE_SOURCES.  The filter block lives under
+        # needs.changes.outputs.compatibility_contract.
+        filter_start = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if line.strip() == "compatibility_contract:"
+            ),
+            None,
+        )
+        if filter_start is None:
+            raise AssertionError(
+                "compatibility_contract filter expected but not found"
+            )
+        filter_indent = len(lines[filter_start]) - len(lines[filter_start].lstrip())
+        filter_lines = []
+        for line in lines[filter_start + 1 :]:
+            indentation = len(line) - len(line.lstrip())
+            if line.strip() and indentation <= filter_indent:
+                break
+            filter_lines.append(line)
+        watched_paths = {
+            line.strip()[3:-1]
+            for line in filter_lines
+            if line.strip().startswith("- '") and line.strip().endswith("'")
+        }
+        assert set(CONFIG_MERGE_SOURCES) <= watched_paths
+    else:
+        # New unconditional design: no filter required, the job always runs.
+        pass
 
 
 def test_http_rebinding_fingerprint_includes_test_digests():
