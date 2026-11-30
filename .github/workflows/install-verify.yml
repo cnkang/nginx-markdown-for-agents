@@ -446,6 +446,8 @@ jobs:
                       "environment_slug": env["env_slug"],
                       "artifact_name": f"install-verify-{env['env_slug']}-{item['variant']}-{env_nginx}",
                       "variant": item["variant"],
+                      "asset_url": asset_urls.get(asset_name, ""),
+                      "expected_sha256": manifest_digests.get(asset_name, ""),
                       "expected_error_category": expected_error_category,
                       "expected_install_success": expected_error_category == "",
                   })
@@ -735,6 +737,19 @@ jobs:
             nginx -V 2>&1
             echo ""
           } > "${RESULTS_DIR}/env-snapshot.txt" 2>&1
+
+      - name: Pin the resolved release asset
+        if: matrix.target.expected_install_success
+        env:
+          ASSET_URL: ${{ matrix.target.asset_url }}
+          ASSET_SHA256: ${{ matrix.target.expected_sha256 }}
+        run: |
+          if [[ -n "${ASSET_URL}" && -n "${ASSET_SHA256}" ]]; then
+            {
+              echo "DOWNLOAD_URL_OVERRIDE=${ASSET_URL}"
+              echo "DOWNLOAD_SHA256=${ASSET_SHA256}"
+            } >> "${GITHUB_ENV}"
+          fi
 
       - name: Run install script
         id: install
