@@ -738,6 +738,54 @@ jobs:
             echo ""
           } > "${RESULTS_DIR}/env-snapshot.txt" 2>&1
 
+      - name: Verify the signed release manifest
+        if: matrix.target.expected_install_success
+        env:
+          MANIFEST_URL: ${{ needs.resolve-matrix.outputs.manifest_url }}
+          MANIFEST_SIGNATURE_URL: ${{ needs.resolve-matrix.outputs.manifest_signature_url }}
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            -o /tmp/SHA256SUMS "${MANIFEST_URL}"
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            -o /tmp/SHA256SUMS.asc "${MANIFEST_SIGNATURE_URL}"
+
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          # Read the embedded release key; this is not an execution reference.
+          installer = Path("tools") / "install.sh"
+          text = installer.read_text(encoding="utf-8")
+          begin = "-----BEGIN PGP PUBLIC KEY BLOCK-----"
+          end = "-----END PGP PUBLIC KEY BLOCK-----"
+          start = text.index(begin)
+          stop = text.index(end, start) + len(end)
+          with open("/tmp/release-key.asc", "w", encoding="utf-8") as key:
+              key.write(text[start:stop] + "\n")
+          match = re.search(
+              r'TRUSTED_FINGERPRINT="\$\{TRUSTED_FINGERPRINT:-([0-9A-Fa-f]{40})\}"',
+              text,
+          )
+          if match is None:
+              raise SystemExit("release fingerprint is not embedded in install.sh")
+          with open("/tmp/release-fingerprint", "w", encoding="utf-8") as pin:
+              pin.write(match.group(1).upper())
+          PY
+
+          gpg_home="$(mktemp -d)"
+          chmod 700 "${gpg_home}"
+          GNUPGHOME="${gpg_home}" gpg --batch --import \
+            /tmp/release-key.asc >/dev/null 2>&1
+          status="$(GNUPGHOME="${gpg_home}" gpg --batch --status-fd=1 \
+            --verify /tmp/SHA256SUMS.asc /tmp/SHA256SUMS 2>/dev/null)"
+          rm -rf "${gpg_home}"
+          expected="$(cat /tmp/release-fingerprint)"
+          if ! grep -q "VALIDSIG ${expected}" <<<"${status}"; then
+            echo "::error::SHA256SUMS signature does not match ${expected}"
+            exit 1
+          fi
+
       - name: Pin the resolved release asset
         if: matrix.target.expected_install_success
         env:
@@ -766,7 +814,10 @@ jobs:
 
           set +e
 
-          ${SUDO} env SKIP_ROOT_CHECK=1 VERSION="${VERSION}" bash tools/install.sh --json \
+          ${SUDO} env SKIP_ROOT_CHECK=1 VERSION="${VERSION}" \
+            DOWNLOAD_URL_OVERRIDE="${DOWNLOAD_URL_OVERRIDE:-}" \
+            DOWNLOAD_SHA256="${DOWNLOAD_SHA256:-}" \
+            bash tools/install.sh --json \
             > "${RESULTS_DIR}/install-stdout.json" \
             2> "${RESULTS_DIR}/install-stderr.log"
           INSTALL_EXIT=$?
