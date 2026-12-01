@@ -987,6 +987,8 @@ def test_canonical_ubuntu_native_rows_survive(tmp_path, monkeypatch):
         "release_blocking": True,
         "owner_workflow": ".github/workflows/release-packages.yml",
         "support_tier": "supported",
+        "feature_manifest_digest": um._feature_manifest_digest(),
+        "abi_version": um._frozen_abi_version(),
     }
     matrix_path, _, _ = _setup_canonical_cli_env(
         tmp_path,
@@ -1032,3 +1034,74 @@ def test_canonical_binding_refresh_is_written(tmp_path, monkeypatch):
     assert um.main([]) == 0
     assert matrix_path.read_text() == first
     assert not diff_path.exists()
+
+
+def test_canonical_binding_only_refresh_runs_without_version_change(
+    tmp_path, monkeypatch
+):
+    """A stale binding on supported rows triggers a write even with no diff."""
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        entry["feature_manifest_digest"] = "sha256:old"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    monkeypatch.setattr(um, "_feature_manifest_digest", lambda: "sha256:new")
+    assert um.main([]) == 0
+    updated = json.loads(matrix_path.read_text())
+    assert {
+        entry["feature_manifest_digest"] for entry in updated["entries"]
+    } == {"sha256:new"}
+    assert diff_path.exists()
+
+    first = matrix_path.read_text()
+    diff_path.unlink()
+    assert um.main([]) == 0
+    assert matrix_path.read_text() == first
+    assert not diff_path.exists()
+
+
+def test_canonical_distribution_binding_refresh_is_written(
+    tmp_path, monkeypatch
+):
+    """Distribution-specific dynamic rows participate in the binding check."""
+    ubuntu_row = {
+        "nginx_version": "1.24.0",
+        "nginx_channel": "stable",
+        "os": "ubuntu-24.04",
+        "libc": "glibc",
+        "arch": "amd64",
+        "artifact_type": "dynamic-module",
+        "test_level": "smoke-test",
+        "release_blocking": True,
+        "owner_workflow": ".github/workflows/release-packages.yml",
+        "support_tier": "supported",
+        "feature_manifest_digest": "sha256:old",
+        "abi_version": um._frozen_abi_version(),
+    }
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+        extra_entries=[ubuntu_row],
+    )
+
+    monkeypatch.setattr(um, "_feature_manifest_digest", lambda: "sha256:new")
+    assert um.main([]) == 0
+    updated = json.loads(matrix_path.read_text())
+    distribution = [
+        entry
+        for entry in updated["entries"]
+        if entry.get("os") == "ubuntu-24.04"
+    ]
+    assert distribution
+    assert {
+        entry["feature_manifest_digest"] for entry in distribution
+    } == {"sha256:new"}
+    assert diff_path.exists()

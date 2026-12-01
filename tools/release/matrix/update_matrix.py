@@ -1488,27 +1488,31 @@ def _effective_auto_entries(data: dict) -> list[dict]:
     return auto_entries
 
 
-def _binding_map(entries: list[dict]) -> dict[tuple[str, str, str], tuple]:
-    """Map each row identity to its binding fields."""
+def _dynamic_binding_map(entries: list[dict]) -> dict[tuple[str, str, str], tuple]:
+    """Map every dynamic row identity to its digest and ABI binding."""
     return {
         _matrix_entry_identity(entry): (
             entry.get("feature_manifest_digest"),
             entry.get("abi_version"),
         )
         for entry in entries
+        if entry.get("artifact_type") == "dynamic-module"
     }
 
 
-def _bindings_changed(
-    current_auto: list[dict], effective_auto: list[dict]
-) -> bool:
-    """Return whether a shared row's digest or ABI binding changed."""
-    current = _binding_map(current_auto)
-    effective = _binding_map(effective_auto)
-    shared = {key: current[key] for key in current if key in effective}
-    return shared != {
-        key: effective[key] for key in effective if key in current
-    }
+def _dynamic_bindings_stale(data: dict, digest: str, abi_version: int) -> bool:
+    """Return whether a dynamic row carries a stale digest or ABI binding."""
+    if not _is_canonical_document(data):
+        return False
+    for entry in data.get("entries", []):
+        if entry.get("artifact_type") != "dynamic-module":
+            continue
+        if (
+            entry.get("feature_manifest_digest") != digest
+            or entry.get("abi_version") != abi_version
+        ):
+            return True
+    return False
 
 
 def _prepare_matrix_data(
@@ -1552,9 +1556,16 @@ def _finalize_effective_diff(
         for version in effective_diff.removed_versions
         if version not in retained
     ]
-    if effective_auto and _bindings_changed(current_auto, effective_auto):
-        effective_diff.has_changes = True
     return effective_diff
+
+
+def _effective_write_needed(
+    diff: MatrixDiff, data: dict, before_bindings: dict
+) -> bool:
+    """Include binding refreshes in the write decision."""
+    if _dynamic_binding_map(data.get("entries", [])) != before_bindings:
+        diff.has_changes = True
+    return diff.has_changes
 
 
 def _run_write_mode(
@@ -1580,6 +1591,7 @@ def _run_write_mode(
     except OSError:
         matrix_backup = None
 
+    before_bindings = _dynamic_binding_map(data.get("entries", []))
     effective_merged = _prepare_matrix_data(data, merged, diff)
     if effective_merged is None:
         return 1
@@ -1590,7 +1602,7 @@ def _run_write_mode(
     effective_diff = _finalize_effective_diff(data, current_auto, diff)
     _log_diff_summary(effective_diff)
 
-    if not effective_diff.has_changes:
+    if not _effective_write_needed(effective_diff, data, before_bindings):
         print(
             "Matrix is up to date after policy retention — "
             "no effective changes."
@@ -1700,6 +1712,9 @@ def main(
 
     # --- Load existing matrix ------------------------------------------------
     data, current_auto, manual_entries = load_matrix(MATRIX_PATH)
+    bindings_stale = _dynamic_bindings_stale(
+        data, _feature_manifest_digest(), _frozen_abi_version()
+    )
 
     # --- Compute desired auto entries and merge ------------------------------
     desired_auto = compute_matrix(versions, OS_TYPES, ARCHS)
@@ -1727,16 +1742,24 @@ def main(
         _log_diff_summary(diff)
 
     # --- Handle based on mode ------------------------------------------------
-    if not diff.has_changes:
+    if not diff.has_changes and not bindings_stale:
         print("Matrix is up to date — no changes needed.")
         return 0
-    elif args.check_only:
-        return _handle_check_only(diff)
-    elif args.dry_run:
-        return _handle_dry_run(diff)
-    else:
-        # --- Normal write mode -----------------------------------------------
-        return _run_write_mode(data, merged, diff, current_auto)
+    if args.check_only:
+        if diff.has_changes:
+            return _handle_check_only(diff)
+        print(
+            "Stale matrix: feature-manifest digest or ABI binding changed",
+            file=sys.stderr,
+        )
+        return 2
+    if args.dry_run:
+        if diff.has_changes:
+            return _handle_dry_run(diff)
+        print("Dry-run: dynamic-row bindings would be refreshed.")
+        return 0
+    # --- Normal write mode ---------------------------------------------------
+    return _run_write_mode(data, merged, diff, current_auto)
 
 
 if __name__ == "__main__":
