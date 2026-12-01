@@ -1000,3 +1000,35 @@ def test_canonical_ubuntu_native_rows_survive(tmp_path, monkeypatch):
 
     matrix = json.loads(matrix_path.read_text())
     assert ubuntu_row in matrix["entries"]
+
+
+def test_canonical_binding_refresh_is_written(tmp_path, monkeypatch):
+    """A digest binding change reaches the matrix even without a version move."""
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        entry["support_tier"] = "best-effort"
+        entry["verification_state"] = "pending"
+        entry["support_stage"] = "best-effort"
+        entry["feature_manifest_digest"] = "sha256:old"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    monkeypatch.setattr(um, "_feature_manifest_digest", lambda: "sha256:new")
+    assert um.main([]) == 0
+
+    updated = json.loads(matrix_path.read_text())
+    assert {
+        entry["feature_manifest_digest"] for entry in updated["entries"]
+    } == {"sha256:new"}
+    assert diff_path.exists()
+
+    first = matrix_path.read_text()
+    diff_path.unlink()
+    assert um.main([]) == 0
+    assert matrix_path.read_text() == first
+    assert not diff_path.exists()

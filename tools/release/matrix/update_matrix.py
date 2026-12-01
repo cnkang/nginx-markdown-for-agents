@@ -546,6 +546,8 @@ def _supported_dynamic_entry(entry: dict) -> dict | None:
         "arch": arch,
         "support_tier": "full" if tier != "best-effort" else "best-effort",
         "nginx_channel": normalized.get("nginx_channel", classify_version(version)),
+        "feature_manifest_digest": normalized.get("feature_manifest_digest"),
+        "abi_version": normalized.get("abi_version"),
     }
 
 
@@ -1479,22 +1481,34 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
     data.pop("matrix", None)
 
 
-def _effective_matrix_diff(
-    data: dict, current_auto: list[dict], fallback: MatrixDiff
-) -> MatrixDiff:
-    """Return the diff of the effective matrix, or ``fallback`` on failure."""
-    try:
-        effective_entries = _matrix_entry_list(data, MATRIX_PATH)
-        effective_auto, _ = _split_matrix_entries(
-            effective_entries, MATRIX_PATH
+def _effective_auto_entries(data: dict) -> list[dict]:
+    """Read the effective auto-managed rows back from prepared matrix data."""
+    entries = _matrix_entry_list(data, MATRIX_PATH)
+    auto_entries, _ = _split_matrix_entries(entries, MATRIX_PATH)
+    return auto_entries
+
+
+def _binding_map(entries: list[dict]) -> dict[tuple[str, str, str], tuple]:
+    """Map each row identity to its binding fields."""
+    return {
+        _matrix_entry_identity(entry): (
+            entry.get("feature_manifest_digest"),
+            entry.get("abi_version"),
         )
-        return diff_matrix(current_auto, effective_auto)
-    except (SystemExit, TypeError, ValueError, OSError) as exc:
-        print(
-            f"Warning: could not recompute the effective matrix diff: {exc}",
-            file=sys.stderr,
-        )
-        return fallback
+        for entry in entries
+    }
+
+
+def _bindings_changed(
+    current_auto: list[dict], effective_auto: list[dict]
+) -> bool:
+    """Return whether a shared row's digest or ABI binding changed."""
+    current = _binding_map(current_auto)
+    effective = _binding_map(effective_auto)
+    shared = {key: current[key] for key in current if key in effective}
+    return shared != {
+        key: effective[key] for key in effective if key in current
+    }
 
 
 def _prepare_matrix_data(
@@ -1520,8 +1534,17 @@ def _prepare_matrix_data(
 def _finalize_effective_diff(
     data: dict, current_auto: list[dict], diff: MatrixDiff
 ) -> MatrixDiff:
-    """Recompute the effective diff and remove policy-retained removals."""
-    effective_diff = _effective_matrix_diff(data, current_auto, diff)
+    """Recompute the effective diff and include binding changes."""
+    effective_auto: list[dict] = []
+    try:
+        effective_auto = _effective_auto_entries(data)
+        effective_diff = diff_matrix(current_auto, effective_auto)
+    except (SystemExit, TypeError, ValueError, OSError) as exc:
+        print(
+            f"Warning: could not recompute the effective matrix diff: {exc}",
+            file=sys.stderr,
+        )
+        effective_diff = diff
     effective_diff.retained_versions = list(diff.retained_versions)
     retained = set(effective_diff.retained_versions)
     effective_diff.removed_versions = [
@@ -1529,6 +1552,8 @@ def _finalize_effective_diff(
         for version in effective_diff.removed_versions
         if version not in retained
     ]
+    if effective_auto and _bindings_changed(current_auto, effective_auto):
+        effective_diff.has_changes = True
     return effective_diff
 
 
