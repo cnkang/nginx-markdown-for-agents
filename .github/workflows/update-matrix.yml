@@ -97,6 +97,7 @@ jobs:
 
           added = diff.get("added_versions", [])
           removed = diff.get("removed_versions", [])
+          retained = diff.get("retained_versions", [])
           parts = []
           if added:
               parts.append("add " + ", ".join(added))
@@ -122,6 +123,15 @@ jobs:
           if removed:
               body_lines.append("### Removed versions")
               body_lines.extend(f"- `{version}`" for version in removed)
+              body_lines.append("")
+          if retained:
+              body_lines.append("### Retained supported versions")
+              body_lines.append(
+                  "These versions are no longer listed on the nginx.org "
+                  "download page. Their supported rows remain release "
+                  "promises until a maintainer retires them with evidence."
+              )
+              body_lines.extend(f"- `{version}`" for version in retained)
               body_lines.append("")
           if not added and not removed:
               body_lines.append(

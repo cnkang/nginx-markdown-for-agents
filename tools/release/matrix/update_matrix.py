@@ -30,7 +30,7 @@ import json
 import os
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import NoReturn
@@ -113,6 +113,7 @@ class MatrixDiff:
     added_versions: list[str]
     removed_versions: list[str]
     has_changes: bool
+    retained_versions: list[str] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -706,6 +707,28 @@ def _assert_unique_identities(entries: list[dict], label: str) -> None:
         seen[identity] = index
 
 
+def _retained_auto_entries(
+    current_auto: list[dict], desired_auto: list[dict]
+) -> list[dict]:
+    """Return supported rows whose identity disappeared from upstream.
+
+    A supported row is a release promise.  Automatic discovery must not retire
+    it; a maintainer retires it through the documented promotion procedure.
+    Pending/best-effort rows are not retained automatically.
+    """
+    desired_keys = {
+        _matrix_entry_identity(entry) for entry in desired_auto
+    }
+    retained: list[dict] = []
+    for entry in current_auto:
+        if entry.get("support_tier") != SUPPORT_TIER:
+            continue
+        identity = _matrix_entry_identity(entry)
+        if identity not in desired_keys:
+            retained.append(entry)
+    return retained
+
+
 def _entry_sort_key(entry: dict) -> tuple[tuple[int, ...], str, str]:
     """Produce a sort key for a release matrix entry.
 
@@ -849,6 +872,7 @@ def write_diff_file(diff: MatrixDiff, path: Path) -> None:
     payload = {
         "added_versions": diff.added_versions,
         "removed_versions": diff.removed_versions,
+        "retained_versions": diff.retained_versions,
     }
     _write_repo_text(path, json.dumps(payload, indent=2) + "\n")
 
@@ -1009,6 +1033,8 @@ def _log_diff_summary(diff: MatrixDiff) -> None:
         print(f"  + adding version {v}")
     for v in diff.removed_versions:
         print(f"  - removing version {v}")
+    for v in diff.retained_versions:
+        print(f"  = retaining version {v} (absent upstream; manual retirement required)")
     if diff.has_changes and not diff.added_versions and not diff.removed_versions:
         print("  ~ entry-level changes detected (no version additions/removals)")
 
@@ -1188,6 +1214,45 @@ def _update_entries_for_added_versions(data: dict, diff: MatrixDiff) -> None:
             _update_entry_version_for_track(entry, track_map)
 
 
+_CANONICAL_DYNAMIC_FIELD_ORDER = (
+    "nginx_version",
+    "nginx_channel",
+    "os",
+    "libc",
+    "arch",
+    "artifact_type",
+    "test_level",
+    "release_blocking",
+    "owner_workflow",
+    "support_tier",
+    "feature_manifest_digest",
+    "abi_version",
+    "verification_state",
+    "support_stage",
+    "date",
+    "source",
+    "provenance",
+)
+
+
+def _ordered_dynamic_entry(entry: dict) -> dict:
+    """Serialize one generated row in a stable field order.
+
+    Existing rows may have been written by an older updater with a different
+    insertion order.  Rebuilding every row through one field order keeps
+    repeated runs byte-identical after the first normalization.
+    """
+    ordered = {
+        key: entry[key]
+        for key in _CANONICAL_DYNAMIC_FIELD_ORDER
+        if key in entry
+    }
+    for key in sorted(entry):
+        if key not in ordered:
+            ordered[key] = entry[key]
+    return ordered
+
+
 def _canonical_dynamic_entry(
     legacy_entry: dict, existing: dict | None = None
 ) -> dict:
@@ -1235,7 +1300,7 @@ def _canonical_dynamic_entry(
         # new-row branch so an existing row never carries stale digests.
         entry["feature_manifest_digest"] = _feature_manifest_digest()
         entry["abi_version"] = _frozen_abi_version()
-        return entry
+        return _ordered_dynamic_entry(entry)
 
     normalized = normalize_entry_aliases(legacy_entry)
     target_env = {"glibc": "gnu", "musl": "musl"}.get(libc)
@@ -1263,7 +1328,7 @@ def _canonical_dynamic_entry(
     for key in ("verification_state", "support_stage", "date", "source", "provenance"):
         if key in normalized:
             generated[key] = normalized[key]
-    return generated
+    return _ordered_dynamic_entry(generated)
 
 
 def _feature_manifest_digest() -> str:
@@ -1414,13 +1479,51 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
     data.pop("matrix", None)
 
 
+def _effective_matrix_diff(
+    data: dict, current_auto: list[dict], fallback: MatrixDiff
+) -> MatrixDiff:
+    """Return the diff of the effective matrix, or ``fallback`` on failure."""
+    try:
+        effective_entries = _matrix_entry_list(data, MATRIX_PATH)
+        effective_auto, _ = _split_matrix_entries(
+            effective_entries, MATRIX_PATH
+        )
+        return diff_matrix(current_auto, effective_auto)
+    except (SystemExit, TypeError, ValueError, OSError):
+        return fallback
+
+
+def _prepare_matrix_data(
+    data: dict, merged: list[dict], diff: MatrixDiff
+) -> list[dict] | None:
+    """Apply the generated rows to ``data``; return legacy rows or ``None``."""
+    effective_merged = _mark_new_versions_pending(merged, diff)
+    try:
+        if _is_canonical_document(data):
+            _replace_canonical_dynamic_entries(data, effective_merged)
+        else:
+            data["updated_at"] = datetime.now(timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            )
+            data["matrix"] = effective_merged
+            _update_entries_for_added_versions(data, diff)
+    except (TypeError, ValueError, OSError) as exc:
+        print(f"Error preparing matrix update: {exc}", file=sys.stderr)
+        return None
+    return effective_merged
+
+
 def _run_write_mode(
     data: dict,
     merged: list[dict],
     diff: MatrixDiff,
+    current_auto: list[dict],
 ) -> int:
     """Execute the write-mode workflow to persist the updated release matrix, replace
     the generated documentation table, and emit a machine-readable matrix-diff.
+
+    ``matrix-diff.json`` describes the *effective* change, not raw upstream
+    discovery.  Supported rows retained by policy never appear as removals.
 
     If a doc-generation or doc-write step fails, attempt matrix rollback.
 
@@ -1433,22 +1536,25 @@ def _run_write_mode(
     except OSError:
         matrix_backup = None
 
-    effective_merged = _mark_new_versions_pending(merged, diff)
-
-    try:
-        if _is_canonical_document(data):
-            _replace_canonical_dynamic_entries(data, effective_merged)
-        else:
-            data["updated_at"] = datetime.now(timezone.utc).strftime(
-                "%Y-%m-%dT%H:%M:%SZ"
-            )
-            data["matrix"] = effective_merged
-
-            # Update entries with the new version numbers if they exist
-            _update_entries_for_added_versions(data, diff)
-    except (TypeError, ValueError, OSError) as exc:
-        print(f"Error preparing matrix update: {exc}", file=sys.stderr)
+    effective_merged = _prepare_matrix_data(data, merged, diff)
+    if effective_merged is None:
         return 1
+
+    # The raw discovery diff can report a supported version as "removed" even
+    # though the effective matrix retains that row by policy.  Recompute the
+    # diff from the effective entries so PR metadata describes applied changes.
+    effective_diff = _effective_matrix_diff(data, current_auto, diff)
+    effective_diff.retained_versions = list(diff.retained_versions)
+    _log_diff_summary(effective_diff)
+
+    if not effective_diff.has_changes:
+        print(
+            "Matrix is up to date after policy retention — "
+            "no effective changes."
+        )
+        with contextlib.suppress(OSError):
+            DIFF_PATH.unlink(missing_ok=True)
+        return 0
 
     # Write matrix via crash-safe temp+rename
     try:
@@ -1477,11 +1583,16 @@ def _run_write_mode(
     if result != 0:
         return result
 
-    # Write matrix-diff.json (non-fatal)
-    try:
-        write_diff_file(diff, DIFF_PATH)
-    except (OSError, ValueError, TypeError) as exc:
-        print(f"Warning: failed to write {DIFF_PATH}: {exc}", file=sys.stderr)
+    # Write matrix-diff.json (non-fatal).  Omit the file when the effective
+    # matrix has no entry changes so a no-op run cannot create a PR.
+    if effective_diff.has_changes:
+        try:
+            write_diff_file(effective_diff, DIFF_PATH)
+        except (OSError, ValueError, TypeError) as exc:
+            print(f"Warning: failed to write {DIFF_PATH}: {exc}", file=sys.stderr)
+    else:
+        with contextlib.suppress(OSError):
+            DIFF_PATH.unlink(missing_ok=True)
 
     return 0
 
@@ -1549,13 +1660,28 @@ def main(
 
     # --- Compute desired auto entries and merge ------------------------------
     desired_auto = compute_matrix(versions, OS_TYPES, ARCHS)
+    retained_entries = _retained_auto_entries(current_auto, desired_auto)
+    if retained_entries:
+        # Supported rows are release promises.  Keep them in the desired set so
+        # the diff and PR text do not claim a removal that policy rejects.
+        desired_auto = desired_auto + retained_entries
     merged = merge_matrix(desired_auto, manual_entries)
 
     # --- Diff current auto vs desired auto -----------------------------------
     diff = diff_matrix(current_auto, desired_auto)
+    diff.retained_versions = sorted(
+        {
+            _matrix_entry_identity(entry)[0]
+            for entry in retained_entries
+        },
+        key=version_tuple,
+    )
 
     # --- Log additions / removals to stdout ----------------------------------
-    _log_diff_summary(diff)
+    # Write mode logs the effective diff after policy retention; read-only
+    # modes log the raw discovery diff.
+    if args.check_only or args.dry_run:
+        _log_diff_summary(diff)
 
     # --- Handle based on mode ------------------------------------------------
     if not diff.has_changes:
@@ -1567,7 +1693,7 @@ def main(
         return _handle_dry_run(diff)
     else:
         # --- Normal write mode -----------------------------------------------
-        return _run_write_mode(data, merged, diff)
+        return _run_write_mode(data, merged, diff, current_auto)
 
 
 if __name__ == "__main__":
