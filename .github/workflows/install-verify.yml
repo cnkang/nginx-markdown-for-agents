@@ -560,7 +560,7 @@ jobs:
       # Every successful target needs the helper because the authenticated
       # digest pin runs for image, package, and musl targets as well.
       - name: Checkout trust-policy helper
-        if: matrix.target.expected_install_success && steps.js_actions_support.outputs.supported == 'true'
+        if: matrix.target.expected_install_success || (matrix.target.pkg_manager == 'apt' && matrix.target.nginx_install_method == 'repo')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -568,7 +568,7 @@ jobs:
           path: .ci-harness
 
       - name: Checkout trust-policy helper (no JavaScript actions)
-        if: matrix.target.expected_install_success && steps.js_actions_support.outputs.supported != 'true'
+        if: (matrix.target.expected_install_success || (matrix.target.pkg_manager == 'apt' && matrix.target.nginx_install_method == 'repo')) && steps.js_actions_support.outputs.supported != 'true'
         env:
           REPO_URL: https://github.com/${{ github.repository }}.git
           WORKFLOW_SHA: ${{ github.workflow_sha }}
