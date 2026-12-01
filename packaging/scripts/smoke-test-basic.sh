@@ -29,6 +29,7 @@ set -euo pipefail
 ##############################################################################
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SIGNING_KEY_VERIFIER="${SCRIPT_DIR}/../../tools/ci/verify_nginx_signing_key.sh"
 NGINX_BIN=""
 REMOVAL_CONFIG_PATH=""
 REMOVAL_CONFIG_BACKUP=""
@@ -538,6 +539,13 @@ INSTALL_LOG="$(mktemp -t smoke-test-install.XXXXXX)"
 # Package-format-specific installation and verification
 ##############################################################################
 
+# Fail closed before any package operation when the trust-policy helper is
+# absent.  Gate 3 mounts tools/ci at /tools/ci; a direct checkout resolves the
+# same path from this script's directory.
+if [[ ! -f "${SIGNING_KEY_VERIFIER}" ]]; then
+    die "Signing-key verifier is missing: ${SIGNING_KEY_VERIFIER}"
+fi
+
 case "$PKG_FORMAT" in
     deb)
         # --- DEB: Install nginx.org package ---
@@ -554,7 +562,7 @@ case "$PKG_FORMAT" in
         gpg --dearmor -o /usr/share/keyrings/nginx-archive-keyring.gpg \
             < "${KEY_BUNDLE}" 2>>"${INSTALL_LOG}" \
             || die "Failed to import nginx.org signing key"
-        bash "${SCRIPT_DIR}/../../tools/ci/verify_nginx_signing_key.sh" \
+        bash "${SIGNING_KEY_VERIFIER}" \
             --key-file /usr/share/keyrings/nginx-archive-keyring.gpg \
             || die "nginx.org signing key failed the approved trust policy"
         rm -f "${KEY_BUNDLE}"
@@ -670,7 +678,7 @@ CONF
         KEY_BUNDLE="$(mktemp)"
         curl -fsSL https://nginx.org/keys/nginx_signing.key -o "${KEY_BUNDLE}" \
             2>>"${INSTALL_LOG}" || die "Failed to download nginx.org signing key"
-        bash "${SCRIPT_DIR}/../../tools/ci/verify_nginx_signing_key.sh" \
+        bash "${SIGNING_KEY_VERIFIER}" \
             --key-file "${KEY_BUNDLE}" \
             || die "nginx.org signing key failed the approved trust policy"
         chmod 644 "${KEY_BUNDLE}"
