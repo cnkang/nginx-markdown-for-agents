@@ -1197,7 +1197,7 @@ def test_canonical_check_only_pending_matrix_is_fresh(tmp_path, monkeypatch):
     assert um.main(["--check-only"]) == 0
 
 
-def test_canonical_check_only_real_addition_returns_2(tmp_path, monkeypatch):
+def test_canonical_check_only_real_addition_is_stale(tmp_path, monkeypatch):
     """A real upstream addition remains stale in check-only mode."""
     _setup_canonical_cli_env(
         tmp_path,
@@ -1209,7 +1209,7 @@ def test_canonical_check_only_real_addition_returns_2(tmp_path, monkeypatch):
     assert um.main(["--check-only"]) == 2
 
 
-def test_canonical_check_only_stale_binding_returns_2(tmp_path, monkeypatch):
+def test_canonical_check_only_stale_binding_is_stale(tmp_path, monkeypatch):
     """A stale dynamic binding remains stale in check-only mode."""
     matrix_path, _, _ = _setup_canonical_cli_env(
         tmp_path,
