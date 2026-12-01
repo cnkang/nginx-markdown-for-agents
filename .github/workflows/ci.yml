@@ -224,6 +224,8 @@ jobs:
               - 'tools/ci/test_verify_nginx_signing_key.sh'
               - 'tools/ci/ubuntu_native_targets.py'
               - 'tools/ci/test_ubuntu_native_targets.py'
+              - 'tools/ci/pin_release_asset_digest.sh'
+              - 'tools/ci/test_pin_release_asset_digest.py'
               - 'tools/ci/verify_real_nginx_ims.sh'
               - 'tools/ci/retry_transient.sh'
               - 'tools/ci/test_retry_transient.py'

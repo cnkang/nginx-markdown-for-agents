@@ -447,6 +447,7 @@ jobs:
                       "artifact_name": f"install-verify-{env['env_slug']}-{item['variant']}-{env_nginx}",
                       "variant": item["variant"],
                       "asset_url": asset_urls.get(asset_name, ""),
+                      "expected_artifact_name": asset_name,
                       "expected_sha256": manifest_digests.get(asset_name, ""),
                       "expected_error_category": expected_error_category,
                       "expected_install_success": expected_error_category == "",
@@ -790,14 +791,17 @@ jobs:
         if: matrix.target.expected_install_success
         env:
           ASSET_URL: ${{ matrix.target.asset_url }}
-          ASSET_SHA256: ${{ matrix.target.expected_sha256 }}
+          ASSET_NAME: ${{ matrix.target.expected_artifact_name }}
+          RESOLVER_SHA256: ${{ matrix.target.expected_sha256 }}
         run: |
-          if [[ -n "${ASSET_URL}" && -n "${ASSET_SHA256}" ]]; then
-            {
-              echo "DOWNLOAD_URL_OVERRIDE=${ASSET_URL}"
-              echo "DOWNLOAD_SHA256=${ASSET_SHA256}"
-            } >> "${GITHUB_ENV}"
-          fi
+          set -euo pipefail
+          bash .ci-harness/tools/ci/pin_release_asset_digest.sh \
+            --manifest /tmp/SHA256SUMS \
+            --asset "${ASSET_NAME}" \
+            --asset-url "${ASSET_URL}" \
+            --resolver-sha256 "${RESOLVER_SHA256}" \
+            --output "${RUNNER_TEMP}/asset-override.env"
+          cat "${RUNNER_TEMP}/asset-override.env" >> "${GITHUB_ENV}"
 
       - name: Run install script
         id: install
