@@ -80,6 +80,7 @@ TRANSIENT_MARKERS=(
     "spurious network error"
     "temporary error (try again later)"
     "repomd.xml parser error"
+    "returned error: 618"
     "\": EOF"
 )
 

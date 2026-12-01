@@ -60,6 +60,7 @@ def _count(tmp_path: pathlib.Path) -> int:
     [
         DOCKER_METADATA_RESOLUTION_ERROR,
         "curl: (22) The requested URL returned error: 503",
+        "curl: (22) The requested URL returned error: 618",
         "toomanyrequests: You have reached your pull rate limit",
         "curl: (28) Connection timed out after 30001 milliseconds",
         "read tcp 10.0.0.1:443: connection reset by peer",
