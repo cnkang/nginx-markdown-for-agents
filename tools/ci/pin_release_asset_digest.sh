@@ -89,6 +89,20 @@ main() {
         fail "manifest, asset, asset-url, and output are required"
         return 1
     fi
+    if [[ "${ASSET}" == */* || "${ASSET}" == *[[:space:]]* \
+        || "${ASSET}" == *[[:cntrl:]]* ]]; then
+        fail "asset name is not a safe manifest filename"
+        return 1
+    fi
+    if [[ "${ASSET_URL}" == *[[:space:]]* \
+        || "${ASSET_URL}" == *[[:cntrl:]]* ]]; then
+        fail "asset URL contains whitespace or control characters"
+        return 1
+    fi
+    if [[ ! "${ASSET_URL}" =~ ^https://[A-Za-z0-9._-]+/ ]]; then
+        fail "asset URL must use https and a literal host"
+        return 1
+    fi
     if [[ ! -f "${MANIFEST}" ]]; then
         fail "authenticated manifest is missing: ${MANIFEST}"
         return 1

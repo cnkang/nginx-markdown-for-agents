@@ -102,3 +102,54 @@ def test_missing_manifest_is_rejected(tmp_path: Path) -> None:
 
     assert result.returncode == 1
     assert "manifest is missing" in result.stderr
+
+
+def test_asset_name_with_path_separator_is_rejected(tmp_path: Path) -> None:
+    manifest = _manifest(tmp_path, [f"{DIGEST}  {ASSET}"])
+
+    result = subprocess.run(
+        [
+            "bash",
+            str(SCRIPT),
+            "--manifest",
+            str(manifest),
+            "--asset",
+            "../escape",
+            "--asset-url",
+            "https://example.invalid/asset",
+            "--output",
+            str(tmp_path / "override.env"),
+        ],
+        text=True,
+        capture_output=True,
+    )
+
+    assert result.returncode == 1
+    assert "not a safe manifest filename" in result.stderr
+
+
+def test_asset_url_with_newline_is_rejected(tmp_path: Path) -> None:
+    manifest = _manifest(tmp_path, [f"{DIGEST}  {ASSET}"])
+
+    result = _run(tmp_path, manifest, "--resolver-sha256", DIGEST)
+    assert result.returncode == 0
+
+    result = subprocess.run(
+        [
+            "bash",
+            str(SCRIPT),
+            "--manifest",
+            str(manifest),
+            "--asset",
+            ASSET,
+            "--asset-url",
+            "https://example.invalid/asset\nINJECTED=1",
+            "--output",
+            str(tmp_path / "override.env"),
+        ],
+        text=True,
+        capture_output=True,
+    )
+
+    assert result.returncode == 1
+    assert "whitespace or control characters" in result.stderr

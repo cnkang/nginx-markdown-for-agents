@@ -214,6 +214,20 @@ jobs:
           esac
         shell: bash
 
+      - name: Validate qualification input isolation
+        env:
+          QUALIFICATION_VERSIONS: ${{ inputs.qualification_versions }}
+          REQUIRE_BLOCKING_INPUT: ${{ inputs.require_blocking }}
+          FINAL_METADATA_INPUT: ${{ inputs.final_metadata }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${QUALIFICATION_VERSIONS}" && ( "${REQUIRE_BLOCKING_INPUT}" == "true" || "${FINAL_METADATA_INPUT}" == "true" ) ]]; then
+            echo "ERROR: qualification_versions requires require_blocking=false and final_metadata=false." >&2
+            echo "       A qualification dispatch must not create a final release bundle." >&2
+            exit 1
+          fi
+        shell: bash
+
       - name: Resolve matrix from release-matrix.json
         id: resolve
         env:
@@ -3000,7 +3014,7 @@ jobs:
         shell: bash
 
       - name: Create reusable release qualification bundle
-        if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && inputs.require_blocking && inputs.final_metadata
+        if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && inputs.require_blocking && inputs.final_metadata && inputs.qualification_versions == ''
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_REF: ${{ github.ref }}
@@ -3021,7 +3035,7 @@ jobs:
         shell: bash
 
       - name: Upload reusable release qualification bundle
-        if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && inputs.require_blocking && inputs.final_metadata
+        if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && inputs.require_blocking && inputs.final_metadata && inputs.qualification_versions == ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-qualification-${{ github.sha }}-${{ github.run_attempt }}

@@ -25,6 +25,14 @@ def test_qualification_rows_extend_build_and_evidence_matrices() -> None:
     assert "nginx_org_evidence_entries.extend(" in text
 
 
+def test_qualification_dispatch_rejects_final_bundle_inputs() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+
+    assert "Validate qualification input isolation" in text
+    assert "qualification_versions requires require_blocking=false" in text
+    assert "inputs.qualification_versions == ''" in text
+
+
 def test_normal_filters_still_require_a_supported_blocking_row() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
 
