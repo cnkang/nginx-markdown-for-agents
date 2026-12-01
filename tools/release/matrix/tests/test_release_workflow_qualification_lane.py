@@ -30,3 +30,12 @@ def test_normal_filters_still_require_a_supported_blocking_row() -> None:
 
     assert 'e.get("support_tier") == "supported"' in text
     assert 'e.get("release_blocking") is True' in text
+
+
+def test_qualification_dispatch_cannot_reach_github_release() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+
+    assert "Upload to GitHub Release (tag push)" in text
+    assert "Upload as workflow artifacts (workflow_dispatch)" in text
+    release_step = text[text.index("Upload to GitHub Release (tag push)") :]
+    assert "github.event_name == 'push' && github.ref_type == 'tag'" in release_step[:300]

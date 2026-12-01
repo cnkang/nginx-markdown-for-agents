@@ -1105,3 +1105,65 @@ def test_canonical_distribution_binding_refresh_is_written(
         entry["feature_manifest_digest"] for entry in distribution
     } == {"sha256:new"}
     assert diff_path.exists()
+
+
+def test_canonical_distribution_and_linux_bindings_do_not_collide(
+    tmp_path, monkeypatch
+):
+    """A distribution row must not hide a stale linux row binding."""
+    ubuntu_row = {
+        "nginx_version": "1.30.8",
+        "nginx_channel": "stable",
+        "os": "ubuntu-24.04",
+        "libc": "glibc",
+        "arch": "amd64",
+        "artifact_type": "dynamic-module",
+        "test_level": "smoke-test",
+        "release_blocking": True,
+        "owner_workflow": ".github/workflows/release-packages.yml",
+        "support_tier": "supported",
+        "feature_manifest_digest": um._feature_manifest_digest(),
+        "abi_version": um._frozen_abi_version(),
+    }
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+        extra_entries=[ubuntu_row],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        if entry.get("os") == "linux" and entry.get("arch") == "amd64":
+            entry["feature_manifest_digest"] = "sha256:old"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    monkeypatch.setattr(um, "_feature_manifest_digest", lambda: "sha256:new")
+    assert um.main([]) == 0
+    updated = json.loads(matrix_path.read_text())
+    linux_rows = [
+        entry
+        for entry in updated["entries"]
+        if entry.get("os") == "linux" and entry.get("arch") == "amd64"
+    ]
+    assert linux_rows
+    assert {
+        entry["feature_manifest_digest"] for entry in linux_rows
+    } == {"sha256:new"}
+    assert diff_path.exists()
+
+
+def test_legacy_matrix_does_not_require_canonical_binding_assets(
+    tmp_path, monkeypatch
+):
+    """An unchanged legacy matrix returns 0 without feature or ABI assets."""
+    _setup_cli_env(
+        tmp_path,
+        ["1.24.0"],
+        monkeypatch,
+        html_versions=["1.24.0"],
+    )
+    monkeypatch.setattr(um, "FEATURE_MANIFEST_PATH", tmp_path / "missing.json")
+    monkeypatch.setattr(um, "ABI_HEADER_PATH", tmp_path / "missing.h")
+
+    assert um.main([]) == 0

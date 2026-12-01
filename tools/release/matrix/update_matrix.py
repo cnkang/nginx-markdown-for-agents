@@ -1488,10 +1488,14 @@ def _effective_auto_entries(data: dict) -> list[dict]:
     return auto_entries
 
 
-def _dynamic_binding_map(entries: list[dict]) -> dict[tuple[str, str, str], tuple]:
-    """Map every dynamic row identity to its digest and ABI binding."""
+def _dynamic_binding_map(entries: list[dict]) -> dict[tuple, tuple]:
+    """Map every dynamic row identity to its digest and ABI binding.
+
+    The operating system is part of the key because a linux row and a
+    distribution row can share version, libc, and architecture.
+    """
     return {
-        _matrix_entry_identity(entry): (
+        (*_matrix_entry_identity(entry), entry.get("os", "")): (
             entry.get("feature_manifest_digest"),
             entry.get("abi_version"),
         )
@@ -1513,6 +1517,15 @@ def _dynamic_bindings_stale(data: dict, digest: str, abi_version: int) -> bool:
         ):
             return True
     return False
+
+
+def _matrix_bindings_stale(data: dict) -> bool:
+    """Return whether a canonical matrix carries stale dynamic bindings."""
+    if not _is_canonical_document(data):
+        return False
+    return _dynamic_bindings_stale(
+        data, _feature_manifest_digest(), _frozen_abi_version()
+    )
 
 
 def _prepare_matrix_data(
@@ -1712,9 +1725,7 @@ def main(
 
     # --- Load existing matrix ------------------------------------------------
     data, current_auto, manual_entries = load_matrix(MATRIX_PATH)
-    bindings_stale = _dynamic_bindings_stale(
-        data, _feature_manifest_digest(), _frozen_abi_version()
-    )
+    bindings_stale = _matrix_bindings_stale(data)
 
     # --- Compute desired auto entries and merge ------------------------------
     desired_auto = compute_matrix(versions, OS_TYPES, ARCHS)
