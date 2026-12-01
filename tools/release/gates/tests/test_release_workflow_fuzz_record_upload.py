@@ -126,7 +126,12 @@ def test_release_workflow_trigger_matrix_is_explicit() -> None:
     assert triggers["push"] == {"tags": ["v*"]}
     dispatch = triggers["workflow_dispatch"]
     assert isinstance(dispatch, dict)
-    assert set(dispatch.get("inputs", {})) == {"version", "require_blocking", "final_metadata"}
+    assert set(dispatch.get("inputs", {})) == {
+        "version",
+        "require_blocking",
+        "final_metadata",
+        "qualification_versions",
+    }
     assert dispatch["inputs"]["version"].get("type") == "string"
     # The evidence gate opt-in is a boolean that defaults off, so a plain
     # dispatch keeps its current behavior.

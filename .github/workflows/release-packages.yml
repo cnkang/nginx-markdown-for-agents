@@ -88,6 +88,15 @@ on:
         required: false
         type: boolean
         default: false
+      qualification_versions:
+        description: >-
+          Comma-separated pending nginx.org versions to qualify without
+          promotion (for example 1.30.8,1.31.10). Dispatch only. The selected
+          versions must have complete best-effort/pending glibc and musl
+          targets; supported versions are rejected.
+        required: false
+        type: string
+        default: ""
 
 # Workflow-level: no permissions granted by default (Req 9.5).
 # Each job declares its own minimum required permissions.
@@ -207,6 +216,8 @@ jobs:
 
       - name: Resolve matrix from release-matrix.json
         id: resolve
+        env:
+          QUALIFICATION_VERSIONS: ${{ inputs.qualification_versions }}
         run: |
           python3 - <<'PY'
           import json, os, re
@@ -218,9 +229,20 @@ jobs:
               canonical_arch,
               normalize_compatibility_document,
           )
+          from tools.release.matrix.qualification_targets import (
+              parse_versions,
+              select_entries,
+          )
 
           with open("tools/release-matrix.json", "r") as f:
               data = normalize_compatibility_document(json.load(f))
+
+          qualification_versions = parse_versions(
+              os.environ.get("QUALIFICATION_VERSIONS", "")
+          )
+          qualification_entries = select_entries(
+              data.get("entries", []), qualification_versions
+          )
 
           def package_arch(target):
               return {
@@ -244,6 +266,14 @@ jobs:
               and e.get("libc") == "glibc"
               and e.get("release_blocking") is True
           ]
+          glibc_full.extend(
+              {
+                  "nginx_version": row["nginx_version"],
+                  "arch": row["arch"],
+              }
+              for row in qualification_entries
+              if row["libc"] == "glibc"
+          )
 
           versions = sorted(
               set(e["nginx_version"] for e in glibc_full),
@@ -385,6 +415,15 @@ jobs:
                   and e.get("libc") == "musl"
                   and e.get("release_blocking") is True
               ]
+              musl_entries.extend(
+                  {
+                      "nginx_version": row["nginx_version"],
+                      "arch": row["arch"],
+                      "musl_arch": row["musl_arch"],
+                  }
+                  for row in qualification_entries
+                  if row["libc"] == "musl"
+              )
               musl_entries.sort(
                   key=lambda e: (
                       tuple(int(p) for p in e["nginx_version"].split(".")),
@@ -402,27 +441,36 @@ jobs:
               # release-blocking linux module row.  Each leg verifies the
               # module that this run built and ships, so a row without a
               # matching build or musl-build leg fails here.
-              nginx_org_evidence_entries = sorted(
-                  [
-                      {
-                          "nginx_version": e["nginx_version"],
-                          "libc": e["libc"],
-                          "arch": package_arch(e["target"]),
-                          "musl_arch": "x86_64" if package_arch(e["target"]) == "amd64" else "aarch64",
-                      }
-                      for e in data.get("entries", [])
-                      if e.get("owner_workflow") == owner
-                      and e.get("source") == "nginx.org"
-                      and e.get("support_tier") == "supported"
-                      and e.get("artifact_type") == "dynamic-module"
-                      and e.get("release_blocking") is True
-                      and e.get("os") == "linux"
-                  ],
+              nginx_org_evidence_entries = [
+                  {
+                      "nginx_version": e["nginx_version"],
+                      "libc": e["libc"],
+                      "arch": package_arch(e["target"]),
+                      "musl_arch": "x86_64" if package_arch(e["target"]) == "amd64" else "aarch64",
+                  }
+                  for e in data.get("entries", [])
+                  if e.get("owner_workflow") == owner
+                  and e.get("source") == "nginx.org"
+                  and e.get("support_tier") == "supported"
+                  and e.get("artifact_type") == "dynamic-module"
+                  and e.get("release_blocking") is True
+                  and e.get("os") == "linux"
+              ]
+              nginx_org_evidence_entries.extend(
+                  {
+                      "nginx_version": row["nginx_version"],
+                      "libc": row["libc"],
+                      "arch": row["arch"],
+                      "musl_arch": row["musl_arch"],
+                  }
+                  for row in qualification_entries
+              )
+              nginx_org_evidence_entries.sort(
                   key=lambda e: (
                       tuple(int(p) for p in e["nginx_version"].split(".")),
                       e["libc"],
                       e["arch"],
-                  ),
+                  )
               )
               built = {(e["nginx_version"], e["arch"]) for e in package_matrix}
               musl_built = {(e["nginx_version"], e["arch"]) for e in musl_entries}
