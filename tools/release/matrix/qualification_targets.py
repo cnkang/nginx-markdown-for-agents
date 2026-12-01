@@ -22,7 +22,7 @@ import re
 
 OWNER = ".github/workflows/release-packages.yml"
 MAX_TARGETS = 16
-_VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
+_VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 _ARCHS = ("amd64", "arm64")
 _LIBCS = ("glibc", "musl")
 

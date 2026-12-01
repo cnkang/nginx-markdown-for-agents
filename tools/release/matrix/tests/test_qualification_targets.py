@@ -49,8 +49,9 @@ def test_parse_versions_rejects_invalid_tokens(raw: str) -> None:
 
 
 def test_parse_versions_rejects_too_many_targets() -> None:
+    raw = ",".join(f"1.30.{index}" for index in range(17))
     with pytest.raises(QualificationTargetError):
-        parse_versions(",".join(f"1.30.{index}" for index in range(17)))
+        parse_versions(raw)
 
 
 def test_select_entries_returns_the_complete_identity_set() -> None:
@@ -74,8 +75,25 @@ def test_select_entries_rejects_supported_rows() -> None:
 
 
 def test_select_entries_rejects_an_incomplete_identity_set() -> None:
+    rows = _entries()[:3]
     with pytest.raises(QualificationTargetError, match="incomplete"):
-        select_entries(_entries()[:3], ["1.30.8"])
+        select_entries(rows, ["1.30.8"])
+
+
+def test_select_entries_accepts_target_only_rows() -> None:
+    rows = _entries()
+    for row in rows:
+        row.pop("arch")
+
+    selected = select_entries(rows, ["1.30.8"])
+
+    assert [(row["libc"], row["arch"]) for row in selected] == [
+        ("glibc", "amd64"),
+        ("glibc", "arm64"),
+        ("musl", "amd64"),
+        ("musl", "arm64"),
+    ]
+    assert {row["musl_arch"] for row in selected} == {"x86_64", "aarch64"}
 
 
 def test_select_entries_ignores_unrelated_rows() -> None:

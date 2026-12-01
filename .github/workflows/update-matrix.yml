@@ -135,8 +135,8 @@ jobs:
               body_lines.append("")
           if not added and not removed:
               body_lines.append(
-                  "Entry-level changes detected (platform or tier adjustments, "
-                  "no version additions/removals)."
+                  "Entry-level changes detected (row metadata or binding "
+                  "adjustments, no version additions/removals)."
               )
               body_lines.append("")
 

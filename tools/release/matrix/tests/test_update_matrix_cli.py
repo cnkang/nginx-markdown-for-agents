@@ -1125,6 +1125,7 @@ def test_canonical_distribution_and_linux_bindings_do_not_collide(
         "feature_manifest_digest": um._feature_manifest_digest(),
         "abi_version": um._frozen_abi_version(),
     }
+    expected_digest = um._feature_manifest_digest()
     matrix_path, _, diff_path = _setup_canonical_cli_env(
         tmp_path,
         monkeypatch,
@@ -1134,22 +1135,31 @@ def test_canonical_distribution_and_linux_bindings_do_not_collide(
     )
     data = json.loads(matrix_path.read_text())
     for entry in data["entries"]:
-        if entry.get("os") == "linux" and entry.get("arch") == "amd64":
+        if (
+            entry.get("os") == "linux"
+            and entry.get("nginx_version") == "1.30.8"
+            and entry.get("libc") == "glibc"
+            and entry.get("arch") == "amd64"
+        ):
             entry["feature_manifest_digest"] = "sha256:old"
     matrix_path.write_text(json.dumps(data, indent=2) + "\n")
 
-    monkeypatch.setattr(um, "_feature_manifest_digest", lambda: "sha256:new")
     assert um.main([]) == 0
     updated = json.loads(matrix_path.read_text())
     linux_rows = [
         entry
         for entry in updated["entries"]
-        if entry.get("os") == "linux" and entry.get("arch") == "amd64"
+        if (
+            entry.get("os") == "linux"
+            and entry.get("nginx_version") == "1.30.8"
+            and entry.get("libc") == "glibc"
+            and entry.get("arch") == "amd64"
+        )
     ]
     assert linux_rows
     assert {
         entry["feature_manifest_digest"] for entry in linux_rows
-    } == {"sha256:new"}
+    } == {expected_digest}
     assert diff_path.exists()
 
 
@@ -1167,3 +1177,73 @@ def test_legacy_matrix_does_not_require_canonical_binding_assets(
     monkeypatch.setattr(um, "ABI_HEADER_PATH", tmp_path / "missing.h")
 
     assert um.main([]) == 0
+
+
+def test_canonical_check_only_pending_matrix_is_fresh(tmp_path, monkeypatch):
+    """A converged pending matrix is fresh in check-only mode."""
+    matrix_path, _, _ = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        entry["support_tier"] = "best-effort"
+        entry["verification_state"] = "pending"
+        entry["support_stage"] = "best-effort"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main(["--check-only"]) == 0
+
+
+def test_canonical_check_only_real_addition_returns_2(tmp_path, monkeypatch):
+    """A real upstream addition remains stale in check-only mode."""
+    _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.7"],
+        html_versions=["1.30.7", "1.30.8"],
+    )
+
+    assert um.main(["--check-only"]) == 2
+
+
+def test_canonical_check_only_stale_binding_returns_2(tmp_path, monkeypatch):
+    """A stale dynamic binding remains stale in check-only mode."""
+    matrix_path, _, _ = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+    )
+    data = json.loads(matrix_path.read_text())
+    data["entries"][0]["feature_manifest_digest"] = "sha256:old"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main(["--check-only"]) == 2
+
+
+def test_canonical_stale_pending_row_is_removed(tmp_path, monkeypatch):
+    """A pending row absent upstream is removed, while supported rows remain."""
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.7", "1.30.8"],
+        html_versions=["1.30.7"],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        if entry["nginx_version"] == "1.30.8":
+            entry["support_tier"] = "best-effort"
+            entry["verification_state"] = "pending"
+            entry["support_stage"] = "best-effort"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main([]) == 0
+    updated = json.loads(matrix_path.read_text())
+    versions = {entry["nginx_version"] for entry in updated["entries"]}
+    assert "1.30.7" in versions
+    assert "1.30.8" not in versions
+    assert diff_path.exists()
+    assert json.loads(diff_path.read_text())["removed_versions"] == ["1.30.8"]

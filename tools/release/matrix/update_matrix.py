@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import hashlib
 import itertools
 import json
@@ -1041,11 +1042,26 @@ def _log_diff_summary(diff: MatrixDiff) -> None:
         print("  ~ entry-level changes detected (no version additions/removals)")
 
 
+def _check_only_diff(
+    data: dict, merged: list[dict], current_auto: list[dict], diff: MatrixDiff
+) -> MatrixDiff | None:
+    """Return the effective diff write mode would persist, without writing."""
+    working = copy.deepcopy(data)
+    before_bindings = _dynamic_binding_map(working.get("entries", []))
+    if _prepare_matrix_data(working, merged, diff) is None:
+        return diff
+    effective_diff = _finalize_effective_diff(working, current_auto, diff)
+    if _effective_write_needed(effective_diff, working, before_bindings):
+        return effective_diff
+    return None
+
+
 def _handle_check_only(diff: MatrixDiff) -> int:
     """Report matrix discrepancies to stderr for the `--check-only` mode.
 
     Parameters:
-        diff (MatrixDiff): Diff summary comparing current and desired auto-managed entries.
+        diff (MatrixDiff): Effective diff for the matrix state write mode would
+            persist.
 
     Returns:
         int: Exit code `2` indicating the matrix is stale (differences were found).
@@ -1058,6 +1074,11 @@ def _handle_check_only(diff: MatrixDiff) -> int:
     if diff.removed_versions:
         print(
             f"Stale matrix: versions to remove: {', '.join(diff.removed_versions)}",
+            file=sys.stderr,
+        )
+    if diff.has_changes and not diff.added_versions and not diff.removed_versions:
+        print(
+            "Stale matrix: dynamic-row bindings require refresh",
             file=sys.stderr,
         )
     return 2
@@ -1430,6 +1451,14 @@ def _stamp_dynamic_channel(entries: list) -> None:
         entry["nginx_channel"] = classify_version(version)
 
 
+def _is_pending_generated_dynamic_row(entry: object) -> bool:
+    """Return whether a generated row is a stale pending/best-effort row."""
+    return (
+        _is_generated_dynamic_row(entry)
+        and entry.get("support_tier") == "best-effort"
+    )
+
+
 def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
     """Replace generated dynamic-module rows while preserving other artifacts.
 
@@ -1468,7 +1497,10 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
         entry
         for entry in entries
         if not _is_generated_dynamic_row(entry)
-        or _matrix_entry_identity(entry) not in generated_keys
+        or (
+            _matrix_entry_identity(entry) not in generated_keys
+            and not _is_pending_generated_dynamic_row(entry)
+        )
     ]
     # Stale supported/candidate rows survive (hand-maintained compatibility
     # declarations), but they are rebound like the regenerated rows so the
@@ -1552,16 +1584,8 @@ def _finalize_effective_diff(
     data: dict, current_auto: list[dict], diff: MatrixDiff
 ) -> MatrixDiff:
     """Recompute the effective diff and include binding changes."""
-    effective_auto: list[dict] = []
-    try:
-        effective_auto = _effective_auto_entries(data)
-        effective_diff = diff_matrix(current_auto, effective_auto)
-    except (SystemExit, TypeError, ValueError, OSError) as exc:
-        print(
-            f"Warning: could not recompute the effective matrix diff: {exc}",
-            file=sys.stderr,
-        )
-        effective_diff = diff
+    effective_auto = _effective_auto_entries(data)
+    effective_diff = diff_matrix(current_auto, effective_auto)
     effective_diff.retained_versions = list(diff.retained_versions)
     retained = set(effective_diff.retained_versions)
     effective_diff.removed_versions = [
@@ -1757,13 +1781,13 @@ def main(
         print("Matrix is up to date — no changes needed.")
         return 0
     if args.check_only:
-        if diff.has_changes:
-            return _handle_check_only(diff)
-        print(
-            "Stale matrix: feature-manifest digest or ABI binding changed",
-            file=sys.stderr,
+        effective_diff = _check_only_diff(
+            data, merged, current_auto, diff
         )
-        return 2
+        if effective_diff is None:
+            print("Matrix is up to date — no changes needed.")
+            return 0
+        return _handle_check_only(effective_diff)
     if args.dry_run:
         if diff.has_changes:
             return _handle_dry_run(diff)
