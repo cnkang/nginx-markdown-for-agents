@@ -1489,7 +1489,11 @@ def _effective_matrix_diff(
             effective_entries, MATRIX_PATH
         )
         return diff_matrix(current_auto, effective_auto)
-    except (SystemExit, TypeError, ValueError, OSError):
+    except (SystemExit, TypeError, ValueError, OSError) as exc:
+        print(
+            f"Warning: could not recompute the effective matrix diff: {exc}",
+            file=sys.stderr,
+        )
         return fallback
 
 
@@ -1511,6 +1515,21 @@ def _prepare_matrix_data(
         print(f"Error preparing matrix update: {exc}", file=sys.stderr)
         return None
     return effective_merged
+
+
+def _finalize_effective_diff(
+    data: dict, current_auto: list[dict], diff: MatrixDiff
+) -> MatrixDiff:
+    """Recompute the effective diff and remove policy-retained removals."""
+    effective_diff = _effective_matrix_diff(data, current_auto, diff)
+    effective_diff.retained_versions = list(diff.retained_versions)
+    retained = set(effective_diff.retained_versions)
+    effective_diff.removed_versions = [
+        version
+        for version in effective_diff.removed_versions
+        if version not in retained
+    ]
+    return effective_diff
 
 
 def _run_write_mode(
@@ -1543,8 +1562,7 @@ def _run_write_mode(
     # The raw discovery diff can report a supported version as "removed" even
     # though the effective matrix retains that row by policy.  Recompute the
     # diff from the effective entries so PR metadata describes applied changes.
-    effective_diff = _effective_matrix_diff(data, current_auto, diff)
-    effective_diff.retained_versions = list(diff.retained_versions)
+    effective_diff = _finalize_effective_diff(data, current_auto, diff)
     _log_diff_summary(effective_diff)
 
     if not effective_diff.has_changes:
