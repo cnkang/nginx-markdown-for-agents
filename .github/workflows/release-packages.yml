@@ -3805,6 +3805,7 @@ jobs:
       && (needs.integrity-signature.result == 'success'
           || (needs.integrity-signature.result == 'skipped'
               && github.event_name == 'workflow_dispatch'))
+      && !(github.event_name == 'workflow_dispatch' && inputs.qualification_versions != '')
     runs-on: ubuntu-24.04
     permissions:
       contents: write

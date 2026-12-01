@@ -31,6 +31,7 @@ def test_qualification_dispatch_rejects_final_bundle_inputs() -> None:
     assert "Validate qualification input isolation" in text
     assert "qualification_versions requires require_blocking=false" in text
     assert "inputs.qualification_versions == ''" in text
+    assert "inputs.qualification_versions != ''" in text
 
 
 def test_normal_filters_still_require_a_supported_blocking_row() -> None:
