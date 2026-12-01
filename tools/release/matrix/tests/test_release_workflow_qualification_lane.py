@@ -45,5 +45,7 @@ def test_qualification_dispatch_cannot_reach_github_release() -> None:
 
     assert "Upload to GitHub Release (tag push)" in text
     assert "Upload as workflow artifacts (workflow_dispatch)" in text
+    upload_step = text[text.index("Upload as workflow artifacts (workflow_dispatch)") :]
+    assert "inputs.qualification_versions == ''" in upload_step[:250]
     release_step = text[text.index("Upload to GitHub Release (tag push)") :]
     assert "github.event_name == 'push' && github.ref_type == 'tag'" in release_step[:300]

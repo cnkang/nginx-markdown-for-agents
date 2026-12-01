@@ -3936,7 +3936,7 @@ jobs:
           make_latest: ${{ steps.announcement.outputs.is_prerelease == 'true' && 'false' || 'true' }}
 
       - name: Upload as workflow artifacts (workflow_dispatch)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.qualification_versions == ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-packages
