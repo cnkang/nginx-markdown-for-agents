@@ -36,3 +36,14 @@ def test_targets_carry_an_artifact_name_for_manifest_lookup() -> None:
     text = _workflow()
 
     assert '"expected_artifact_name": asset_name' in text
+
+
+def test_helper_checkout_covers_image_and_musl_targets() -> None:
+    text = _workflow()
+
+    helper_index = text.index("Checkout trust-policy helper")
+    helper_section = text[helper_index : helper_index + 1500]
+    assert "matrix.target.expected_install_success" in helper_section
+    assert "steps.js_actions_support.outputs.supported == 'true'" in helper_section
+    assert "Checkout trust-policy helper (no JavaScript actions)" in text
+    assert 'git -C .ci-harness fetch --depth=1 origin "${WORKFLOW_SHA}"' in text
