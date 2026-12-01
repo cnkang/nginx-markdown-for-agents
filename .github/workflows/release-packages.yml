@@ -221,10 +221,12 @@ jobs:
           FINAL_METADATA_INPUT: ${{ inputs.final_metadata }}
         run: |
           set -euo pipefail
-          if [[ -n "${QUALIFICATION_VERSIONS}" && ( "${REQUIRE_BLOCKING_INPUT}" == "true" || "${FINAL_METADATA_INPUT}" == "true" ) ]]; then
-            echo "ERROR: qualification_versions requires require_blocking=false and final_metadata=false." >&2
-            echo "       A qualification dispatch must not create a final release bundle." >&2
-            exit 1
+          if [[ -n "${QUALIFICATION_VERSIONS}" ]]; then
+            if [[ "${REQUIRE_BLOCKING_INPUT}" == "true" || "${FINAL_METADATA_INPUT}" == "true" ]]; then
+              echo "ERROR: qualification_versions requires require_blocking=false and final_metadata=false." >&2
+              echo "       A qualification dispatch must not create a final release bundle." >&2
+              exit 1
+            fi
           fi
         shell: bash
 
@@ -3805,7 +3807,6 @@ jobs:
       && (needs.integrity-signature.result == 'success'
           || (needs.integrity-signature.result == 'skipped'
               && github.event_name == 'workflow_dispatch'))
-      && !(github.event_name == 'workflow_dispatch' && inputs.qualification_versions != '')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
