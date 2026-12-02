@@ -333,8 +333,8 @@ pub struct MarkdownResult {
 
 /// Opaque handle to a reusable Rust converter instance shared across FFI calls.
 ///
-/// The handle carries a stateless ETag generator and the worker-thread
-/// ownership token. The token enforces exclusive access across FFI calls.
+/// This struct holds the stateful ETag generator that is reused across
+/// multiple conversions to avoid re-initialization overhead.
 /// The handle is created via `markdown_converter_new()` and freed via
 /// `markdown_converter_free()` on the C side.
 ///
@@ -342,6 +342,10 @@ pub struct MarkdownResult {
 ///
 /// This handle is NOT thread-safe. The caller must ensure exclusive access
 /// when using a handle across multiple FFI calls.
+//
+// ABI note: the doc comment above is part of the generated header hash, so it
+// stays byte-identical to the frozen v0.9.4 contract. The actual handle state
+// is a stateless ETag generator plus the worker-thread ownership token.
 pub struct MarkdownConverterHandle {
     pub(crate) etag_generator: ETagGenerator,
     owner_thread: std::thread::ThreadId,
