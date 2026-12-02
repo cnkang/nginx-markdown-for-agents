@@ -42,7 +42,7 @@ register runs **first** when a response flows through the chain.
 filter-ordering test (`tests/e2e/filter_ordering_test.sh`) lists gunzip as a
 fixture prerequisite. The test configuration switches it on.
 When the module is absent from the build, the registration table and the
-runtime chain below simply omit it.
+runtime chain below omit it.
 
 Because each module prepends itself, the **runtime** chain is the reverse of the
 registration order: `markdown_filter` → `brotli` → `gunzip` → `gzip`. `gunzip`

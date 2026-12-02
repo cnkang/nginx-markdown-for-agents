@@ -19,13 +19,13 @@ different customization approaches.
 ## F5 NGINX Ingress Controller
 
 **Feasible with limitations.** The F5 NGINX Ingress Controller supports
-dynamic module loading via volume mounts, but the approach requires careful
+dynamic module loading through volume mounts, but the approach requires careful
 version alignment.
 
 ### Injection Method
 
-Mount the compiled `.so` file into the Ingress Controller pod via
-a ConfigMap or PersistentVolume, and add `load_module` via the
+Mount the compiled `.so` file into the Ingress Controller pod through
+a ConfigMap or PersistentVolume, and add `load_module` with the
 `main-snippet` ConfigMap key.
 
 **Image prerequisite.** This flow requires a custom Ingress Controller
@@ -66,7 +66,7 @@ application pods.
 
 1. Build custom Ingress Controller image with module included
 2. Update Deployment to use custom image
-3. Add `load_module` and `markdown_filter` via ConfigMap snippet
+3. Add `load_module` and `markdown_filter` with a ConfigMap snippet
 
 ### Verify
 
@@ -139,7 +139,7 @@ at `examples/kubernetes/Dockerfile.ingress`.
 
 ### Prerequisites
 
-Before building the custom image, ensure the following tools are available:
+Before you build the custom image, make sure that the following tools are available:
 
 | Tool | Purpose | Minimum Version |
 |------|---------|-----------------|
@@ -337,7 +337,7 @@ version inside the base Ingress Controller image.
 **Symptom:** Build fails during module compilation with missing header errors.
 
 **Cause:** The Dockerfile installs standard build dependencies for
-Debian-based builds. If you modify the build stage, ensure `libpcre2-dev`,
+Debian-based builds. If you modify the build stage, make sure that `libpcre2-dev`,
 `libssl-dev`, and `zlib1g-dev` are present.
 
 **Solution:** Do not remove packages from the `apt-get install` line in

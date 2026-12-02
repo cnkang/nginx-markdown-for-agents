@@ -447,7 +447,7 @@ No real ABI-changing upgrade pair was available for this check.
 APT hold and removal outcomes therefore remain conditional, not verified upgrade results.
 The archive check does not establish module loadability on another revision.
 
-For the v0.9.4 candidate, [USN-9159-1](https://ubuntu.com/security/notices/USN-9159-1)
+For the v0.9.4 release, [USN-9159-1](https://ubuntu.com/security/notices/USN-9159-1)
 initially listed security-fixed revisions `1.24.0-2ubuntu7.20` for Ubuntu
 24.04 and `1.28.3-2ubuntu1.13` for Ubuntu 26.04. Subsequent APT checks found
 newer revisions `.21` and `.14`. Ubuntu later listed those candidate revisions

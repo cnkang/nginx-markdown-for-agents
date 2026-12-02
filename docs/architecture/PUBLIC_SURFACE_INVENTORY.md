@@ -118,9 +118,9 @@ rollback response schema.
 | `schema_version` | integer constant `3` | `STABLE_FOR_1_0` |
 | `product_version` | non-empty product version string | `STABLE_FOR_1_0` |
 | `worker` | `{pid, scope}` with `scope="worker-local"` | `STABLE_FOR_1_0` |
-| `build` | `{source_sha, nginx_version, rust_version, features}` | `STABLE_FOR_1_0` |
+| `build` | `{build_kind, source_sha, nginx_version, rust_version, feature_manifest_digest, features}` | `STABLE_FOR_1_0` |
 | `configuration` | `{static_digest, effective, effective_sources}`; strict additional-properties-free schema (0.9.2 dropped the dynconf fields) | `STABLE_FOR_1_0` |
-| `runtime` | `{inflight, pending_output, module_metrics}` worker-local non-negative counters | `STABLE_FOR_1_0` |
+| `runtime` | `{diagnostics_recording, inflight, pending_output, module_metrics}` worker-local non-negative counters | `STABLE_FOR_1_0` |
 | `recent_decisions` | bounded array of `{timestamp, outcome, stage, reason, error_origin, duration_ms}` | `STABLE_FOR_1_0` |
 
 The full JSON Schema is `schemas/diagnostics.schema.json`. The effective

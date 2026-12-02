@@ -306,7 +306,7 @@ installation-specific details.
 | Install or build | [Installation](docs/guides/INSTALLATION.md), [Build Instructions](docs/guides/BUILD_INSTRUCTIONS.md) |
 | Configure directives | [Configuration Reference](docs/guides/CONFIGURATION.md) |
 | Deploy and operate | [Deployment Examples](docs/guides/DEPLOYMENT_EXAMPLES.md), [Operations](docs/guides/OPERATIONS.md) |
-| Upgrade or roll back 0.9.2 | [Migration](docs/guides/MIGRATION-0.9.2.md), [Upgrade](docs/guides/UPGRADE-TO-0.9.2.md), [Rollback](docs/guides/VERSION_ROLLBACK-0.9.2.md) |
+| Upgrade or roll back | [0.9.4 upgrade](docs/guides/UPGRADE-TO-0.9.4.md), [0.9.4 rollback](docs/guides/VERSION_ROLLBACK-0.9.4.md), [0.9.2 migration](docs/guides/MIGRATION-0.9.2.md) |
 | Understand features | [Features index](docs/features/README.md), [Decompression](docs/features/DECOMPRESSION.md), [Streaming](docs/features/STREAMING_COMPATIBILITY.md) |
 | Understand architecture | [Architecture index](docs/architecture/README.md), [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) |
 | Validate or contribute | [Testing index](docs/testing/README.md), [Harness index](docs/harness/README.md) |

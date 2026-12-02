@@ -86,7 +86,6 @@ see [docs/harness/HARNESS_SKILL_SETUP.md](docs/harness/HARNESS_SKILL_SETUP.md).
 ### Branch Strategy
 
 - `main` - Stable primary branch
-- `develop` - Integration branch for features
 - `feature/*` - Feature development branches
 - `bugfix/*` - Bug fix branches
 - `hotfix/*` - Critical production fixes
@@ -133,7 +132,7 @@ git checkout -b feature/your-feature-name
 - Follow Rust standard style guidelines
 - Use `cargo fmt` for formatting
 - Address all `cargo clippy` warnings
-- Write comprehensive documentation comments
+- Write clear documentation comments
 - Include examples in doc comments where appropriate
 
 **Example:**
@@ -168,7 +167,7 @@ pub fn convert_html_to_markdown(html: &str, options: ConversionOptions) -> Resul
 - Follow NGINX coding style
 - Use NGINX memory management functions
 - Handle errors appropriately
-- Add comprehensive comments
+- Add clear comments
 - Make sure that the code is thread-safe
 
 **Example:**
@@ -228,7 +227,7 @@ Closes #123
 fix(nginx): handle chunked transfer encoding correctly
 
 Fix buffer management for chunked responses to prevent
-memory leaks and ensure complete conversion.
+memory leaks and complete the conversion.
 
 Fixes #456
 ```
@@ -339,7 +338,7 @@ Builds pre-compiled module binaries for every full-support entry in `tools/relea
 
 The workflow:
 1. Resolves the build matrix from `tools/release-matrix.json` (full-support entries only).
-2. Builds each NGINX version × OS type × architecture combination via `tools/build_release.sh`.
+2. Builds each NGINX version × OS type × architecture combination with `tools/build_release.sh`.
 3. Runs a completeness check (`tools/release/matrix/completeness_check.py`) to verify that every expected matrix entry produced an artifact.
 4. On release events, publishes all `.tar.gz` artifacts and a grouped version manifest to the GitHub Release.
 

@@ -35,7 +35,7 @@ The NGINX Markdown filter module enables AI agents to retrieve web content in Ma
 The project consists of two main components:
 
 - **Rust converter**: HTML-to-Markdown conversion library (`libnginx_markdown_converter.a`)
-- **NGINX filter module (C)**: NGINX integration layer that invokes the Rust converter via FFI
+- **NGINX filter module (C)**: NGINX integration layer that invokes the Rust converter through FFI
 
 This guide covers every supported installation method. Methods range from a single-command install script to a full source build. It also covers platform compatibility, verification procedures, troubleshooting, and environment-specific notes.
 
@@ -1707,6 +1707,9 @@ If you encounter issues not covered in this guide:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.1 | 2026-11-25 | Hermes | Recorded the candidate identity; v0.9.4 remains the published release. |
+| 0.9.4 | 2026-11-22 | Codex | Recorded the published v0.9.4 release and refreshed install examples. |
+| 0.9.3 | 2026-11-02 | Hermes | Recorded the v0.9.3 release and Ubuntu-native install path. |
 | 0.9.2 | 2026-10-08 | Hermes | Unified the release date to 2026-10-08 and refreshed the support matrix for Ubuntu 26.04 |
 | 0.9.2 | 2026-10-03 | Codex | Align documentation with current implementation and release publication state |
 | 0.9.2 | 2026-09-30 | Kang | Release finalization: publication note flipped to the published v0.9.2 release |

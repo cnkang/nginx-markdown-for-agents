@@ -341,7 +341,7 @@ For authenticated requests, the module adjusts cache control:
 location /private/ {
     markdown_filter on;
     markdown_auth_policy allow;
-    markdown_auth_cookies "session_id auth_token";
+    markdown_auth_cookies session_id auth_token;
 
     proxy_pass http://backend;
 }

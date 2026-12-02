@@ -163,7 +163,7 @@ curl -sS -D - -o /dev/null \
 
 0.9.3 是兼容性维护发布。0.9.2 的配置无需修改即可使用，本版本不新增、不移除、也不重命名任何指令。
 
-- 本项目支持 nginx.org 当前的 stable 1.30.6 与 mainline 1.31.8，覆盖 glibc 与 musl、amd64 与 arm64。发布工作流记录构建、加载与请求证据后，对应条目才成为 supported。
+- 0.9.3 面向 nginx.org 当时的 stable 1.30.6 与 mainline 1.31.8，覆盖 glibc 与 musl、amd64 与 arm64。发布工作流记录构建、加载与请求证据后，对应条目才成为 supported。
 - 在 v0.9.3 中，1.30.5 与 1.31.6 的动态模块目标，以及对应 Debian 12 与 AlmaLinux 9 软件包目标，从 supported 降为 best-effort。这些目标不再阻塞发布。1.30.4 仍为 supported，并因性能基线要求继续阻塞发布。
 - 本项目通过 `nginx-module-markdown-for-agents-ubuntu` 包支持 Ubuntu 24.04 LTS 与 Ubuntu 26.04 LTS 的原生 NGINX，覆盖 amd64 与 arm64。该包依赖 Ubuntu 的 ABI，因此安全更新改变 ABI 时，模块不会被继续加载到不兼容的二进制上。
 - 新增的晋升流程把 supported 条目与证据文件绑定。每周的自动发现任务仍把新版本记为 best-effort 与 pending。
@@ -268,7 +268,7 @@ curl -sS -D - -o /dev/null \
 | 安装或构建 | [安装指南](docs/guides/INSTALLATION.md)、[构建说明](docs/guides/BUILD_INSTRUCTIONS.md) |
 | 配置指令 | [配置参考](docs/guides/CONFIGURATION.md) |
 | 部署与运维 | [部署示例](docs/guides/DEPLOYMENT_EXAMPLES.md)、[运维指南](docs/guides/OPERATIONS.md) |
-| 升级或回滚 0.9.2 | [迁移](docs/guides/MIGRATION-0.9.2.md)、[升级](docs/guides/UPGRADE-TO-0.9.2.md)、[回滚](docs/guides/VERSION_ROLLBACK-0.9.2.md) |
+| 升级或回滚 | [0.9.4 升级](docs/guides/UPGRADE-TO-0.9.4.md)、[0.9.4 回滚](docs/guides/VERSION_ROLLBACK-0.9.4.md)、[0.9.2 迁移](docs/guides/MIGRATION-0.9.2.md) |
 | 了解功能 | [功能索引](docs/features/README.md)、[解压缩](docs/features/DECOMPRESSION.md)、[流式转换](docs/features/STREAMING_COMPATIBILITY.md) |
 | 了解架构 | [架构索引](docs/architecture/README.md)、[系统架构](docs/architecture/SYSTEM_ARCHITECTURE.md) |
 | 验证或贡献 | [测试索引](docs/testing/README.md)、[Harness 索引](docs/harness/README.md) |
@@ -335,6 +335,7 @@ BSD 2-Clause "Simplified" License。详见 [LICENSE](LICENSE)。
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| 1.0.0-rc.1 | 2026-11-25 | 记录候选版本身份与 1.0 系列的发布状态文档。 |
 | 0.9.4 | 2026-11-23 | 增加同一 SHA 发布预演资格复用说明。 |
 | 0.9.2 | 2026-10-08 | 发布日期统一为 2026-10-08，按已发布状态表述，支持矩阵新增 Ubuntu 26.04 默认仓库 NGINX 1.28.3 条目 |
 | 0.9.2 | 2026-10-03 | 同步发布目标日期、中英文结构、迁移说明与完整验证命令 |

@@ -2,7 +2,7 @@
 
 Existing references use this filename as a compatibility link.
 
-**Status**: repository-internal model for 0.9.2
+**Status**: repository-internal model for the 1.0 line (v3 introduced in 0.9.2)
 
 This document records the ownership boundaries for the frozen observability
 surfaces. It is not an external Rust SDK or an additional wire-schema source.
@@ -35,7 +35,8 @@ endpoint. The response carries seven required top-level fields plus an optional
 - `schema_version`: integer constant `3`
 - `product_version`
 - `worker`: `pid` and `scope="worker-local"`
-- `build`: source SHA, NGINX/Rust versions, and feature list
+- `build`: build kind, source SHA, NGINX/Rust versions, feature-manifest
+  digest, and feature list
 - `configuration`: static digest, effective values, and per-field sources
 - `runtime`: `diagnostics_recording`, worker-local `inflight` and `pending_output`, plus the bounded
   `module_metrics` counters used by local performance evidence collection

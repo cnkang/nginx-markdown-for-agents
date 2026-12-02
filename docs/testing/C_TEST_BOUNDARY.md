@@ -71,7 +71,6 @@ Its tests must run at the C level.
 | `unit/config_handlers_impl_test.c` | Configuration directive handler implementations (`ngx_conf_set_*` callbacks) |
 | `unit/config_merge_test.c` | Configuration merge across `location`/`server`/`http` blocks |
 | `unit/config_parsing_test.c` | Directive value parsing (sizes, flags, strings, enums) |
-| `unit/dynconf_production_test.c` | Rust-backed dynamic configuration parsing, snapshot construction, and reload logic |
 | `unit/effective_conf_test.c` | Effective configuration view construction and snapshot isolation |
 
 ---

@@ -13,7 +13,7 @@ Use these documents when you need decisions and procedures you can act on direct
 5. [OPERATIONS.md](OPERATIONS.md) if you are preparing for production monitoring and troubleshooting.
 6. [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md) if you are building from source or working locally.
 7. [ROLLOUT_COOKBOOK.md](ROLLOUT_COOKBOOK.md) if you are planning a controlled enablement.
-8. [HOMEBREW_TAP_RELEASE.md](HOMEBREW_TAP_RELEASE.md) if you publish via a dedicated Homebrew tap.
+8. [HOMEBREW_TAP_RELEASE.md](HOMEBREW_TAP_RELEASE.md) if you publish with a dedicated Homebrew tap.
 9. [RELEASE-QUALIFICATION-REUSE.md](RELEASE-QUALIFICATION-REUSE.md) if you are preparing an exact-SHA release preflight.
 
 ## Guide Index
@@ -29,10 +29,11 @@ Use these documents when you need decisions and procedures you can act on direct
 | [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md) | Source builds, development workflows, and local verification |
 | [DYNAMIC_CONFIG.md](DYNAMIC_CONFIG.md) | Historical dynconf overlay and restore contract (removed in 0.9.2) |
 | [KUBERNETES_DEPLOYMENT.md](KUBERNETES_DEPLOYMENT.md) | Kubernetes and Ingress Controller deployment |
-| [ROLLOUT_COOKBOOK.md](ROLLOUT_COOKBOOK.md) | Controlled enablement and staged rollout |
-| [ROLLOUT_COOKBOOK.md](ROLLOUT_COOKBOOK.md#streaming-focused-rollout) | Rollout guide incl. streaming-focused supplement |
+| [ROLLOUT_COOKBOOK.md](ROLLOUT_COOKBOOK.md) | Controlled enablement, staged rollout, and the streaming-focused supplement |
 | [performance-rollout-091.md](performance-rollout-091.md) | Historical: 0.9.1 performance rollout (superseded in 0.9.2) |
 | [OPERATIONAL_ROLLBACK.md](OPERATIONAL_ROLLBACK.md) | Runtime mitigation: disable or narrow conversion without binary replacement |
+| [UPGRADE-TO-0.9.4.md](UPGRADE-TO-0.9.4.md) | Operational upgrade sequence to 0.9.4 |
+| [VERSION_ROLLBACK-0.9.4.md](VERSION_ROLLBACK-0.9.4.md) | Version downgrade: 0.9.4 binary + matching configuration |
 | [VERSION_ROLLBACK-0.9.2.md](VERSION_ROLLBACK-0.9.2.md) | Version downgrade: 0.9.2 binary + matching configuration |
 | [UPGRADE-TO-0.9.2.md](UPGRADE-TO-0.9.2.md) | Operational upgrade sequence to 0.9.2 |
 | [MIGRATION-0.9.2.md](MIGRATION-0.9.2.md) | Configuration migration 0.9.1 → 0.9.2 |

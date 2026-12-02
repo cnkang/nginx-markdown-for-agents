@@ -404,6 +404,9 @@ the module from source against your local NGINX installation.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.1 | 2026-11-25 | Hermes | Recorded the candidate identity; the generated matrix remains bound to v0.9.4. |
+| 0.9.4 | 2026-11-22 | Codex | Regenerated the compatibility matrix for the v0.9.4 release. |
+| 0.9.3 | 2026-11-02 | Hermes | Regenerated the compatibility matrix for the v0.9.3 release. |
 | 0.9.2 | 2026-10-08 | Hermes | Added the Ubuntu 26.04 default-repository NGINX 1.28.3 rows to the platform compatibility matrix |
 | 0.9.2 | 2026-09-21 | Hermes | Language review: confirmed passive-voice and semicolon findings rewritten in the active voice |
 | 0.9.2 | 2026-09-17 | Hermes | Checksum-signature ownership clarified: release-packages.yml signs, release-binaries.yml never does |

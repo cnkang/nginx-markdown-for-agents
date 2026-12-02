@@ -49,7 +49,7 @@ The table below is the operator-facing summary. Inheritance follows normal
 NGINX `http` → `server` → `location` configuration merging.
 
 | Directive | Context | Purpose | Typical values | Default |
-|---|---|---|---| --- |
+|---|---|---|---|---|
 | `markdown_filter` | `http, server, location` | Enable conversion | `on`, `off`, or a complex value | `off` |
 | `markdown_limits` | `http, server, location` | Set bounded resource limits | key/value entries listed below | `(per-key inheritance)` |
 | `markdown_error_policy` | `http, server, location` | Handle conversion errors | `pass`, `fail_closed`, `status <code>` | `pass` |
@@ -325,9 +325,9 @@ longer watched.
 `markdown_dynconf_dry_run` — REMOVED. Validate candidate static configuration
 with `nginx -t` before reloading.
 
-The module no longer registers these five names. A configuration that still uses
-one fails `nginx -t` with NGINX's standard `unknown directive` error. There is
-no module-specific migration hint.
+The module no longer registers these removed names. A configuration that still
+uses one fails `nginx -t` with NGINX's standard `unknown directive` error. There
+is no module-specific migration hint.
 
 For the complete 0.9.2 before/after removal table, see
 [MIGRATION-0.9.2.md](MIGRATION-0.9.2.md#removed-active-directives--beforeafter).

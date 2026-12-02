@@ -1,7 +1,8 @@
 # Prometheus Metrics Guide
 
-This guide describes the 0.9.2 production metrics contract. The endpoint emits
-only Prometheus text exposition format 0.0.4 and exactly the ten families
+This guide describes the frozen v1 production metrics contract introduced in
+0.9.2. The 1.0 line keeps that contract unchanged. The endpoint emits only
+Prometheus text exposition format 0.0.4 and exactly the ten families
 listed below. The checked-in metrics registry is the machine-readable source
 for names, types, labels, and label values. HELP text lives in the renderer. The
 public inventory documents the operator-facing surface.

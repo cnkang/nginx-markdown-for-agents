@@ -8,7 +8,9 @@ For canonical directive syntax and defaults, use [Configuration Guide](guides/CO
 
 ### What is NGINX Markdown for Agents?
 
-NGINX Markdown for Agents is an NGINX filter module that converts HTML responses to Markdown format when clients request `Accept: text/markdown`. This makes web content more accessible to AI agents and LLMs by reducing token usage and improving content clarity.
+NGINX Markdown for Agents is an NGINX filter module. It converts HTML
+responses to Markdown when a client sends `Accept: text/markdown`. The Markdown
+form uses fewer tokens and keeps the page structure that agents need.
 
 ### Why would I use this?
 
@@ -35,9 +37,9 @@ This project draws inspiration from Cloudflare's announcement but provides a sel
 - **Rust**: repository builds use the pinned 1.98.1 toolchain. The public
   source-build MSRV is 1.98 (for source builds only)
 - **Operating System**: macOS or Linux (x86_64 or aarch64)
-- **Memory**: Minimum 512MB RAM per worker (more for large documents. A
-  practical sizing floor for typical deployments — not a hard upper bound, see
-  `markdown_limits conversion_memory`)
+- **Memory**: Start with 512 MB per worker for typical documents. Large pages
+  and full-buffer conversion can need more. Set
+  `markdown_limits conversion_memory` to bound the conversion budget.
 
 Your distribution can ship an older NGINX, such as 1.22.x or earlier. Upgrade NGINX to 1.24.0 or higher first. Custom source builds below 1.24.0 are not supported.
 
@@ -140,10 +142,15 @@ The full-buffer path buffers the eligible response before conversion. Large HTML
 
 ### How can I improve performance?
 
-1. **Enable caching**: Cache converted responses
-2. **Reduce limits**: Lower `markdown_limits conversion_memory=...` and `markdown_limits conversion_timeout=...`
-3. **Disable optional features**: Turn off token estimation and front matter if not needed
-4. **Use CommonMark**: Faster than GFM flavor
+1. **Enable HTTP caching**: Reuse converted variants through cache validators
+   and `Vary: Accept`.
+2. **Tune limits**: Set `markdown_limits conversion_memory=...` and
+   `markdown_limits conversion_timeout=...` to bound resource use. Lower limits
+   can reject work; they do not make conversion faster.
+3. **Disable optional features**: Turn off token estimation and front matter if
+   you do not need them.
+4. **Use CommonMark**: Select `markdown_flavor commonmark` unless you need GFM
+   tables or task lists.
 
 See [Performance Tuning](guides/PERFORMANCE_TUNING.md) for details.
 
@@ -170,7 +177,7 @@ single-policy contract (ADR-0007 records the superseded v0.6.0 reasoning).
 
 ### Does it work with PHP applications?
 
-Yes! It works great with PHP-FPM. Enable conversion in the PHP location block:
+Yes. Enable conversion in the PHP location block:
 
 ```nginx
 location ~ \.php$ {

@@ -116,7 +116,7 @@ Key findings from this run:
 - `cargo 1.93.1 (083ac5135 2025-12-15)` — historical measurement only
 
 This records the historical measurement environment for the baseline snapshot.
-The project MSRV is Rust 1.97. Re-measure with the current toolchain before
+The project MSRV is Rust 1.98. Re-measure with the current toolchain before
 treating these numbers as release evidence. The checked-in baseline remains
 excluded from the release gate until then.
 
