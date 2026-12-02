@@ -484,8 +484,8 @@ See `examples/docker/` for Docker build examples.
 
 ## Summary
 
-**NGINX Markdown for Agents** is on the 0.9.x line: 0.9.2 is the current
-release, published 2026-10-08. v0.9.1 was the previous stable release. The project
+**NGINX Markdown for Agents** is on the 0.9.x line: 0.9.4 is the current
+release, published 2026-11-22. 0.9.3 was the previous stable release. The project
 provides
 HTML-to-Markdown conversion through NGINX content negotiation with a
 bounded full-buffer default, explicit streaming opt-in, bounded-memory
