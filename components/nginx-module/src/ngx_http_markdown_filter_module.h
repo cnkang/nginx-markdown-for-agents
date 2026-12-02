@@ -256,12 +256,13 @@ ngx_http_markdown_peer_is_loopback(ngx_http_request_t *r)
 
 /*
  * Public module version reported in diagnostics/metrics.  This is the
- * single definition; release tooling may override it via -D at build
- * time (mirrors the NGX_HTTP_MARKDOWN_SOURCE_SHA / RUST_VERSION pattern).
+ * single definition and it must match the Cargo package version.
+ * A build may override it with -D at compile time (mirrors the
+ * NGX_HTTP_MARKDOWN_SOURCE_SHA / RUST_VERSION pattern).
  * Bump together with the release version.
  */
 #ifndef NGX_HTTP_MARKDOWN_PRODUCT_VERSION
-#define NGX_HTTP_MARKDOWN_PRODUCT_VERSION "0.9.2"
+#define NGX_HTTP_MARKDOWN_PRODUCT_VERSION "1.0.0-rc.1"
 #endif
 
 struct MarkdownOptions;

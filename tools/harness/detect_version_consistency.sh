@@ -3,6 +3,7 @@
 #
 # Checks that version numbers are consistent across:
 # - Main Cargo.toml (source of truth)
+# - C module product version macro
 # - Helm Chart.yaml (version and appVersion)
 # - Internal Cargo.toml dependencies (fuzz, corpus tools)
 # - Exact Rust toolchain, first-party MSRV, CI, packaging, and current docs
@@ -202,6 +203,18 @@ main() {
         elif [[ -n "$corpus_ver" ]]; then
             log_pass "corpus/Cargo.toml dep version: $corpus_ver"
         fi
+    fi
+
+    # 3b. Public product version reported by the C module
+    local module_header="${PROJECT_ROOT}/components/nginx-module/src/ngx_http_markdown_filter_module.h"
+    local product_version
+    product_version=$(sed -n 's/^#define NGX_HTTP_MARKDOWN_PRODUCT_VERSION "\([^"]*\)"/\1/p' "$module_header" | head -1)
+    if [[ -z "$product_version" ]]; then
+        log_error "Cannot read NGX_HTTP_MARKDOWN_PRODUCT_VERSION from $module_header"
+    elif [[ "$product_version" != "$expected" ]]; then
+        log_error "C module product version: '$product_version' (expected '$expected')"
+    else
+        log_pass "C module product version: $product_version"
     fi
 
     # 4. Exact Rust compiler and public MSRV contract

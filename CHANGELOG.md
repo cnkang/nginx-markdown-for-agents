@@ -30,6 +30,8 @@ identity and packaging path for a prerelease.
 
 - The release identity is `1.0.0-rc.1`. The package manifest, the Helm chart,
   the Makefile defaults, and the release workflow carry the same value.
+- The C module reports `1.0.0-rc.1` in diagnostics `product_version` and the
+  `nginx_markdown_build_info` metric. The previous hardcoded value was `0.9.2`.
 - Release-time validators accept a SemVer prerelease identity. Schema
   artifacts use numeric version 1.0.0, and schema tools reject prerelease
   arguments. Qualification records and reason-code artifacts use the candidate

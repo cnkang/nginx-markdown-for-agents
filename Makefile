@@ -959,8 +959,8 @@ release-pytest-check:
 	PYTHONPATH=. python3 -m pytest -q tools/release/gates/tests/ $(PYTEST_JOBS)
 
 # release-gates-check-070: comprehensive v0.7.0 release readiness gate.
-# (The 070 gate packages the CURRENT 0.9.2 version by default —
-# the gate name is the baseline lineage, not the packaged version; every
+# (The 070 gate packages the current release identity by default — the gate
+# name is the baseline lineage, not the packaged version; every
 # release-gates-check-0XX target intentionally packages the current version.
 # Override with PKG_VERSION= to validate a specific version line.)
 #
@@ -1042,7 +1042,7 @@ release-gates-check-070:
 				esac; \
 				echo "  [install-layout] No packages found; building local $$nfpm_arch DEB/RPM with nFPM..."; \
 				mkdir -p dist; \
-				pkg_version="$${PKG_VERSION:-0.9.2}"; \
+				pkg_version="$${PKG_VERSION:-$(RELEASE_LINE)}"; \
 				nginx_version="$${NGINX_VERSION:-1.26.3}"; \
 				DEB_VERSION="$$(python3 packaging/scripts/release_version.py \
 					--version "$$pkg_version" --nginx-version "$$nginx_version" --field deb_version)" || { \
