@@ -76,6 +76,8 @@ INSTALL_SCRIPT_PATH = REPO_ROOT / "tools" / "install.sh"
 DOC_PATH = REPO_ROOT / "docs" / "guides" / "INSTALLATION.md"
 DIFF_PATH = MATRIX_PATH.parent / "matrix-diff.json"
 
+MATRIX_UP_TO_DATE_MESSAGE = "Matrix is up to date — no changes needed."
+
 # ---------------------------------------------------------------------------
 # Scraping / version constants
 # ---------------------------------------------------------------------------
@@ -1094,7 +1096,7 @@ def _run_check_only(
         return 1
     effective_diff = _check_only_diff(working, before_bindings, current_auto, diff)
     if effective_diff is None:
-        print("Matrix is up to date — no changes needed.")
+        print(MATRIX_UP_TO_DATE_MESSAGE)
         return 0
     return _handle_check_only(effective_diff)
 
@@ -1109,7 +1111,7 @@ def _run_dry_run(
         return 1
     effective_diff = _check_only_diff(working, before_bindings, current_auto, diff)
     if effective_diff is None:
-        print("Matrix is up to date — no changes needed.")
+        print(MATRIX_UP_TO_DATE_MESSAGE)
         return 0
     return _handle_dry_run(effective_diff)
 
@@ -1879,7 +1881,7 @@ def main(
 
     # --- Handle based on mode ------------------------------------------------
     if not diff.has_changes and not bindings_stale:
-        print("Matrix is up to date — no changes needed.")
+        print(MATRIX_UP_TO_DATE_MESSAGE)
         return 0
     if args.check_only:
         return _run_check_only(data, merged, current_auto, diff)
