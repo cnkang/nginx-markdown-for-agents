@@ -23,6 +23,7 @@
 #include "ngx_http_markdown_diagnostics.h"
 #include "markdown_reason_meta.h"
 #include "ngx_http_markdown_filter_module.h"
+#include "ngx_http_markdown_product_version.h"
 
 #ifndef NGX_HTTP_MARKDOWN_BUILD_KIND
 #define NGX_HTTP_MARKDOWN_BUILD_KIND "development"

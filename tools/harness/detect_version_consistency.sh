@@ -206,7 +206,7 @@ main() {
     fi
 
     # 3b. Public product version reported by the C module
-    local module_header="${PROJECT_ROOT}/components/nginx-module/src/ngx_http_markdown_filter_module.h"
+    local module_header="${PROJECT_ROOT}/components/nginx-module/src/ngx_http_markdown_product_version.h"
     local product_version
     product_version=$(sed -n 's/^#define NGX_HTTP_MARKDOWN_PRODUCT_VERSION "\([^"]*\)"/\1/p' "$module_header" | head -1)
     if [[ -z "$product_version" ]]; then
