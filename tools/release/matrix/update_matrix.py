@@ -1517,9 +1517,11 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
             and not _is_pending_generated_dynamic_row(entry)
         )
     ]
-    # Stale supported/candidate rows survive (hand-maintained compatibility
+    # Stale supported/candidate dynamic rows survive (hand-maintained compatibility
     # declarations), but they are rebound like the regenerated rows so the
-    # tool input never carries a mixed bound/unbound state.
+    # tool input never carries a mixed bound/unbound state. Non-module rows keep
+    # their own artifact digest and must be rebuilt before they are rebound.
+    _assert_package_bindings_current(other_entries)
     _rebind_stale_dynamic_rows(other_entries)
     dynamic_entries.sort(key=_dynamic_entry_sort_key)
     data["entries"] = dynamic_entries + other_entries
@@ -1551,19 +1553,56 @@ def _dynamic_binding_map(entries: list[dict]) -> dict[tuple, tuple]:
     }
 
 
+def _binding_is_stale(entry: dict, digest: str, abi_version: int) -> bool:
+    """Return whether an auto-managed row declares an out-of-date binding.
+
+    Manual rows are hand-maintained declarations. The updater never rewrites
+    them, and the matrix validator owns their reconciliation. An unbound row
+    declares no binding to compare, so it is not stale here.
+    """
+    if entry.get("managed_by") == "manual":
+        return False
+    declared = (
+        entry.get("feature_manifest_digest") is not None
+        or entry.get("abi_version") is not None
+    )
+    return declared and (
+        entry.get("feature_manifest_digest") != digest
+        or entry.get("abi_version") != abi_version
+    )
+
+
 def _dynamic_bindings_stale(data: dict, digest: str, abi_version: int) -> bool:
-    """Return whether a dynamic row carries a stale digest or ABI binding."""
+    """Return whether any auto-managed row carries a stale binding."""
     if not _is_canonical_document(data):
         return False
-    for entry in data.get("entries", []):
-        if entry.get("artifact_type") != "dynamic-module":
-            continue
-        if (
-            entry.get("feature_manifest_digest") != digest
-            or entry.get("abi_version") != abi_version
-        ):
-            return True
-    return False
+    return any(
+        _binding_is_stale(entry, digest, abi_version)
+        for entry in data.get("entries", [])
+    )
+
+
+def _assert_package_bindings_current(entries: list[dict]) -> None:
+    """Refuse to regenerate a matrix whose non-module rows need new evidence.
+
+    Package, image and source rows record the feature manifest of the artifact
+    they ship. A manifest or ABI change invalidates them. Rebinding such a row
+    without rebuilding the artifact would claim evidence the project does not
+    have, so the updater stops and asks for re-verification.
+    """
+    digest, abi = _feature_manifest_digest(), _frozen_abi_version()
+    stale = [
+        entry
+        for entry in entries
+        if entry.get("artifact_type") != "dynamic-module"
+        and _binding_is_stale(entry, digest, abi)
+    ]
+    if stale:
+        _matrix_error(
+            "ERROR: non-module matrix rows carry stale feature-manifest or ABI "
+            "bindings. Rebuild and re-verify those artifacts before regenerating "
+            "the matrix."
+        )
 
 
 def _matrix_bindings_stale(data: dict) -> bool:
