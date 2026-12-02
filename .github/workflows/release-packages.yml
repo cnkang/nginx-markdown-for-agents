@@ -1843,6 +1843,12 @@ jobs:
             echo "ERROR: No .${PACKAGE_FORMAT} file found in dist/" >&2
             exit 1
           fi
+          EXPECTED_PRODUCT_VERSION="$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' components/rust-converter/Cargo.toml | head -1)"
+          if [[ -z "${EXPECTED_PRODUCT_VERSION}" ]]; then
+            echo "ERROR: Cannot derive expected product version from Cargo.toml" >&2
+            exit 1
+          fi
+          export EXPECTED_PRODUCT_VERSION
           chmod +x packaging/scripts/smoke-test-basic.sh
           packaging/scripts/smoke-test-basic.sh "${PKG_FILE}" "${NGINX_VERSION}"
         shell: bash

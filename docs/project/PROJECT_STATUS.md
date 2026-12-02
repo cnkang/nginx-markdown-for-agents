@@ -433,9 +433,9 @@ See `examples/docker/` for Docker build examples.
 
 | Tier | Count |
 |------|-------|
-| supported | 40 |
+| supported | 48 |
 | experimental | 1 |
-| best-effort | 10 |
+| best-effort | 2 |
 
 ### Release-Blocking Entries
 
@@ -453,6 +453,14 @@ See `examples/docker/` for Docker build examples.
 | 1.28.3 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.28.3 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.28.3 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.8 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.8 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.8 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.8 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.10 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.10 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.10 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.10 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.30.7 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.30.7 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.30.7 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |

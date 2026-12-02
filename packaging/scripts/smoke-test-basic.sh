@@ -285,11 +285,12 @@ run_module_behavior_smoke() {
     local vary_ok=0
     local body_ok=0
     local diagnostics_ok=0
-    # Set when only some of the three EXPECTED_* release identity variables are
+    # Set when only some of the four EXPECTED_* release identity variables are
     # present.  That is a harness configuration error, not a module defect, and
     # it must fail with its own message instead of the generic contract
     # mismatch below (which would send the operator hunting for a module bug).
     local diagnostics_harness_incomplete=0
+    local expected_identity_count=0
     local i=0
 
     curl_bin="$(command -v curl 2>/dev/null || true)"
@@ -401,15 +402,21 @@ CONF
     # A partially configured harness is its own failure mode and must be
     # reported even when the diagnostics request itself did not succeed;
     # detect it before the request so the signal cannot be masked.
-    if [[ -n "${EXPECTED_SOURCE_SHA:-}" \
-        || -n "${EXPECTED_RUST_VERSION:-}" \
-        || -n "${EXPECTED_FEATURE_MANIFEST_DIGEST:-}" ]]; then
-        if [[ -z "${EXPECTED_SOURCE_SHA:-}" \
-            || -z "${EXPECTED_RUST_VERSION:-}" \
-            || -z "${EXPECTED_FEATURE_MANIFEST_DIGEST:-}" ]]; then
-            diagnostics_ok=0
-            diagnostics_harness_incomplete=1
-        fi
+    if [[ -n "${EXPECTED_SOURCE_SHA:-}" ]]; then
+        expected_identity_count=$((expected_identity_count + 1))
+    fi
+    if [[ -n "${EXPECTED_RUST_VERSION:-}" ]]; then
+        expected_identity_count=$((expected_identity_count + 1))
+    fi
+    if [[ -n "${EXPECTED_FEATURE_MANIFEST_DIGEST:-}" ]]; then
+        expected_identity_count=$((expected_identity_count + 1))
+    fi
+    if [[ -n "${EXPECTED_PRODUCT_VERSION:-}" ]]; then
+        expected_identity_count=$((expected_identity_count + 1))
+    fi
+    if [[ "$expected_identity_count" -gt 0 && "$expected_identity_count" -lt 4 ]]; then
+        diagnostics_ok=0
+        diagnostics_harness_incomplete=1
     fi
 
     info "Reading diagnostics from the loaded package module..."
@@ -419,9 +426,7 @@ CONF
             && grep -Fq '"diagnostics_recording":"active"' "$diagnostics_file"; then
             diagnostics_ok=1
         fi
-        if [[ -n "${EXPECTED_SOURCE_SHA:-}" \
-            && -n "${EXPECTED_RUST_VERSION:-}" \
-            && -n "${EXPECTED_FEATURE_MANIFEST_DIGEST:-}" ]]; then
+        if [[ "$expected_identity_count" -eq 4 ]]; then
             if ! grep -Fq '"build_kind":"release"' "$diagnostics_file" \
                 || ! grep -Fq "\"source_sha\":\"${EXPECTED_SOURCE_SHA}\"" \
                     "$diagnostics_file" \
@@ -429,6 +434,9 @@ CONF
                     "$diagnostics_file" \
                 || ! grep -Fq \
                     "\"feature_manifest_digest\":\"${EXPECTED_FEATURE_MANIFEST_DIGEST}\"" \
+                    "$diagnostics_file" \
+                || ! grep -Fq \
+                    "\"product_version\":\"${EXPECTED_PRODUCT_VERSION}\"" \
                     "$diagnostics_file"; then
                 diagnostics_ok=0
             fi
@@ -442,7 +450,7 @@ CONF
     # release identity variable must set all three, and a generic contract
     # mismatch message hides that.
     if [[ "$diagnostics_harness_incomplete" -eq 1 ]]; then
-        die "Release identity harness is only partially configured: EXPECTED_SOURCE_SHA, EXPECTED_RUST_VERSION, and EXPECTED_FEATURE_MANIFEST_DIGEST must be set together (set all three or none)"
+        die "Release identity harness is only partially configured: EXPECTED_SOURCE_SHA, EXPECTED_RUST_VERSION, EXPECTED_FEATURE_MANIFEST_DIGEST, and EXPECTED_PRODUCT_VERSION must be set together (set all four or none)"
     fi
     if [[ "$diagnostics_ok" -ne 1 ]]; then
         die "Diagnostics response did not match the expected module contract"

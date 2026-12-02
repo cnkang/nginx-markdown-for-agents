@@ -271,12 +271,12 @@
       "libc": "glibc",
       "arch": "arm64",
       "artifact_type": "dynamic-module",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -285,7 +285,7 @@
       "nginx_channel": "stable",
       "test_level": "smoke-test",
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": false
+      "release_blocking": true
     },
     {
       "nginx_version": "1.30.8",
@@ -293,12 +293,12 @@
       "libc": "glibc",
       "arch": "amd64",
       "artifact_type": "dynamic-module",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -307,7 +307,7 @@
       "nginx_channel": "stable",
       "test_level": "smoke-test",
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": false
+      "release_blocking": true
     },
     {
       "nginx_version": "1.30.8",
@@ -315,12 +315,12 @@
       "libc": "musl",
       "arch": "arm64",
       "artifact_type": "dynamic-module",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -329,7 +329,7 @@
       "nginx_channel": "stable",
       "test_level": "smoke-test",
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": false
+      "release_blocking": true
     },
     {
       "nginx_version": "1.30.8",
@@ -337,12 +337,12 @@
       "libc": "musl",
       "arch": "amd64",
       "artifact_type": "dynamic-module",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -351,7 +351,7 @@
       "nginx_channel": "stable",
       "test_level": "smoke-test",
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": false
+      "release_blocking": true
     },
     {
       "nginx_version": "1.31.10",
@@ -359,12 +359,12 @@
       "libc": "glibc",
       "arch": "arm64",
       "artifact_type": "dynamic-module",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -373,7 +373,7 @@
       "nginx_channel": "mainline",
       "test_level": "smoke-test",
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": false
+      "release_blocking": true
     },
     {
       "nginx_version": "1.31.10",
@@ -381,12 +381,12 @@
       "libc": "glibc",
       "arch": "amd64",
       "artifact_type": "dynamic-module",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -395,7 +395,7 @@
       "nginx_channel": "mainline",
       "test_level": "smoke-test",
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": false
+      "release_blocking": true
     },
     {
       "nginx_version": "1.31.10",
@@ -403,12 +403,12 @@
       "libc": "musl",
       "arch": "arm64",
       "artifact_type": "dynamic-module",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -417,7 +417,7 @@
       "nginx_channel": "mainline",
       "test_level": "smoke-test",
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": false
+      "release_blocking": true
     },
     {
       "nginx_version": "1.31.10",
@@ -425,12 +425,12 @@
       "libc": "musl",
       "arch": "amd64",
       "artifact_type": "dynamic-module",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -439,7 +439,7 @@
       "nginx_channel": "mainline",
       "test_level": "smoke-test",
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": false
+      "release_blocking": true
     },
     {
       "nginx_version": "1.30.7",
