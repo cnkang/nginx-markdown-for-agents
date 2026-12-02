@@ -8,6 +8,7 @@
  * and metrics endpoint helpers live in dedicated implementation includes.
  */
 
+#include "ngx_http_markdown_product_version.h"
 #include "ngx_http_markdown_filter_module.h"
 #include "markdown_converter.h"
 #include "ngx_http_markdown_ffi_layout_check.h"
