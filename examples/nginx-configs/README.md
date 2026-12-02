@@ -4,12 +4,13 @@ This directory contains ready-to-use NGINX configuration templates for common de
 
 ## Available Templates
 
-1. **01-minimal-reverse-proxy.conf** - Minimal setup for reverse proxy deployments
-2. **02-minimal-php-fpm.conf** - Minimal setup for PHP-FPM applications
-3. **03-global-with-exceptions.conf** - Global enablement with path-based exceptions
-4. **04-production-full.conf** - Production-ready configuration with all features
-5. **05-high-performance.conf** - Optimized for maximum throughput
-6. **06-bot-targeted-conversion.conf** - Serve Markdown to specific AI bots by User-Agent
+1. **00-minimal-demo.conf** - Smallest working demo with a local static file
+2. **01-minimal-reverse-proxy.conf** - Minimal setup for reverse proxy deployments
+3. **02-minimal-php-fpm.conf** - Minimal setup for PHP-FPM applications
+4. **03-global-with-exceptions.conf** - Global enablement with path-based exceptions
+5. **04-production-full.conf** - Production-ready configuration with all features
+6. **05-high-performance.conf** - Optimized for maximum throughput
+7. **06-bot-targeted-conversion.conf** - Serve Markdown to specific AI bots by User-Agent
 
 ## How to Use
 
@@ -26,6 +27,7 @@ This directory contains ready-to-use NGINX configuration templates for common de
 
 | Scenario | Recommended Template | Key Features |
 |----------|---------------------|--------------|
+| First test or demo | 00-minimal-demo.conf | Single static file, local verification |
 | Simple reverse proxy | 01-minimal-reverse-proxy.conf | Basic conversion, single location |
 | WordPress/PHP site | 02-minimal-php-fpm.conf | PHP-FPM integration |
 | Multi-path site | 03-global-with-exceptions.conf | Global on, selective off |

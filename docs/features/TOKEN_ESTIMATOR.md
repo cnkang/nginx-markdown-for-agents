@@ -130,7 +130,7 @@ The implementation includes comprehensive unit tests covering:
 9. **Default trait** - Verify Default implementation
 10. **Return type** - Verify returns u32
 
-All tests pass successfully.
+Run `cargo test` in the Rust converter workspace to verify these cases.
 
 ## Limitations
 

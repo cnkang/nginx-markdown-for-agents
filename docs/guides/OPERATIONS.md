@@ -14,7 +14,7 @@
 
 ## Overview
 
-This operational guide provides procedures for monitoring, troubleshooting, tuning, and maintaining the NGINX Markdown filter module in production environments. It includes metrics to monitor, alert thresholds, diagnostic procedures, and operational checklists.
+This guide covers monitoring, troubleshooting, and tuning the module in production. It includes metrics, alert thresholds, diagnostic procedures, and operational checklists.
 
 ### Target Audience
 
@@ -53,14 +53,19 @@ This operational guide provides procedures for monitoring, troubleshooting, tuni
 
 ### Key Metrics to Monitor
 
-The endpoint emits exactly the ten bounded Prometheus families defined in
-the [Prometheus Metrics Guide](prometheus-metrics.md). Monitor the labeled
-request outcomes, conversion attempts, and successful deliveries. Also monitor
-the duration histogram, byte counters, streaming events, decompression events, the
-`nginx_markdown_conversion_peak_memory_bytes` run-wide conversion peak-memory gauge (streaming + full-buffer), and
-`build_info`. The diagnostics endpoint (`markdown_diagnostics`)
-additionally exposes the per-worker in-flight counter. Do not derive
-dashboards from removed JSON fields or legacy family names.
+The endpoint emits the ten bounded Prometheus families defined in the
+[Prometheus Metrics Guide](prometheus-metrics.md). Monitor:
+
+- labeled request outcomes, conversion attempts, and successful deliveries
+- the duration histogram and byte counters
+- streaming and decompression events
+- `nginx_markdown_conversion_peak_memory_bytes`, the run-wide conversion
+  peak-memory gauge for streaming and full-buffer work
+- `nginx_markdown_build_info`
+
+The diagnostics endpoint (`markdown_diagnostics`) additionally exposes the
+per-worker in-flight counter. Do not derive dashboards from removed JSON fields
+or legacy family names.
 
 The conservation checks to use after the system is quiescent are:
 
@@ -427,7 +432,7 @@ tail -f /var/log/nginx/error.log | grep markdown
 ```
 
 
-#### Step 6: Rollback Procedure (if needed)
+#### Rollback Procedure (if needed)
 
 ```bash
 # Stop NGINX

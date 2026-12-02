@@ -76,7 +76,7 @@ limits and error paths release auxiliary storage.
 
 ## Error classification
 
-The decoder has five failure reasons. The module reports ratio violations under
+The decoder has four failure reasons. The module reports ratio violations under
 the `budget_exceeded` metric label.
 
 | Reason | Meaning |

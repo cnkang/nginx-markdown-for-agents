@@ -177,16 +177,17 @@ eligibility checks still apply.
 
 ## What changed in 0.9.3
 
-0.9.3 is a compatibility maintenance release. A 0.9.2 configuration works
-without a change. The release does not add, remove, or rename a directive.
+0.9.3 is a compatibility maintenance release. An existing 0.9.2 configuration
+keeps working without a change. The release does not add, remove, or rename a
+directive.
 
-- The release targets stable 1.30.6 and mainline 1.31.8 for glibc and musl,
+- 0.9.3 targeted stable 1.30.6 and mainline 1.31.8 for glibc and musl,
   on amd64 and arm64. A row becomes supported when the release workflow
   records build, load, and request evidence for it.
 - NGINX 1.30.5 and 1.31.6 dynamic-module targets and their Debian 12 and
   AlmaLinux 9 package targets move from supported to best-effort. These rows
-  no longer block releases. NGINX 1.30.4 remains supported and release-blocking
-  for performance baselines.
+  no longer block releases. NGINX 1.30.4 remained supported and release-blocking
+  for performance baselines at that time.
 - The project supports Ubuntu 24.04 LTS and Ubuntu 26.04 LTS native NGINX on
   amd64 and arm64 through the `nginx-module-markdown-for-agents-ubuntu` package.
   That package depends on the Ubuntu ABI. An ABI-changing security update cannot
@@ -307,6 +308,7 @@ installation-specific details.
 | Configure directives | [Configuration Reference](docs/guides/CONFIGURATION.md) |
 | Deploy and operate | [Deployment Examples](docs/guides/DEPLOYMENT_EXAMPLES.md), [Operations](docs/guides/OPERATIONS.md) |
 | Upgrade or roll back | [0.9.4 upgrade](docs/guides/UPGRADE-TO-0.9.4.md), [0.9.4 rollback](docs/guides/VERSION_ROLLBACK-0.9.4.md), [0.9.2 migration](docs/guides/MIGRATION-0.9.2.md) |
+| Prepare 1.0.0-rc.1 (candidate) | [Upgrade](docs/guides/UPGRADE-TO-1.0.0-rc.1.md), [Migration](docs/guides/MIGRATION-1.0.0-rc.1.md), [Rollback](docs/guides/VERSION_ROLLBACK-1.0.0-rc.1.md) |
 | Understand features | [Features index](docs/features/README.md), [Decompression](docs/features/DECOMPRESSION.md), [Streaming](docs/features/STREAMING_COMPATIBILITY.md) |
 | Understand architecture | [Architecture index](docs/architecture/README.md), [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) |
 | Validate or contribute | [Testing index](docs/testing/README.md), [Harness index](docs/harness/README.md) |

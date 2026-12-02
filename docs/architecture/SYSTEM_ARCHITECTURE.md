@@ -265,11 +265,11 @@ and no operator-configured or internal candidate boundary exists. The v0.6.x
 ### Streaming Body Filter
 The streaming body filter consumes upstream buffers incrementally and emits
 Markdown chunks without making the complete response body the default working
-set. The module gives the converter working set and the pre-commit replay buffer
-separate bounded allocations. Each allocation uses
-`markdown_limits streaming_buffer=` as its size limit. Before the module commits
-any Markdown output, it can replay the original HTML from the replay buffer if
-conversion fails.
+set. The module bounds the Rust converter working set and each of the two
+replay buffers separately with `markdown_limits streaming_buffer=`. Peak
+streaming memory can approach three times the configured value. Before the
+module commits any Markdown output, it can replay the original HTML from the
+pre-commit replay buffer if conversion fails.
 After commit, the module cannot restore the HTML representation. A later gzip
 member failure can still finish the remaining Markdown safely. Other failures
 that prevent a safe finish abort the response.
@@ -322,12 +322,12 @@ prevention.
 ### Bounded Decompression
 The `markdown_limits decompressed_size=` key limits decompressed output
 independently from `markdown_limits conversion_memory=`, preventing zip-bomb
-attacks. C classifies `DecompressionBudgetExceeded` (FFI code 5) as
+attacks. C classifies `DecompressionBudgetExceeded` (FFI code 9) as
 `resource_limit`.
 
 ### Parser Timeout and Budget
 The `markdown_limits parser_timeout=` (default 10s) and `markdown_limits
-parser_budget=` (default 32m) keys limit parsing time and memory. Error codes
+parser_budget=` (default 32m) keys limit parsing time and memory. Reason codes
 `Timeout` (9) and `BudgetExceeded` (10) map to
 `resource_limit`.
 

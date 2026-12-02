@@ -4,6 +4,12 @@
 
 Accepted (0.9.0 contract freeze)
 
+> **Superseded in part (0.9.2):** This table records the 0.9.0 contract. The
+> 0.9.2 convergence removed `markdown_profile`, the `markdown_accept wildcard`
+> value, `markdown_stream_types`, and other entries. The current 20-directive
+> surface is in [Configuration Guide](../../guides/CONFIGURATION.md) and the
+> [Public Surface Inventory](../PUBLIC_SURFACE_INVENTORY.md).
+
 ## Context
 
 0.9.0 is the **Production Readiness Breaking Release** before 1.0.0. The 0.8.x
@@ -22,7 +28,7 @@ remain to produce actionable errors.
 
 ## Decision
 
-### Stable 0.9.0 directives (1.0 contract surface)
+### Historical 0.9.0 directives (superseded by 0.9.2)
 
 New consolidating directives (additive-only after 1.0):
 

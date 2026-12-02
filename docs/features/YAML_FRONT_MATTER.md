@@ -141,7 +141,7 @@ cargo run --example yaml_front_matter_demo
 The NGINX module controls this feature through the FFI layer:
 
 ```c
-markdown_options_t options = {
+MarkdownOptions options = {
     .flavor = MARKDOWN_FLAVOR_COMMONMARK,
     .timeout_ms = 5000,
     .generate_etag = 1,

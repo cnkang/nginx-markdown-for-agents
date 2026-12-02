@@ -176,8 +176,10 @@ Install the module binary using the canonical NGINX dynamic-module name:
 ngx_http_markdown_filter_module.so
 ```
 
-Package names and artifact filenames use `nginx-module-markdown-for-agents`.
-The module filename remains `ngx_http_markdown_filter_module.so`.
+nginx.org package names and artifact filenames use
+`nginx-module-markdown-for-agents`. The Ubuntu-native package uses
+`nginx-module-markdown-for-agents-ubuntu`. The module filename remains
+`ngx_http_markdown_filter_module.so`.
 
 ## Enable Module
 

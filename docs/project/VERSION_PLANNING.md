@@ -145,9 +145,10 @@ Additive extensions stay permitted under a per-surface policy. A breaking
 change needs an explicit maintainer decision. The approval file that records it
 can waive a review finding but never a breaking finding.
 
-The historical audit of v0.9.2 against v0.9.4 found the five frozen contract
-surfaces identical. It also found a documented reduction of the support matrix
-and one non-behavioral test edit. `INDEX.json` records those deltas with their
+The historical audit of v0.9.2 against v0.9.4 found most frozen contract
+surfaces identical. It recorded documented REVIEW_REQUIRED deltas for the
+directive source and the HTTP tests, a reduction of the support matrix, and one
+non-behavioral test edit. `INDEX.json` records those deltas with their
 rationale, so the audit reports what changed instead of claiming a zero diff.
 
 ## Post-v1.0 Compatibility Policy

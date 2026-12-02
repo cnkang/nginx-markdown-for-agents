@@ -111,7 +111,7 @@ location /api/ {
 
 ### What happens if conversion fails?
 
-By default, the module uses a fail-open strategy (`markdown_error_policy pass;`). It returns the original eligible HTML response for failures before the response commit. After the module sends headers for streaming output, it can no longer restore the original body. The module then truncates the response and terminates the stream. The same applies when the replay buffer overflows before the response commit. The module then falls back to the configured policy (safe streaming, full-buffer conversion, or fail-closed rejection) rather than replaying a partial body. If you want strict behavior instead, `markdown_error_policy fail_closed;` makes failures fail-closed.
+By default, the module uses a fail-open strategy (`markdown_error_policy pass;`). It returns the original eligible HTML response for failures before the response commit. After the module sends headers for streaming output, it can no longer restore the original body. It finishes the remaining Markdown safely when it can. If safe completion is impossible, it aborts with truncated output. The same applies when the replay buffer overflows before the response commit. The module then falls back to the configured policy (safe streaming, full-buffer conversion, or fail-closed rejection) rather than replaying a partial body. If you want strict behavior instead, `markdown_error_policy fail_closed;` makes failures fail-closed.
 
 For the canonical directive behavior, see [Configuration Guide](guides/CONFIGURATION.md). For the exact runtime branches, see [Request Lifecycle](architecture/REQUEST_LIFECYCLE.md).
 
@@ -239,7 +239,7 @@ budget model.
    proxy_set_header Accept-Encoding gzip;  # only request gzip
    markdown_filter on;
    ```
-   The `gunzip` filter runs in the NGINX filter chain before the markdown module. It only supports gzip. It does not handle `deflate` or `br`.
+   In the standard chain the markdown filter runs before `gunzip`, so `gunzip` does not decompress input for conversion. Use it only when your build explicitly orders `gunzip` before the markdown filter. It supports gzip only and does not handle `deflate` or `br`.
 
 3. **Module's built-in `auto_decompress`** (gzip + deflate + brotli):
    ```nginx
@@ -252,7 +252,7 @@ budget model.
    Slightly higher overhead than `gunzip` because it operates inside the
    module's conversion path.
 
-**When to prefer `gunzip` over built-in decompression**: If you only need gzip support, prefer `gunzip on` + `markdown_auto_decompress off`. This applies when `gunzip` is already compiled into your NGINX build. It gives lower per-request overhead. Note that `gunzip` decompresses only for clients that do not advertise `gzip` support. A Markdown client that sends `Accept-Encoding: gzip` still receives the compressed response, and the module passes it through without conversion. Such clients need `markdown_auto_decompress on`. The combination also depends on filter order: in the standard chain the markdown filter runs before `gunzip`. Verify that the build runs `gunzip` before the markdown filter, or keep `markdown_auto_decompress on`. The built-in decompression exists primarily for brotli. It also helps zero-config deployments where operators do not want to manage filter chain ordering. The built-in path adds overhead because it runs inside the module.
+**When to prefer `gunzip` over built-in decompression**: Use `gunzip on` with `markdown_auto_decompress off` only when your NGINX build includes `gunzip` and you have verified that it runs before the markdown filter. In the standard chain, the markdown filter runs first, so `gunzip` does not help conversion. A Markdown client that sends `Accept-Encoding: gzip` still receives a compressed response, and the module passes it through without conversion. Keep `markdown_auto_decompress on` for those clients and for brotli or deflate.
 
 For operational guidance, see [Operations Guide](guides/OPERATIONS.md).
 
@@ -398,7 +398,8 @@ This adds an `X-Markdown-Tokens` header with the estimated token count.
 
 - **Images**: Converted to Markdown image syntax `![alt](url)`
 - **Links**: Converted to Markdown link syntax `[text](url)`
-- **Relative URLs**: Preserved as-is
+- **Relative URLs**: Resolved against the base URL derived from the request
+  when one is available; otherwise preserved as-is
 - **Absolute URLs**: Preserved as-is
 
 ---

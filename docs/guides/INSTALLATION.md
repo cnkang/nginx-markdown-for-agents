@@ -37,7 +37,7 @@ The project consists of two main components:
 - **Rust converter**: HTML-to-Markdown conversion library (`libnginx_markdown_converter.a`)
 - **NGINX filter module (C)**: NGINX integration layer that invokes the Rust converter through FFI
 
-This guide covers every supported installation method. Methods range from a single-command install script to a full source build. It also covers platform compatibility, verification procedures, troubleshooting, and environment-specific notes.
+This guide covers every supported installation method. Methods range from a single-command install script to a full source build.
 
 ---
 
@@ -68,7 +68,7 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
 
-Expected output for Step 3:
+Expected output for the Markdown request:
 
 ```http
 HTTP/1.1 200 OK
@@ -77,7 +77,7 @@ Vary: Accept
 ...
 ```
 
-Expected output for Step 4:
+Expected output for the HTML request:
 
 ```http
 HTTP/1.1 200 OK
@@ -327,7 +327,7 @@ curl -sD - -o /dev/null -H "Accept: text/html" http://127.0.0.1:8080/
 
 **Tier: Secondary**
 
-Compile the module from source when you use a custom NGINX build or a platform without pre-built binaries. This section covers the Rust library build, NGINX module compilation, and platform prerequisites. See the [Manual Source Build](#6-secondary-manual-source-build) section for the full procedure. The manual path fits custom builds and unsupported platforms.
+Compile the module from source when you use a custom NGINX build or a platform without pre-built binaries. This section covers the Rust library build, NGINX module compilation, and platform prerequisites. The manual path fits custom builds and unsupported platforms.
 
 ### Scope and Verification Notes
 
@@ -707,6 +707,7 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 ### Support Tiers
 
 - **Full** — Pre-built binary available, install script supported, CI-verified.
+- **Best-Effort** — The project may build an artifact, but the row is not release-blocking.
 - **Source Only** — No pre-built binary. Build from source using the [Manual Source Build](#6-secondary-manual-source-build) instructions.
 
 ### Minimum Supported Version
@@ -1474,7 +1475,7 @@ The [`install-verify.yml`](../../.github/workflows/install-verify.yml) CI workfl
 
 ## Build Troubleshooting
 
-This section covers common issues when building from source. For install-script failures, see the [Troubleshooting](#10-troubleshooting) section (populated separately).
+This section covers common issues when building from source. For install-script failures, see the [Troubleshooting](#10-troubleshooting) section.
 
 ### Issue: "markdown_converter.h: No such file or directory"
 

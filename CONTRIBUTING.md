@@ -151,14 +151,16 @@ git checkout -b feature/your-feature-name
 /// # Examples
 ///
 /// ```
-/// use nginx_markdown_converter::convert_html_to_markdown;
+/// use nginx_markdown_converter::{parse_html, ConversionError, MarkdownConverter};
 ///
 /// let html = "<h1>Title</h1>";
-/// let markdown = convert_html_to_markdown(html, Default::default())?;
+/// let dom = parse_html(html.as_bytes())?;
+/// let markdown = MarkdownConverter::new().convert(&dom)?;
 /// assert_eq!(markdown, "# Title\n");
 /// ```
-pub fn convert_html_to_markdown(html: &str, options: ConversionOptions) -> Result<String> {
-    // Implementation
+pub fn convert_html(html: &str) -> Result<String, ConversionError> {
+    let dom = parse_html(html.as_bytes())?;
+    MarkdownConverter::new().convert(&dom)
 }
 ```
 
@@ -334,13 +336,13 @@ The workflow:
 
 ### Release Binaries (`release-binaries.yml`)
 
-Builds pre-compiled module binaries for every full-support entry in `tools/release-matrix.json`. Runs on GitHub Release publish events and manual dispatch.
+Builds pre-compiled module binaries for every full-support entry in `tools/release-matrix.json`. Runs on manual dispatch and uploads workflow artifacts only. `release-packages.yml` is the publication path.
 
 The workflow:
 1. Resolves the build matrix from `tools/release-matrix.json` (full-support entries only).
 2. Builds each NGINX version × OS type × architecture combination with `tools/build_release.sh`.
 3. Runs a completeness check (`tools/release/matrix/completeness_check.py`) to verify that every expected matrix entry produced an artifact.
-4. On release events, publishes all `.tar.gz` artifacts and a grouped version manifest to the GitHub Release.
+4. Uploads all `.tar.gz` artifacts and a grouped version manifest as workflow artifacts.
 
 ## Documentation
 

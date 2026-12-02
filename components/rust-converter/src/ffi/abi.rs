@@ -17,11 +17,10 @@
 //!
 //! **Every size or layout change to a shared `#[repr(C)]` struct is an ABI
 //! change, including a tail-field append.** When a field is added, removed,
-//! reordered, or changed, increment `MARKDOWN_ABI_VERSION` and update both copies of
-//! `markdown_converter.h` (in
-//! `components/rust-converter/include/` and `components/nginx-module/src/`)
-//! must be updated in the same change set. See AGENTS.md Rule 15 for the
-//! complete FFI struct synchronization checklist.
+//! reordered, or changed, increment `MARKDOWN_ABI_VERSION` and update both
+//! copies of `markdown_converter.h` (`components/rust-converter/include/` and
+//! `components/nginx-module/src/`) in the same change set. See AGENTS.md Rule
+//! 15 for the complete FFI struct synchronization checklist.
 //!
 //! # Memory Ownership
 //!

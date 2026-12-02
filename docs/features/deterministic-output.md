@@ -34,7 +34,7 @@ make sure **deterministic Markdown generation**. This means that converting
 identical HTML input multiple times will always produce byte-for-byte identical
 Markdown output.
 
-Deterministic output is **critical** for:
+Deterministic output matters for these cases:
 - **Stable ETags**: Consistent output enables reliable ETag generation for HTTP caching
 - **Predictable Caching**: Caches can correctly identify identical content
 - **Reproducible Builds**: Testing and debugging produce consistent results

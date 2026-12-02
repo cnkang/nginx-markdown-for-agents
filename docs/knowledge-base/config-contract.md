@@ -53,33 +53,37 @@ Frozen v1 registry. `bounded` = labeled with bounded-cardinality values.
 
 ## Reason Codes (25)
 
+`nginx_markdown_requests_total` carries only the ten reason labels in the
+metrics registry. The other reason codes appear in decision logs and
+diagnostics. They do not create a request-total series.
+
 | # | string | metric family |
 |---|---|---|
 | 0 | `converted` | `nginx_markdown_requests_total` |
 | 1 | `skipped_accept` | `nginx_markdown_requests_total` |
 | 2 | `skipped_no_accept` | `nginx_markdown_requests_total` |
 | 3 | `skipped_conditional` | `nginx_markdown_requests_total` |
-| 4 | `decompression_error` | `nginx_markdown_requests_total` |
-| 5 | `decompression_budget_exceeded` | `nginx_markdown_requests_total` |
-| 6 | `decompression_format_error` | `nginx_markdown_requests_total` |
-| 7 | `decompression_truncated_input` | `nginx_markdown_requests_total` |
-| 8 | `decompression_io_error` | `nginx_markdown_requests_total` |
-| 9 | `timeout` | `nginx_markdown_requests_total` |
-| 10 | `budget_exceeded` | `nginx_markdown_requests_total` |
-| 11 | `replay_error` | `nginx_markdown_requests_total` |
-| 12 | `skipped_accept_reject` | `nginx_markdown_requests_total` |
-| 13 | `ffi_panic` | `nginx_markdown_requests_total` |
+| 4 | `decompression_error` | decision log only |
+| 5 | `decompression_budget_exceeded` | decision log only |
+| 6 | `decompression_format_error` | decision log only |
+| 7 | `decompression_truncated_input` | decision log only |
+| 8 | `decompression_io_error` | decision log only |
+| 9 | `timeout` | decision log only |
+| 10 | `budget_exceeded` | decision log only |
+| 11 | `replay_error` | decision log only |
+| 12 | `skipped_accept_reject` | decision log only |
+| 13 | `ffi_panic` | decision log only |
 | 14 | `not_eligible` | `nginx_markdown_requests_total` |
 | 15 | `disabled` | `nginx_markdown_requests_total` |
 | 16 | `failed_open` | `nginx_markdown_requests_total` |
 | 17 | `failed_closed` | `nginx_markdown_requests_total` |
-| 18 | `conversion_error` | `nginx_markdown_requests_total` |
-| 19 | `memory_budget_exceeded` | `nginx_markdown_requests_total` |
-| 20 | `overload` | `nginx_markdown_requests_total` |
-| 21 | `header_plan_apply_error` | `nginx_markdown_requests_total` |
+| 18 | `conversion_error` | decision log only |
+| 19 | `memory_budget_exceeded` | decision log only |
+| 20 | `overload` | decision log only |
+| 21 | `header_plan_apply_error` | decision log only |
 | 22 | `streaming_mid_flight_error` | `nginx_markdown_requests_total` |
 | 23 | `bypass_no_transform` | `nginx_markdown_requests_total` |
-| 24 | `encoding_header_invalid` | `nginx_markdown_requests_total` |
+| 24 | `encoding_header_invalid` | decision log only |
 
 ## FFI Surface Summary (38 exports, ABI v3)
 

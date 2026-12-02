@@ -4,6 +4,8 @@
 **Date**: 2026-04-28
 **Context**: v0.6.0 Production Readiness Release
 
+> **Superseded in part (0.9.2):** The selector directives `markdown_prune_selectors` and `markdown_prune_protection_selectors` left the command table. Only `markdown_prune_noise` remains.
+
 ## Context
 
 v0.5.x ships noise pruning as an opt-in Cargo feature (`prune_noise_regions`).

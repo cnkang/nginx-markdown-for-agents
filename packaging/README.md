@@ -35,9 +35,8 @@ The configuration uses template variables injected by the CI matrix:
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `PKG_VERSION` | Project version (from tag or workflow input) | `0.9.4` |
-| `NGINX_VERSION` | Target NGINX version from build matrix | `1.26.3` |
+| `NGINX_VERSION` | Target and exact upstream NGINX version used by the DEB range and the RPM dependency floor | `1.26.3` |
 | `NGINX_VERSION_CEIL` | Exclusive upper bound of the pinned NGINX version (X.Y.Z -> X.Y.Z+1) required by the DEB dependency interval | `1.26.4` |
-| `NGINX_VERSION` | Exact upstream version for the RPM dependency floor (the `%pre` scriptlet enforces the exact version) | `1.26.3` |
 | `NFPM_ARCH` | Target architecture | `amd64`, `arm64` |
 | `NFPM_RELEASE` | Package release for this packager | `nginx1.28.3` for DEB, `nginx1.28.3.1` for RPM |
 

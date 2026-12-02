@@ -33,6 +33,10 @@ Use these documents when you need decisions and procedures you can act on direct
 | [performance-rollout-091.md](performance-rollout-091.md) | Historical: 0.9.1 performance rollout (superseded in 0.9.2) |
 | [OPERATIONAL_ROLLBACK.md](OPERATIONAL_ROLLBACK.md) | Runtime mitigation: disable or narrow conversion without binary replacement |
 | [UPGRADE-TO-0.9.4.md](UPGRADE-TO-0.9.4.md) | Operational upgrade sequence to 0.9.4 |
+| [UPGRADE-TO-0.9.3.md](UPGRADE-TO-0.9.3.md) | Historical operational upgrade sequence to 0.9.3 |
+| [UPGRADE-TO-1.0.0-rc.1.md](UPGRADE-TO-1.0.0-rc.1.md) | Candidate 1.0.0-rc.1 upgrade sequence |
+| [MIGRATION-1.0.0-rc.1.md](MIGRATION-1.0.0-rc.1.md) | Candidate 1.0.0-rc.1 migration guidance |
+| [VERSION_ROLLBACK-1.0.0-rc.1.md](VERSION_ROLLBACK-1.0.0-rc.1.md) | Candidate 1.0.0-rc.1 rollback guidance |
 | [VERSION_ROLLBACK-0.9.4.md](VERSION_ROLLBACK-0.9.4.md) | Version downgrade: 0.9.4 binary + matching configuration |
 | [VERSION_ROLLBACK-0.9.2.md](VERSION_ROLLBACK-0.9.2.md) | Version downgrade: 0.9.2 binary + matching configuration |
 | [UPGRADE-TO-0.9.2.md](UPGRADE-TO-0.9.2.md) | Operational upgrade sequence to 0.9.2 |

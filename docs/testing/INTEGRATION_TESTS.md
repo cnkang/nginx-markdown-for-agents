@@ -14,7 +14,7 @@ This document is about the inline/runtime integration path. The canonical E2E su
 
 ## Current Runtime Test Set
 
-The unified runtime entrypoint currently runs 10 scenarios:
+The unified runtime entrypoint currently runs 12 scenarios:
 
 ### Test 1: Basic Conversion with `Accept: text/markdown`
 
@@ -32,7 +32,11 @@ Validates that `markdown_filter` inheritance and location-level overrides behave
 
 Validates authenticated-request handling with `markdown_auth_policy allow` and `Cache-Control: private`.
 
-### Test 5: Variable-Driven `markdown_filter` Resolution
+### Test 5: Authenticated Content Denied
+
+Validates that `markdown_auth_policy deny` keeps the original HTML for authenticated requests. The module detects `Authorization`, auth cookies, `$remote_user`, and successful `$ssl_client_verify`.
+
+### Test 6: Variable-Driven `markdown_filter` Resolution
 
 Validates dynamic enablement via `markdown_filter $variable`, including:
 
@@ -40,23 +44,27 @@ Validates dynamic enablement via `markdown_filter $variable`, including:
 - surrounding whitespace normalization (for example `" on "`)
 - safe fallback for invalid runtime values (treated as disabled)
 
-### Test 6: Range Request Bypass with Real NGINX File Serving
+### Test 7: Range Request Bypass with Real NGINX File Serving
 
 Validates that `Range` requests remain passthrough HTML and are not converted to Markdown.
 
-### Test 7: Shared Metrics Aggregation Across Workers
+### Test 8: Shared Metrics Aggregation Across Workers
 
 Validates that the `markdown_metrics` endpoint reports cross-worker totals from shared memory, not worker-local counters.
 
-### Test 8: Delegated `If-Modified-Since` Runtime Validation
+### Test 9: Prometheus Metrics Content Negotiation
+
+Validates that the metrics endpoint returns the Prometheus text exposition when the client sends `Accept: text/plain; version=0.0.4`.
+
+### Test 10: Delegated `If-Modified-Since` Runtime Validation
 
 Runs `tools/ci/verify_real_nginx_ims.sh` from the integration entrypoint to verify Markdown-negotiated `If-Modified-Since` behavior. When `run_integration_tests.sh` launches with a reusable `NGINX_BIN=/absolute/path/to/nginx` install layout (binary under `sbin/` with adjacent `conf/mime.types`), the delegated script reuses that binary. It skips compiling another NGINX runtime.
 
-### Test 9: Chunked Streaming Native Smoke Validation
+### Test 11: Chunked Streaming Native Smoke Validation
 
 Runs `tools/e2e/verify_chunked_streaming_native_e2e.sh --profile smoke` from the integration entrypoint to cover chunked buffering and oversized fail-open behavior. The delegated script reuses the exported `NGINX_BIN` only when that binary exposes reusable runtime assets. Otherwise it falls back to self-building its own runtime.
 
-### Test 10: Large Response Native Validation
+### Test 12: Large Response Native Validation
 
 Runs `tools/e2e/verify_large_markdown_response_e2e.sh` from the integration entrypoint to keep the large-response buffering path under regression coverage. The delegated script reuses the exported `NGINX_BIN` only when that binary exposes reusable runtime assets. Otherwise it falls back to self-building its own runtime.
 
@@ -102,14 +110,14 @@ The reused binary must expose reusable runtime assets.
 
 ## Expected Output (Shape)
 
-You should see 10 test sections and a summary similar to:
+You should see 12 test sections and a summary similar to:
 
 ```text
 Test 1: Basic Conversion with Accept: text/markdown
 ...
-Test 10: Large response native validation
+Test 12: Large response native validation
 ...
-Tests run:    10
+Tests run:    12
 Tests failed: 0
 ```
 

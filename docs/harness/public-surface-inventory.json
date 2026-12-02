@@ -893,7 +893,7 @@
     {
       "c_accessor": "reason_str_decompression_error",
       "discriminant": 4,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "DecompressionError",
       "string": "decompression_error"
@@ -901,7 +901,7 @@
     {
       "c_accessor": "reason_str_decompression_budget_exceeded",
       "discriminant": 5,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "DecompressionBudgetExceeded",
       "string": "decompression_budget_exceeded"
@@ -909,7 +909,7 @@
     {
       "c_accessor": "reason_str_decompression_format_error",
       "discriminant": 6,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "DecompressionFormatError",
       "string": "decompression_format_error"
@@ -917,7 +917,7 @@
     {
       "c_accessor": "reason_str_decompression_truncated_input",
       "discriminant": 7,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "DecompressionTruncatedInput",
       "string": "decompression_truncated_input"
@@ -925,7 +925,7 @@
     {
       "c_accessor": "reason_str_decompression_io_error",
       "discriminant": 8,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "DecompressionIoError",
       "string": "decompression_io_error"
@@ -933,7 +933,7 @@
     {
       "c_accessor": "reason_str_timeout",
       "discriminant": 9,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "Timeout",
       "string": "timeout"
@@ -941,7 +941,7 @@
     {
       "c_accessor": "reason_str_budget_exceeded",
       "discriminant": 10,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "BudgetExceeded",
       "string": "budget_exceeded"
@@ -949,7 +949,7 @@
     {
       "c_accessor": "reason_str_replay_error",
       "discriminant": 11,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "ReplayError",
       "string": "replay_error"
@@ -957,7 +957,7 @@
     {
       "c_accessor": "reason_str_skipped_accept_reject",
       "discriminant": 12,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_skipped_total",
       "name": "SkippedAcceptReject",
       "string": "skipped_accept_reject"
@@ -965,7 +965,7 @@
     {
       "c_accessor": "reason_str_ffi_panic",
       "discriminant": 13,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "FfiPanic",
       "string": "ffi_panic"
@@ -1005,7 +1005,7 @@
     {
       "c_accessor": "reason_str_conversion_error",
       "discriminant": 18,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "ConversionError",
       "string": "conversion_error"
@@ -1013,7 +1013,7 @@
     {
       "c_accessor": "reason_str_memory_budget_exceeded",
       "discriminant": 19,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "MemoryBudgetExceeded",
       "string": "memory_budget_exceeded"
@@ -1021,7 +1021,7 @@
     {
       "c_accessor": "reason_str_overload",
       "discriminant": 20,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_skipped_total",
       "name": "Overload",
       "string": "overload"
@@ -1029,7 +1029,7 @@
     {
       "c_accessor": "reason_str_header_plan_apply_err",
       "discriminant": 21,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "HeaderPlanApplyError",
       "string": "header_plan_apply_error"
@@ -1053,7 +1053,7 @@
     {
       "c_accessor": "reason_str_encoding_header_invalid",
       "discriminant": 24,
-      "metric_family": "nginx_markdown_requests_total",
+      "metric_family": "decision log only",
       "metric_key": "markdown_errors_total",
       "name": "EncodingHeaderInvalid",
       "string": "encoding_header_invalid"
