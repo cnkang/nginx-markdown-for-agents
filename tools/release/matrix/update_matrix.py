@@ -1043,13 +1043,13 @@ def _log_diff_summary(diff: MatrixDiff) -> None:
 
 
 def _check_only_diff(
-    data: dict, merged: list[dict], current_auto: list[dict], diff: MatrixDiff
+    working: dict, before_bindings: dict, current_auto: list[dict], diff: MatrixDiff
 ) -> MatrixDiff | None:
-    """Return the effective diff write mode would persist, without writing."""
-    working = copy.deepcopy(data)
-    before_bindings = _dynamic_binding_map(working.get("entries", []))
-    if _prepare_matrix_data(working, merged, diff) is None:
-        return diff
+    """Return the effective diff write mode would persist, or ``None`` for a no-op.
+
+    The caller prepares ``working`` first. A preparation failure is therefore an
+    error, not a stale matrix, and cannot reach this function as ``None`` data.
+    """
     effective_diff = _finalize_effective_diff(working, current_auto, diff)
     if _effective_write_needed(effective_diff, working, before_bindings):
         return effective_diff
@@ -1563,7 +1563,11 @@ def _matrix_bindings_stale(data: dict) -> bool:
 def _prepare_matrix_data(
     data: dict, merged: list[dict], diff: MatrixDiff
 ) -> list[dict] | None:
-    """Apply the generated rows to ``data``; return legacy rows or ``None``."""
+    """Apply the generated rows to ``data``; return the effective rows or ``None``.
+
+    ``None`` means preparation failed. Callers must report it as an error, never
+    as a successful no-op.
+    """
     effective_merged = _mark_new_versions_pending(merged, diff)
     try:
         if _is_canonical_document(data):
@@ -1781,8 +1785,12 @@ def main(
         print("Matrix is up to date — no changes needed.")
         return 0
     if args.check_only:
+        working = copy.deepcopy(data)
+        before_bindings = _dynamic_binding_map(working.get("entries", []))
+        if _prepare_matrix_data(working, merged, diff) is None:
+            return 1
         effective_diff = _check_only_diff(
-            data, merged, current_auto, diff
+            working, before_bindings, current_auto, diff
         )
         if effective_diff is None:
             print("Matrix is up to date — no changes needed.")

@@ -655,6 +655,31 @@ def test_cli_check_only_error_exit_1(tmp_path, monkeypatch):
     assert exit_code == 1
 
 
+def test_cli_check_only_prepare_error_exit_1_not_stale(tmp_path, monkeypatch, capsys):
+    """A preparation failure is an error (1); only a prepared diff is stale (2)."""
+    matrix_path, _, _ = _setup_cli_env(
+        tmp_path,
+        ["1.24.0"],
+        monkeypatch,
+        html_versions=["1.24.0", "1.26.3"],
+    )
+    before = matrix_path.read_bytes()
+
+    def fail_preparation(_data, _diff):
+        """Raise the preparation error that must not be masked as staleness."""
+        raise ValueError("synthetic preparation failure")
+
+    monkeypatch.setattr(um, "_update_entries_for_added_versions", fail_preparation)
+
+    exit_code = um.main(["--check-only"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "Error preparing matrix update" in captured.err
+    assert "Stale matrix" not in captured.err
+    assert matrix_path.read_bytes() == before
+
+
 # ---------------------------------------------------------------------------
 # 3. Test matrix-diff.json output structure
 # ---------------------------------------------------------------------------
