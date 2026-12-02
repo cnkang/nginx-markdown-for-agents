@@ -9,8 +9,8 @@ Real mode validates the candidate-bound release artifact index
 (`artifacts/release/<active-version>/candidate-release-artifact-index.json`)
 produced by release tooling: candidate identity against the frozen
 release-candidate-sha-manifest, per-artifact digest/AIDB bindings,
-feature-manifest digest and ABI version consistency with the official
-manifest and frozen ABI header, and authoritative-attempt semantics.
+feature-manifest digest, and ABI version consistency with the official
+manifest and frozen ABI header.
 
 Fixture mode validates a pre-made registry record against the schema,
 rejecting it with an identifiable reason:

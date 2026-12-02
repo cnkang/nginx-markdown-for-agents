@@ -282,32 +282,7 @@ impl StreamingSanitizer {
         }
     }
 
-    /// Process a `StreamEvent` and produce the sanitizer's decision for that token.
-    ///
-    /// The method updates internal sanitizer state (skip depth, strip stack, and
-    /// nesting depth) as it classifies the event and returns a `SanitizeDecision`
-    /// indicating whether the event should be emitted unchanged, emitted with
-    /// modifications, suppressed, or rejected due to excessive nesting depth.
-    ///
-    /// # Returns
-    ///
-    /// A `SanitizeDecision` describing how the caller should handle the provided
-    /// `StreamEvent`.
-    ///
-    /// # Examples
-    ///
-    /// ```ignore
-    /// use nginx_markdown_converter::streaming::sanitizer::StreamingSanitizer;
-    /// use nginx_markdown_converter::streaming::sanitizer::SanitizeDecision;
-    /// use nginx_markdown_converter::streaming::types::StreamEvent;
-    ///
-    /// let mut s = StreamingSanitizer::new();
-    /// let evt = StreamEvent::Text("hello".into());
-    /// match s.process_event(evt) {
-    ///     SanitizeDecision::Pass(e) => assert!(matches!(e, StreamEvent::Text(_))),
-    ///     _ => panic!("unexpected decision"),
-    /// }
-    /// ```
+    /// Determine whether a start tag enters skip state or is self-closing.
     fn process_start_skip_state(
         &mut self,
         tag: &str,
@@ -618,6 +593,9 @@ impl StreamingSanitizer {
         SanitizeDecision::Pass(StreamEvent::EndTag { name })
     }
 
+    /// Process a `StreamEvent` and return the sanitizer decision for that token.
+    ///
+    /// Updates skip depth, strip stack, nesting depth, and implied closures.
     pub fn process_event(&mut self, event: StreamEvent) -> SanitizeDecision {
         self.implied_closures.clear();
         match event {

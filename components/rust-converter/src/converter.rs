@@ -23,7 +23,7 @@
 //! The converter traverses the DOM tree in document order (depth-first, left-to-right),
 //! maintaining a depth counter to track nesting levels. This enables:
 //!
-//! - Proper indentation for nested structures (lists, blockquotes)
+//! - Proper indentation for nested structures (lists)
 //! - Detection of deeply nested content that may need simplification
 //! - Context-aware formatting decisions based on parent elements
 //!
@@ -35,8 +35,9 @@
 //! - **Headings (h1-h6)**: Converted to ATX-style headings (`#` to `######`)
 //! - **Paragraphs (p)**: Converted to plain text with blank line separation
 //! - **Text nodes**: Extracted and normalized (whitespace collapsed)
-//! - **Links, images, lists, code blocks, tables, blockquotes, emphasis**: Handled by
-//!   the [`blocks`] and [`inline`] sub-modules for comprehensive HTML to Markdown conversion.
+//! - **Links, images, lists, code blocks, tables, emphasis**: Handled by
+//!   the [`blocks`] and [`inline`] sub-modules. Blockquote text is preserved,
+//!   but the full-buffer path does not emit a `> ` prefix.
 //!
 //! # Examples
 //!
