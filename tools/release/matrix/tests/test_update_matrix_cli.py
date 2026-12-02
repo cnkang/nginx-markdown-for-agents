@@ -1204,7 +1204,7 @@ def test_legacy_matrix_does_not_require_canonical_binding_assets(
     assert um.main([]) == 0
 
 
-def test_canonical_check_only_pending_matrix_is_fresh(tmp_path, monkeypatch):
+def test_canonical_check_only_pending_matrix_is_fresh(tmp_path, monkeypatch, capsys):
     """A converged pending matrix is fresh in check-only mode."""
     matrix_path, _, _ = _setup_canonical_cli_env(
         tmp_path,
@@ -1220,6 +1220,10 @@ def test_canonical_check_only_pending_matrix_is_fresh(tmp_path, monkeypatch):
     matrix_path.write_text(json.dumps(data, indent=2) + "\n")
 
     assert um.main(["--check-only"]) == 0
+
+    capsys.readouterr()
+    assert um.main(["--dry-run"]) == 0
+    assert "Entry-level changes" not in capsys.readouterr().out
 
 
 def test_canonical_check_only_real_addition_is_stale(tmp_path, monkeypatch):
@@ -1317,3 +1321,34 @@ def test_canonical_rediscovered_identity_stays_pending(tmp_path, monkeypatch):
     assert {entry["support_tier"] for entry in musl} == {"best-effort"}
     assert {entry.get("verification_state") for entry in musl} == {"pending"}
     assert {entry["support_tier"] for entry in glibc} == {"supported"}
+
+
+def test_manual_dynamic_row_keeps_ownership_and_binding(tmp_path, monkeypatch):
+    """A manual Linux dynamic row survives a generated projection unchanged."""
+    matrix_path, _, _ = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.24.0"],
+        html_versions=["1.24.0"],
+    )
+    data = json.loads(matrix_path.read_text())
+    row = data["entries"][0]
+    row["managed_by"] = "manual"
+    row["support_tier"] = "supported"
+    row["verification_state"] = "verified"
+    row["support_stage"] = "primary"
+    row["release_blocking"] = True
+    row["feature_manifest_digest"] = "sha256:" + "0" * 64
+    row["abi_version"] = 3
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main([]) == 0
+
+    written = json.loads(matrix_path.read_text())
+    preserved = next(
+        entry
+        for entry in written["entries"]
+        if entry.get("managed_by") == "manual"
+    )
+    assert preserved["feature_manifest_digest"] == "sha256:" + "0" * 64
+    assert preserved["support_tier"] == "supported"

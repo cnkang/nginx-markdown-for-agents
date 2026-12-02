@@ -1099,6 +1099,21 @@ def _run_check_only(
     return _handle_check_only(effective_diff)
 
 
+def _run_dry_run(
+    data: dict, merged: list[dict], current_auto: list[dict], diff: MatrixDiff
+) -> int:
+    """Report the effective dry-run changes without writing the matrix."""
+    working = copy.deepcopy(data)
+    before_bindings = _dynamic_binding_map(working.get("entries", []))
+    if _prepare_matrix_data(working, merged, diff) is None:
+        return 1
+    effective_diff = _check_only_diff(working, before_bindings, current_auto, diff)
+    if effective_diff is None:
+        print("Matrix is up to date — no changes needed.")
+        return 0
+    return _handle_dry_run(effective_diff)
+
+
 def _handle_dry_run(diff: MatrixDiff) -> int:
     """Print a summary of matrix changes that would be applied in dry-run mode.
 
@@ -1426,6 +1441,7 @@ def _is_generated_dynamic_row(entry: object) -> bool:
         isinstance(entry, dict)
         and entry.get("artifact_type") == "dynamic-module"
         and entry.get("os") == "linux"
+        and entry.get("managed_by") != "manual"
     )
 
 
@@ -1489,6 +1505,14 @@ def _mark_new_generated_identity_pending(entry: dict) -> dict:
     return entry
 
 
+def _is_projectable_dynamic_entry(entry: dict) -> bool:
+    """Return whether a merged dynamic row may be regenerated."""
+    return (
+        _is_dynamic_module_entry(entry)
+        and entry.get("managed_by") != "manual"
+    )
+
+
 def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
     """Replace generated dynamic-module rows while preserving other artifacts.
 
@@ -1502,7 +1526,7 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
         _matrix_error("Canonical release matrix is missing an entries list")
 
     merged_dynamic = [
-        entry for entry in merged if _is_dynamic_module_entry(entry)
+        entry for entry in merged if _is_projectable_dynamic_entry(entry)
     ]
     existing_dynamic = [
         entry for entry in entries if _is_generated_dynamic_row(entry)
@@ -1860,10 +1884,7 @@ def main(
     if args.check_only:
         return _run_check_only(data, merged, current_auto, diff)
     if args.dry_run:
-        if diff.has_changes:
-            return _handle_dry_run(diff)
-        print("Dry-run: dynamic-row bindings would be refreshed.")
-        return 0
+        return _run_dry_run(data, merged, current_auto, diff)
     # --- Normal write mode ---------------------------------------------------
     return _run_write_mode(data, merged, diff, current_auto)
 

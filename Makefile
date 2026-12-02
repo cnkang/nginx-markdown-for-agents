@@ -1072,12 +1072,12 @@ release-gates-check-070:
 					NGINX_VERSION_CEIL="$$nginx_version_ceil" \
 					NFPM_ARCH="$$nfpm_arch" \
 					nfpm package --config "$$nfpm_config" --packager deb \
-					--target "dist/nginx-module-markdown-for-agents_$${DEB_VERSION}_nginx-$${nginx_version}_$${nfpm_arch}.deb"; \
+					--target "dist/nginx-module-markdown-for-agents_$${pkg_version}_nginx-$${nginx_version}_$${nfpm_arch}.deb"; \
 				PKG_VERSION="$${RPM_VERSION}" NFPM_RELEASE="$${RPM_RELEASE}" NGINX_VERSION="$$nginx_version" \
 					NGINX_VERSION_CEIL="$$nginx_version_ceil" \
 					NFPM_ARCH="$$nfpm_arch" \
 					nfpm package --config "$$nfpm_config" --packager rpm \
-					--target "dist/nginx-module-markdown-for-agents-$${RPM_VERSION}-nginx$${nginx_version}-1.$${rpm_arch}.rpm"; \
+					--target "dist/nginx-module-markdown-for-agents-$${pkg_version}-nginx$${nginx_version}-1.$${rpm_arch}.rpm"; \
 			else \
 				echo "FAIL: no package files in dist/ and nfpm is unavailable." >&2; \
 				echo "  To fix, either:" >&2; \

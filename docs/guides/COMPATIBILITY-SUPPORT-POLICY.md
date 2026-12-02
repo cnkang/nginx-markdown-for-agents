@@ -139,4 +139,4 @@ module.
 |---|---|
 | `make release-matrix-check` | Matrix schema, ABI binding, and projection drift |
 | `make compatibility-evidence-check` | Evidence contract and verified rows |
-| `make release-gates-check-094` | The full 0.9.4 release gate |
+| `make release-gates-check-094` | Branch-checkable release gate; candidate-bound performance, fuzz, soak, and RC evidence run separately in the release checklist |

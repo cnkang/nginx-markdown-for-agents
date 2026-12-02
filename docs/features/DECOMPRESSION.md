@@ -76,15 +76,19 @@ limits and error paths release auxiliary storage.
 
 ## Error classification
 
-The decoder has four failure reasons. The module reports ratio violations under
-the `budget_exceeded` metric label.
+The decoder exposes six FFI error categories and maps them onto four metric
+failure reasons. The module reports output-budget and expansion-ratio failures
+under the shared `budget_exceeded` metric label.
 
-| Reason | Meaning |
-| --- | --- |
-| `budget` | Output or expansion limit would be exceeded. |
-| `format` | Compressed bytes do not match the advertised codec. |
-| `truncated` | The stream ended before its final marker/trailer. |
-| `io` | Decoder or buffer I/O failed. |
+| Reason | FFI category | Meaning |
+| --- | --- | --- |
+| `budget` | `101` output budget, `106` expansion ratio | Output or expansion limit would be exceeded. |
+| `format` | `102` | Compressed bytes do not match the advertised codec. |
+| `truncated` | `103` | The stream ended before its final marker/trailer. |
+| `io` | `104` | Decoder or buffer I/O failed. |
+
+Category `105` reports invalid decoder arguments. It is an FFI validation
+failure and does not map to a metric reason.
 
 These failures also participate in the generated reason-code registry through
 `decompression_budget_exceeded`, `decompression_format_error`,

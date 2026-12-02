@@ -7,6 +7,11 @@ The current compatibility maintenance release is v0.9.4, published
 2026-11-22. Use its signed release assets and checksums. The 1.0.0-rc.1
 candidate is not yet published.
 
+The compatibility matrix in this guide describes current candidate
+qualification, not the published v0.9.4 asset inventory. Use only packages
+present in the v0.9.4 release for a published install. The 1.30.8 and 1.31.10
+packages are not in v0.9.4.
+
 ## Table of Contents
 
 1. [Overview](#1-overview)

@@ -37,7 +37,7 @@ Use these documents when you need decisions and procedures you can act on direct
 | [UPGRADE-TO-1.0.0-rc.1.md](UPGRADE-TO-1.0.0-rc.1.md) | Candidate 1.0.0-rc.1 upgrade sequence |
 | [MIGRATION-1.0.0-rc.1.md](MIGRATION-1.0.0-rc.1.md) | Candidate 1.0.0-rc.1 migration guidance |
 | [VERSION_ROLLBACK-1.0.0-rc.1.md](VERSION_ROLLBACK-1.0.0-rc.1.md) | Candidate 1.0.0-rc.1 rollback guidance |
-| [VERSION_ROLLBACK-0.9.4.md](VERSION_ROLLBACK-0.9.4.md) | Version downgrade: 0.9.4 binary + matching configuration |
+| [VERSION_ROLLBACK-0.9.4.md](VERSION_ROLLBACK-0.9.4.md) | Rollback from 0.9.4: restore the previous module binary and matching configuration |
 | [VERSION_ROLLBACK-0.9.2.md](VERSION_ROLLBACK-0.9.2.md) | Version downgrade: 0.9.2 binary + matching configuration |
 | [UPGRADE-TO-0.9.2.md](UPGRADE-TO-0.9.2.md) | Operational upgrade sequence to 0.9.2 |
 | [MIGRATION-0.9.2.md](MIGRATION-0.9.2.md) | Configuration migration 0.9.1 → 0.9.2 |
