@@ -1084,6 +1084,21 @@ def _handle_check_only(diff: MatrixDiff) -> int:
     return 2
 
 
+def _run_check_only(
+    data: dict, merged: list[dict], current_auto: list[dict], diff: MatrixDiff
+) -> int:
+    """Compare the effective matrix state without writing; 1 on preparation error."""
+    working = copy.deepcopy(data)
+    before_bindings = _dynamic_binding_map(working.get("entries", []))
+    if _prepare_matrix_data(working, merged, diff) is None:
+        return 1
+    effective_diff = _check_only_diff(working, before_bindings, current_auto, diff)
+    if effective_diff is None:
+        print("Matrix is up to date — no changes needed.")
+        return 0
+    return _handle_check_only(effective_diff)
+
+
 def _handle_dry_run(diff: MatrixDiff) -> int:
     """Print a summary of matrix changes that would be applied in dry-run mode.
 
@@ -1785,17 +1800,7 @@ def main(
         print("Matrix is up to date — no changes needed.")
         return 0
     if args.check_only:
-        working = copy.deepcopy(data)
-        before_bindings = _dynamic_binding_map(working.get("entries", []))
-        if _prepare_matrix_data(working, merged, diff) is None:
-            return 1
-        effective_diff = _check_only_diff(
-            working, before_bindings, current_auto, diff
-        )
-        if effective_diff is None:
-            print("Matrix is up to date — no changes needed.")
-            return 0
-        return _handle_check_only(effective_diff)
+        return _run_check_only(data, merged, current_auto, diff)
     if args.dry_run:
         if diff.has_changes:
             return _handle_dry_run(diff)
