@@ -1037,7 +1037,7 @@ def _log_diff_summary(diff: MatrixDiff) -> None:
     for v in diff.removed_versions:
         print(f"  - removing version {v}")
     for v in diff.retained_versions:
-        print(f"  = retaining version {v} (absent upstream; manual retirement required)")
+        print(f"  = retaining version {v} (outside the discovered eligible set; manual retirement required)")
     if diff.has_changes and not diff.added_versions and not diff.removed_versions:
         print("  ~ entry-level changes detected (no version additions/removals)")
 

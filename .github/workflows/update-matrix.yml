@@ -127,9 +127,9 @@ jobs:
           if retained:
               body_lines.append("### Retained supported versions")
               body_lines.append(
-                  "These versions are no longer listed on the nginx.org "
-                  "download page. Their supported rows remain release "
-                  "promises until a maintainer retires them with evidence."
+                  "These versions are outside the discovered eligible set. "
+                  "Their supported rows remain release promises until a "
+                  "maintainer retires them with evidence."
               )
               body_lines.extend(f"- `{version}`" for version in retained)
               body_lines.append("")
