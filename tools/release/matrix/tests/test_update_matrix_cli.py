@@ -1272,3 +1272,48 @@ def test_canonical_stale_pending_row_is_removed(tmp_path, monkeypatch):
     assert "1.30.8" not in versions
     assert diff_path.exists()
     assert json.loads(diff_path.read_text())["removed_versions"] == ["1.30.8"]
+
+
+def _rows_for_identity(entries, libc, arch, version):
+    """Return canonical rows for one libc/arch/version identity."""
+    return [
+        entry
+        for entry in entries
+        if entry.get("libc") == libc
+        and entry.get("arch") == arch
+        and entry.get("nginx_version") == version
+    ]
+
+
+def test_canonical_rediscovered_identity_stays_pending(tmp_path, monkeypatch):
+    """A rediscovered identity must not inherit its version's supported tier."""
+    matrix_path, _, _ = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.7"],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        if entry.get("libc") == "musl" and entry.get("arch") == "amd64":
+            entry["support_tier"] = "best-effort"
+            entry["verification_state"] = "pending"
+            entry["support_stage"] = "best-effort"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main([]) == 0
+    after_removal = json.loads(matrix_path.read_text())
+    assert not _rows_for_identity(after_removal["entries"], "musl", "amd64", "1.30.8")
+
+    monkeypatch.setattr(
+        um, "fetch_download_page", lambda _url: _build_mock_html(["1.30.8"])
+    )
+    assert um.main([]) == 0
+
+    restored = json.loads(matrix_path.read_text())
+    musl = _rows_for_identity(restored["entries"], "musl", "amd64", "1.30.8")
+    glibc = _rows_for_identity(restored["entries"], "glibc", "amd64", "1.30.8")
+    assert musl
+    assert {entry["support_tier"] for entry in musl} == {"best-effort"}
+    assert {entry.get("verification_state") for entry in musl} == {"pending"}
+    assert {entry["support_tier"] for entry in glibc} == {"supported"}

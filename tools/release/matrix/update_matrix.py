@@ -1474,6 +1474,21 @@ def _is_pending_generated_dynamic_row(entry: object) -> bool:
     )
 
 
+def _mark_new_generated_identity_pending(entry: dict) -> dict:
+    """Keep an identity that has no reviewed predecessor out of support."""
+    entry["support_tier"] = "best-effort"
+    entry["verification_state"] = "pending"
+    entry["support_stage"] = "best-effort"
+    entry["release_blocking"] = False
+    entry.setdefault("date", datetime.now(timezone.utc).date().isoformat())
+    entry.setdefault("source", NGINX_ORG)
+    entry.setdefault(
+        "provenance",
+        {"kind": NGINX_ORG, "reference": NGINX_DOWNLOAD_URL},
+    )
+    return entry
+
+
 def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
     """Replace generated dynamic-module rows while preserving other artifacts.
 
@@ -1497,13 +1512,17 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
     existing_by_key = {
         _matrix_entry_identity(entry): entry for entry in existing_dynamic
     }
-    dynamic_entries = [
-        _canonical_dynamic_entry(
-            legacy_entry,
-            existing_by_key.get(_matrix_entry_identity(legacy_entry)),
-        )
-        for legacy_entry in merged_dynamic
-    ]
+    dynamic_entries: list[dict] = []
+    for legacy_entry in merged_dynamic:
+        identity = _matrix_entry_identity(legacy_entry)
+        existing = existing_by_key.get(identity)
+        canonical = _canonical_dynamic_entry(legacy_entry, existing)
+        if existing is None:
+            # A version can remain supported while one of its identities was
+            # removed as pending and later rediscovered.  Treat the new
+            # identity as pending rather than promoting it with its version.
+            canonical = _mark_new_generated_identity_pending(canonical)
+        dynamic_entries.append(canonical)
     generated_keys = {
         _matrix_entry_identity(entry)
         for entry in dynamic_entries
