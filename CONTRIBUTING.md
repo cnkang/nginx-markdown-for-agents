@@ -137,6 +137,8 @@ git checkout -b feature/your-feature-name
 
 **Example:**
 ```rust
+use nginx_markdown_converter::{parse_html, ConversionError, MarkdownConverter};
+
 /// Converts HTML to Markdown format.
 ///
 /// # Arguments

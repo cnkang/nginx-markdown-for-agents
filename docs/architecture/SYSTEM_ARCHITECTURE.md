@@ -193,8 +193,9 @@ The architecture supports two conversion engines:
 
 - **Streaming engine** (enabled by `markdown_streaming`): processes HTML incrementally through a bounded-memory pipeline. The pipeline runs charset detection, tokenization, sanitization, a state machine, and emission. Tradeoffs:
   - bounded per-request working-set memory (configurable with
-    `markdown_limits streaming_buffer=<size>`). This value is a total budget,
-    not a network chunk size.
+    `markdown_limits streaming_buffer=<size>`). The value bounds the converter
+    working set and each of the two replay buffers separately. Peak use can
+    approach three times the configured value. It is not a network chunk size.
   - first Markdown bytes available before upstream finishes
   - more complex state machine (fallback to full-buffer or passthrough on
   errors only before the response commits. After Markdown

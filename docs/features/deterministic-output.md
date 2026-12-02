@@ -29,8 +29,8 @@ processes and requires byte-identical output (`perf/reports/corpus-determinism-r
 
 ## Overview
 
-The NGINX Markdown Converter normalizes output in several places to
-make sure **deterministic Markdown generation**. This means that converting
+The NGINX Markdown Converter normalizes output in several places to make sure
+that Markdown generation is **deterministic**. This means that converting
 identical HTML input multiple times will always produce byte-for-byte identical
 Markdown output.
 

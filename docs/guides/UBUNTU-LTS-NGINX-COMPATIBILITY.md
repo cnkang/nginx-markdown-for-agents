@@ -456,10 +456,10 @@ row now pins the exact revision for its architecture. Ubuntu APT
 verifies official archive signatures by default, as described in its
 [archive integrity policy](https://documentation.ubuntu.com/security/software-integrity/archive-verification/).
 
-| Suite | Candidate package revision (amd64 / arm64) | Module evidence | ABI provide |
+| Suite | 0.9.3 verified revision (amd64 / arm64) | 0.9.4 verified revision (amd64 / arm64) | ABI provide |
 |---|---|---|---|
-| 24.04 | `1.24.0-2ubuntu7.21` | Verified on amd64 and arm64 in the v0.9.4 release workflow | `nginx-abi-1.24.0-1` |
-| 26.04 | `1.28.3-2ubuntu1.14` | Verified on amd64 and arm64 in the v0.9.4 release workflow | `nginx-abi-1.28.3-1` |
+| 24.04 | `1.24.0-2ubuntu7.19` | `1.24.0-2ubuntu7.21` | `nginx-abi-1.24.0-1` |
+| 26.04 | `1.28.3-2ubuntu1.12` | `1.28.3-2ubuntu1.14` | `nginx-abi-1.28.3-1` |
 
 The release workflow must install each exact revision on both architectures.
 It must also record each revision's ABI provide, linked Brotli package, module
