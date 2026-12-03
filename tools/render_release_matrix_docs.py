@@ -684,12 +684,15 @@ def _generate_installation_matrix(
         atype = entry.get("artifact_type", "unknown")
         artifacts.setdefault(atype, []).append(entry)
 
+    note = (
+        "These tables list targets from the release matrix. "
+        + "Check the release assets for published packages."
+    )
     lines = [
         "",
         "## Package Targets by Platform",
         "",
-        "These tables list targets from the release matrix. "
-        "Check the release assets for published packages.",
+        note,
         "",
     ]
 
