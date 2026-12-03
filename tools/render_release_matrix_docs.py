@@ -653,15 +653,18 @@ def _generate_compatibility_matrix(
         f"- **{tier_name}**: {definition}"
         for tier_name, definition in TIER_DEFINITIONS.items()
     )
+    pending_state = (
+        "- **pending**: The project has not recorded the required CI or "
+        + "installation evidence for the current candidate. This state does "
+        + "not count as verified. A supported pending row blocks release "
+        + "until its evidence passes."
+    )
     lines.extend(
         (
             "",
             "### Verification State",
             "",
-            "- **pending**: The project has not recorded the required CI or "
-            "installation evidence for the current candidate. This state does "
-            "not count as verified. A supported pending row blocks release "
-            "until its evidence passes.",
+            pending_state,
         )
     )
     lines.append("")
@@ -1509,8 +1512,10 @@ def _handle_check_or_write(
             print(f"  - {err}", file=sys.stderr)
         if check:
             print(
-                "\nRun 'python3 tools/render_release_matrix_docs.py --write' "
-                "to update.",
+                (
+                    "\nRun 'python3 tools/render_release_matrix_docs.py "
+                    + "--write' to update."
+                ),
                 file=sys.stderr,
             )
         return 1

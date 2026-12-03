@@ -86,8 +86,8 @@ Independent of pruning, streaming conversion failures after the replay window
 safety boundary, not a policy choice. The configured streaming failure policy
 (including fail-open) applies only when the pre-commit replay precondition
 remains satisfied. Operators who need to avoid empty results should set
-`markdown_prune_noise off` or use protection selectors. Retaining built-in
-selectors alone does not restore content removed by pruning.
+`markdown_prune_noise off`. Custom protection selectors left the command
+table in 0.9.2, so they are no longer an available mitigation.
 
 ### New FFI Fields
 
@@ -115,13 +115,13 @@ pub struct PruneConfig {
 2. Making it default-enabled removes the build-time opt-in barrier that prevented most deployments from using it.
 3. Runtime configuration (on/off, custom selectors) provides escape hatches for operators who need different behavior.
 4. Protection selectors solve the "pruning too much" problem without requiring operators to rebuild with different defaults.
-5. The empty-output fallback (see Empty-Output Fallback above) stays deferred. In 0.9.x aggressive pruning can produce an empty result, and operators mitigate with protection selectors or `markdown_prune_noise off`.
+5. The empty-output fallback (see Empty-Output Fallback above) stays deferred. In 0.9.x aggressive pruning can produce an empty result, and operators mitigate with `markdown_prune_noise off`.
 
 ## Consequences
 
 - **Positive**: AI agents get cleaner, more focused Markdown by default. Output volume decreases 15–60%. Operators can customize selectors at runtime without rebuild.
 - **Negative**: Default behavior change from 0.5.x (where pruning was opt-in). Some HTML pages may have content removed that operators expect to see.
-- **Mitigation**: `markdown_prune_noise off` restores 0.5.x behavior. Protection selectors allow fine-grained control. No empty-output fallback exists in 0.9.x (see Empty-Output Fallback above). Migration guide documents the change.
+- **Mitigation**: `markdown_prune_noise off` restores 0.5.x behavior. Custom protection selectors are unavailable after 0.9.2. No empty-output fallback exists in 0.9.x (see Empty-Output Fallback above). Migration guide documents the change.
 
 ## Compatibility Contract
 

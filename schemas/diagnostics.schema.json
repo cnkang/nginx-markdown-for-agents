@@ -152,7 +152,7 @@
     },
     "runtime": {
       "type": "object",
-      "description": "Live counters. diagnostics_recording, inflight, pending_output, and module_metrics.diagnostics_recording_state are worker-local. module_metrics streaming_requests_total, precommit_failopen_total, and copied_output_total are shared-memory aggregates; every worker returns the same value for these three fields.",
+      "description": "Live counters. diagnostics_recording, inflight, pending_output, and module_metrics.diagnostics_recording_state are worker-local. module_metrics streaming_requests_total, precommit_failopen_total, and copied_output_total are shared-memory aggregates; each response reports the value observed at read time, so concurrent reads can differ when a counter increases between them.",
       "required": [
         "diagnostics_recording",
         "inflight",
@@ -182,7 +182,7 @@
         },
         "module_metrics": {
           "type": "object",
-          "description": "Exact module counters for local performance evidence. diagnostics_recording_state is worker-local. streaming_requests_total, precommit_failopen_total, and copied_output_total are shared-memory aggregates; every worker returns the same value for these three fields.",
+          "description": "Exact module counters for local performance evidence. diagnostics_recording_state is worker-local. streaming_requests_total, precommit_failopen_total, and copied_output_total are shared-memory aggregates; each response reports the value observed at read time, so concurrent reads can differ when a counter increases between them.",
           "required": [
             "streaming_requests_total",
             "precommit_failopen_total",
