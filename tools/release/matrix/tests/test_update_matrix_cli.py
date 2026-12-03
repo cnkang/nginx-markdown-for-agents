@@ -69,7 +69,11 @@ def _expected_doc_table_tuples(entries: list[dict]) -> set[tuple[str, str, str, 
     """Build expected tuples from matrix entries using display-tier formatting."""
     expected: set[tuple[str, str, str, str]] = set()
     for entry in entries:
-        tier = entry["support_tier"].replace("_", " ").title()
+        raw_tier = entry["support_tier"]
+        if raw_tier in ("full", "supported"):
+            tier = "Supported"
+        else:
+            tier = raw_tier.replace("_", " ").title()
         os_type = entry["os_type"]
         arch = entry["arch"]
         if entry["support_tier"] == "source_only":
