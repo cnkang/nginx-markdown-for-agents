@@ -798,6 +798,15 @@ ngx_http_markdown_stream_postcommit_send_chain(
     out->buf = b;
     out->next = NULL;
 
+    /*
+     * Upstream trailers can arrive after the commit-time clear.  A terminal
+     * post-commit send must suppress them too, or HTML-body digests can
+     * accompany a partial Markdown response on the safe-finish/abort path.
+     */
+    if (b->last_buf) {
+        ngx_http_markdown_clear_trailers(r);
+    }
+
     rc = ngx_http_markdown_next_body_filter(r, out);
 
 #ifdef MARKDOWN_STREAMING_ENABLED
