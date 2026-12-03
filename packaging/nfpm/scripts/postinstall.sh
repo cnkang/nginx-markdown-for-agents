@@ -62,8 +62,8 @@ To enable the module:
   2. Verify configuration:
        sudo nginx -t
 
-  3. Reload NGINX:
-       sudo systemctl reload nginx
+  3. Restart NGINX (a reload keeps the already-loaded module):
+       sudo systemctl restart nginx
 
   --- RHEL/AlmaLinux/Amazon Linux (RPM) ---
   1. Add to /etc/nginx/nginx.conf (top-level, before http block):
@@ -72,8 +72,8 @@ To enable the module:
   2. Verify configuration:
        sudo nginx -t
 
-  3. Reload NGINX:
-       sudo systemctl reload nginx
+  3. Restart NGINX (a reload keeps the already-loaded module):
+       sudo systemctl restart nginx
 
 For more information, see:
   /usr/share/doc/nginx-markdown-for-agents/README.md

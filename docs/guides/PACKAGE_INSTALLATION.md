@@ -280,7 +280,9 @@ Download the new artifact and matching `SHA256SUMS` file from the target
 release. Before installing, repeat the detached-signature verification in the
 DEB or RPM section above with an independently authenticated
 `TRUSTED_FINGERPRINT`. Then verify the selected package against that release's
-`SHA256SUMS`. Reinstall the package only after both checks pass.
+`SHA256SUMS`. Reinstall the package only after both checks pass. Then restart
+NGINX. A reload keeps the already-loaded module, so it does not apply the new
+package.
 
 ## Rollback
 
@@ -288,7 +290,8 @@ Download the previous release artifact that matches the installed NGINX
 version and architecture. Repeat the detached-signature verification in the
 DEB or RPM section above with the independently authenticated fingerprint.
 Then verify the artifact against that release's `SHA256SUMS` before installing
-it locally.
+it locally. Restart NGINX after the rollback. A reload keeps the previously
+loaded module.
 
 ## Troubleshooting
 

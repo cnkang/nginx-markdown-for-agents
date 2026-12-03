@@ -45,7 +45,7 @@ case "${1:-configure}" in
             ln -s "${MODULES_AVAILABLE}" "${MODULES_ENABLED_LINK}"
         fi
         info "module enabled through ${MODULES_ENABLED_LINK}"
-        info "run 'nginx -t' before you reload NGINX"
+        info "run 'nginx -t' before you restart NGINX; a reload keeps the already-loaded module"
         ;;
     *)
         # Package managers pass lifecycle arguments this package does not use.
