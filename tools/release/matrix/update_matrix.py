@@ -955,8 +955,12 @@ def update_doc_table(doc_path: Path, matrix_entries: list[dict]) -> str:
     ]
     for entry in sorted_entries:
         version, os_type, arch = _matrix_entry_identity(entry)
-        tier = entry["support_tier"].replace("_", " ").title()
-        if entry["support_tier"] == "source_only":
+        raw_tier = entry["support_tier"]
+        if raw_tier in ("full", "supported"):
+            tier = "Supported"
+        else:
+            tier = raw_tier.replace("_", " ").title()
+        if raw_tier == "source_only":
             # The source fallback is for combinations absent from the
             # generated binary cross-product, not a second platform row.
             os_type = "unlisted"

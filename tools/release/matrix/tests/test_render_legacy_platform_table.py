@@ -51,6 +51,33 @@ def test_one_row_per_libc_and_architecture_pair():
     assert {r["support_tier"] for r in rows} == {"supported"}
 
 
+def test_update_doc_table_uses_supported_label(tmp_path):
+    from tools.release.matrix import update_matrix as um
+
+    doc = tmp_path / "INSTALLATION.md"
+    doc.write_text(
+        f"{um.DOC_MARKER_BEGIN}\n"
+        "| NGINX Version | OS Type | Architecture | Support Tier |\n"
+        "|---------------|---------|--------------|--------------|\n"
+        f"{um.DOC_MARKER_END}\n",
+        encoding="utf-8",
+    )
+
+    text = um.update_doc_table(
+        doc,
+        [
+            {
+                "nginx": "1.30.6",
+                "os_type": "glibc",
+                "arch": "x86_64",
+                "support_tier": "full",
+            }
+        ],
+    )
+    assert "| Supported |" in text
+    assert "| Full |" not in text
+
+
 def test_source_fallback_rows_are_preserved():
     source = {
         "nginx_version": "1.26.3",
