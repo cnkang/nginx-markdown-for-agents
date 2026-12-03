@@ -47,8 +47,11 @@ def _named_step(job: dict[str, Any], name: str) -> dict[str, Any]:
 
 def _step_condition(step: dict[str, Any]) -> str:
     condition = step.get("if")
-    assert isinstance(condition, str) and condition, (
+    assert isinstance(condition, str), (
         f"step {step.get('name')!r} is missing an isolation condition"
+    )
+    assert condition, (
+        f"step {step.get('name')!r} has an empty isolation condition"
     )
     return condition
 
