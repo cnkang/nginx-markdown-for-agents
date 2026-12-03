@@ -577,6 +577,8 @@ docs-check-base:
 	python3 tools/docs/validate_packaging_matrix.py
 	python3 tools/release/matrix/generate_release_contract_matrix.py --check
 	python3 tools/render_release_matrix_docs.py --check
+	python3 tools/release/matrix/validate_doc_matrix_sync.py
+	python3 tools/release/matrix/render_legacy_platform_table.py --check
 	python3 tools/release/matrix/validate_workflow_matrix_consumers.py
 	python3 tools/release/gates/validate_release_matrix_schema.py
 	$(MAKE) pre-lts-status-check

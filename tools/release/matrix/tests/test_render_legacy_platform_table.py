@@ -51,6 +51,28 @@ def test_one_row_per_libc_and_architecture_pair():
     assert {r["support_tier"] for r in rows} == {"supported"}
 
 
+def test_source_fallback_rows_are_preserved():
+    source = {
+        "nginx_version": "1.26.3",
+        "os": "any",
+        "libc": "n/a",
+        "arch": "any",
+        "artifact_type": "source",
+        "support_tier": "best-effort",
+    }
+
+    rows = renderer.legacy_entries(_matrix(source))
+
+    assert rows == [
+        {
+            "nginx": "1.26.3",
+            "os_type": "unlisted",
+            "arch": "unlisted",
+            "support_tier": "source_only",
+        }
+    ]
+
+
 def test_rows_outside_the_linux_module_family_are_ignored():
     rows = renderer.legacy_entries(
         _matrix(

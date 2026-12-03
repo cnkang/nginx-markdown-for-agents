@@ -57,44 +57,67 @@ _LEGACY_OS = "linux"
 _LEGACY_ARCH = {"x86_64": "x86_64", "aarch64": "aarch64"}
 
 
+def _source_row(entry: dict) -> tuple[str, str, str, str] | None:
+    """Return the legacy source-only row for a source fallback entry."""
+    if (
+        entry.get("artifact_type") != "source"
+        or entry.get("support_tier") != "best-effort"
+        or entry.get("libc") != "n/a"
+        or entry.get("target") != "any"
+    ):
+        return None
+    version = entry.get("nginx_version")
+    if not isinstance(version, str) or not version:
+        raise ValueError(f"source row cannot be rendered: {entry!r}")
+    return (version, "unlisted", "unlisted", "source_only")
+
+
+def _module_row(entry: dict) -> tuple[str, str, str, str] | None:
+    """Return the legacy row for a linux dynamic-module entry."""
+    if entry.get("artifact_type") != _LEGACY_ARTIFACT:
+        return None
+    if entry.get("os") != _LEGACY_OS:
+        return None
+    version = entry.get("nginx_version")
+    libc = entry.get("libc")
+    arch = _LEGACY_ARCH.get(canonical_arch(entry["target"]))
+    tier = entry.get("support_tier")
+    if (
+        not isinstance(version, str)
+        or not version
+        or arch is None
+        or not isinstance(libc, str)
+        or not libc
+        or not isinstance(tier, str)
+        or not tier
+    ):
+        raise ValueError(f"linux module row cannot be rendered: {entry!r}")
+    return (version, libc, arch, tier)
+
+
 def legacy_entries(matrix: dict[str, Any]) -> list[dict[str, str]]:
     """Return the rows the legacy table must show, derived from the matrix.
 
-    One row per linux dynamic-module entry.  The table must not invent a
-    libc or architecture pair that the matrix does not carry: a version that
-    ships only one architecture would otherwise claim four.
+    One row per linux dynamic-module entry plus one source-only fallback row
+    per version that declares it.  The table must not invent a libc or
+    architecture pair that the matrix does not carry.
     """
     matrix = normalize_compatibility_document(matrix)
     seen: dict[tuple[str, str, str], str] = {}
     for entry in matrix["entries"]:
-        if entry.get("artifact_type") != _LEGACY_ARTIFACT:
+        row = _source_row(entry) or _module_row(entry)
+        if row is None:
             continue
-        if entry.get("os") != _LEGACY_OS:
-            continue
-        version = entry.get("nginx_version")
-        libc = entry.get("libc")
-        arch = _LEGACY_ARCH.get(canonical_arch(entry["target"]))
-        tier = entry.get("support_tier")
-        if (
-            not isinstance(version, str)
-            or not version
-            or arch is None
-            or not isinstance(libc, str)
-            or not libc
-            or not isinstance(tier, str)
-            or not tier
-        ):
-            raise ValueError(f"linux module row cannot be rendered: {entry!r}")
+        version, libc, arch, tier = row
         key = (version, libc, arch)
         if key in seen:
-            raise ValueError(f"duplicate linux module row for {key}")
+            raise ValueError(f"duplicate legacy row for {key}")
         seen[key] = tier
 
     return [
         {"nginx": version, "os_type": libc, "arch": arch, "support_tier": tier}
         for (version, libc, arch), tier in seen.items()
     ]
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)

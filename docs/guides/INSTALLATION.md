@@ -732,10 +732,12 @@ If your NGINX version is >= 1.24.0 but not listed in the matrix below, use the [
 | 1.26.3 | glibc | x86_64 | Supported |
 | 1.26.3 | musl | aarch64 | Supported |
 | 1.26.3 | musl | x86_64 | Supported |
+| 1.26.3 | unlisted | unlisted | Source Only |
 | 1.28.3 | glibc | aarch64 | Supported |
 | 1.28.3 | glibc | x86_64 | Supported |
 | 1.28.3 | musl | aarch64 | Supported |
 | 1.28.3 | musl | x86_64 | Supported |
+| 1.28.3 | unlisted | unlisted | Source Only |
 | 1.30.7 | glibc | aarch64 | Supported |
 | 1.30.7 | glibc | x86_64 | Supported |
 | 1.30.7 | musl | aarch64 | Supported |
