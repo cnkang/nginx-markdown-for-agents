@@ -672,10 +672,9 @@ def _generate_compatibility_matrix(
 def _generate_installation_matrix(
     entries: list[dict[str, Any]], data: dict[str, Any]
 ) -> str:
-    """Generate installation availability for docs/guides/INSTALLATION.md.
+    """Generate installation targets for docs/guides/INSTALLATION.md.
 
-    Groups entries by artifact type to show which packages are available
-    for which platforms.
+    Groups package targets by artifact type.
     """
     additional = data.get("additional_artifacts", [])
 
@@ -687,7 +686,10 @@ def _generate_installation_matrix(
 
     lines = [
         "",
-        "## Available Packages by Platform",
+        "## Package Targets by Platform",
+        "",
+        "These tables list targets from the release matrix. "
+        "Check the release assets for published packages.",
         "",
     ]
 

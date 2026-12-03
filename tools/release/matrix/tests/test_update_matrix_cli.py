@@ -1324,12 +1324,12 @@ def test_canonical_rediscovered_identity_stays_pending(tmp_path, monkeypatch):
 
 
 def test_manual_dynamic_row_keeps_ownership_and_binding(tmp_path, monkeypatch):
-    """A manual Linux dynamic row survives a generated projection unchanged."""
+    """Regeneration preserves a manual Linux dynamic row without duplicating it."""
     matrix_path, _, _ = _setup_canonical_cli_env(
         tmp_path,
         monkeypatch,
         ["1.24.0"],
-        html_versions=["1.24.0"],
+        html_versions=["1.24.0", "1.30.8"],
     )
     data = json.loads(matrix_path.read_text())
     row = data["entries"][0]
@@ -1345,10 +1345,7 @@ def test_manual_dynamic_row_keeps_ownership_and_binding(tmp_path, monkeypatch):
     assert um.main([]) == 0
 
     written = json.loads(matrix_path.read_text())
-    preserved = next(
-        entry
-        for entry in written["entries"]
-        if entry.get("managed_by") == "manual"
-    )
-    assert preserved["feature_manifest_digest"] == "sha256:" + "0" * 64
-    assert preserved["support_tier"] == "supported"
+    assert any(entry["nginx_version"] == "1.30.8" for entry in written["entries"])
+    assert _rows_for_identity(
+        written["entries"], row["libc"], row["arch"], row["nginx_version"]
+    ) == [row]

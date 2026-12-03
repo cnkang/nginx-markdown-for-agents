@@ -711,7 +711,7 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 
 ### Support Tiers
 
-- **Full** — Pre-built binary available, install script supported, CI-verified.
+- **Supported** (legacy label **Full**) — The project blocks release until CI passes, the artifact exists, and installation succeeds for the target.
 - **Best-Effort** — The project may build an artifact, but the row is not release-blocking.
 - **Source Only** — No pre-built binary. Build from source using the [Manual Source Build](#6-secondary-manual-source-build) instructions.
 
@@ -756,7 +756,9 @@ If your NGINX version is >= 1.24.0 but not listed in the matrix below, use the [
 
 <!-- BEGIN:release-matrix:installation-matrix -->
 
-## Available Packages by Platform
+## Package Targets by Platform
+
+These tables list targets from the release matrix. Check the release assets for published packages.
 
 ### deb-package
 

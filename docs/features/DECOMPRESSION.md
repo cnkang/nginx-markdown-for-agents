@@ -82,13 +82,13 @@ under the shared `budget_exceeded` metric label.
 
 | Reason | FFI category | Meaning |
 | --- | --- | --- |
-| `budget` | `101` output budget, `106` expansion ratio | Output or expansion limit would be exceeded. |
-| `format` | `102` | Compressed bytes do not match the advertised codec. |
-| `truncated` | `103` | The stream ended before its final marker/trailer. |
-| `io` | `104` | Decoder or buffer I/O failed. |
+| `budget_exceeded` | `101` output budget, `106` expansion ratio | Output or expansion limit would be exceeded. |
+| `format_error` | `102` | Compressed bytes do not match the advertised codec. |
+| `truncated_input` | `103` | The stream ended before its final marker/trailer. |
+| `io_error` | `104` | Decoder or buffer I/O failed. |
 
-Category `105` reports invalid decoder arguments. It is an FFI validation
-failure and does not map to a metric reason.
+Category `105` reports invalid decoder arguments. The module handles it through
+the same I/O error path as category `104` and records the `io_error` metric label.
 
 These failures also participate in the generated reason-code registry through
 `decompression_budget_exceeded`, `decompression_format_error`,
@@ -144,9 +144,8 @@ nginx_markdown_decompression_events_total{
 }
 ```
 
-The `ok` label is a metric-only success sentinel. Metric labels keep the
-short names above. Each failure label maps to exactly one canonical
-reason-code registry key:
+The `ok` label is a metric-only success sentinel. Each failure label maps to
+exactly one canonical reason-code registry key:
 
 | Metric label | Reason registry key |
 |---|---|

@@ -543,7 +543,7 @@ def _supported_dynamic_entry(entry: dict) -> dict | None:
         return None
     if os_type not in OS_TYPES or arch not in {"x86_64", "aarch64"}:
         return None
-    return {
+    projected = {
         "nginx": version,
         "os_type": os_type,
         "arch": arch,
@@ -552,6 +552,9 @@ def _supported_dynamic_entry(entry: dict) -> dict | None:
         "feature_manifest_digest": normalized.get("feature_manifest_digest"),
         "abi_version": normalized.get("abi_version"),
     }
+    if "managed_by" in normalized:
+        projected["managed_by"] = normalized["managed_by"]
+    return projected
 
 
 def _matrix_entry_list(data: dict, path: Path) -> list:
@@ -1421,13 +1424,17 @@ def _frozen_abi_version() -> int:
 
 
 def _rebind_stale_dynamic_rows(other_entries: list) -> None:
-    """Rebind surviving stale dynamic-module rows to the current digest/ABI.
+    """Rebind surviving auto-managed dynamic rows to the current digest/ABI.
 
     Kept separate from ``_replace_canonical_dynamic_entries`` to hold the
     function's cyclomatic complexity below the lint threshold.
     """
     for entry in other_entries:
-        if isinstance(entry, dict) and entry.get("artifact_type") == "dynamic-module":
+        if (
+            isinstance(entry, dict)
+            and entry.get("artifact_type") == "dynamic-module"
+            and entry.get("managed_by") != "manual"
+        ):
             entry["feature_manifest_digest"] = _feature_manifest_digest()
             entry["abi_version"] = _frozen_abi_version()
 
@@ -1520,8 +1527,8 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
 
     Generated rows are projected through ``_canonical_dynamic_entry`` (which
     refreshes binding keys on existing rows), and stale supported/candidate
-    dynamic rows that are no longer generated survive but are rebound to the
-    current digest/ABI, so the tool input is uniformly bound.
+    dynamic rows that are no longer generated survive. Surviving auto-managed
+    dynamic rows are rebound to the current digest/ABI.
     """
     entries = data.get("entries")
     if not isinstance(entries, list):
@@ -1562,10 +1569,8 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
             and not _is_pending_generated_dynamic_row(entry)
         )
     ]
-    # Stale supported/candidate dynamic rows survive (hand-maintained compatibility
-    # declarations), but they are rebound like the regenerated rows so the
-    # tool input never carries a mixed bound/unbound state. Non-module rows keep
-    # their own artifact digest and must be rebuilt before they are rebound.
+    # Rebind surviving auto-managed dynamic rows. Manual rows keep their
+    # bindings. Non-module rows must be rebuilt before they are rebound.
     _assert_package_bindings_current(other_entries)
     _rebind_stale_dynamic_rows(other_entries)
     dynamic_entries.sort(key=_dynamic_entry_sort_key)

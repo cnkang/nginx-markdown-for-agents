@@ -194,17 +194,17 @@
             "streaming_requests_total": {
               "type": "integer",
               "minimum": 0,
-              "description": "Shared-memory aggregate; identical across workers."
+              "description": "Workers share this aggregate counter. Each response reports the value it reads."
             },
             "precommit_failopen_total": {
               "type": "integer",
               "minimum": 0,
-              "description": "Shared-memory aggregate; identical across workers."
+              "description": "Workers share this aggregate counter. Each response reports the value it reads."
             },
             "copied_output_total": {
               "type": "integer",
               "minimum": 0,
-              "description": "Shared-memory aggregate; identical across workers."
+              "description": "Workers share this aggregate counter. Each response reports the value it reads."
             },
             "diagnostics_recording_state": {
               "type": "integer",

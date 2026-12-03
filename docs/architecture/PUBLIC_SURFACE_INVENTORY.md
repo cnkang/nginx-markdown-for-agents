@@ -120,7 +120,7 @@ rollback response schema.
 | `worker` | `{pid, scope}` with `scope="worker-local"` | `STABLE_FOR_1_0` |
 | `build` | `{build_kind, source_sha, nginx_version, rust_version, feature_manifest_digest, features}` | `STABLE_FOR_1_0` |
 | `configuration` | `{static_digest, effective, effective_sources}`; strict additional-properties-free schema (0.9.2 dropped the dynconf fields) | `STABLE_FOR_1_0` |
-| `runtime` | `{diagnostics_recording, inflight, pending_output, module_metrics.diagnostics_recording_state}` worker-local non-negative counters; `module_metrics.{streaming_requests_total, precommit_failopen_total, copied_output_total}` shared-memory aggregate counters, identical across workers | `STABLE_FOR_1_0` |
+| `runtime` | `{diagnostics_recording, inflight, pending_output, module_metrics.diagnostics_recording_state}` are worker-local non-negative counters. Workers share the aggregate counters `module_metrics.{streaming_requests_total, precommit_failopen_total, copied_output_total}`. Each response reports the value it reads from each counter. | `STABLE_FOR_1_0` |
 | `recent_decisions` | bounded array of `{timestamp, outcome, stage, reason, error_origin, duration_ms}` | `STABLE_FOR_1_0` |
 
 The full JSON Schema is `schemas/diagnostics.schema.json`. The effective
