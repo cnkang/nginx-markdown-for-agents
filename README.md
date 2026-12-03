@@ -243,6 +243,10 @@ tested NGINX versions, platforms, artifacts, and support tiers. See the
 [package compatibility guide](docs/guides/PACKAGE_COMPATIBILITY.md) for
 installation-specific details.
 
+The support matrix describes the current candidate qualification. The
+published v0.9.4 release does not contain the 1.30.8 or 1.31.10 packages.
+Use only assets present in a release.
+
 <!-- BEGIN:release-matrix:support-matrix -->
 
 | NGINX | Channel | OS | libc | Arch | Artifact | Tier | State | Blocking |

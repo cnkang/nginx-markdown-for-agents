@@ -204,6 +204,9 @@ curl -sS -D - -o /dev/null \
 下面的矩阵由 release policy 源文件生成，列出经过测试的 NGINX 版本、
 平台、制品和支持级别。安装细节请参阅[软件包兼容性指南](docs/guides/PACKAGE_COMPATIBILITY.md)。
 
+支持矩阵描述当前候选版本的资格认证结果。已发布的 v0.9.4 不包含
+1.30.8 或 1.31.10 安装包。请只使用目标 release 中实际存在的资产。
+
 <!-- BEGIN:release-matrix:support-matrix -->
 
 | NGINX | Channel | OS | libc | Arch | Artifact | Tier | State | Blocking |

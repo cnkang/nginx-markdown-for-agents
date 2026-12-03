@@ -91,7 +91,7 @@ on:
       qualification_versions:
         description: >-
           Comma-separated pending nginx.org versions to qualify without
-          promotion (for example 1.30.8,1.31.10). Dispatch only. The selected
+          promotion (for example a version the updater just marked best-effort/pending). Dispatch only. The selected
           versions must have complete best-effort/pending glibc and musl
           targets; supported versions are rejected.
         required: false
