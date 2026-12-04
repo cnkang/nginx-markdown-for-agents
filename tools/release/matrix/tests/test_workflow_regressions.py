@@ -1667,3 +1667,29 @@ def test_package_smoke_checks_compiled_product_version() -> None:
     ).read_text(encoding="utf-8")
     assert 'product_version' in script
     assert "EXPECTED_PRODUCT_VERSION" in script
+
+def test_release_publish_uses_release_notes_when_announcement_absent(tmp_path: Path) -> None:
+    """A release tag without an announcement file still publishes notes."""
+    publish = _workflow_data("release-packages.yml")["jobs"]["publish"]
+    step = _step_by_name(
+        publish["steps"], "Resolve release announcement and prerelease flag"
+    )
+    notes = tmp_path / "docs" / "releases" / "1.0.0-rc.1-release-notes.md"
+    notes.parent.mkdir(parents=True)
+    notes.write_text("# Release Notes\n", encoding="utf-8")
+    output = tmp_path / "github-output"
+    env = os.environ | {
+        "GITHUB_OUTPUT": str(output),
+        "RELEASE_VERSION": "1.0.0-rc.1",
+    }
+    subprocess.run(
+        ["bash", "-c", step["run"]],
+        cwd=tmp_path,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "path=docs/releases/1.0.0-rc.1-release-notes.md" in output.read_text(
+        encoding="utf-8"
+    )
