@@ -3830,8 +3830,11 @@ jobs:
         id: announcement
         run: |
           announcement="docs/releases/${RELEASE_VERSION}-announcement.md"
+          release_notes="docs/releases/${RELEASE_VERSION}-release-notes.md"
           if [[ -f "${announcement}" ]]; then
             echo "path=${announcement}" >> "${GITHUB_OUTPUT}"
+          elif [[ -f "${release_notes}" ]]; then
+            echo "path=${release_notes}" >> "${GITHUB_OUTPUT}"
           fi
           # A SemVer core cannot contain a hyphen, so a hyphen always marks a
           # prerelease.  The tag guard already rejected every other shape.

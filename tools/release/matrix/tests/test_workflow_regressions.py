@@ -1667,3 +1667,14 @@ def test_package_smoke_checks_compiled_product_version() -> None:
     ).read_text(encoding="utf-8")
     assert 'product_version' in script
     assert "EXPECTED_PRODUCT_VERSION" in script
+
+def test_release_publish_uses_release_notes_when_announcement_absent() -> None:
+    """A release tag without an announcement file still publishes notes."""
+    publish = _workflow_data("release-packages.yml")["jobs"]["publish"]
+    step = _step_by_name(
+        publish["steps"], "Resolve release announcement and prerelease flag"
+    )
+    run = step["run"]
+    assert "-announcement.md" in run
+    assert "-release-notes.md" in run
+    assert run.index("-announcement.md") < run.index("-release-notes.md")
