@@ -281,10 +281,11 @@ See [DEPLOYMENT_EXAMPLES.md](../guides/DEPLOYMENT_EXAMPLES.md) for configuration
 
 ### Published Release Line (0.9.x)
 
-The 0.9.x line is the latest published line. The current published release is
-0.9.4, dated 2026-11-22. It is a compatibility maintenance release. It keeps the
+The 0.9.x line is the latest stable line. The current stable release is 0.9.4,
+dated 2026-11-22. It is a compatibility maintenance release. It keeps the
 0.9.2 contracts. 0.9.3 was the previous release (2026-11-02). The project
-released v0.9.2 on 2026-10-08. The project publishes the 1.0.0-rc.1 release candidate as a prerelease.
+released v0.9.2 on 2026-10-08. The latest published release is the 1.0.0-rc.1
+prerelease.
 
 0.9.2 is a breaking surface-freeze release built on the 0.9.1
 streaming-decompression and zero-copy foundation. It consolidates the
