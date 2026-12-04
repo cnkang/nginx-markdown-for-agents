@@ -1,11 +1,11 @@
 # Configuration Reference (0.9.2)
 
 This is the frozen configuration reference. The command table has 20
-active `markdown_*` directives. The module no longer registers the five names
-removed by the convergence, so `nginx -t` fails them with NGINX's standard
-`unknown directive` error. Resource limits use one `markdown_limits`
-directive with bounded key/value entries. Configuration is static in 0.9.2.
-Validate changes with `nginx -t` before a controlled reload.
+active `markdown_*` directives. The module no longer registers the directives
+removed by the convergence or the older removed names, so `nginx -t` fails them
+with NGINX's standard `unknown directive` error. Resource limits use one
+`markdown_limits` directive with bounded key/value entries. Configuration is
+static in 0.9.2. Validate changes with `nginx -t` before a controlled reload.
 
 ## Minimal configuration
 
@@ -49,7 +49,7 @@ The table below is the operator-facing summary. Inheritance follows normal
 NGINX `http` → `server` → `location` configuration merging.
 
 | Directive | Context | Purpose | Typical values | Default |
-|---|---|---|---| --- |
+|---|---|---|---|---|
 | `markdown_filter` | `http, server, location` | Enable conversion | `on`, `off`, or a complex value | `off` |
 | `markdown_limits` | `http, server, location` | Set bounded resource limits | key/value entries listed below | `(per-key inheritance)` |
 | `markdown_error_policy` | `http, server, location` | Handle conversion errors | `pass`, `fail_closed`, `status <code>` | `pass` |
@@ -117,15 +117,15 @@ decoder rejects a truncated final member. A decompression failure follows
 `markdown_error_policy` before commit and cannot replay the original body
 after streaming headers have been sent.
 
-`streaming_buffer` is a total per-request byte budget shared by the Rust
-streaming converter's working set and the pre-commit original-body replay
-buffer. It is not an upstream chunk-size or flush-size setting. Streaming budget
-and replay-overflow errors follow `markdown_error_policy`. With `pass`, the
-module normally forwards the original response. But only while the replay buffer
-still holds the original body. If a replay overflow makes that body unavailable
-before commit, even `pass` cannot forward it.
+`streaming_buffer` bounds the Rust streaming converter's working set and each
+of the two pre-commit replay buffers separately. Peak use can approach three
+times the configured value. It is not an upstream chunk-size or flush-size
+setting. Streaming budget and replay-overflow errors follow
+`markdown_error_policy`. With `pass`, the module forwards the original response
+only while the replay buffer still holds it. If a replay overflow makes the body
+unavailable before commit, even `pass` cannot forward it.
 
-In that exception the decision engine returns the internal default reject status
+In that case the decision engine returns the internal default reject status
 (`mcf->error_status`, 502 unless the configuration overrides it). With
 `fail_closed` or `status <code>`, the module rejects the request and returns the
 configured reject status.
@@ -325,9 +325,9 @@ longer watched.
 `markdown_dynconf_dry_run` — REMOVED. Validate candidate static configuration
 with `nginx -t` before reloading.
 
-The module no longer registers these five names. A configuration that still uses
-one fails `nginx -t` with NGINX's standard `unknown directive` error. There is
-no module-specific migration hint.
+The module no longer registers these removed names. A configuration that still
+uses one fails `nginx -t` with NGINX's standard `unknown directive` error. There
+is no module-specific migration hint.
 
 For the complete 0.9.2 before/after removal table, see
 [MIGRATION-0.9.2.md](MIGRATION-0.9.2.md#removed-active-directives--beforeafter).

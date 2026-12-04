@@ -80,6 +80,8 @@ jobs:
           python3 tools/release/matrix/validate_doc_matrix_sync.py
           python3 tools/release/matrix/validate_matrix_install_consistency.py
           python3 tools/release/matrix/validate_workflow_matrix_consumers.py
+          python3 tools/render_release_matrix_docs.py --check
+          python3 tools/release/matrix/render_legacy_platform_table.py --check
 
       - name: Build PR metadata
         if: steps.changes.outputs.has_changes == 'true'
@@ -97,6 +99,7 @@ jobs:
 
           added = diff.get("added_versions", [])
           removed = diff.get("removed_versions", [])
+          retained = diff.get("retained_versions", [])
           parts = []
           if added:
               parts.append("add " + ", ".join(added))
@@ -123,10 +126,19 @@ jobs:
               body_lines.append("### Removed versions")
               body_lines.extend(f"- `{version}`" for version in removed)
               body_lines.append("")
+          if retained:
+              body_lines.append("### Retained supported versions")
+              body_lines.append(
+                  "These versions are outside the discovered eligible set. "
+                  "Their supported rows remain release promises until a "
+                  "maintainer retires them with evidence."
+              )
+              body_lines.extend(f"- `{version}`" for version in retained)
+              body_lines.append("")
           if not added and not removed:
               body_lines.append(
-                  "Entry-level changes detected (platform or tier adjustments, "
-                  "no version additions/removals)."
+                  "Entry-level changes detected (row metadata or binding "
+                  "adjustments, no version additions/removals)."
               )
               body_lines.append("")
 

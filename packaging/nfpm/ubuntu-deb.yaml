@@ -9,7 +9,7 @@
 # so the NGINX binary compatibility signature matches the installed binary.
 #
 # Required environment variables:
-#   PKG_VERSION          Project version (for example 0.9.3)
+#   PKG_VERSION          Project version (for example 0.9.4)
 #   UBUNTU_RELEASE       Debian revision suffix (for example 1ubuntu24.04)
 #   NFPM_ARCH            amd64 or arm64
 #   NGINX_ABI_VERSION    Distro ABI provide (for example 1.24.0-1)

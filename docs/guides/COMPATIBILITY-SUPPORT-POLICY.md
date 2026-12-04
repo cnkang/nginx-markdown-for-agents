@@ -91,7 +91,7 @@ compatibility signatures. A module built for one channel does not load on the
 other. Users must select the artifact that matches their NGINX distribution.
 The project does not imply cross-channel binary compatibility.
 
-The v0.9.4 candidate targets nginx.org stable 1.30.7 and mainline 1.31.9.
+The v0.9.4 release targets nginx.org stable 1.30.7 and mainline 1.31.9.
 Ubuntu published `1.24.0-2ubuntu7.21` for 24.04 and `1.28.3-2ubuntu1.14`
 for 26.04 in [USN-9182-1](https://ubuntu.com/security/notices/USN-9182-1).
 Ubuntu's [archive integrity policy](https://documentation.ubuntu.com/security/software-integrity/archive-verification/)
@@ -100,10 +100,10 @@ matrix records the exact per-architecture source revisions.
 
 In rehearsal [44689767223](https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/44689767223),
 APT installed the newer revisions on amd64. The exact-revision guard stopped
-those builds against the earlier matrix. Keep the 12 new rows pending until a
-required-blocking run on the final candidate SHA records matching build,
-load, request, and package evidence. Do not merge or publish until that run
-also passes the release gate and produces the required manifest and checksums.
+those builds against the earlier matrix. That rehearsal was not release
+evidence. Before publication, a required-blocking run on the frozen candidate
+SHA recorded matching build, load, request, and package evidence. Do not accept
+a rehearsal run as release evidence.
 
 A matching ABI or `--with-compat` does not prove compatibility across revisions.
 Support requires real build, load, and request evidence for the exact package
@@ -139,4 +139,4 @@ module.
 |---|---|
 | `make release-matrix-check` | Matrix schema, ABI binding, and projection drift |
 | `make compatibility-evidence-check` | Evidence contract and verified rows |
-| `make release-gates-check-093` | The full 0.9.3 release gate |
+| `make release-gates-check-094` | Branch-checkable release gate; candidate-bound performance, fuzz, soak, and RC evidence run separately in the release checklist |

@@ -74,6 +74,7 @@ make_tree() {
     local base="$1"
     mkdir -p "${base}/tools/harness" \
              "${base}/components/rust-converter/fuzz" \
+             "${base}/components/nginx-module/src" \
              "${base}/charts/nginx-markdown" \
              "${base}/tools/corpus/test-corpus-conversion" \
              "${base}/packaging/homebrew"
@@ -101,6 +102,10 @@ name = "nginx-markdown-converter"
 version = "1.2.3"
 edition = "2021"
 TOML
+
+    cat >"${base}/components/nginx-module/src/ngx_http_markdown_product_version.h" <<'HEADER'
+#define NGX_HTTP_MARKDOWN_PRODUCT_VERSION "1.2.3"
+HEADER
 
     cat >"${base}/charts/nginx-markdown/Chart.yaml" <<'YAML'
 apiVersion: v2

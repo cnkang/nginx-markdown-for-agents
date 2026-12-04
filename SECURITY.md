@@ -10,6 +10,7 @@ This project is currently maintained on the `0.9.x` line.
 | `0.8.x` | No |
 | `0.7.x` | No |
 | `0.6.x` | No |
+| `0.5.x` | No |
 | `0.4.x` | No |
 | `0.3.x` | No |
 | `0.2.x` | No |

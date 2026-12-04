@@ -144,7 +144,7 @@ reports only the overall conversion deadline. `ERROR_PARSE_TIMEOUT`
 as a second conversion timer. It is a distinct parser deadline signal.
 
 ```c
-markdown_options_t options = {
+MarkdownOptions options = {
     .timeout_ms = 5000,  // 5 second timeout
     // ... other options
 };

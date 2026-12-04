@@ -69,7 +69,11 @@ def _expected_doc_table_tuples(entries: list[dict]) -> set[tuple[str, str, str, 
     """Build expected tuples from matrix entries using display-tier formatting."""
     expected: set[tuple[str, str, str, str]] = set()
     for entry in entries:
-        tier = entry["support_tier"].replace("_", " ").title()
+        raw_tier = entry["support_tier"]
+        if raw_tier in ("full", "supported"):
+            tier = "Supported"
+        else:
+            tier = raw_tier.replace("_", " ").title()
         os_type = entry["os_type"]
         arch = entry["arch"]
         if entry["support_tier"] == "source_only":
@@ -655,6 +659,31 @@ def test_cli_check_only_error_exit_1(tmp_path, monkeypatch):
     assert exit_code == 1
 
 
+def test_cli_check_only_prepare_error_exit_1_not_stale(tmp_path, monkeypatch, capsys):
+    """A preparation failure is an error (1); only a prepared diff is stale (2)."""
+    matrix_path, _, _ = _setup_cli_env(
+        tmp_path,
+        ["1.24.0"],
+        monkeypatch,
+        html_versions=["1.24.0", "1.26.3"],
+    )
+    before = matrix_path.read_bytes()
+
+    def fail_preparation(_data, _diff):
+        """Raise the preparation error that must not be masked as staleness."""
+        raise ValueError("synthetic preparation failure")
+
+    monkeypatch.setattr(um, "_update_entries_for_added_versions", fail_preparation)
+
+    exit_code = um.main(["--check-only"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "Error preparing matrix update" in captured.err
+    assert "Stale matrix" not in captured.err
+    assert matrix_path.read_bytes() == before
+
+
 # ---------------------------------------------------------------------------
 # 3. Test matrix-diff.json output structure
 # ---------------------------------------------------------------------------
@@ -683,24 +712,51 @@ def test_cli_diff_json_structure(tmp_path, monkeypatch):
     assert not diff_data["removed_versions"]
 
 
-def test_cli_diff_json_removed_versions(tmp_path, monkeypatch):
-    """matrix-diff.json correctly reports removed versions."""
+def test_cli_diff_json_retains_supported_versions(tmp_path, monkeypatch):
+    """A supported version dropped upstream is retained, not reported removed."""
     existing = ["1.24.0", "1.26.3"]
     from_nginx = ["1.26.3"]  # 1.24.0 dropped from nginx.org
 
-    _, _, diff_path = _setup_cli_env(
+    matrix_path, _, diff_path = _setup_cli_env(
         tmp_path,
         existing,
         monkeypatch,
         html_versions=from_nginx,
     )
 
-    # The default min is 1.24.0, so 1.26.3 passes. 1.24.0 disappears from
-    # the latest nginx.org download page, so it gets removed from the desired matrix.
+    exit_code = um.main([])
+    assert exit_code == 0
+    assert not diff_path.exists()
+    matrix = json.loads(matrix_path.read_text())
+    versions = {entry["nginx"] for entry in matrix["matrix"]}
+    assert "1.24.0" in versions
+
+
+def test_cli_diff_json_removes_pending_versions(tmp_path, monkeypatch):
+    """A pending/best-effort version may be dropped when discovery loses it."""
+    existing = ["1.24.0", "1.26.3"]
+    from_nginx = ["1.26.3"]
+
+    matrix_path, _, diff_path = _setup_cli_env(
+        tmp_path,
+        existing,
+        monkeypatch,
+        html_versions=from_nginx,
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["matrix"]:
+        if entry["nginx"] == "1.24.0":
+            entry["support_tier"] = "source_only"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+    monkeypatch.setattr(
+        um,
+        "MATRIX_PATH",
+        matrix_path,
+    )
+
     exit_code = um.main([])
     assert exit_code == 0
     assert diff_path.exists()
-
     diff_data = json.loads(diff_path.read_text())
     assert "1.24.0" in diff_data["removed_versions"]
     assert not diff_data["added_versions"]
@@ -825,6 +881,475 @@ def test_cli_version_logging(tmp_path, monkeypatch, capsys):
     # Addition logged
     assert "1.28.0" in captured.out
     assert "adding" in captured.out.lower() or "add" in captured.out.lower()
-    # Removal logged
+    # A supported row is retained, not removed
     assert "1.24.0" in captured.out
-    assert "removing" in captured.out.lower() or "remove" in captured.out.lower()
+    assert "retaining" in captured.out.lower()
+
+
+# ---------------------------------------------------------------------------
+# 5. Canonical effective-diff and idempotency regressions
+# ---------------------------------------------------------------------------
+
+
+def _build_canonical_entries(versions):
+    """Project generated legacy rows into canonical dynamic-module entries."""
+    return [
+        um._canonical_dynamic_entry(entry)
+        for entry in _build_entries_for_versions(versions)
+    ]
+
+
+def _setup_canonical_cli_env(
+    tmp_path,
+    monkeypatch,
+    versions_in_matrix,
+    *,
+    html_versions=None,
+    extra_entries=None,
+):
+    """Create a canonical ``entries`` matrix fixture for effective-diff tests."""
+    if html_versions is None:
+        html_versions = versions_in_matrix
+    matrix_path = tmp_path / "release-matrix.json"
+    doc_path = tmp_path / "INSTALLATION.md"
+    diff_path = tmp_path / "matrix-diff.json"
+    install_path = tmp_path / "install.sh"
+
+    install_path.write_text('MIN_SUPPORTED_NGINX_VERSION="1.24.0"\n')
+    entries = _build_canonical_entries(versions_in_matrix)
+    if extra_entries:
+        entries.extend(extra_entries)
+    matrix_data = {"schema_version": "1.0.0", "entries": entries}
+    matrix_path.write_text(json.dumps(matrix_data, indent=2) + "\n")
+    doc_path.write_text(
+        _build_installation_doc(_build_entries_for_versions(versions_in_matrix))
+    )
+
+    monkeypatch.setattr(um, "MATRIX_PATH", matrix_path)
+    monkeypatch.setattr(um, "DOC_PATH", doc_path)
+    monkeypatch.setattr(um, "DIFF_PATH", diff_path)
+    monkeypatch.setattr(um, "INSTALL_SCRIPT_PATH", install_path)
+    monkeypatch.setattr(um, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(
+        um, "fetch_download_page", lambda _url: _build_mock_html(html_versions)
+    )
+    return matrix_path, doc_path, diff_path
+
+
+def test_canonical_supported_rows_are_not_reported_as_removed(
+    tmp_path, monkeypatch
+):
+    """A version missing from the download page is not an effective removal."""
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.7"],
+        html_versions=["1.30.8"],
+    )
+
+    assert um.main([]) == 0
+
+    matrix = json.loads(matrix_path.read_text())
+    versions = {entry["nginx_version"] for entry in matrix["entries"]}
+    assert {"1.30.7", "1.30.8"} <= versions
+    assert diff_path.exists()
+    diff_data = json.loads(diff_path.read_text())
+    assert diff_data["removed_versions"] == []
+    assert diff_data["added_versions"] == ["1.30.8"]
+    assert diff_data["retained_versions"] == ["1.30.7"]
+
+
+def test_canonical_new_version_remains_pending(tmp_path, monkeypatch):
+    """A discovered version is added as best-effort/pending, not supported."""
+    matrix_path, _, _ = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.7"],
+        html_versions=["1.30.7", "1.30.8"],
+    )
+
+    assert um.main([]) == 0
+
+    matrix = json.loads(matrix_path.read_text())
+    new_rows = [
+        entry for entry in matrix["entries"] if entry["nginx_version"] == "1.30.8"
+    ]
+    assert new_rows
+    assert {entry["support_tier"] for entry in new_rows} == {"best-effort"}
+    assert {entry.get("verification_state") for entry in new_rows} == {"pending"}
+    old_rows = [
+        entry for entry in matrix["entries"] if entry["nginx_version"] == "1.30.7"
+    ]
+    assert {entry["support_tier"] for entry in old_rows} == {"supported"}
+
+
+def test_canonical_updater_is_idempotent(tmp_path, monkeypatch):
+    """A second identical run must not rewrite the matrix or create a diff."""
+    matrix_path, doc_path, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.7"],
+        html_versions=["1.30.7", "1.30.8"],
+    )
+
+    assert um.main([]) == 0
+    matrix_after_first = matrix_path.read_bytes()
+    doc_after_first = doc_path.read_bytes()
+    assert diff_path.exists()
+
+    assert um.main([]) == 0
+    assert matrix_path.read_bytes() == matrix_after_first
+    assert doc_path.read_bytes() == doc_after_first
+    assert not diff_path.exists()
+
+
+def test_canonical_ubuntu_native_rows_survive(tmp_path, monkeypatch):
+    """Distribution-specific rows are retained and never treated as generated."""
+    ubuntu_row = {
+        "nginx_version": "1.24.0",
+        "nginx_channel": "stable",
+        "os": "ubuntu-24.04",
+        "libc": "glibc",
+        "arch": "amd64",
+        "artifact_type": "deb-package",
+        "test_level": "smoke-test",
+        "release_blocking": True,
+        "owner_workflow": ".github/workflows/release-packages.yml",
+        "support_tier": "supported",
+        "feature_manifest_digest": um._feature_manifest_digest(),
+        "abi_version": um._frozen_abi_version(),
+    }
+    matrix_path, _, _ = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.7"],
+        html_versions=["1.30.8"],
+        extra_entries=[ubuntu_row],
+    )
+
+    assert um.main([]) == 0
+
+    matrix = json.loads(matrix_path.read_text())
+    assert ubuntu_row in matrix["entries"]
+
+
+def test_canonical_binding_refresh_is_written(tmp_path, monkeypatch):
+    """A digest binding change reaches the matrix even without a version move."""
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        entry["support_tier"] = "best-effort"
+        entry["verification_state"] = "pending"
+        entry["support_stage"] = "best-effort"
+        entry["feature_manifest_digest"] = "sha256:old"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    monkeypatch.setattr(um, "_feature_manifest_digest", lambda: "sha256:new")
+    assert um.main([]) == 0
+
+    updated = json.loads(matrix_path.read_text())
+    assert {
+        entry["feature_manifest_digest"] for entry in updated["entries"]
+    } == {"sha256:new"}
+    assert diff_path.exists()
+
+    first = matrix_path.read_text()
+    diff_path.unlink()
+    assert um.main([]) == 0
+    assert matrix_path.read_text() == first
+    assert not diff_path.exists()
+
+
+def test_canonical_binding_only_refresh_runs_without_version_change(
+    tmp_path, monkeypatch
+):
+    """A stale binding on supported rows triggers a write even with no diff."""
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        entry["feature_manifest_digest"] = "sha256:old"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    monkeypatch.setattr(um, "_feature_manifest_digest", lambda: "sha256:new")
+    assert um.main([]) == 0
+    updated = json.loads(matrix_path.read_text())
+    assert {
+        entry["feature_manifest_digest"] for entry in updated["entries"]
+    } == {"sha256:new"}
+    assert diff_path.exists()
+
+    first = matrix_path.read_text()
+    diff_path.unlink()
+    assert um.main([]) == 0
+    assert matrix_path.read_text() == first
+    assert not diff_path.exists()
+
+
+def test_canonical_distribution_binding_refresh_is_written(
+    tmp_path, monkeypatch
+):
+    """Distribution-specific dynamic rows participate in the binding check."""
+    ubuntu_row = {
+        "nginx_version": "1.24.0",
+        "nginx_channel": "stable",
+        "os": "ubuntu-24.04",
+        "libc": "glibc",
+        "arch": "amd64",
+        "artifact_type": "dynamic-module",
+        "test_level": "smoke-test",
+        "release_blocking": True,
+        "owner_workflow": ".github/workflows/release-packages.yml",
+        "support_tier": "supported",
+        "feature_manifest_digest": "sha256:old",
+        "abi_version": um._frozen_abi_version(),
+    }
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+        extra_entries=[ubuntu_row],
+    )
+
+    monkeypatch.setattr(um, "_feature_manifest_digest", lambda: "sha256:new")
+    assert um.main([]) == 0
+    updated = json.loads(matrix_path.read_text())
+    distribution = [
+        entry
+        for entry in updated["entries"]
+        if entry.get("os") == "ubuntu-24.04"
+    ]
+    assert distribution
+    assert {
+        entry["feature_manifest_digest"] for entry in distribution
+    } == {"sha256:new"}
+    assert diff_path.exists()
+
+
+def test_canonical_distribution_and_linux_bindings_do_not_collide(
+    tmp_path, monkeypatch
+):
+    """A distribution row must not hide a stale linux row binding."""
+    ubuntu_row = {
+        "nginx_version": "1.30.8",
+        "nginx_channel": "stable",
+        "os": "ubuntu-24.04",
+        "libc": "glibc",
+        "arch": "amd64",
+        "artifact_type": "dynamic-module",
+        "test_level": "smoke-test",
+        "release_blocking": True,
+        "owner_workflow": ".github/workflows/release-packages.yml",
+        "support_tier": "supported",
+        "feature_manifest_digest": um._feature_manifest_digest(),
+        "abi_version": um._frozen_abi_version(),
+    }
+    expected_digest = um._feature_manifest_digest()
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+        extra_entries=[ubuntu_row],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        if (
+            entry.get("os") == "linux"
+            and entry.get("nginx_version") == "1.30.8"
+            and entry.get("libc") == "glibc"
+            and entry.get("arch") == "amd64"
+        ):
+            entry["feature_manifest_digest"] = "sha256:old"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main([]) == 0
+    updated = json.loads(matrix_path.read_text())
+    linux_rows = [
+        entry
+        for entry in updated["entries"]
+        if (
+            entry.get("os") == "linux"
+            and entry.get("nginx_version") == "1.30.8"
+            and entry.get("libc") == "glibc"
+            and entry.get("arch") == "amd64"
+        )
+    ]
+    assert linux_rows
+    assert {
+        entry["feature_manifest_digest"] for entry in linux_rows
+    } == {expected_digest}
+    assert diff_path.exists()
+
+
+def test_legacy_matrix_does_not_require_canonical_binding_assets(
+    tmp_path, monkeypatch
+):
+    """An unchanged legacy matrix returns 0 without feature or ABI assets."""
+    _setup_cli_env(
+        tmp_path,
+        ["1.24.0"],
+        monkeypatch,
+        html_versions=["1.24.0"],
+    )
+    monkeypatch.setattr(um, "FEATURE_MANIFEST_PATH", tmp_path / "missing.json")
+    monkeypatch.setattr(um, "ABI_HEADER_PATH", tmp_path / "missing.h")
+
+    assert um.main([]) == 0
+
+
+def test_canonical_check_only_pending_matrix_is_fresh(tmp_path, monkeypatch, capsys):
+    """A converged pending matrix is fresh in check-only mode."""
+    matrix_path, _, _ = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        entry["support_tier"] = "best-effort"
+        entry["verification_state"] = "pending"
+        entry["support_stage"] = "best-effort"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main(["--check-only"]) == 0
+
+    capsys.readouterr()
+    assert um.main(["--dry-run"]) == 0
+    assert "Entry-level changes" not in capsys.readouterr().out
+
+
+def test_canonical_check_only_real_addition_is_stale(tmp_path, monkeypatch):
+    """A real upstream addition remains stale in check-only mode."""
+    _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.7"],
+        html_versions=["1.30.7", "1.30.8"],
+    )
+
+    assert um.main(["--check-only"]) == 2
+
+
+def test_canonical_check_only_stale_binding_is_stale(tmp_path, monkeypatch):
+    """A stale dynamic binding remains stale in check-only mode."""
+    matrix_path, _, _ = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.8"],
+    )
+    data = json.loads(matrix_path.read_text())
+    data["entries"][0]["feature_manifest_digest"] = "sha256:old"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main(["--check-only"]) == 2
+
+
+def test_canonical_stale_pending_row_is_removed(tmp_path, monkeypatch):
+    """A pending row absent upstream is removed, while supported rows remain."""
+    matrix_path, _, diff_path = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.7", "1.30.8"],
+        html_versions=["1.30.7"],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        if entry["nginx_version"] == "1.30.8":
+            entry["support_tier"] = "best-effort"
+            entry["verification_state"] = "pending"
+            entry["support_stage"] = "best-effort"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main([]) == 0
+    updated = json.loads(matrix_path.read_text())
+    versions = {entry["nginx_version"] for entry in updated["entries"]}
+    assert "1.30.7" in versions
+    assert "1.30.8" not in versions
+    assert diff_path.exists()
+    assert json.loads(diff_path.read_text())["removed_versions"] == ["1.30.8"]
+
+
+def _rows_for_identity(entries, libc, arch, version):
+    """Return canonical rows for one libc/arch/version identity."""
+    return [
+        entry
+        for entry in entries
+        if entry.get("libc") == libc
+        and entry.get("arch") == arch
+        and entry.get("nginx_version") == version
+    ]
+
+
+def test_canonical_rediscovered_identity_stays_pending(tmp_path, monkeypatch):
+    """A rediscovered identity must not inherit its version's supported tier."""
+    matrix_path, _, _ = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.30.8"],
+        html_versions=["1.30.7"],
+    )
+    data = json.loads(matrix_path.read_text())
+    for entry in data["entries"]:
+        if entry.get("libc") == "musl" and entry.get("arch") == "amd64":
+            entry["support_tier"] = "best-effort"
+            entry["verification_state"] = "pending"
+            entry["support_stage"] = "best-effort"
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main([]) == 0
+    after_removal = json.loads(matrix_path.read_text())
+    assert not _rows_for_identity(after_removal["entries"], "musl", "amd64", "1.30.8")
+
+    monkeypatch.setattr(
+        um, "fetch_download_page", lambda _url: _build_mock_html(["1.30.8"])
+    )
+    assert um.main([]) == 0
+
+    restored = json.loads(matrix_path.read_text())
+    musl = _rows_for_identity(restored["entries"], "musl", "amd64", "1.30.8")
+    glibc = _rows_for_identity(restored["entries"], "glibc", "amd64", "1.30.8")
+    assert musl
+    assert {entry["support_tier"] for entry in musl} == {"best-effort"}
+    assert {entry.get("verification_state") for entry in musl} == {"pending"}
+    assert {entry["support_tier"] for entry in glibc} == {"supported"}
+
+
+def test_manual_dynamic_row_keeps_ownership_and_binding(tmp_path, monkeypatch):
+    """Regeneration preserves a manual Linux dynamic row without duplicating it."""
+    matrix_path, _, _ = _setup_canonical_cli_env(
+        tmp_path,
+        monkeypatch,
+        ["1.24.0"],
+        html_versions=["1.24.0", "1.30.8"],
+    )
+    data = json.loads(matrix_path.read_text())
+    row = data["entries"][0]
+    row["managed_by"] = "manual"
+    row["support_tier"] = "supported"
+    row["verification_state"] = "verified"
+    row["support_stage"] = "primary"
+    row["release_blocking"] = True
+    row["feature_manifest_digest"] = "sha256:" + "0" * 64
+    row["abi_version"] = 3
+    matrix_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    assert um.main([]) == 0
+
+    written = json.loads(matrix_path.read_text())
+    assert any(entry["nginx_version"] == "1.30.8" for entry in written["entries"])
+    assert _rows_for_identity(
+        written["entries"], row["libc"], row["arch"], row["nginx_version"]
+    ) == [row]

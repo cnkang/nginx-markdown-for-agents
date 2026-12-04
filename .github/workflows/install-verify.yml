@@ -447,6 +447,7 @@ jobs:
                       "artifact_name": f"install-verify-{env['env_slug']}-{item['variant']}-{env_nginx}",
                       "variant": item["variant"],
                       "asset_url": asset_urls.get(asset_name, ""),
+                      "expected_artifact_name": asset_name,
                       "expected_sha256": manifest_digests.get(asset_name, ""),
                       "expected_error_category": expected_error_category,
                       "expected_install_success": expected_error_category == "",
@@ -556,13 +557,30 @@ jobs:
       # The trust policy travels with the workflow, not with the ref under
       # test.  A dispatch may target an older tag whose tree predates the
       # helper, so keep a second checkout pinned to the workflow commit.
+      # Every successful target needs the helper because the authenticated
+      # digest pin runs for image, package, and musl targets as well.
       - name: Checkout trust-policy helper
-        if: matrix.target.pkg_manager == 'apt' && matrix.target.nginx_install_method == 'repo'
+        if: (matrix.target.expected_install_success || (matrix.target.pkg_manager == 'apt' && matrix.target.nginx_install_method == 'repo')) && steps.js_actions_support.outputs.supported == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.workflow_sha }}
           path: .ci-harness
+
+      - name: Checkout trust-policy helper (no JavaScript actions)
+        if: (matrix.target.expected_install_success || (matrix.target.pkg_manager == 'apt' && matrix.target.nginx_install_method == 'repo')) && steps.js_actions_support.outputs.supported != 'true'
+        env:
+          REPO_URL: https://github.com/${{ github.repository }}.git
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -eu
+          if [ -d .ci-harness/.git ]; then
+            exit 0
+          fi
+          git init .ci-harness
+          git -C .ci-harness remote add origin "${REPO_URL}"
+          git -C .ci-harness fetch --depth=1 origin "${WORKFLOW_SHA}"
+          git -C .ci-harness checkout --force FETCH_HEAD
 
       - name: Install target nginx version from nginx.org repo (apt)
         if: matrix.target.pkg_manager == 'apt' && matrix.target.nginx_install_method == 'repo'
@@ -790,14 +808,17 @@ jobs:
         if: matrix.target.expected_install_success
         env:
           ASSET_URL: ${{ matrix.target.asset_url }}
-          ASSET_SHA256: ${{ matrix.target.expected_sha256 }}
+          ASSET_NAME: ${{ matrix.target.expected_artifact_name }}
+          RESOLVER_SHA256: ${{ matrix.target.expected_sha256 }}
         run: |
-          if [[ -n "${ASSET_URL}" && -n "${ASSET_SHA256}" ]]; then
-            {
-              echo "DOWNLOAD_URL_OVERRIDE=${ASSET_URL}"
-              echo "DOWNLOAD_SHA256=${ASSET_SHA256}"
-            } >> "${GITHUB_ENV}"
-          fi
+          set -euo pipefail
+          bash .ci-harness/tools/ci/pin_release_asset_digest.sh \
+            --manifest /tmp/SHA256SUMS \
+            --asset "${ASSET_NAME}" \
+            --asset-url "${ASSET_URL}" \
+            --resolver-sha256 "${RESOLVER_SHA256}" \
+            --output "${RUNNER_TEMP}/asset-override.env"
+          cat "${RUNNER_TEMP}/asset-override.env" >> "${GITHUB_ENV}"
 
       - name: Run install script
         id: install

@@ -46,12 +46,12 @@ Rust owns:
 
 ```text
 MARKDOWN_ABI_VERSION = 3
-MARKDOWN_HEADER_HASH = 0x3c0f5905129bb0db
+MARKDOWN_HEADER_HASH = 0x4e405a3d0dada918
 MARKDOWN_SYMBOL_SET_HASH = 0x2cdb1bf77b851cc1
 MARKDOWN_LAYOUT_FINGERPRINT = 0x3621270dffd69355
 
 markdown_abi_version() -> 3
-markdown_abi_header_hash() -> 0x3c0f5905129bb0db
+markdown_abi_header_hash() -> 0x4e405a3d0dada918
 markdown_abi_symbol_set_hash() -> 0x2cdb1bf77b851cc1
 markdown_abi_layout_fingerprint() -> 0x3621270dffd69355
 ```

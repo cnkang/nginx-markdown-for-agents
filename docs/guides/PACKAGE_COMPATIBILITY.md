@@ -330,24 +330,29 @@ the module from source against your local NGINX installation.
 
 ---
 
+> **Current candidate qualification:** This matrix describes the current
+> candidate line, not the published v0.9.4 asset inventory. For a published
+> v0.9.4 install, use only assets present in that release. The 1.30.8 and
+> 1.31.10 packages are not in v0.9.4.
+
 <!-- BEGIN:release-matrix:compatibility-matrix -->
 
 ## Platform Compatibility Matrix
 
 | NGINX Version | Channel | OS | libc | Arch | Artifact | Required Test Level | Tier | State | Blocking | Workflow |
 |---------------|---------|-----|------|------|----------|---------------------|------|-------|----------|----------|
-| 1.31.10 | mainline | linux | glibc | arm64 | dynamic-module | smoke-test | best-effort | pending | No | `.github/workflows/release-packages.yml` |
-| 1.31.10 | mainline | linux | musl | arm64 | dynamic-module | smoke-test | best-effort | pending | No | `.github/workflows/release-packages.yml` |
-| 1.31.10 | mainline | linux | glibc | amd64 | dynamic-module | smoke-test | best-effort | pending | No | `.github/workflows/release-packages.yml` |
-| 1.31.10 | mainline | linux | musl | amd64 | dynamic-module | smoke-test | best-effort | pending | No | `.github/workflows/release-packages.yml` |
+| 1.31.10 | mainline | linux | glibc | arm64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
+| 1.31.10 | mainline | linux | musl | arm64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
+| 1.31.10 | mainline | linux | glibc | amd64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
+| 1.31.10 | mainline | linux | musl | amd64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
 | 1.31.9 | mainline | linux | glibc | arm64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
 | 1.31.9 | mainline | linux | musl | arm64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
 | 1.31.9 | mainline | linux | glibc | amd64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
 | 1.31.9 | mainline | linux | musl | amd64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
-| 1.30.8 | stable | linux | glibc | arm64 | dynamic-module | smoke-test | best-effort | pending | No | `.github/workflows/release-packages.yml` |
-| 1.30.8 | stable | linux | musl | arm64 | dynamic-module | smoke-test | best-effort | pending | No | `.github/workflows/release-packages.yml` |
-| 1.30.8 | stable | linux | glibc | amd64 | dynamic-module | smoke-test | best-effort | pending | No | `.github/workflows/release-packages.yml` |
-| 1.30.8 | stable | linux | musl | amd64 | dynamic-module | smoke-test | best-effort | pending | No | `.github/workflows/release-packages.yml` |
+| 1.30.8 | stable | linux | glibc | arm64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
+| 1.30.8 | stable | linux | musl | arm64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
+| 1.30.8 | stable | linux | glibc | amd64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
+| 1.30.8 | stable | linux | musl | amd64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
 | 1.30.7 | stable | linux | glibc | arm64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
 | 1.30.7 | stable | linux | musl | arm64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
 | 1.30.7 | stable | linux | glibc | amd64 | dynamic-module | smoke-test | supported | verified | Yes | `.github/workflows/release-packages.yml` |
@@ -404,6 +409,9 @@ the module from source against your local NGINX installation.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.1 | 2026-12-02 | Hermes | Recorded the candidate identity and current qualification matrix. v0.9.4 remains the published asset set. |
+| 0.9.4 | 2026-11-22 | Codex | Regenerated the compatibility matrix for the v0.9.4 release. |
+| 0.9.3 | 2026-11-02 | Hermes | Regenerated the compatibility matrix for the v0.9.3 release. |
 | 0.9.2 | 2026-10-08 | Hermes | Added the Ubuntu 26.04 default-repository NGINX 1.28.3 rows to the platform compatibility matrix |
 | 0.9.2 | 2026-09-21 | Hermes | Language review: confirmed passive-voice and semicolon findings rewritten in the active voice |
 | 0.9.2 | 2026-09-17 | Hermes | Checksum-signature ownership clarified: release-packages.yml signs, release-binaries.yml never does |

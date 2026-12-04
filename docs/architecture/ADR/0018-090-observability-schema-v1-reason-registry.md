@@ -4,6 +4,12 @@
 
 Accepted (0.9.0 contract freeze — initial contract phase)
 
+> **Superseded in part (0.9.2):** Diagnostics now uses schema v3.
+> [observability-schema-v3.md](../observability-schema-v3.md) and
+> `components/rust-converter/reason_registry.toml` define the current metric
+> families and reason codes. The code and label lists below record the 0.9.0
+> contract, not the current surface.
+
 ## Context
 
 Historically there were **two** parallel reason registries: a Rust `ReasonCode`

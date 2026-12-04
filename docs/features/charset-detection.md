@@ -121,7 +121,7 @@ assert_eq!(charset, "ISO-8859-1");
 ```c
 // Set up options with Content-Type
 const char *content_type = "text/html; charset=UTF-8";
-markdown_options_t options = {
+MarkdownOptions options = {
     .flavor = 0,
     .timeout_ms = 5000,
     .generate_etag = 1,
@@ -132,7 +132,7 @@ markdown_options_t options = {
 };
 
 // Convert HTML with charset detection
-markdown_result_t result;
+MarkdownResult result;
 markdown_convert(converter, html, html_len, &options, &result);
 ```
 
@@ -243,7 +243,7 @@ with `ConversionError::EncodingError`.
 
 - `regex = "1.10"` - Used by the decision engine for reason-code validation
 - `encoding_rs = "0.8"` - For decoding non-UTF-8 encodings to UTF-8
-- `html5ever = "0.39"` - For HTML DOM construction
+- `html5ever = "0.40"` - For HTML DOM construction
 - Charset detection itself performs bounded byte-level scans (no regex)
 
 ## Future Enhancements

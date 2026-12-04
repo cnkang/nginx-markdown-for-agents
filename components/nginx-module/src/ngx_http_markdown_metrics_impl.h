@@ -2,6 +2,7 @@
 #define NGX_HTTP_MARKDOWN_METRICS_IMPL_H
 
 #include "ngx_http_markdown_metrics_v1_renderer.h"
+#include "ngx_http_markdown_product_version.h"
 
 #include <stdint.h>
 

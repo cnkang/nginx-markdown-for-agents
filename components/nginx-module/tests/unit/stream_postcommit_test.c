@@ -355,6 +355,16 @@ ngx_http_markdown_pending_output_current(void)
     return test_pending_output_requests;
 }
 
+/* Track the terminal trailer clear without pulling the full header TU. */
+static ngx_uint_t test_clear_trailers_called;
+
+void
+ngx_http_markdown_clear_trailers(ngx_http_request_t *r)
+{
+    (void) r;
+    test_clear_trailers_called++;
+}
+
 /* Include the postcommit source (for guard function) */
 #include "../../src/ngx_http_markdown_stream_postcommit.c"
 
@@ -399,6 +409,7 @@ static void test_setup(void)
     test_terminal_abort_metric_count = 0;
     memset(&test_cleanup, 0, sizeof(test_cleanup));
     test_cleanup_payload = NULL;
+    test_clear_trailers_called = 0;
 }
 
 
@@ -641,6 +652,8 @@ static void test_safe_finish_happy_path(void)
                 "streaming abort must not be called on success");
     TEST_ASSERT(test_safe_finish_metric_count == 1,
                 "safe_finish lifecycle metric must record first entry");
+    TEST_ASSERT(test_clear_trailers_called == 1,
+                "terminal send must clear upstream trailers");
     TEST_PASS("safe_finish happy path");
 }
 

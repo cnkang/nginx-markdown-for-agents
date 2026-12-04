@@ -2,7 +2,7 @@
 
 This directory maps the project's validation strategy and test-reference documents.
 
-Use it to answer three practical questions. The answers cover the test surface, runtime needs, and starting commands for your change.
+Use it to find test coverage, runtime needs, and the first command for your change.
 
 ## Start Here
 
@@ -81,7 +81,7 @@ make test-rust-fuzz-smoke
 - **Critical paths** (auth, error handling, FFI boundary, conditional requests): 90% line coverage for new code
 - The project collects coverage via `make coverage-c` (C module E2E + gcov/lcov) and `make coverage-rust` (Rust `cargo llvm-cov`)
 - `tools/ci/coverage_gate.py` blocks below 80% aggregate line coverage and below 90% critical-path line coverage
-- The lcov report is always produced regardless of coverage level, ensuring SonarCloud trends remain visible
+- The lcov report is always produced regardless of coverage level, so SonarCloud trends stay visible
 
 ## Terminology
 

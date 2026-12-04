@@ -858,6 +858,69 @@ def test_replace_canonical_dynamic_entries_rejects_duplicate_identities():
         um._replace_canonical_dynamic_entries(data, merged)
 
 
+def test_replace_canonical_dynamic_entries_rejects_stale_package_bindings():
+    """A manifest or ABI change must not rebind package rows without a rebuild."""
+    data = {
+        "entries": [
+            {
+                "nginx_version": "1.26.3",
+                "os": "debian12",
+                "libc": "glibc",
+                "arch": "amd64",
+                "artifact_type": "deb-package",
+                "support_tier": "supported",
+                "feature_manifest_digest": "sha256:" + "0" * 64,
+                "abi_version": um._frozen_abi_version(),
+            }
+        ]
+    }
+
+    with pytest.raises(SystemExit):
+        um._replace_canonical_dynamic_entries(data, [])
+
+
+def test_replace_canonical_dynamic_entries_keeps_current_package_bindings():
+    """A package row with current evidence survives regeneration unchanged."""
+    digest = um._feature_manifest_digest()
+    abi = um._frozen_abi_version()
+    data = {
+        "entries": [
+            {
+                "nginx_version": "1.26.3",
+                "os": "debian12",
+                "libc": "glibc",
+                "arch": "amd64",
+                "artifact_type": "deb-package",
+                "support_tier": "supported",
+                "feature_manifest_digest": digest,
+                "abi_version": abi,
+            }
+        ]
+    }
+
+    um._replace_canonical_dynamic_entries(data, [])
+
+    assert data["entries"][0]["feature_manifest_digest"] == digest
+    assert data["entries"][0]["abi_version"] == abi
+
+
+def test_binding_staleness_covers_package_rows():
+    """Stale detection and rebinding use the same row set the validator checks."""
+    digest = um._feature_manifest_digest()
+    abi = um._frozen_abi_version()
+    data = {
+        "entries": [
+            {
+                "artifact_type": "rpm-package",
+                "feature_manifest_digest": "sha256:" + "0" * 64,
+                "abi_version": abi,
+            }
+        ]
+    }
+
+    assert um._dynamic_bindings_stale(data, digest, abi) is True
+
+
 # ---------------------------------------------------------------------------
 # Property 12 — Key Uniqueness After Merge
 # ---------------------------------------------------------------------------

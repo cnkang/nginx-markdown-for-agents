@@ -294,7 +294,7 @@ def test_generate_installation_matrix():
     """Installation matrix groups by artifact type."""
     entries = _get_entries()
     result = rmd._generate_installation_matrix(entries, MINIMAL_MATRIX)
-    assert "## Available Packages by Platform" in result
+    assert "## Package Targets by Platform" in result
     assert "### dynamic-module" in result
     assert "| Tier | State |" in result
     assert "### Additional Distribution Channels" in result

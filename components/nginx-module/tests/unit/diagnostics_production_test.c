@@ -414,7 +414,7 @@ ngx_http_markdown_peer_is_loopback(ngx_http_request_t *r)
 #define NGX_HTTP_MARKDOWN_STREAM_FLUSH_MIN_FIXED  16384
 #endif
 #ifndef NGX_HTTP_MARKDOWN_PRODUCT_VERSION
-#define NGX_HTTP_MARKDOWN_PRODUCT_VERSION "0.9.2"
+#define NGX_HTTP_MARKDOWN_PRODUCT_VERSION "1.0.0-rc.1"
 #endif
 
 #ifndef MARKDOWN_PRUNE_NOISE_ENABLED

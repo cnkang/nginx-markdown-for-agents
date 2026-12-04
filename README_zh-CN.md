@@ -31,8 +31,8 @@ NGINX Markdown for Agents 为现有 HTML 页面增加适合机器消费的 Markd
 | `Accept: text/html` | 返回原始 HTML |
 | 匹配的 User-Agent 与 `markdown_accept force` | 返回 Markdown，且不修改发往上游的 `Accept` 请求头 |
 
-模块会在 Agent 消费页面前移除面向浏览器的噪声。这可以减少 token 使用量，
-也让页面结构更容易理解。同一个 URL 仍然可以为浏览器提供 HTML。
+模块会移除面向浏览器的噪声元素，便于 Agent 直接消费页面内容。这可以减少
+token 使用量，也让页面结构更容易理解。同一个 URL 仍然可以为浏览器提供 HTML。
 
 ## 快速上手
 
@@ -114,7 +114,7 @@ http {
 ```
 
 - `markdown_streaming off` 选择全缓冲转换。`auto` 对所有通过准入检查的响应优先流式转换；
-  **可转换但不具备流式资格**的响应用全缓冲转换，**不具备转换资格**的响应原样透传。
+  可转换但不具备流式资格的响应用全缓冲转换，不具备转换资格的响应原样透传。
   `force` 会在同样的检查通过后请求流式转换。
 - `markdown_limits` 限制转换内存、处理时间、解压、流式缓冲区和并发工作量。
 - `markdown_accept strict` 适合分阶段上线。只有在明确需要时才使用
@@ -163,7 +163,7 @@ curl -sS -D - -o /dev/null \
 
 0.9.3 是兼容性维护发布。0.9.2 的配置无需修改即可使用，本版本不新增、不移除、也不重命名任何指令。
 
-- 本项目支持 nginx.org 当前的 stable 1.30.6 与 mainline 1.31.8，覆盖 glibc 与 musl、amd64 与 arm64。发布工作流记录构建、加载与请求证据后，对应条目才成为 supported。
+- 0.9.3 面向 nginx.org 当时的 stable 1.30.6 与 mainline 1.31.8，覆盖 glibc 与 musl、amd64 与 arm64。发布工作流记录构建、加载与请求证据后，对应条目才成为 supported。
 - 在 v0.9.3 中，1.30.5 与 1.31.6 的动态模块目标，以及对应 Debian 12 与 AlmaLinux 9 软件包目标，从 supported 降为 best-effort。这些目标不再阻塞发布。1.30.4 仍为 supported，并因性能基线要求继续阻塞发布。
 - 本项目通过 `nginx-module-markdown-for-agents-ubuntu` 包支持 Ubuntu 24.04 LTS 与 Ubuntu 26.04 LTS 的原生 NGINX，覆盖 amd64 与 arm64。该包依赖 Ubuntu 的 ABI，因此安全更新改变 ABI 时，模块不会被继续加载到不兼容的二进制上。
 - 新增的晋升流程把 supported 条目与证据文件绑定。每周的自动发现任务仍把新版本记为 best-effort 与 pending。
@@ -204,22 +204,25 @@ curl -sS -D - -o /dev/null \
 下面的矩阵由 release policy 源文件生成，列出经过测试的 NGINX 版本、
 平台、制品和支持级别。安装细节请参阅[软件包兼容性指南](docs/guides/PACKAGE_COMPATIBILITY.md)。
 
+支持矩阵描述当前候选版本的资格认证结果。已发布的 v0.9.4 不包含
+1.30.8 或 1.31.10 安装包。请只使用目标 release 中实际存在的资产。
+
 <!-- BEGIN:release-matrix:support-matrix -->
 
 | NGINX | Channel | OS | libc | Arch | Artifact | Tier | State | Blocking |
 |-------|---------|-----|------|------|----------|------|-------|----------|
-| 1.31.10 | mainline | linux | glibc | arm64 | dynamic-module | best-effort | pending | No |
-| 1.31.10 | mainline | linux | musl | arm64 | dynamic-module | best-effort | pending | No |
-| 1.31.10 | mainline | linux | glibc | amd64 | dynamic-module | best-effort | pending | No |
-| 1.31.10 | mainline | linux | musl | amd64 | dynamic-module | best-effort | pending | No |
+| 1.31.10 | mainline | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
+| 1.31.10 | mainline | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
+| 1.31.10 | mainline | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
+| 1.31.10 | mainline | linux | musl | amd64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | musl | amd64 | dynamic-module | supported | verified | Yes |
-| 1.30.8 | stable | linux | glibc | arm64 | dynamic-module | best-effort | pending | No |
-| 1.30.8 | stable | linux | musl | arm64 | dynamic-module | best-effort | pending | No |
-| 1.30.8 | stable | linux | glibc | amd64 | dynamic-module | best-effort | pending | No |
-| 1.30.8 | stable | linux | musl | amd64 | dynamic-module | best-effort | pending | No |
+| 1.30.8 | stable | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
+| 1.30.8 | stable | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
+| 1.30.8 | stable | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
+| 1.30.8 | stable | linux | musl | amd64 | dynamic-module | supported | verified | Yes |
 | 1.30.7 | stable | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
 | 1.30.7 | stable | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.30.7 | stable | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
@@ -268,7 +271,8 @@ curl -sS -D - -o /dev/null \
 | 安装或构建 | [安装指南](docs/guides/INSTALLATION.md)、[构建说明](docs/guides/BUILD_INSTRUCTIONS.md) |
 | 配置指令 | [配置参考](docs/guides/CONFIGURATION.md) |
 | 部署与运维 | [部署示例](docs/guides/DEPLOYMENT_EXAMPLES.md)、[运维指南](docs/guides/OPERATIONS.md) |
-| 升级或回滚 0.9.2 | [迁移](docs/guides/MIGRATION-0.9.2.md)、[升级](docs/guides/UPGRADE-TO-0.9.2.md)、[回滚](docs/guides/VERSION_ROLLBACK-0.9.2.md) |
+| 升级或回滚 | [0.9.4 升级](docs/guides/UPGRADE-TO-0.9.4.md)、[0.9.4 回滚](docs/guides/VERSION_ROLLBACK-0.9.4.md)、[0.9.2 迁移](docs/guides/MIGRATION-0.9.2.md) |
+| 准备 1.0.0-rc.1（候选） | [升级](docs/guides/UPGRADE-TO-1.0.0-rc.1.md)、[迁移](docs/guides/MIGRATION-1.0.0-rc.1.md)、[回滚](docs/guides/VERSION_ROLLBACK-1.0.0-rc.1.md) |
 | 了解功能 | [功能索引](docs/features/README.md)、[解压缩](docs/features/DECOMPRESSION.md)、[流式转换](docs/features/STREAMING_COMPATIBILITY.md) |
 | 了解架构 | [架构索引](docs/architecture/README.md)、[系统架构](docs/architecture/SYSTEM_ARCHITECTURE.md) |
 | 验证或贡献 | [测试索引](docs/testing/README.md)、[Harness 索引](docs/harness/README.md) |
@@ -293,10 +297,10 @@ make docs-check
 make harness-check
 ```
 
-发布前可先对候选分支运行完整的 release workflow 预演。若正式 tag 指向同一完整 SHA，
-tag 工作流会在重新校验来源 run、artifact、attestation 和资格记录后复用 fuzz 与 short soak
-结果；软件包构建、兼容性取证、RC 和性能门禁仍会重新执行。任一证据缺失或不匹配时，
-工作流会重新运行这两项长测。详情见[资格复用指南](docs/guides/RELEASE-QUALIFICATION-REUSE.md)。
+在完整预演成功之后，若正式 tag 指向同一完整 SHA，tag 工作流会在重新校验来源
+run、artifact、attestation 和资格记录后复用 fuzz 与 short soak 结果；软件包构建、
+兼容性取证、RC 和性能门禁仍会重新执行。任一证据缺失或不匹配时，工作流会回退到长测。
+详情见[资格复用指南](docs/guides/RELEASE-QUALIFICATION-REUSE.md)。
 
 提交变更前，请运行完整的本地门禁和推送检查：
 
@@ -335,8 +339,9 @@ BSD 2-Clause "Simplified" License。详见 [LICENSE](LICENSE)。
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| 1.0.0-rc.1 | 2026-11-25 | 记录候选版本身份与 1.0 系列的发布状态文档。 |
 | 0.9.4 | 2026-11-23 | 增加同一 SHA 发布预演资格复用说明。 |
-| 0.9.2 | 2026-10-08 | 发布日期统一为 2026-10-08，按已发布状态表述，支持矩阵新增 Ubuntu 26.04 默认仓库 NGINX 1.28.3 条目 |
+| 0.9.2 | 2026-10-08 | 发布日期统一为 2026-10-08，并按已发布状态表述；支持矩阵新增 Ubuntu 26.04 默认仓库的 NGINX 1.28.3 条目 |
 | 0.9.2 | 2026-10-03 | 同步发布目标日期、中英文结构、迁移说明与完整验证命令 |
 | 0.9.2 | 2026-09-30 | 将入口文档定稿为 v0.9.2 正式发布状态（发布日期与状态）。 |
 | 0.9.2 | 2026-09-01 | 围绕 0.9.2 合同重组入口文档，并链接规范指南。 |

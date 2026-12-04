@@ -1652,3 +1652,18 @@ def test_weekly_soak_cbindgen_receives_crate_directory() -> None:
         positional.append(args[index])
         index += 1
     assert positional == ["components/rust-converter"], args
+
+
+def test_package_smoke_checks_compiled_product_version() -> None:
+    """The release smoke gate must assert the compiled product version."""
+    workflow = _workflow_text("release-packages.yml")
+    assert "EXPECTED_PRODUCT_VERSION" in workflow
+    assert "components/rust-converter/Cargo.toml" in workflow
+    script = (
+        Path(__file__).resolve().parents[4]
+        / "packaging"
+        / "scripts"
+        / "smoke-test-basic.sh"
+    ).read_text(encoding="utf-8")
+    assert 'product_version' in script
+    assert "EXPECTED_PRODUCT_VERSION" in script

@@ -86,7 +86,6 @@ see [docs/harness/HARNESS_SKILL_SETUP.md](docs/harness/HARNESS_SKILL_SETUP.md).
 ### Branch Strategy
 
 - `main` - Stable primary branch
-- `develop` - Integration branch for features
 - `feature/*` - Feature development branches
 - `bugfix/*` - Bug fix branches
 - `hotfix/*` - Critical production fixes
@@ -133,11 +132,13 @@ git checkout -b feature/your-feature-name
 - Follow Rust standard style guidelines
 - Use `cargo fmt` for formatting
 - Address all `cargo clippy` warnings
-- Write comprehensive documentation comments
+- Write clear documentation comments
 - Include examples in doc comments where appropriate
 
 **Example:**
 ```rust
+use nginx_markdown_converter::{parse_html, ConversionError, MarkdownConverter};
+
 /// Converts HTML to Markdown format.
 ///
 /// # Arguments
@@ -152,14 +153,16 @@ git checkout -b feature/your-feature-name
 /// # Examples
 ///
 /// ```
-/// use nginx_markdown_converter::convert_html_to_markdown;
+/// use nginx_markdown_converter::{parse_html, ConversionError, MarkdownConverter};
 ///
 /// let html = "<h1>Title</h1>";
-/// let markdown = convert_html_to_markdown(html, Default::default())?;
+/// let dom = parse_html(html.as_bytes())?;
+/// let markdown = MarkdownConverter::new().convert(&dom)?;
 /// assert_eq!(markdown, "# Title\n");
 /// ```
-pub fn convert_html_to_markdown(html: &str, options: ConversionOptions) -> Result<String> {
-    // Implementation
+pub fn convert_html(html: &str) -> Result<String, ConversionError> {
+    let dom = parse_html(html.as_bytes())?;
+    MarkdownConverter::new().convert(&dom)
 }
 ```
 
@@ -168,7 +171,7 @@ pub fn convert_html_to_markdown(html: &str, options: ConversionOptions) -> Resul
 - Follow NGINX coding style
 - Use NGINX memory management functions
 - Handle errors appropriately
-- Add comprehensive comments
+- Add clear comments
 - Make sure that the code is thread-safe
 
 **Example:**
@@ -228,7 +231,7 @@ Closes #123
 fix(nginx): handle chunked transfer encoding correctly
 
 Fix buffer management for chunked responses to prevent
-memory leaks and ensure complete conversion.
+memory leaks and complete the conversion.
 
 Fixes #456
 ```
@@ -335,13 +338,13 @@ The workflow:
 
 ### Release Binaries (`release-binaries.yml`)
 
-Builds pre-compiled module binaries for every full-support entry in `tools/release-matrix.json`. Runs on GitHub Release publish events and manual dispatch.
+Builds pre-compiled module binaries for every full-support entry in `tools/release-matrix.json`. Runs on manual dispatch and uploads workflow artifacts only. `release-packages.yml` is the publication path.
 
 The workflow:
 1. Resolves the build matrix from `tools/release-matrix.json` (full-support entries only).
-2. Builds each NGINX version × OS type × architecture combination via `tools/build_release.sh`.
+2. Builds each NGINX version × OS type × architecture combination with `tools/build_release.sh`.
 3. Runs a completeness check (`tools/release/matrix/completeness_check.py`) to verify that every expected matrix entry produced an artifact.
-4. On release events, publishes all `.tar.gz` artifacts and a grouped version manifest to the GitHub Release.
+4. Uploads all `.tar.gz` artifacts and a grouped version manifest as workflow artifacts.
 
 ## Documentation
 

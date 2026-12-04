@@ -152,7 +152,7 @@
     },
     "runtime": {
       "type": "object",
-      "description": "Live worker state. Worker-local scope.",
+      "description": "Live counters. diagnostics_recording, inflight, pending_output, and module_metrics.diagnostics_recording_state are worker-local. module_metrics streaming_requests_total, precommit_failopen_total, and copied_output_total are shared-memory aggregates; each response reports the value observed at read time, so concurrent reads can differ when a counter increases between them.",
       "required": [
         "diagnostics_recording",
         "inflight",
@@ -182,7 +182,7 @@
         },
         "module_metrics": {
           "type": "object",
-          "description": "Exact module counters used by local performance evidence adapters.",
+          "description": "Exact module counters for local performance evidence. diagnostics_recording_state is worker-local. streaming_requests_total, precommit_failopen_total, and copied_output_total are shared-memory aggregates; each response reports the value observed at read time, so concurrent reads can differ when a counter increases between them.",
           "required": [
             "streaming_requests_total",
             "precommit_failopen_total",
@@ -193,20 +193,24 @@
           "properties": {
             "streaming_requests_total": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Workers share this aggregate counter. Each response reports the value it reads."
             },
             "precommit_failopen_total": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Workers share this aggregate counter. Each response reports the value it reads."
             },
             "copied_output_total": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Workers share this aggregate counter. Each response reports the value it reads."
             },
             "diagnostics_recording_state": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 2
+              "maximum": 2,
+              "description": "Worker-local recorder state (0=disabled, 1=active, 2=degraded)."
             }
           }
         }
@@ -225,7 +229,7 @@
   "$defs": {
     "effective_config": {
       "type": "object",
-        "description": "Effective values of the five retained static fields after configuration inheritance for the diagnostics handler location.",
+      "description": "Effective values of the five retained static fields after configuration inheritance for the diagnostics handler location.",
       "required": [
         "filter",
         "prune_noise",

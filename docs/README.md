@@ -4,7 +4,8 @@ This directory contains the maintained documentation for `nginx-markdown-for-age
 
 If you are new to the project, start with [README.md](../README.md). It explains what the module does, why you would use it, and how to verify a first deployment quickly.
 
-This directory contains the maintained documentation supporting that landing page. It holds guides for rollout and operations, feature notes for implementation details, and testing references for validation work.
+The directory holds the guides, feature notes, architecture records, and
+testing references that support that landing page.
 
 ## Choose a Starting Point
 
@@ -14,7 +15,7 @@ This directory contains the maintained documentation supporting that landing pag
 | Find answers to common questions | [FAQ.md](FAQ.md) |
 | Install or deploy the module | [guides/README.md](guides/README.md) |
 | Configure directives and behavior | [guides/CONFIGURATION.md](guides/CONFIGURATION.md) |
-| Audit the public surface before the 1.0 freeze | [architecture/PUBLIC_SURFACE_INVENTORY.md](architecture/PUBLIC_SURFACE_INVENTORY.md) |
+| Audit the public surface for the 1.0 contract | [architecture/PUBLIC_SURFACE_INVENTORY.md](architecture/PUBLIC_SURFACE_INVENTORY.md) |
 | Operate and troubleshoot a deployment | [guides/OPERATIONS.md](guides/OPERATIONS.md) |
 | Understand the architecture and design rationale | [architecture/README.md](architecture/README.md) |
 | Understand agent routing, risk packs, and harness checks | [harness/README.md](harness/README.md) |
@@ -108,7 +109,7 @@ Index: [project/README.md](project/README.md)
 
 Per-version release notes and release checklists (one file per release line).
 
-- 0.9.2 release notes and pre-freeze checklist
+- release notes and checklists for 0.9.2, 0.9.3, 0.9.4, and 1.0.0-rc.1
 - policy matrix source: [`tools/release-matrix.json`](../tools/release-matrix.json)
   (the sole manually maintained support and artifact policy source)
 - generated release-contract projection:

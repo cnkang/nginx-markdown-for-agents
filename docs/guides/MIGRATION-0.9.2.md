@@ -269,16 +269,17 @@ markdown_streaming_shadow on;
 # Remove the directive. No replacement.
 ```
 
-### `markdown_streaming_zero_copy` → removed (internalized)
+### `markdown_streaming_zero_copy` → removed (no replacement)
 
-Zero-copy output is now an internal optimization, not operator-controlled.
+Converted output now uses module-owned bounded buffers. UTF-8 input decoding
+stays zero-copy inside the Rust parser.
 
 ```nginx
 # BEFORE (0.9.1)
 markdown_streaming_zero_copy on;
 
 # AFTER (0.9.2)
-# Remove the directive. The module manages zero-copy internally.
+# Remove the directive. The module uses its own bounded output buffers.
 ```
 
 ### `markdown_llm_provider` / `markdown_chars_per_token` → removed

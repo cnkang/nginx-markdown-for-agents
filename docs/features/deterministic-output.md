@@ -29,12 +29,12 @@ processes and requires byte-identical output (`perf/reports/corpus-determinism-r
 
 ## Overview
 
-The NGINX Markdown Converter implements comprehensive output normalization to
-make sure **deterministic Markdown generation**. This means that converting
+The NGINX Markdown Converter normalizes output in several places to make sure
+that Markdown generation is **deterministic**. This means that converting
 identical HTML input multiple times will always produce byte-for-byte identical
 Markdown output.
 
-Deterministic output is **critical** for:
+Deterministic output matters for these cases:
 - **Stable ETags**: Consistent output enables reliable ETag generation for HTTP caching
 - **Predictable Caching**: Caches can correctly identify identical content
 - **Reproducible Builds**: Testing and debugging produce consistent results
@@ -49,7 +49,7 @@ The converter applies the following normalization rules to all Markdown output:
 **Rule**: The module normalizes CRLF line endings to LF (`\n`). Lone carriage
 returns are not part of the documented line-ending guarantee.
 
-**Rationale**: Different systems use different line endings (Windows: CRLF, Unix/Linux/macOS: LF). Normalizing to LF ensures consistent output across platforms.
+**Rationale**: Different systems use different line endings (Windows: CRLF, Unix/Linux/macOS: LF). Normalizing to LF keeps output consistent across platforms.
 
 **Example**:
 ```
@@ -77,7 +77,7 @@ Output: "Para 1\n\nPara 2"
 (spaces and tabs) from each line. Fenced code content keeps trailing spaces.
 The module normalizes the fence delimiter only enough to identify the fence.
 
-**Rationale**: Trailing whitespace is invisible and does not affect Markdown rendering. Removing it ensures consistent output and prevents spurious diffs.
+**Rationale**: Trailing whitespace is invisible and does not affect Markdown rendering. Removing it keeps output consistent and prevents spurious diffs.
 
 **Example**:
 ```
@@ -89,7 +89,7 @@ Output: "Line 1\nLine 2\n"
 
 **Rule**: Output always ends with exactly one newline character.
 
-**Rationale**: POSIX standard requires text files to end with a newline. This ensures consistent file handling and prevents issues with tools that expect newline-terminated files.
+**Rationale**: POSIX standard requires text files to end with a newline. This keeps file handling consistent and prevents issues with tools that expect newline-terminated files.
 
 **Example**:
 ```
@@ -124,7 +124,7 @@ Output: "- Item\n  - Nested"  (leading spaces preserved)
 
 **Rule**: Nested lists use exactly 2 spaces per indentation level.
 
-**Rationale**: Consistent indentation ensures predictable rendering and makes the Markdown source readable.
+**Rationale**: Consistent indentation keeps rendering predictable and makes the Markdown source readable.
 
 **Example**:
 ```markdown
@@ -160,7 +160,7 @@ destination.
 
 **Rule**: The module processes HTML attributes in the order they appear in the DOM (insertion order).
 
-**Rationale**: The html5ever parser maintains consistent attribute ordering. By processing attributes in DOM order, we ensure deterministic output even when HTML has attributes in different orders.
+**Rationale**: The html5ever parser maintains consistent attribute ordering. Processing attributes in DOM order keeps output deterministic even when HTML has attributes in different orders.
 
 **Example**:
 ```html
@@ -280,7 +280,7 @@ fn normalize_output(&self, output: String) -> String {
 
 ## Testing
 
-The converter includes comprehensive tests for deterministic output:
+The converter includes tests for deterministic output:
 
 ### Unit Tests
 
@@ -317,12 +317,12 @@ This example:
 
 ## Configuration
 
-Currently, normalization is always enabled. The module offers no disable switch. This ensures consistent behavior across all deployments.
+Currently, normalization is always enabled. The module offers no disable switch. Behavior is therefore consistent across all deployments.
 
 Future versions may add configuration options:
 
 ```nginx
-markdown_normalize_output on;  # Default: on (ensure deterministic output)
+markdown_normalize_output on;  # Default: on (keeps output deterministic)
 markdown_validate_commonmark off;  # Default: off (skip re-parsing for performance)
 ```
 

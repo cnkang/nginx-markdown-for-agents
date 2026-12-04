@@ -653,15 +653,18 @@ def _generate_compatibility_matrix(
         f"- **{tier_name}**: {definition}"
         for tier_name, definition in TIER_DEFINITIONS.items()
     )
+    pending_state = (
+        "- **pending**: The project has not recorded the required CI or "
+        + "installation evidence for the current candidate. This state does "
+        + "not count as verified. A supported pending row blocks release "
+        + "until its evidence passes."
+    )
     lines.extend(
         (
             "",
             "### Verification State",
             "",
-            "- **pending**: The project has not recorded the required CI or "
-            "installation evidence for the current candidate. This state does "
-            "not count as verified. A supported pending row blocks release "
-            "until its evidence passes.",
+            pending_state,
         )
     )
     lines.append("")
@@ -672,10 +675,9 @@ def _generate_compatibility_matrix(
 def _generate_installation_matrix(
     entries: list[dict[str, Any]], data: dict[str, Any]
 ) -> str:
-    """Generate installation availability for docs/guides/INSTALLATION.md.
+    """Generate installation targets for docs/guides/INSTALLATION.md.
 
-    Groups entries by artifact type to show which packages are available
-    for which platforms.
+    Groups package targets by artifact type.
     """
     additional = data.get("additional_artifacts", [])
 
@@ -685,9 +687,15 @@ def _generate_installation_matrix(
         atype = entry.get("artifact_type", "unknown")
         artifacts.setdefault(atype, []).append(entry)
 
+    note = (
+        "These tables list targets from the release matrix. "
+        + "Check the release assets for published packages."
+    )
     lines = [
         "",
-        "## Available Packages by Platform",
+        "## Package Targets by Platform",
+        "",
+        note,
         "",
     ]
 
@@ -1504,8 +1512,10 @@ def _handle_check_or_write(
             print(f"  - {err}", file=sys.stderr)
         if check:
             print(
-                "\nRun 'python3 tools/render_release_matrix_docs.py --write' "
-                "to update.",
+                (
+                    "\nRun 'python3 tools/render_release_matrix_docs.py "
+                    + "--write' to update."
+                ),
                 file=sys.stderr,
             )
         return 1

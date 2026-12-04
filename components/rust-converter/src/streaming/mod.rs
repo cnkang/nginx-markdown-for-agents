@@ -70,7 +70,7 @@
 // │ Front matter (within lookahead)     │ streaming-supported          │
 // │ Tables (incl. alignment)            │ pre-commit-fallback-only     │
 // │ Front matter (beyond lookahead)     │ pre-commit-fallback-only     │
-// │ Noise region pruning                │ pre-commit-fallback-only     │
+// │ Noise region pruning                │ streaming-supported (feature-gated) │
 // │ ETag (response header)              │ full-buffer-only             │
 // │ Fast-path evaluation                │ lookahead-based heuristic    │
 // └─────────────────────────────────────┴──────────────────────────────┘

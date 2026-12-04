@@ -24,13 +24,14 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import hashlib
 import itertools
 import json
 import os
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import NoReturn
@@ -75,6 +76,8 @@ INSTALL_SCRIPT_PATH = REPO_ROOT / "tools" / "install.sh"
 DOC_PATH = REPO_ROOT / "docs" / "guides" / "INSTALLATION.md"
 DIFF_PATH = MATRIX_PATH.parent / "matrix-diff.json"
 
+MATRIX_UP_TO_DATE_MESSAGE = "Matrix is up to date — no changes needed."
+
 # ---------------------------------------------------------------------------
 # Scraping / version constants
 # ---------------------------------------------------------------------------
@@ -113,6 +116,7 @@ class MatrixDiff:
     added_versions: list[str]
     removed_versions: list[str]
     has_changes: bool
+    retained_versions: list[str] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -539,13 +543,18 @@ def _supported_dynamic_entry(entry: dict) -> dict | None:
         return None
     if os_type not in OS_TYPES or arch not in {"x86_64", "aarch64"}:
         return None
-    return {
+    projected = {
         "nginx": version,
         "os_type": os_type,
         "arch": arch,
         "support_tier": "full" if tier != "best-effort" else "best-effort",
         "nginx_channel": normalized.get("nginx_channel", classify_version(version)),
+        "feature_manifest_digest": normalized.get("feature_manifest_digest"),
+        "abi_version": normalized.get("abi_version"),
     }
+    if "managed_by" in normalized:
+        projected["managed_by"] = normalized["managed_by"]
+    return projected
 
 
 def _matrix_entry_list(data: dict, path: Path) -> list:
@@ -706,6 +715,28 @@ def _assert_unique_identities(entries: list[dict], label: str) -> None:
         seen[identity] = index
 
 
+def _retained_auto_entries(
+    current_auto: list[dict], desired_auto: list[dict]
+) -> list[dict]:
+    """Return supported rows whose identity disappeared from upstream.
+
+    A supported row is a release promise.  Automatic discovery must not retire
+    it; a maintainer retires it through the documented promotion procedure.
+    Pending/best-effort rows are not retained automatically.
+    """
+    desired_keys = {
+        _matrix_entry_identity(entry) for entry in desired_auto
+    }
+    retained: list[dict] = []
+    for entry in current_auto:
+        if entry.get("support_tier") != SUPPORT_TIER:
+            continue
+        identity = _matrix_entry_identity(entry)
+        if identity not in desired_keys:
+            retained.append(entry)
+    return retained
+
+
 def _entry_sort_key(entry: dict) -> tuple[tuple[int, ...], str, str]:
     """Produce a sort key for a release matrix entry.
 
@@ -849,6 +880,7 @@ def write_diff_file(diff: MatrixDiff, path: Path) -> None:
     payload = {
         "added_versions": diff.added_versions,
         "removed_versions": diff.removed_versions,
+        "retained_versions": diff.retained_versions,
     }
     _write_repo_text(path, json.dumps(payload, indent=2) + "\n")
 
@@ -923,8 +955,12 @@ def update_doc_table(doc_path: Path, matrix_entries: list[dict]) -> str:
     ]
     for entry in sorted_entries:
         version, os_type, arch = _matrix_entry_identity(entry)
-        tier = entry["support_tier"].replace("_", " ").title()
-        if entry["support_tier"] == "source_only":
+        raw_tier = entry["support_tier"]
+        if raw_tier in ("full", "supported"):
+            tier = "Supported"
+        else:
+            tier = raw_tier.replace("_", " ").title()
+        if raw_tier == "source_only":
             # The source fallback is for combinations absent from the
             # generated binary cross-product, not a second platform row.
             os_type = "unlisted"
@@ -1009,15 +1045,32 @@ def _log_diff_summary(diff: MatrixDiff) -> None:
         print(f"  + adding version {v}")
     for v in diff.removed_versions:
         print(f"  - removing version {v}")
+    for v in diff.retained_versions:
+        print(f"  = retaining version {v} (outside the discovered eligible set; manual retirement required)")
     if diff.has_changes and not diff.added_versions and not diff.removed_versions:
         print("  ~ entry-level changes detected (no version additions/removals)")
+
+
+def _check_only_diff(
+    working: dict, before_bindings: dict, current_auto: list[dict], diff: MatrixDiff
+) -> MatrixDiff | None:
+    """Return the effective diff write mode would persist, or ``None`` for a no-op.
+
+    The caller prepares ``working`` first. A preparation failure is therefore an
+    error, not a stale matrix, and cannot reach this function as ``None`` data.
+    """
+    effective_diff = _finalize_effective_diff(working, current_auto, diff)
+    if _effective_write_needed(effective_diff, working, before_bindings):
+        return effective_diff
+    return None
 
 
 def _handle_check_only(diff: MatrixDiff) -> int:
     """Report matrix discrepancies to stderr for the `--check-only` mode.
 
     Parameters:
-        diff (MatrixDiff): Diff summary comparing current and desired auto-managed entries.
+        diff (MatrixDiff): Effective diff for the matrix state write mode would
+            persist.
 
     Returns:
         int: Exit code `2` indicating the matrix is stale (differences were found).
@@ -1032,7 +1085,42 @@ def _handle_check_only(diff: MatrixDiff) -> int:
             f"Stale matrix: versions to remove: {', '.join(diff.removed_versions)}",
             file=sys.stderr,
         )
+    if diff.has_changes and not diff.added_versions and not diff.removed_versions:
+        print(
+            "Stale matrix: dynamic-row bindings require refresh",
+            file=sys.stderr,
+        )
     return 2
+
+
+def _run_check_only(
+    data: dict, merged: list[dict], current_auto: list[dict], diff: MatrixDiff
+) -> int:
+    """Compare the effective matrix state without writing; 1 on preparation error."""
+    working = copy.deepcopy(data)
+    before_bindings = _dynamic_binding_map(working.get("entries", []))
+    if _prepare_matrix_data(working, merged, diff) is None:
+        return 1
+    effective_diff = _check_only_diff(working, before_bindings, current_auto, diff)
+    if effective_diff is None:
+        print(MATRIX_UP_TO_DATE_MESSAGE)
+        return 0
+    return _handle_check_only(effective_diff)
+
+
+def _run_dry_run(
+    data: dict, merged: list[dict], current_auto: list[dict], diff: MatrixDiff
+) -> int:
+    """Report the effective dry-run changes without writing the matrix."""
+    working = copy.deepcopy(data)
+    before_bindings = _dynamic_binding_map(working.get("entries", []))
+    if _prepare_matrix_data(working, merged, diff) is None:
+        return 1
+    effective_diff = _check_only_diff(working, before_bindings, current_auto, diff)
+    if effective_diff is None:
+        print(MATRIX_UP_TO_DATE_MESSAGE)
+        return 0
+    return _handle_dry_run(effective_diff)
 
 
 def _handle_dry_run(diff: MatrixDiff) -> int:
@@ -1188,6 +1276,45 @@ def _update_entries_for_added_versions(data: dict, diff: MatrixDiff) -> None:
             _update_entry_version_for_track(entry, track_map)
 
 
+_CANONICAL_DYNAMIC_FIELD_ORDER = (
+    "nginx_version",
+    "nginx_channel",
+    "os",
+    "libc",
+    "arch",
+    "artifact_type",
+    "test_level",
+    "release_blocking",
+    "owner_workflow",
+    "support_tier",
+    "feature_manifest_digest",
+    "abi_version",
+    "verification_state",
+    "support_stage",
+    "date",
+    "source",
+    "provenance",
+)
+
+
+def _ordered_dynamic_entry(entry: dict) -> dict:
+    """Serialize one generated row in a stable field order.
+
+    Existing rows may have been written by an older updater with a different
+    insertion order.  Rebuilding every row through one field order keeps
+    repeated runs byte-identical after the first normalization.
+    """
+    ordered = {
+        key: entry[key]
+        for key in _CANONICAL_DYNAMIC_FIELD_ORDER
+        if key in entry
+    }
+    for key in sorted(entry):
+        if key not in ordered:
+            ordered[key] = entry[key]
+    return ordered
+
+
 def _canonical_dynamic_entry(
     legacy_entry: dict, existing: dict | None = None
 ) -> dict:
@@ -1235,7 +1362,7 @@ def _canonical_dynamic_entry(
         # new-row branch so an existing row never carries stale digests.
         entry["feature_manifest_digest"] = _feature_manifest_digest()
         entry["abi_version"] = _frozen_abi_version()
-        return entry
+        return _ordered_dynamic_entry(entry)
 
     normalized = normalize_entry_aliases(legacy_entry)
     target_env = {"glibc": "gnu", "musl": "musl"}.get(libc)
@@ -1263,7 +1390,7 @@ def _canonical_dynamic_entry(
     for key in ("verification_state", "support_stage", "date", "source", "provenance"):
         if key in normalized:
             generated[key] = normalized[key]
-    return generated
+    return _ordered_dynamic_entry(generated)
 
 
 def _feature_manifest_digest() -> str:
@@ -1301,13 +1428,17 @@ def _frozen_abi_version() -> int:
 
 
 def _rebind_stale_dynamic_rows(other_entries: list) -> None:
-    """Rebind surviving stale dynamic-module rows to the current digest/ABI.
+    """Rebind surviving auto-managed dynamic rows to the current digest/ABI.
 
     Kept separate from ``_replace_canonical_dynamic_entries`` to hold the
     function's cyclomatic complexity below the lint threshold.
     """
     for entry in other_entries:
-        if isinstance(entry, dict) and entry.get("artifact_type") == "dynamic-module":
+        if (
+            isinstance(entry, dict)
+            and entry.get("artifact_type") == "dynamic-module"
+            and entry.get("managed_by") != "manual"
+        ):
             entry["feature_manifest_digest"] = _feature_manifest_digest()
             entry["abi_version"] = _frozen_abi_version()
 
@@ -1323,6 +1454,7 @@ def _is_generated_dynamic_row(entry: object) -> bool:
         isinstance(entry, dict)
         and entry.get("artifact_type") == "dynamic-module"
         and entry.get("os") == "linux"
+        and entry.get("managed_by") != "manual"
     )
 
 
@@ -1363,20 +1495,51 @@ def _stamp_dynamic_channel(entries: list) -> None:
         entry["nginx_channel"] = classify_version(version)
 
 
+def _is_pending_generated_dynamic_row(entry: object) -> bool:
+    """Return whether a generated row is a stale pending/best-effort row."""
+    return (
+        _is_generated_dynamic_row(entry)
+        and entry.get("support_tier") == "best-effort"
+    )
+
+
+def _mark_new_generated_identity_pending(entry: dict) -> dict:
+    """Keep an identity that has no reviewed predecessor out of support."""
+    entry["support_tier"] = "best-effort"
+    entry["verification_state"] = "pending"
+    entry["support_stage"] = "best-effort"
+    entry["release_blocking"] = False
+    entry.setdefault("date", datetime.now(timezone.utc).date().isoformat())
+    entry.setdefault("source", NGINX_ORG)
+    entry.setdefault(
+        "provenance",
+        {"kind": NGINX_ORG, "reference": NGINX_DOWNLOAD_URL},
+    )
+    return entry
+
+
+def _is_projectable_dynamic_entry(entry: dict) -> bool:
+    """Return whether a merged dynamic row may be regenerated."""
+    return (
+        _is_dynamic_module_entry(entry)
+        and entry.get("managed_by") != "manual"
+    )
+
+
 def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
     """Replace generated dynamic-module rows while preserving other artifacts.
 
     Generated rows are projected through ``_canonical_dynamic_entry`` (which
     refreshes binding keys on existing rows), and stale supported/candidate
-    dynamic rows that are no longer generated survive but are rebound to the
-    current digest/ABI, so the tool input is uniformly bound.
+    dynamic rows that are no longer generated survive. Surviving auto-managed
+    dynamic rows are rebound to the current digest/ABI.
     """
     entries = data.get("entries")
     if not isinstance(entries, list):
         _matrix_error("Canonical release matrix is missing an entries list")
 
     merged_dynamic = [
-        entry for entry in merged if _is_dynamic_module_entry(entry)
+        entry for entry in merged if _is_projectable_dynamic_entry(entry)
     ]
     existing_dynamic = [
         entry for entry in entries if _is_generated_dynamic_row(entry)
@@ -1386,13 +1549,17 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
     existing_by_key = {
         _matrix_entry_identity(entry): entry for entry in existing_dynamic
     }
-    dynamic_entries = [
-        _canonical_dynamic_entry(
-            legacy_entry,
-            existing_by_key.get(_matrix_entry_identity(legacy_entry)),
-        )
-        for legacy_entry in merged_dynamic
-    ]
+    dynamic_entries: list[dict] = []
+    for legacy_entry in merged_dynamic:
+        identity = _matrix_entry_identity(legacy_entry)
+        existing = existing_by_key.get(identity)
+        canonical = _canonical_dynamic_entry(legacy_entry, existing)
+        if existing is None:
+            # A version can remain supported while one of its identities was
+            # removed as pending and later rediscovered.  Treat the new
+            # identity as pending rather than promoting it with its version.
+            canonical = _mark_new_generated_identity_pending(canonical)
+        dynamic_entries.append(canonical)
     generated_keys = {
         _matrix_entry_identity(entry)
         for entry in dynamic_entries
@@ -1401,11 +1568,14 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
         entry
         for entry in entries
         if not _is_generated_dynamic_row(entry)
-        or _matrix_entry_identity(entry) not in generated_keys
+        or (
+            _matrix_entry_identity(entry) not in generated_keys
+            and not _is_pending_generated_dynamic_row(entry)
+        )
     ]
-    # Stale supported/candidate rows survive (hand-maintained compatibility
-    # declarations), but they are rebound like the regenerated rows so the
-    # tool input never carries a mixed bound/unbound state.
+    # Rebind surviving auto-managed dynamic rows. Manual rows keep their
+    # bindings. Non-module rows must be rebuilt before they are rebound.
+    _assert_package_bindings_current(other_entries)
     _rebind_stale_dynamic_rows(other_entries)
     dynamic_entries.sort(key=_dynamic_entry_sort_key)
     data["entries"] = dynamic_entries + other_entries
@@ -1414,13 +1584,150 @@ def _replace_canonical_dynamic_entries(data: dict, merged: list[dict]) -> None:
     data.pop("matrix", None)
 
 
+def _effective_auto_entries(data: dict) -> list[dict]:
+    """Read the effective auto-managed rows back from prepared matrix data."""
+    entries = _matrix_entry_list(data, MATRIX_PATH)
+    auto_entries, _ = _split_matrix_entries(entries, MATRIX_PATH)
+    return auto_entries
+
+
+def _dynamic_binding_map(entries: list[dict]) -> dict[tuple, tuple]:
+    """Map every dynamic row identity to its digest and ABI binding.
+
+    The operating system is part of the key because a linux row and a
+    distribution row can share version, libc, and architecture.
+    """
+    return {
+        (*_matrix_entry_identity(entry), entry.get("os", "")): (
+            entry.get("feature_manifest_digest"),
+            entry.get("abi_version"),
+        )
+        for entry in entries
+        if entry.get("artifact_type") == "dynamic-module"
+    }
+
+
+def _binding_is_stale(entry: dict, digest: str, abi_version: int) -> bool:
+    """Return whether an auto-managed row declares an out-of-date binding.
+
+    Manual rows are hand-maintained declarations. The updater never rewrites
+    them, and the matrix validator owns their reconciliation. An unbound row
+    declares no binding to compare, so it is not stale here.
+    """
+    if entry.get("managed_by") == "manual":
+        return False
+    declared = (
+        entry.get("feature_manifest_digest") is not None
+        or entry.get("abi_version") is not None
+    )
+    return declared and (
+        entry.get("feature_manifest_digest") != digest
+        or entry.get("abi_version") != abi_version
+    )
+
+
+def _dynamic_bindings_stale(data: dict, digest: str, abi_version: int) -> bool:
+    """Return whether any auto-managed row carries a stale binding."""
+    if not _is_canonical_document(data):
+        return False
+    return any(
+        _binding_is_stale(entry, digest, abi_version)
+        for entry in data.get("entries", [])
+    )
+
+
+def _assert_package_bindings_current(entries: list[dict]) -> None:
+    """Refuse to regenerate a matrix whose non-module rows need new evidence.
+
+    Package, image and source rows record the feature manifest of the artifact
+    they ship. A manifest or ABI change invalidates them. Rebinding such a row
+    without rebuilding the artifact would claim evidence the project does not
+    have, so the updater stops and asks for re-verification.
+    """
+    digest, abi = _feature_manifest_digest(), _frozen_abi_version()
+    stale = [
+        entry
+        for entry in entries
+        if entry.get("artifact_type") != "dynamic-module"
+        and _binding_is_stale(entry, digest, abi)
+    ]
+    if stale:
+        _matrix_error(
+            "ERROR: non-module matrix rows carry stale feature-manifest or ABI "
+            "bindings. Rebuild and re-verify those artifacts before regenerating "
+            "the matrix."
+        )
+
+
+def _matrix_bindings_stale(data: dict) -> bool:
+    """Return whether a canonical matrix carries stale dynamic bindings."""
+    if not _is_canonical_document(data):
+        return False
+    return _dynamic_bindings_stale(
+        data, _feature_manifest_digest(), _frozen_abi_version()
+    )
+
+
+def _prepare_matrix_data(
+    data: dict, merged: list[dict], diff: MatrixDiff
+) -> list[dict] | None:
+    """Apply the generated rows to ``data``; return the effective rows or ``None``.
+
+    ``None`` means preparation failed. Callers must report it as an error, never
+    as a successful no-op.
+    """
+    effective_merged = _mark_new_versions_pending(merged, diff)
+    try:
+        if _is_canonical_document(data):
+            _replace_canonical_dynamic_entries(data, effective_merged)
+        else:
+            data["updated_at"] = datetime.now(timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            )
+            data["matrix"] = effective_merged
+            _update_entries_for_added_versions(data, diff)
+    except (TypeError, ValueError, OSError) as exc:
+        print(f"Error preparing matrix update: {exc}", file=sys.stderr)
+        return None
+    return effective_merged
+
+
+def _finalize_effective_diff(
+    data: dict, current_auto: list[dict], diff: MatrixDiff
+) -> MatrixDiff:
+    """Recompute the effective diff and include binding changes."""
+    effective_auto = _effective_auto_entries(data)
+    effective_diff = diff_matrix(current_auto, effective_auto)
+    effective_diff.retained_versions = list(diff.retained_versions)
+    retained = set(effective_diff.retained_versions)
+    effective_diff.removed_versions = [
+        version
+        for version in effective_diff.removed_versions
+        if version not in retained
+    ]
+    return effective_diff
+
+
+def _effective_write_needed(
+    diff: MatrixDiff, data: dict, before_bindings: dict
+) -> bool:
+    """Include binding refreshes in the write decision."""
+    if _dynamic_binding_map(data.get("entries", [])) != before_bindings:
+        diff.has_changes = True
+    return diff.has_changes
+
+
 def _run_write_mode(
     data: dict,
     merged: list[dict],
     diff: MatrixDiff,
+    current_auto: list[dict],
 ) -> int:
     """Execute the write-mode workflow to persist the updated release matrix, replace
     the generated documentation table, and emit a machine-readable matrix-diff.
+
+    ``matrix-diff.json`` describes the *effective* change, not raw upstream
+    discovery.  Supported rows retained by policy never appear as removals.
 
     If a doc-generation or doc-write step fails, attempt matrix rollback.
 
@@ -1433,22 +1740,25 @@ def _run_write_mode(
     except OSError:
         matrix_backup = None
 
-    effective_merged = _mark_new_versions_pending(merged, diff)
-
-    try:
-        if _is_canonical_document(data):
-            _replace_canonical_dynamic_entries(data, effective_merged)
-        else:
-            data["updated_at"] = datetime.now(timezone.utc).strftime(
-                "%Y-%m-%dT%H:%M:%SZ"
-            )
-            data["matrix"] = effective_merged
-
-            # Update entries with the new version numbers if they exist
-            _update_entries_for_added_versions(data, diff)
-    except (TypeError, ValueError, OSError) as exc:
-        print(f"Error preparing matrix update: {exc}", file=sys.stderr)
+    before_bindings = _dynamic_binding_map(data.get("entries", []))
+    effective_merged = _prepare_matrix_data(data, merged, diff)
+    if effective_merged is None:
         return 1
+
+    # The raw discovery diff can report a supported version as "removed" even
+    # though the effective matrix retains that row by policy.  Recompute the
+    # diff from the effective entries so PR metadata describes applied changes.
+    effective_diff = _finalize_effective_diff(data, current_auto, diff)
+    _log_diff_summary(effective_diff)
+
+    if not _effective_write_needed(effective_diff, data, before_bindings):
+        print(
+            "Matrix is up to date after policy retention — "
+            "no effective changes."
+        )
+        with contextlib.suppress(OSError):
+            DIFF_PATH.unlink(missing_ok=True)
+        return 0
 
     # Write matrix via crash-safe temp+rename
     try:
@@ -1477,11 +1787,16 @@ def _run_write_mode(
     if result != 0:
         return result
 
-    # Write matrix-diff.json (non-fatal)
-    try:
-        write_diff_file(diff, DIFF_PATH)
-    except (OSError, ValueError, TypeError) as exc:
-        print(f"Warning: failed to write {DIFF_PATH}: {exc}", file=sys.stderr)
+    # Write matrix-diff.json (non-fatal).  Omit the file when the effective
+    # matrix has no entry changes so a no-op run cannot create a PR.
+    if effective_diff.has_changes:
+        try:
+            write_diff_file(effective_diff, DIFF_PATH)
+        except (OSError, ValueError, TypeError) as exc:
+            print(f"Warning: failed to write {DIFF_PATH}: {exc}", file=sys.stderr)
+    else:
+        with contextlib.suppress(OSError):
+            DIFF_PATH.unlink(missing_ok=True)
 
     return 0
 
@@ -1546,28 +1861,43 @@ def main(
 
     # --- Load existing matrix ------------------------------------------------
     data, current_auto, manual_entries = load_matrix(MATRIX_PATH)
+    bindings_stale = _matrix_bindings_stale(data)
 
     # --- Compute desired auto entries and merge ------------------------------
     desired_auto = compute_matrix(versions, OS_TYPES, ARCHS)
+    retained_entries = _retained_auto_entries(current_auto, desired_auto)
+    if retained_entries:
+        # Supported rows are release promises.  Keep them in the desired set so
+        # the diff and PR text do not claim a removal that policy rejects.
+        desired_auto = desired_auto + retained_entries
     merged = merge_matrix(desired_auto, manual_entries)
 
     # --- Diff current auto vs desired auto -----------------------------------
     diff = diff_matrix(current_auto, desired_auto)
+    diff.retained_versions = sorted(
+        {
+            _matrix_entry_identity(entry)[0]
+            for entry in retained_entries
+        },
+        key=version_tuple,
+    )
 
     # --- Log additions / removals to stdout ----------------------------------
-    _log_diff_summary(diff)
+    # Write mode logs the effective diff after policy retention; read-only
+    # modes log the raw discovery diff.
+    if args.check_only or args.dry_run:
+        _log_diff_summary(diff)
 
     # --- Handle based on mode ------------------------------------------------
-    if not diff.has_changes:
-        print("Matrix is up to date — no changes needed.")
+    if not diff.has_changes and not bindings_stale:
+        print(MATRIX_UP_TO_DATE_MESSAGE)
         return 0
-    elif args.check_only:
-        return _handle_check_only(diff)
-    elif args.dry_run:
-        return _handle_dry_run(diff)
-    else:
-        # --- Normal write mode -----------------------------------------------
-        return _run_write_mode(data, merged, diff)
+    if args.check_only:
+        return _run_check_only(data, merged, current_auto, diff)
+    if args.dry_run:
+        return _run_dry_run(data, merged, current_auto, diff)
+    # --- Normal write mode ---------------------------------------------------
+    return _run_write_mode(data, merged, diff, current_auto)
 
 
 if __name__ == "__main__":

@@ -280,8 +280,9 @@ RULE_METRICS = {
     },
 }
 
-# Default streaming buffer budget for D06 (markdown_streaming_buffer_size default)
-DEFAULT_STREAMING_BUFFER_BUDGET = 1048576  # 1 MiB
+# Default streaming buffer budget for D06 (`markdown_limits streaming_buffer=`
+# default: 2 MiB).
+DEFAULT_STREAMING_BUFFER_BUDGET = 2097152  # 2 MiB
 
 
 def _evaluate_d01(metrics: Dict[str, Any]) -> RuleResult:

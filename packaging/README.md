@@ -34,22 +34,21 @@ The configuration uses template variables injected by the CI matrix:
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `PKG_VERSION` | Project version (from tag or workflow input) | `0.9.3` |
-| `NGINX_VERSION` | Target NGINX version from build matrix | `1.26.3` |
+| `PKG_VERSION` | Project version (from tag or workflow input) | `0.9.4` |
+| `NGINX_VERSION` | Target and exact upstream NGINX version used by the DEB range and the RPM dependency floor | `1.26.3` |
 | `NGINX_VERSION_CEIL` | Exclusive upper bound of the pinned NGINX version (X.Y.Z -> X.Y.Z+1) required by the DEB dependency interval | `1.26.4` |
-| `NGINX_VERSION` | Exact upstream version for the RPM dependency floor (the `%pre` scriptlet enforces the exact version) | `1.26.3` |
 | `NFPM_ARCH` | Target architecture | `amd64`, `arm64` |
 | `NFPM_RELEASE` | Package release for this packager | `nginx1.28.3` for DEB, `nginx1.28.3.1` for RPM |
 
 Pass the public SemVer release identity to `release_version.py` and use its
 Debian and RPM outputs. Prerelease suffixes use letters to preserve SemVer
-ordering in both package tools; do not build them by hand.
+ordering in both package tools. Do not build them by hand.
 
 ### Building Packages Locally
 
 ```bash
 # Set required environment variables
-export PKG_VERSION="0.9.3"
+export PKG_VERSION="0.9.4"
 export NGINX_VERSION="1.26.3"
 # A prerelease release identity needs the family mapping from
 # packaging/scripts/release_version.py.  Read the two values instead of
@@ -117,8 +116,8 @@ Validates that a package installs correctly and the module loads in NGINX.
 packaging/scripts/smoke-test-basic.sh PACKAGE_FILE NGINX_VERSION
 
 # Examples
-packaging/scripts/smoke-test-basic.sh dist/nginx-module-markdown-for-agents_0.9.3_nginx-1.30.6_amd64.deb 1.30.6
-packaging/scripts/smoke-test-basic.sh dist/nginx-module-markdown-for-agents-0.9.3-nginx1.30.6-1.x86_64.rpm 1.30.6
+packaging/scripts/smoke-test-basic.sh dist/nginx-module-markdown-for-agents_0.9.4_nginx-1.30.7_amd64.deb 1.30.7
+packaging/scripts/smoke-test-basic.sh dist/nginx-module-markdown-for-agents-0.9.4-nginx1.30.7-1.x86_64.rpm 1.30.7
 ```
 
 The script:

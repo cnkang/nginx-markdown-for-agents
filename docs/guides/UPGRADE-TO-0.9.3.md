@@ -1,6 +1,6 @@
 # Upgrade to 0.9.3
 
-0.9.3 is the current compatibility maintenance release, published 2026-11-02.
+0.9.3 was a compatibility maintenance release, published 2026-11-02.
 Use the release-tag downloads. An existing 0.9.2
 configuration works without a change. This guide covers the artifact choice,
 the upgrade steps, and the checks that prove the result.

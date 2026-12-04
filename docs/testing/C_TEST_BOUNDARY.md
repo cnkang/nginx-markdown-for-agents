@@ -60,8 +60,8 @@ available in C.
 The merge semantics — how `http {}`, `server {}`, and `location {}` blocks
 inherit and override values — are NGINX-internal behavior. Testing them requires
 constructing `ngx_conf_t` and `ngx_http_*_conf_t` structures directly in C. The
-dynconf (dynamic configuration) subsystem also operates on NGINX pool memory.
-Its tests must run at the C level.
+static configuration system also operates on NGINX pool memory. Its tests must
+run at the C level.
 
 **Concrete examples:**
 
@@ -71,7 +71,6 @@ Its tests must run at the C level.
 | `unit/config_handlers_impl_test.c` | Configuration directive handler implementations (`ngx_conf_set_*` callbacks) |
 | `unit/config_merge_test.c` | Configuration merge across `location`/`server`/`http` blocks |
 | `unit/config_parsing_test.c` | Directive value parsing (sizes, flags, strings, enums) |
-| `unit/dynconf_production_test.c` | Rust-backed dynamic configuration parsing, snapshot construction, and reload logic |
 | `unit/effective_conf_test.c` | Effective configuration view construction and snapshot isolation |
 
 ---

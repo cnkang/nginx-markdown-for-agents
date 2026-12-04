@@ -7,6 +7,11 @@ The current compatibility maintenance release is v0.9.4, published
 2026-11-22. Use its signed release assets and checksums. The 1.0.0-rc.1
 candidate is not yet published.
 
+The compatibility matrix in this guide describes current candidate
+qualification, not the published v0.9.4 asset inventory. Use only packages
+present in the v0.9.4 release for a published install. The 1.30.8 and 1.31.10
+packages are not in v0.9.4.
+
 ## Table of Contents
 
 1. [Overview](#1-overview)
@@ -35,9 +40,9 @@ The NGINX Markdown filter module enables AI agents to retrieve web content in Ma
 The project consists of two main components:
 
 - **Rust converter**: HTML-to-Markdown conversion library (`libnginx_markdown_converter.a`)
-- **NGINX filter module (C)**: NGINX integration layer that invokes the Rust converter via FFI
+- **NGINX filter module (C)**: NGINX integration layer that invokes the Rust converter through FFI
 
-This guide covers every supported installation method. Methods range from a single-command install script to a full source build. It also covers platform compatibility, verification procedures, troubleshooting, and environment-specific notes.
+This guide covers every supported installation method. Methods range from a single-command install script to a full source build.
 
 ---
 
@@ -68,7 +73,7 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
 
-Expected output for Step 3:
+Expected output for the Markdown request:
 
 ```http
 HTTP/1.1 200 OK
@@ -77,7 +82,7 @@ Vary: Accept
 ...
 ```
 
-Expected output for Step 4:
+Expected output for the HTML request:
 
 ```http
 HTTP/1.1 200 OK
@@ -327,7 +332,7 @@ curl -sD - -o /dev/null -H "Accept: text/html" http://127.0.0.1:8080/
 
 **Tier: Secondary**
 
-Compile the module from source when you use a custom NGINX build or a platform without pre-built binaries. This section covers the Rust library build, NGINX module compilation, and platform prerequisites. See the [Manual Source Build](#6-secondary-manual-source-build) section for the full procedure. The manual path fits custom builds and unsupported platforms.
+Compile the module from source when you use a custom NGINX build or a platform without pre-built binaries. This section covers the Rust library build, NGINX module compilation, and platform prerequisites. The manual path fits custom builds and unsupported platforms.
 
 ### Scope and Verification Notes
 
@@ -706,7 +711,8 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 
 ### Support Tiers
 
-- **Full** — Pre-built binary available, install script supported, CI-verified.
+- **Supported** (legacy label **Full**) — The project blocks release until CI passes, the artifact exists, and installation succeeds for the target.
+- **Best-Effort** — The project may build an artifact, but the row is not release-blocking.
 - **Source Only** — No pre-built binary. Build from source using the [Manual Source Build](#6-secondary-manual-source-build) instructions.
 
 ### Minimum Supported Version
@@ -718,41 +724,43 @@ If your NGINX version is >= 1.24.0 but not listed in the matrix below, use the [
 <!-- BEGIN AUTO-GENERATED MATRIX -->
 | NGINX Version | OS Type | Architecture | Support Tier |
 |---------------|---------|--------------|--------------|
-| 1.24.0 | glibc | aarch64 | Full |
-| 1.24.0 | glibc | x86_64 | Full |
-| 1.24.0 | musl | aarch64 | Full |
-| 1.24.0 | musl | x86_64 | Full |
-| 1.26.3 | glibc | aarch64 | Full |
-| 1.26.3 | glibc | x86_64 | Full |
-| 1.26.3 | musl | aarch64 | Full |
-| 1.26.3 | musl | x86_64 | Full |
+| 1.24.0 | glibc | aarch64 | Supported |
+| 1.24.0 | glibc | x86_64 | Supported |
+| 1.24.0 | musl | aarch64 | Supported |
+| 1.24.0 | musl | x86_64 | Supported |
+| 1.26.3 | glibc | aarch64 | Supported |
+| 1.26.3 | glibc | x86_64 | Supported |
+| 1.26.3 | musl | aarch64 | Supported |
+| 1.26.3 | musl | x86_64 | Supported |
 | 1.26.3 | unlisted | unlisted | Source Only |
-| 1.28.3 | glibc | aarch64 | Full |
-| 1.28.3 | glibc | x86_64 | Full |
-| 1.28.3 | musl | aarch64 | Full |
-| 1.28.3 | musl | x86_64 | Full |
+| 1.28.3 | glibc | aarch64 | Supported |
+| 1.28.3 | glibc | x86_64 | Supported |
+| 1.28.3 | musl | aarch64 | Supported |
+| 1.28.3 | musl | x86_64 | Supported |
 | 1.28.3 | unlisted | unlisted | Source Only |
-| 1.30.7 | glibc | aarch64 | Full |
-| 1.30.7 | glibc | x86_64 | Full |
-| 1.30.7 | musl | aarch64 | Full |
-| 1.30.7 | musl | x86_64 | Full |
-| 1.30.8 | glibc | aarch64 | Best-Effort |
-| 1.30.8 | glibc | x86_64 | Best-Effort |
-| 1.30.8 | musl | aarch64 | Best-Effort |
-| 1.30.8 | musl | x86_64 | Best-Effort |
-| 1.31.9 | glibc | aarch64 | Full |
-| 1.31.9 | glibc | x86_64 | Full |
-| 1.31.9 | musl | aarch64 | Full |
-| 1.31.9 | musl | x86_64 | Full |
-| 1.31.10 | glibc | aarch64 | Best-Effort |
-| 1.31.10 | glibc | x86_64 | Best-Effort |
-| 1.31.10 | musl | aarch64 | Best-Effort |
-| 1.31.10 | musl | x86_64 | Best-Effort |
+| 1.30.7 | glibc | aarch64 | Supported |
+| 1.30.7 | glibc | x86_64 | Supported |
+| 1.30.7 | musl | aarch64 | Supported |
+| 1.30.7 | musl | x86_64 | Supported |
+| 1.30.8 | glibc | aarch64 | Supported |
+| 1.30.8 | glibc | x86_64 | Supported |
+| 1.30.8 | musl | aarch64 | Supported |
+| 1.30.8 | musl | x86_64 | Supported |
+| 1.31.9 | glibc | aarch64 | Supported |
+| 1.31.9 | glibc | x86_64 | Supported |
+| 1.31.9 | musl | aarch64 | Supported |
+| 1.31.9 | musl | x86_64 | Supported |
+| 1.31.10 | glibc | aarch64 | Supported |
+| 1.31.10 | glibc | x86_64 | Supported |
+| 1.31.10 | musl | aarch64 | Supported |
+| 1.31.10 | musl | x86_64 | Supported |
 <!-- END AUTO-GENERATED MATRIX -->
 
 <!-- BEGIN:release-matrix:installation-matrix -->
 
-## Available Packages by Platform
+## Package Targets by Platform
+
+These tables list targets from the release matrix. Check the release assets for published packages.
 
 ### deb-package
 
@@ -782,18 +790,18 @@ If your NGINX version is >= 1.24.0 but not listed in the matrix below, use the [
 
 | NGINX | Channel | OS | libc | Arch | Tier | State |
 |-------|---------|-----|------|------|------|-------|
-| 1.31.10 | mainline | linux | glibc | arm64 | best-effort | pending |
-| 1.31.10 | mainline | linux | musl | arm64 | best-effort | pending |
-| 1.31.10 | mainline | linux | glibc | amd64 | best-effort | pending |
-| 1.31.10 | mainline | linux | musl | amd64 | best-effort | pending |
+| 1.31.10 | mainline | linux | glibc | arm64 | supported | verified |
+| 1.31.10 | mainline | linux | musl | arm64 | supported | verified |
+| 1.31.10 | mainline | linux | glibc | amd64 | supported | verified |
+| 1.31.10 | mainline | linux | musl | amd64 | supported | verified |
 | 1.31.9 | mainline | linux | glibc | arm64 | supported | verified |
 | 1.31.9 | mainline | linux | musl | arm64 | supported | verified |
 | 1.31.9 | mainline | linux | glibc | amd64 | supported | verified |
 | 1.31.9 | mainline | linux | musl | amd64 | supported | verified |
-| 1.30.8 | stable | linux | glibc | arm64 | best-effort | pending |
-| 1.30.8 | stable | linux | musl | arm64 | best-effort | pending |
-| 1.30.8 | stable | linux | glibc | amd64 | best-effort | pending |
-| 1.30.8 | stable | linux | musl | amd64 | best-effort | pending |
+| 1.30.8 | stable | linux | glibc | arm64 | supported | verified |
+| 1.30.8 | stable | linux | musl | arm64 | supported | verified |
+| 1.30.8 | stable | linux | glibc | amd64 | supported | verified |
+| 1.30.8 | stable | linux | musl | amd64 | supported | verified |
 | 1.30.7 | stable | linux | glibc | arm64 | supported | verified |
 | 1.30.7 | stable | linux | musl | arm64 | supported | verified |
 | 1.30.7 | stable | linux | glibc | amd64 | supported | verified |
@@ -1474,7 +1482,7 @@ The [`install-verify.yml`](../../.github/workflows/install-verify.yml) CI workfl
 
 ## Build Troubleshooting
 
-This section covers common issues when building from source. For install-script failures, see the [Troubleshooting](#10-troubleshooting) section (populated separately).
+This section covers common issues when building from source. For install-script failures, see the [Troubleshooting](#10-troubleshooting) section.
 
 ### Issue: "markdown_converter.h: No such file or directory"
 
@@ -1707,6 +1715,9 @@ If you encounter issues not covered in this guide:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.1 | 2026-11-25 | Hermes | Recorded the candidate identity; v0.9.4 remains the published release. |
+| 0.9.4 | 2026-11-22 | Codex | Recorded the published v0.9.4 release and refreshed install examples. |
+| 0.9.3 | 2026-11-02 | Hermes | Recorded the v0.9.3 release and Ubuntu-native install path. |
 | 0.9.2 | 2026-10-08 | Hermes | Unified the release date to 2026-10-08 and refreshed the support matrix for Ubuntu 26.04 |
 | 0.9.2 | 2026-10-03 | Codex | Align documentation with current implementation and release publication state |
 | 0.9.2 | 2026-09-30 | Kang | Release finalization: publication note flipped to the published v0.9.2 release |

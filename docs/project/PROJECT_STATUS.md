@@ -62,7 +62,7 @@ for a prerelease. Release-time evidence, the protected signing rehearsal, and
 the approved candidate SHA remain open. The release notes are
 [1.0.0-rc.1-release-notes.md](../releases/1.0.0-rc.1-release-notes.md).
 
-### Current Release Line 0.9.3
+### Published Release Line 0.9.3
 
 **Status:** Stable release, published 2026-11-02. 0.9.2 was the previous
 release (2026-10-08).
@@ -77,7 +77,7 @@ See the
 [0.9.3 release notes](../releases/0.9.3-release-notes.md) and the
 [compatibility support policy](../guides/COMPATIBILITY-SUPPORT-POLICY.md).
 
-### Current Release Line 0.9.4
+### Published Release Line 0.9.4
 
 **Status:** Stable release. The release date is 2026-11-22. v0.9.3 preceded
 it on 2026-11-02. The 0.9.4 release provides matching module artifacts
@@ -91,7 +91,7 @@ and checksums from the
 See the [0.9.4 release notes](../releases/0.9.4-release-notes.md) and the
 [compatibility support policy](../guides/COMPATIBILITY-SUPPORT-POLICY.md).
 
-### Current Release Line 0.9.2
+### Published Release Line 0.9.2
 
 **Status:** Stable release, published 2026-10-08. 0.9.1 was the previous
 release (2026-07-29).
@@ -279,12 +279,13 @@ See [DEPLOYMENT_EXAMPLES.md](../guides/DEPLOYMENT_EXAMPLES.md) for configuration
 
 ## Current Focus and Roadmap
 
-### Current Release Line (0.9.x)
+### Published Release Line (0.9.x)
 
-The 0.9.x release line is the current maintained line. The current release is
+The 0.9.x line is the latest published line. The current published release is
 0.9.4, dated 2026-11-22. It is a compatibility maintenance release. It keeps the
 0.9.2 contracts. 0.9.3 was the previous release (2026-11-02). The project
-released v0.9.2 on 2026-10-08.
+released v0.9.2 on 2026-10-08. The 1.0.0-rc.1 candidate is in preparation and is
+not published.
 
 0.9.2 is a breaking surface-freeze release built on the 0.9.1
 streaming-decompression and zero-copy foundation. It consolidates the
@@ -432,9 +433,9 @@ See `examples/docker/` for Docker build examples.
 
 | Tier | Count |
 |------|-------|
-| supported | 40 |
+| supported | 48 |
 | experimental | 1 |
-| best-effort | 10 |
+| best-effort | 2 |
 
 ### Release-Blocking Entries
 
@@ -452,6 +453,14 @@ See `examples/docker/` for Docker build examples.
 | 1.28.3 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.28.3 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.28.3 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.8 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.8 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.8 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.8 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.10 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.10 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.10 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.10 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.30.7 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.30.7 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.30.7 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
@@ -484,8 +493,8 @@ See `examples/docker/` for Docker build examples.
 
 ## Summary
 
-**NGINX Markdown for Agents** is on the 0.9.x line: 0.9.2 is the current
-release, published 2026-10-08. v0.9.1 was the previous stable release. The project
+**NGINX Markdown for Agents** has v0.9.4 as its latest published release on the
+0.9.x line. The release date is 2026-11-22. 0.9.3 was the previous stable release. The project
 provides
 HTML-to-Markdown conversion through NGINX content negotiation with a
 bounded full-buffer default, explicit streaming opt-in, bounded-memory
@@ -520,8 +529,9 @@ For questions, issues, or feature requests, use the [GitHub issue tracker](https
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
-| 1.0.0 | 2026-11-23 | Kang | Added the cross-release compatibility contract gate, its frozen v0.9.2 and v0.9.4 anchors, and the prerelease package version mapping |
+| 1.0.0-rc.1 | 2026-12-01 | Hermes | Recorded the Week 2 final closeout: authenticated install digests, Gate 3 verifier mount, target qualification and promotion, and effective matrix updates |
 | 1.0.0-rc.1 | 2026-11-25 | Hermes | Recorded the candidate identity, the release-time validator changes, and the repository settings evidence |
+| 1.0.0-rc.1 | 2026-11-23 | Kang | Added the cross-release compatibility contract gate, its frozen v0.9.2 and v0.9.4 anchors, and the prerelease package version mapping |
 | 0.9.4 | 2026-11-22 | Codex | Recorded v0.9.4 release status and synchronized release documentation |
 | 0.9.4 | 2026-11-20 | Codex | Prepared an unpublished compatibility candidate; evidence remains pending |
 | 0.9.3 | 2026-11-02 | Hermes | Wrote the published release state for 2026-11-02 |

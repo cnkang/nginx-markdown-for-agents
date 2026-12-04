@@ -4,6 +4,8 @@
 **Date**: 2026-04-28
 **Context**: v0.6.0 Production Readiness Release
 
+> **Superseded in part (0.9.2):** The selector directives `markdown_prune_selectors` and `markdown_prune_protection_selectors` left the command table. Only `markdown_prune_noise` remains.
+
 ## Context
 
 v0.5.x ships noise pruning as an opt-in Cargo feature (`prune_noise_regions`).
@@ -14,30 +16,37 @@ reduces output volume by 15–60% depending on page noise ratio. Pruning does
 tag-name matching also removes meaningful content inside those regions. For
 example, it removes inline text from a navigation block.
 
-The decision below resolves v0.5.x limitations 1–3. Limitation 4 remains
-true in 0.9.2:
+The decision below resolved v0.5.x limitations 1–3 in the 0.6.0 design.
+0.9.2 later removed the custom selector directives, so only limitation 1
+(default-enabled pruning) and limitation 4 remain current:
 
 1. Pruning is opt-in at compile time — operators must rebuild with `--features prune_noise_regions` (resolved: default-enabled, see Feature Gate Change)
-2. No runtime configuration — selectors stay hardcoded defaults (resolved: `markdown_prune_selectors`)
-3. No protection mechanism — operators cannot exclude specific subtrees from pruning (resolved: `markdown_prune_protection_selectors`)
+2. No runtime configuration — selectors stay hardcoded defaults (historical 0.6.0 resolution via `markdown_prune_selectors`, removed in 0.9.2)
+3. No protection mechanism — operators cannot exclude specific subtrees from pruning (historical 0.6.0 resolution via `markdown_prune_protection_selectors`, removed in 0.9.2)
 4. No empty-output fallback — if pruning removes everything, the result is an empty Markdown string (still true, see "Empty-Output Fallback")
 
 ## Decision
 
-Make noise pruning a default-enabled feature in v0.6.0 with runtime configuration and protection selectors.
+Make noise pruning a default-enabled feature in v0.6.0 with runtime
+configuration and protection selectors. The sections below record that
+0.6.0 design. 0.9.2 removed the custom selector directives, so only
+`markdown_prune_noise` remains current.
 
 ### Feature Gate Change
 
 - Cargo.toml: `default = ["prune_noise_regions"]` (was `default = []`)
 - `prune_noise_regions` remains a Cargo feature for conditional compilation, but is now included in default features
 
-### New C Configuration Directives
+### New C Configuration Directives (0.6.0 design)
 
-| Directive | Default | Context | Description |
-|---|---|---|---|
-| `markdown_prune_noise` | `on` | http, server, location | Enable/disable noise pruning at runtime |
-| `markdown_prune_selectors` | built-in defaults | http, server, location | Tag names for regions to prune (replaces defaults) |
-| `markdown_prune_protection_selectors` | (empty) | http, server, location | Tag names for regions to protect from pruning |
+`markdown_prune_noise` remains current. The two selector directives in this
+table are historical: 0.9.2 removed them from the command table.
+
+| Directive | Default | Context | Description | Current status |
+|---|---|---|---|---|
+| `markdown_prune_noise` | `on` | http, server, location | Enable/disable noise pruning at runtime | Current |
+| `markdown_prune_selectors` | built-in defaults | http, server, location | Tag names for regions to prune (replaces defaults) | Historical (removed in 0.9.2) |
+| `markdown_prune_protection_selectors` | (empty) | http, server, location | Tag names for regions to protect from pruning | Historical (removed in 0.9.2) |
 
 ### Default Prune Selectors
 
@@ -84,8 +93,8 @@ Independent of pruning, streaming conversion failures after the replay window
 safety boundary, not a policy choice. The configured streaming failure policy
 (including fail-open) applies only when the pre-commit replay precondition
 remains satisfied. Operators who need to avoid empty results should set
-`markdown_prune_noise off` or use protection selectors. Retaining built-in
-selectors alone does not restore content removed by pruning.
+`markdown_prune_noise off`. Custom protection selectors left the command
+table in 0.9.2, so they are no longer an available mitigation.
 
 ### New FFI Fields
 
@@ -113,13 +122,13 @@ pub struct PruneConfig {
 2. Making it default-enabled removes the build-time opt-in barrier that prevented most deployments from using it.
 3. Runtime configuration (on/off, custom selectors) provides escape hatches for operators who need different behavior.
 4. Protection selectors solve the "pruning too much" problem without requiring operators to rebuild with different defaults.
-5. The empty-output fallback (see Empty-Output Fallback above) stays deferred. In 0.9.x aggressive pruning can produce an empty result, and operators mitigate with protection selectors or `markdown_prune_noise off`.
+5. The empty-output fallback (see Empty-Output Fallback above) stays deferred. In 0.9.x aggressive pruning can produce an empty result, and operators mitigate with `markdown_prune_noise off`.
 
 ## Consequences
 
-- **Positive**: AI agents get cleaner, more focused Markdown by default. Output volume decreases 15–60%. Operators can customize selectors at runtime without rebuild.
+- **Positive**: AI agents get cleaner, more focused Markdown by default. Output volume decreases 15–60%. The historical 0.6.0 design also allowed runtime selector customization without a rebuild. 0.9.2 removed those selector directives.
 - **Negative**: Default behavior change from 0.5.x (where pruning was opt-in). Some HTML pages may have content removed that operators expect to see.
-- **Mitigation**: `markdown_prune_noise off` restores 0.5.x behavior. Protection selectors allow fine-grained control. No empty-output fallback exists in 0.9.x (see Empty-Output Fallback above). Migration guide documents the change.
+- **Mitigation**: `markdown_prune_noise off` restores 0.5.x behavior. Custom protection selectors are unavailable after 0.9.2. No empty-output fallback exists in 0.9.x (see Empty-Output Fallback above). Migration guide documents the change.
 
 ## Compatibility Contract
 

@@ -341,7 +341,7 @@ For authenticated requests, the module adjusts cache control:
 location /private/ {
     markdown_filter on;
     markdown_auth_policy allow;
-    markdown_auth_cookies "session_id auth_token";
+    markdown_auth_cookies session_id auth_token;
 
     proxy_pass http://backend;
 }
@@ -488,8 +488,8 @@ Check:
 ## Implementation Details
 
 The cache-aware response logic lives in:
-- `src/ngx_http_markdown_headers.c` - Header manipulation
-- `src/ngx_http_markdown_conditional.c` - Conditional request handling
+- `components/nginx-module/src/ngx_http_markdown_headers.c` - Header manipulation
+- `components/nginx-module/src/ngx_http_markdown_conditional.c` - Conditional request handling
 - `components/rust-converter/src/etag_generator.rs` - ETag generation
 
 For implementation details, see the source code and inline comments.

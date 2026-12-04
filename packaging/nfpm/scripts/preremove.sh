@@ -7,7 +7,7 @@
 # run nginx -t, and retry; this script never edits configuration.
 #
 # Usage:
-#   preremove.sh [remove|upgrade|1|2]
+#   preremove.sh [remove|upgrade|0|1]
 #
 # Exit codes:
 #   0  Upgrade or removal is safe to continue

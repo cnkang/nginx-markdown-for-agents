@@ -577,6 +577,8 @@ docs-check-base:
 	python3 tools/docs/validate_packaging_matrix.py
 	python3 tools/release/matrix/generate_release_contract_matrix.py --check
 	python3 tools/render_release_matrix_docs.py --check
+	python3 tools/release/matrix/validate_doc_matrix_sync.py
+	python3 tools/release/matrix/render_legacy_platform_table.py --check
 	python3 tools/release/matrix/validate_workflow_matrix_consumers.py
 	python3 tools/release/gates/validate_release_matrix_schema.py
 	$(MAKE) pre-lts-status-check
@@ -806,6 +808,8 @@ test-harness:
 	bash tools/ci/test_verify_official_nginx_docker_binding.sh
 	bash tools/ci/test_verify_nginx_signing_key.sh
 	PYTHONPATH=. python3 -m pytest tools/ci/test_ubuntu_native_targets.py -q --tb=short
+	PYTHONPATH=. python3 -m pytest tools/ci/test_pin_release_asset_digest.py -q --tb=short
+	PYTHONPATH=. python3 -m pytest tools/ci/test_install_verify_digest_binding.py -q --tb=short
 	PYTHONPATH=. python3 -m pytest tools/ci/test_retry_transient.py -q --tb=short
 	PYTHONPATH=. python3 -m pytest tools/harness/tests/test_detect_continuation_comments.py -q --tb=short
 	PYTHONPATH=. python3 -m pytest tools/harness/tests/test_detect_script_exec_bits.py -q --tb=short
@@ -957,8 +961,8 @@ release-pytest-check:
 	PYTHONPATH=. python3 -m pytest -q tools/release/gates/tests/ $(PYTEST_JOBS)
 
 # release-gates-check-070: comprehensive v0.7.0 release readiness gate.
-# (The 070 gate packages the CURRENT 0.9.2 version by default —
-# the gate name is the baseline lineage, not the packaged version; every
+# (The 070 gate packages the current release identity by default — the gate
+# name is the baseline lineage, not the packaged version; every
 # release-gates-check-0XX target intentionally packages the current version.
 # Override with PKG_VERSION= to validate a specific version line.)
 #
@@ -1040,7 +1044,7 @@ release-gates-check-070:
 				esac; \
 				echo "  [install-layout] No packages found; building local $$nfpm_arch DEB/RPM with nFPM..."; \
 				mkdir -p dist; \
-				pkg_version="$${PKG_VERSION:-0.9.2}"; \
+				pkg_version="$${PKG_VERSION:-$(RELEASE_LINE)}"; \
 				nginx_version="$${NGINX_VERSION:-1.26.3}"; \
 				DEB_VERSION="$$(python3 packaging/scripts/release_version.py \
 					--version "$$pkg_version" --nginx-version "$$nginx_version" --field deb_version)" || { \
@@ -1070,12 +1074,12 @@ release-gates-check-070:
 					NGINX_VERSION_CEIL="$$nginx_version_ceil" \
 					NFPM_ARCH="$$nfpm_arch" \
 					nfpm package --config "$$nfpm_config" --packager deb \
-					--target "dist/nginx-module-markdown-for-agents_$${DEB_VERSION}_nginx-$${nginx_version}_$${nfpm_arch}.deb"; \
+					--target "dist/nginx-module-markdown-for-agents_$${pkg_version}_nginx-$${nginx_version}_$${nfpm_arch}.deb"; \
 				PKG_VERSION="$${RPM_VERSION}" NFPM_RELEASE="$${RPM_RELEASE}" NGINX_VERSION="$$nginx_version" \
 					NGINX_VERSION_CEIL="$$nginx_version_ceil" \
 					NFPM_ARCH="$$nfpm_arch" \
 					nfpm package --config "$$nfpm_config" --packager rpm \
-					--target "dist/nginx-module-markdown-for-agents-$${RPM_VERSION}-nginx$${nginx_version}-1.$${rpm_arch}.rpm"; \
+					--target "dist/nginx-module-markdown-for-agents-$${pkg_version}-nginx$${nginx_version}-1.$${rpm_arch}.rpm"; \
 			else \
 				echo "FAIL: no package files in dist/ and nfpm is unavailable." >&2; \
 				echo "  To fix, either:" >&2; \

@@ -3,7 +3,7 @@
 //! This module contains methods on [`MarkdownConverter`] that handle block-level
 //! HTML elements during DOM-to-Markdown traversal. Block elements produce
 //! structural Markdown constructs (headings, paragraphs, lists, code blocks,
-//! blockquotes, horizontal rules) and typically emit surrounding blank lines
+//! tables, horizontal rules) and typically emit surrounding blank lines
 //! to maintain proper Markdown paragraph separation.
 //!
 //! # Element Coverage
@@ -15,7 +15,7 @@
 //! | `<ul>`, `<ol>` | `- ` / `1. ` lists | `handle_list` |
 //! | `<li>` | list item with indentation | `format_list_item_lines` |
 //! | `<pre>`, `<code>` | fenced code block | `handle_preformatted` |
-//! | `<blockquote>` | `> ` prefix | `handle_blockquote` |
+//! | `<blockquote>` | text preserved without a `> ` prefix | traversal passthrough |
 //! | `<hr>` | `---` | `handle_horizontal_rule` |
 //! | `<div>`, `<section>`, etc. | transparent container | traversal passthrough |
 //!

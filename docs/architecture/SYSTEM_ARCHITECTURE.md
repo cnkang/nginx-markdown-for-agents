@@ -191,10 +191,11 @@ The architecture supports two conversion engines:
   - any response that is eligible to stream should take the streaming engine,
     regardless of size. Ineligible responses pass through
 
-- **Streaming engine** (enabled via `markdown_streaming`): processes HTML incrementally through a bounded-memory pipeline. The pipeline runs charset detection, tokenization, sanitization, a state machine, and emission. Tradeoffs:
-  - bounded per-request working-set memory (configurable via
-    `markdown_limits streaming_buffer=<size>`). This value is a total budget,
-    not a network chunk size.
+- **Streaming engine** (enabled by `markdown_streaming`): processes HTML incrementally through a bounded-memory pipeline. The pipeline runs charset detection, tokenization, sanitization, a state machine, and emission. Tradeoffs:
+  - bounded per-request working-set memory (configurable with
+    `markdown_limits streaming_buffer=<size>`). The value bounds the converter
+    working set and each of the two replay buffers separately. Peak use can
+    approach three times the configured value. It is not a network chunk size.
   - first Markdown bytes available before upstream finishes
   - more complex state machine (fallback to full-buffer or passthrough on
   errors only before the response commits. After Markdown
@@ -254,7 +255,7 @@ Front matter requires the full-buffer engine because the module assembles it
 from the completed metadata set. The module enforces the streaming budget at
 run time, not during selection. A response that exceeds the budget follows the
 configured error handling rather than switching paths. The full-buffer engine
-serves as a fallback in only two cases. Selection can keep a response off the
+is the fallback in only two cases. Selection can keep a response off the
 streaming path, or a capability fallback can occur while streaming. A response
 that is not eligible for conversion passes through unchanged. The selection
 follows the policy and those gates only: no size threshold takes part in it,
@@ -265,10 +266,11 @@ and no operator-configured or internal candidate boundary exists. The v0.6.x
 ### Streaming Body Filter
 The streaming body filter consumes upstream buffers incrementally and emits
 Markdown chunks without making the complete response body the default working
-set. The module shares `markdown_limits streaming_buffer=` between the
-converter's resident working set and the pre-commit replay buffer. Before the
-module commits any Markdown output, it can replay the original HTML from that
-bounded buffer if conversion fails.
+set. The module bounds the Rust converter working set and each of the two
+replay buffers separately with `markdown_limits streaming_buffer=`. Peak
+streaming memory can approach three times the configured value. Before the
+module commits any Markdown output, it can replay the original HTML from the
+pre-commit replay buffer if conversion fails.
 After commit, the module cannot restore the HTML representation. A later gzip
 member failure can still finish the remaining Markdown safely. Other failures
 that prevent a safe finish abort the response.
@@ -321,12 +323,12 @@ prevention.
 ### Bounded Decompression
 The `markdown_limits decompressed_size=` key limits decompressed output
 independently from `markdown_limits conversion_memory=`, preventing zip-bomb
-attacks. C classifies `DecompressionBudgetExceeded` (FFI code 5) as
+attacks. C classifies `DecompressionBudgetExceeded` (FFI code 9) as
 `resource_limit`.
 
 ### Parser Timeout and Budget
 The `markdown_limits parser_timeout=` (default 10s) and `markdown_limits
-parser_budget=` (default 32m) keys limit parsing time and memory. Error codes
+parser_budget=` (default 32m) keys limit parsing time and memory. Reason codes
 `Timeout` (9) and `BudgetExceeded` (10) map to
 `resource_limit`.
 
@@ -403,9 +405,9 @@ v0.9.1 introduced critical performance and robustness enhancements to the conver
 ### Zero-Copy Output
 To reduce CPU overhead and memory pressure in high-throughput streaming paths, 0.9.1 introduces a zero-copy output mechanism. When you enable `markdown_streaming_zero_copy`, the module can deliver converted chunks directly to the NGINX response chain with minimal internal copying.
 
-> **0.9.2**: 0.9.2 removed `markdown_streaming_zero_copy`. Zero-copy delivery
-> now selects automatically from buffer ownership and backpressure state. It
-> is not operator-configurable.
+> **0.9.2**: 0.9.2 removed `markdown_streaming_zero_copy`. The module now copies
+> converted output into module-owned buffers. UTF-8 input decoding remains
+> zero-copy inside the Rust parser.
 
 ### Streaming Decompression
 Streaming conversion now supports on-the-fly gzip, deflate, and Brotli

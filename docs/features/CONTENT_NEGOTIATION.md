@@ -429,9 +429,9 @@ Proper content negotiation with `Vary: Accept` ensures correct caching:
 ## Implementation Details
 
 The content negotiation logic lives in:
-- `src/ngx_http_markdown_accept.c` - Accept header parsing
-- `src/ngx_http_markdown_eligibility.c` - Eligibility checks
-- `src/ngx_http_markdown_filter_module.c` - Main filter logic
+- `components/nginx-module/src/ngx_http_markdown_accept.c` - Accept header parsing
+- `components/nginx-module/src/ngx_http_markdown_eligibility.c` - Eligibility checks
+- `components/nginx-module/src/ngx_http_markdown_filter_module.c` - Main filter logic
 
 For implementation details, see the source code and inline comments.
 

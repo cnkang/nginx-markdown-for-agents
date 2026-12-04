@@ -924,28 +924,10 @@ impl StreamingConverter {
         Ok(())
     }
 
-    /// Processes a single `StreamEvent` through the sanitizer, state machine, and emitter.
+    /// Extract head metadata for a stream event and detect front-matter overflow.
     ///
-    /// This advances internal streaming state (including token counts, optional head-region
-    /// metadata extraction, and peak-memory accounting) but does not drain the emitter's
-    /// flushed output buffer — the caller is responsible for reading flushed bytes.
-    ///
-    /// # Errors
-    ///
-    /// Returns a `ConversionError` when processing cannot continue:
-    /// - `StreamingFallback { reason: FrontMatterOverflow }` if head-region lookahead exceeds the budget during pre-commit metadata extraction.
-    /// - `StreamingFallback { reason: TableDetected }` if a table requires fallback during pre-commit.
-    /// - `PostCommitError` if a table or other error is detected after commit; the error includes `bytes_emitted`.
-    /// - `MemoryLimit` when sanitization reports nesting depth exceeded.
-    /// - Other `ConversionError` variants produced by the state machine or emitter; in post-commit these are wrapped as `PostCommitError`.
-    ///
-    /// # Examples
-    ///
-    /// ```ignore
-    /// // Assume `conv` is a mutable StreamingConverter and `ev` is a StreamEvent.
-    /// // The example demonstrates the callsite pattern; concrete construction is omitted.
-    /// let _ = conv.process_single_event(ev)?;
-    /// ```
+    /// Returns `StreamingFallback { reason: FrontMatterOverflow }` when the
+    /// head-region lookahead exceeds the budget during pre-commit extraction.
     fn process_head_metadata(&mut self, event: &StreamEvent) -> Result<(), ConversionError> {
         if self.state_machine.in_head
             && self.options.extract_metadata
@@ -1003,6 +985,12 @@ impl StreamingConverter {
         Ok(())
     }
 
+    /// Process one `StreamEvent` through the sanitizer, state machine, and emitter.
+    ///
+    /// This advances streaming state but does not drain the emitter's flushed
+    /// output. The caller reads flushed bytes. Pre-commit table detection and
+    /// front-matter overflow return `StreamingFallback`; failures after commit
+    /// return `PostCommitError` with the emitted byte count.
     fn process_single_event(&mut self, event: StreamEvent) -> Result<(), ConversionError> {
         // Token and parse-error counts are now accumulated at the batch level
         // in process_tokenizer_batch() using the sink's authoritative counts.

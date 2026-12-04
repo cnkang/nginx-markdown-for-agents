@@ -493,6 +493,7 @@ run_smoke_tests() {
         if "$DOCKER" run --rm \
             --platform "${DOCKER_PLATFORM}" \
             -v "${PROJECT_ROOT}/packaging/scripts:/scripts:ro" \
+            -v "${PROJECT_ROOT}/tools/ci:/tools/ci:ro" \
             -v "${pkg_file}:/pkg/${pkg_basename}:ro" \
             "$image" \
             bash /scripts/smoke-test-basic.sh "/pkg/${pkg_basename}" "${nginx_version}" \

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "generated_from": {
     "path": "tools/release-matrix.json",
-    "sha256": "sha256:77d19ced15132f0ebf7c0b6d25f681332ce922b3006f699bc72b2568d76bb28e"
+    "sha256": "sha256:b1b529e904c7410b437851249f5283237722c7b9514f6e6764a64ff8f60b4cc1"
   },
   "entries": [
     {
@@ -685,9 +685,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -702,9 +702,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -719,9 +719,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -736,9 +736,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -821,9 +821,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -838,9 +838,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -855,9 +855,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -872,9 +872,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
-      "date": "2026-11-23",
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",

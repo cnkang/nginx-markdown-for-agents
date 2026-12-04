@@ -75,7 +75,7 @@ The package name is `nginx-module-markdown-for-agents-ubuntu`. It is not the
 same package as `nginx-module-markdown-for-agents`, which targets nginx.org
 builds. The two packages conflict because they own the same module file.
 
-1. Download the package for your suite and architecture from the v0.9.3
+1. Download the package for your suite and architecture from the v0.9.4
    release page. Download `SHA256SUMS` and `SHA256SUMS.asc` from the same
    release.
 
@@ -447,7 +447,7 @@ No real ABI-changing upgrade pair was available for this check.
 APT hold and removal outcomes therefore remain conditional, not verified upgrade results.
 The archive check does not establish module loadability on another revision.
 
-For the v0.9.4 candidate, [USN-9159-1](https://ubuntu.com/security/notices/USN-9159-1)
+For the v0.9.4 release, [USN-9159-1](https://ubuntu.com/security/notices/USN-9159-1)
 initially listed security-fixed revisions `1.24.0-2ubuntu7.20` for Ubuntu
 24.04 and `1.28.3-2ubuntu1.13` for Ubuntu 26.04. Subsequent APT checks found
 newer revisions `.21` and `.14`. Ubuntu later listed those candidate revisions
@@ -456,10 +456,10 @@ row now pins the exact revision for its architecture. Ubuntu APT
 verifies official archive signatures by default, as described in its
 [archive integrity policy](https://documentation.ubuntu.com/security/software-integrity/archive-verification/).
 
-| Suite | Candidate package revision (amd64 / arm64) | Module evidence | ABI provide |
+| Suite | 0.9.3 verified revision (amd64 / arm64) | 0.9.4 verified revision (amd64 / arm64) | ABI provide |
 |---|---|---|---|
-| 24.04 | `1.24.0-2ubuntu7.21` | Pending for both architectures | Pending CI evidence |
-| 26.04 | `1.28.3-2ubuntu1.14` | Pending for both architectures | Pending CI evidence |
+| 24.04 | `1.24.0-2ubuntu7.19` | `1.24.0-2ubuntu7.21` | `nginx-abi-1.24.0-1` |
+| 26.04 | `1.28.3-2ubuntu1.12` | `1.28.3-2ubuntu1.14` | `nginx-abi-1.28.3-1` |
 
 The release workflow must install each exact revision on both architectures.
 It must also record each revision's ABI provide, linked Brotli package, module
