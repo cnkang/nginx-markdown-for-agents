@@ -13,5 +13,5 @@ configuration migration. Debian and RPM package metadata uses the
 mapped prerelease version, so the package sorts below the final `1.0.0`
 release.
 
-The candidate is not yet published. v0.9.4 remains the latest public stable
+The project publishes the candidate as a prerelease. v0.9.4 remains the latest public stable
 release.

@@ -5,7 +5,7 @@ This file documents all notable changes to the project.
 This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.0-rc.1] - Unreleased
+## [1.0.0-rc.1] - 2026-12-04
 
 First release candidate for the 1.0 line. The candidate freezes the public
 contract against the published 0.9.2 and 0.9.4 releases and adds the release
