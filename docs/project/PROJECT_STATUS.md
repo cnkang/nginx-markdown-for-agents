@@ -33,8 +33,8 @@ harness maintenance.
 
 ### 1.0 Preparation
 
-**Status:** in progress. The candidate branch carries the `1.0.0-rc.1`
-identity. Two capabilities landed for the 1.0 line.
+**Status:** release candidate published. The `1.0.0-rc.1` identity is public
+as a prerelease. Two capabilities landed for the 1.0 line.
 
 - `make compatibility-contract-check` compares a candidate against frozen
   manifests of the published release tags. It catches a breaking change that a
@@ -46,20 +46,20 @@ identity. Two capabilities landed for the 1.0 line.
 The Week 1 record is in
 [1.0.0-week1-results.md](../development/1.0.0-week1-results.md), and the release
 verdict is in
-[1.0.0-rc1-readiness.md](../development/1.0.0-rc1-readiness.md). No 1.0 tag or
-release exists.
+[1.0.0-rc1-readiness.md](../development/1.0.0-rc1-readiness.md). The 1.0.0
+stable release remains open.
 
 ### Current Release Line 1.0.0-rc.1
 
-**Status:** Release candidate. Not yet published.
+**Status:** Release candidate. Published on 2026-12-04. Not a stable release.
 
-The 1.0.0-rc.1 candidate is not yet published. v0.9.4 remains the current
-published release.
+The project publishes the 1.0.0-rc.1 release candidate as a prerelease. v0.9.4 remains
+the current stable release.
 
 The 1.0.0-rc.1 candidate freezes the public contract against the published
 v0.9.2 and v0.9.4 releases. It carries the release identity and packaging path
-for a prerelease. Release-time evidence, the protected signing rehearsal, and
-the approved candidate SHA remain open. The release notes are
+for a prerelease. Release qualification, the protected signing path, and the
+approved candidate SHA are part of the publication record. The release notes are
 [1.0.0-rc.1-release-notes.md](../releases/1.0.0-rc.1-release-notes.md).
 
 ### Published Release Line 0.9.3
@@ -281,11 +281,11 @@ See [DEPLOYMENT_EXAMPLES.md](../guides/DEPLOYMENT_EXAMPLES.md) for configuration
 
 ### Published Release Line (0.9.x)
 
-The 0.9.x line is the latest published line. The current published release is
-0.9.4, dated 2026-11-22. It is a compatibility maintenance release. It keeps the
+The 0.9.x line is the latest stable line. The current stable release is 0.9.4,
+dated 2026-11-22. It is a compatibility maintenance release. It keeps the
 0.9.2 contracts. 0.9.3 was the previous release (2026-11-02). The project
-released v0.9.2 on 2026-10-08. The 1.0.0-rc.1 candidate is in preparation and is
-not published.
+released v0.9.2 on 2026-10-08. The latest published release is the 1.0.0-rc.1
+prerelease.
 
 0.9.2 is a breaking surface-freeze release built on the 0.9.1
 streaming-decompression and zero-copy foundation. It consolidates the

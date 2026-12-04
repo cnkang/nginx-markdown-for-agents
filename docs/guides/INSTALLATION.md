@@ -3,14 +3,15 @@
 > For a quick package-only install, see
 > [PACKAGE_INSTALLATION.md](PACKAGE_INSTALLATION.md).
 
-The current compatibility maintenance release is v0.9.4, published
-2026-11-22. Use its signed release assets and checksums. The 1.0.0-rc.1
-candidate is not yet published.
+The current stable compatibility maintenance release is v0.9.4, published
+2026-11-22. Use its signed release assets and checksums for stable installs.
+The project publishes the 1.0.0-rc.1 release candidate as a prerelease.
+Select it only when you explicitly test the prerelease.
 
-The compatibility matrix in this guide describes current candidate
-qualification, not the published v0.9.4 asset inventory. Use only packages
-present in the v0.9.4 release for a published install. The 1.30.8 and 1.31.10
-packages are not in v0.9.4.
+The compatibility matrix in this guide describes current RC.1 qualification
+and the published v0.9.4 asset inventory. Use only packages present in the
+v0.9.4 release for a stable install. The 1.30.8 and 1.31.10 packages are not
+in v0.9.4.
 
 ## Table of Contents
 

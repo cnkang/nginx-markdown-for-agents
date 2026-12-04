@@ -1,7 +1,7 @@
 # Upgrade to 1.0.0-rc.1
 
-The 1.0.0-rc.1 candidate is not yet published. v0.9.4 remains the latest public
-stable release. Use this guide only after the candidate publishes. A rehearsal
+The project publishes the 1.0.0-rc.1 release candidate as a prerelease. v0.9.4
+remains the latest public stable release. Use this guide with the published prerelease. A rehearsal
 dispatch produces unsigned packages, so use that output for staging tests and
 verify the SHA-256 checksum only.
 
