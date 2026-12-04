@@ -11,6 +11,13 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release-packages.yml"
 
 _QUALIFICATION_EMPTY = "inputs.qualification_versions == ''"
+_ISOLATED_BUNDLE_CONDITION = (
+    "github.event_name == 'workflow_dispatch' && "
+    "github.ref_type == 'branch' && "
+    "inputs.require_blocking && "
+    "inputs.final_metadata && "
+    + _QUALIFICATION_EMPTY
+)
 _ISOLATED_BUNDLE_STEPS = (
     "Create reusable release qualification bundle",
     "Upload reusable release qualification bundle",
@@ -104,9 +111,7 @@ def test_qualification_dispatch_cannot_create_final_bundle() -> None:
     release_gate = _job(_document(), "release-gate")
     for name in _ISOLATED_BUNDLE_STEPS:
         condition = _step_condition(_named_step(release_gate, name))
-        assert _QUALIFICATION_EMPTY in condition
-        assert "inputs.require_blocking" in condition
-        assert "inputs.final_metadata" in condition
+        assert condition == _ISOLATED_BUNDLE_CONDITION
 
 
 def test_qualification_dispatch_cannot_upload_aggregate_artifacts() -> None:
