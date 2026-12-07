@@ -55,6 +55,17 @@ status explicitly instead of relying on the conclusion.
   job summary reads `NOT_RUN (disabled: no corpus repository configured)`
   instead of implying a prune. No external corpus storage is configured.
 
+## Coverage and fuzz smoke are not implicitly gated
+
+The nightly observation job names its steps for what they do. `make
+coverage-gate` runs the same `coverage-c`/`coverage-rust` measurements the
+job used to call directly and then enforces the AGENTS.md Rule 25 floor
+(80% aggregate, 90% critical) through `tools/ci/coverage_gate.py`. A green
+step now means the floor was checked, not that `lcov --summary` printed a
+number. The fuzz step is labelled a 14-target, 5-second-per-target harness
+smoke: it proves the targets build and start, not that a campaign searched
+for crashes.
+
 ## Independent checks and obsolete PR revisions
 
 - Runtime Regressions builds its own NGINX runtime and can overlap Rust Quality.

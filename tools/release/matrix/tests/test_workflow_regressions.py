@@ -375,6 +375,36 @@ def test_cflite_cron_reports_a_disabled_prune_as_not_run() -> None:
     assert "pruned" not in disabled["run"].lower()
 
 
+def test_nightly_coverage_step_enforces_the_policy_floor() -> None:
+    """The observation coverage step must gate, not merely measure.
+
+    AGENTS.md Rule 25 is a blocking floor (80% aggregate, 90% critical).
+    Running `coverage-rust`/`coverage-c` alone only prints `lcov --summary`,
+    so a green step proved measurement, not compliance.
+    """
+    job = _workflow_data("nightly-observation.yml")["jobs"]["full-suite"]
+    steps = job["steps"]
+    gate = _step_by_name(
+        steps, "Run coverage gate (Rule 25 — 80% aggregate, 90% critical)"
+    )
+    assert gate["run"].strip() == "make coverage-gate"
+
+    makefile = (
+        Path(__file__).resolve().parents[4] / "Makefile"
+    ).read_text(encoding="utf-8")
+    target = makefile.split("\ncoverage-gate:", 1)[1].split("\n\n", 1)[0]
+    assert "tools/ci/coverage_gate.py" in target
+    assert "--c-min-line $(COVERAGE_C_MIN_LINE)" in target
+    assert "--critical-path-min $(COVERAGE_CRITICAL_MIN)" in target
+    assert "COVERAGE_C_MIN_LINE ?= 80" in makefile
+    assert "COVERAGE_CRITICAL_MIN ?= 90" in makefile
+
+    smoke = _step_by_name(
+        steps, "Run fuzz smoke (14 targets × 5 s — harness check, not a campaign)"
+    )
+    assert smoke["run"].strip() == "make test-rust-fuzz-smoke"
+
+
 def test_non_streaming_verifier_changes_trigger_runtime_regressions() -> None:
     """Verifier changes must classify as E2E so the blocking job runs."""
     workflow = _workflow_data("ci.yml")
