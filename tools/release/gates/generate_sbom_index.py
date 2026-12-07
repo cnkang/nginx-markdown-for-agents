@@ -77,12 +77,14 @@ def main(argv: list[str] | None = None) -> int:
             manifest=manifest,
             artifacts_dir=args.artifacts,
             sboms_dir=args.sboms,
-            candidate_sha=args.candidate_sha,
-            feature_manifest_digest=feature_digest,
-            abi_version=abi_version,
-            workflow=args.workflow,
-            run_id=args.run_id,
-            attempt=args.attempt,
+            binding={
+                "candidate_sha": args.candidate_sha,
+                "feature_manifest_digest": feature_digest,
+                "abi_version": abi_version,
+                "workflow": args.workflow,
+                "run_id": args.run_id,
+                "attempt": args.attempt,
+            },
         )
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
