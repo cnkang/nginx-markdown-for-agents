@@ -21,11 +21,21 @@ if str(REPO_ROOT) not in sys.path:
 from tools.release.gates.feature_manifest_digest import (  # noqa: E402
     calculate_feature_manifest_digest,
 )
-from tools.release.gates.sbom_index import build_index, load_json  # noqa: E402
+from tools.release.gates.sbom_index import (  # noqa: E402
+    build_index,
+    load_json,
+    resolve_within,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Build sbom-index.json.")
+    parser.add_argument(
+        "--root",
+        type=pathlib.Path,
+        default=pathlib.Path.cwd(),
+        help="directory every input and the output must stay inside",
+    )
     parser.add_argument("--artifacts", type=pathlib.Path, required=True)
     parser.add_argument("--sboms", type=pathlib.Path, required=True)
     parser.add_argument("--manifest", type=pathlib.Path, required=True)
@@ -71,12 +81,23 @@ def main(argv: list[str] | None = None) -> int:
         print("ERROR: pass --abi-version or --abi-header", file=sys.stderr)
         return 1
     try:
-        manifest = load_json(args.manifest)
-        feature_digest = calculate_feature_manifest_digest(args.feature_manifest)
+        artifacts_dir = resolve_within(
+            args.artifacts, args.root, purpose="artifact directory"
+        )
+        sboms_dir = resolve_within(args.sboms, args.root, purpose="SBOM directory")
+        output_path = resolve_within(
+            args.output, args.root, purpose="output file", must_exist=False
+        )
+        manifest = load_json(args.manifest, root=args.root)
+        feature_digest = calculate_feature_manifest_digest(
+            resolve_within(
+                args.feature_manifest, args.root, purpose="feature manifest"
+            )
+        )
         index = build_index(
             manifest=manifest,
-            artifacts_dir=args.artifacts,
-            sboms_dir=args.sboms,
+            artifacts_dir=artifacts_dir,
+            sboms_dir=sboms_dir,
             binding={
                 "candidate_sha": args.candidate_sha,
                 "feature_manifest_digest": feature_digest,
@@ -89,12 +110,12 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
         json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     print(
-        f"SBOM index written: {args.output} ({len(index['entries'])} artifact(s), "
+        f"SBOM index written: {output_path} ({len(index['entries'])} artifact(s), "
         f"feature manifest {feature_digest})"
     )
     return 0

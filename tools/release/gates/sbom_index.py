@@ -55,9 +55,41 @@ ENTRY_FIELDS = {
 PRODUCER_FIELDS = {"workflow", "run_id", "attempt"}
 
 
-def sha256_file(path: pathlib.Path) -> str:
-    """Return the hex SHA-256 digest of a file."""
+def require_within(
+    resolved: pathlib.Path, root: str | pathlib.Path, *, purpose: str
+) -> pathlib.Path:
+    """Refuse a resolved path when it escapes the resolved ``root``.
+
+    The release tools take operator and agent supplied paths.  Resolving a
+    path is not enough: an absolute path or a symlink can point outside the
+    directory the caller meant to read.
+    """
+    root_path = pathlib.Path(root).resolve()
+    try:
+        resolved.relative_to(root_path)
+    except ValueError as exc:
+        raise ValueError(
+            f"{purpose} must stay within {root_path}: {resolved}"
+        ) from exc
+    return resolved
+
+
+def resolve_within(
+    path: str | pathlib.Path,
+    root: str | pathlib.Path,
+    *,
+    purpose: str,
+    must_exist: bool = True,
+) -> pathlib.Path:
+    """Validate a path and require that it stays inside ``root``."""
+    resolved = validate_read_path(path, purpose=purpose, must_exist=must_exist)
+    return require_within(resolved, root, purpose=purpose)
+
+
+def sha256_file(path: str | pathlib.Path, *, root: str | pathlib.Path) -> str:
+    """Return the hex SHA-256 digest of a file inside ``root``."""
     resolved = validate_read_path(path, purpose="artifact or SBOM")
+    require_within(resolved, root, purpose="artifact or SBOM")
     digest = hashlib.sha256()
     with resolved.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -65,9 +97,10 @@ def sha256_file(path: pathlib.Path) -> str:
     return digest.hexdigest()
 
 
-def load_json(path: pathlib.Path) -> Any:
-    """Load a JSON document, raising ValueError with the path on failure."""
+def load_json(path: str | pathlib.Path, *, root: str | pathlib.Path) -> Any:
+    """Load a JSON document inside ``root``, raising ValueError on failure."""
     resolved = validate_read_path(path, purpose="JSON document")
+    require_within(resolved, root, purpose="JSON document")
     try:
         return json.loads(resolved.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
@@ -198,17 +231,35 @@ def _validate_entry_shape(entry: Any, position: int, errors: list[str]) -> None:
     )
 
 
-def _load_spdx_identifier(path: pathlib.Path, errors: list[str]) -> None:
-    """Require the SBOM file to be SPDX JSON, not any other JSON document."""
+SUPPORTED_SPDX_VERSIONS = {"SPDX-2.2", "SPDX-2.3"}
+
+
+def _load_spdx_identifier(
+    path: pathlib.Path, root: pathlib.Path, errors: list[str]
+) -> None:
+    """Require a supported SPDX JSON document with a package inventory."""
     try:
-        document = load_json(path)
+        document = load_json(path, root=root)
     except ValueError as error:
         errors.append(str(error))
         return
-    if not isinstance(document, dict) or not isinstance(
-        document.get("spdxVersion"), str
-    ):
-        errors.append(f"{path}: not an SPDX JSON document (no spdxVersion)")
+    if not isinstance(document, dict):
+        errors.append(f"{path}: SBOM document is not a JSON object")
+        return
+    version = document.get("spdxVersion")
+    if not isinstance(version, str) or version not in SUPPORTED_SPDX_VERSIONS:
+        errors.append(
+            f"{path}: unsupported SPDX version {version!r}; expected one of "
+            f"{sorted(SUPPORTED_SPDX_VERSIONS)}"
+        )
+        return
+    if not isinstance(document.get("SPDXID"), str):
+        errors.append(f"{path}: SPDX document has no SPDXID")
+    packages = document.get("packages")
+    if not isinstance(packages, list):
+        errors.append(f"{path}: SPDX document has no packages array")
+    elif not packages:
+        errors.append(f"{path}: SPDX document lists no packages")
 
 
 def _validate_top_level(
@@ -273,6 +324,11 @@ def _check_entry_binding(
         errors,
     )
     _require(
+        entry.get("artifact_identity") == artifact_identity(row),
+        f"{name}: artifact_identity does not match the release manifest",
+        errors,
+    )
+    _require(
         entry.get("candidate_sha") == candidate,
         f"{name}: entry candidate_sha differs from the index candidate_sha",
         errors,
@@ -304,11 +360,11 @@ def _check_entry_file(
         errors.append(f"{name}: SBOM file is missing: {entry.get('sbom_file')}")
         return
     _require(
-        sha256_file(sbom_path) == entry.get("sbom_sha256"),
+        sha256_file(sbom_path, root=sbom_dir) == entry.get("sbom_sha256"),
         f"{name}: sbom_sha256 does not match the file on disk",
         errors,
     )
-    _load_spdx_identifier(sbom_path, errors)
+    _load_spdx_identifier(sbom_path, sbom_dir, errors)
 
 
 def validate_index(
@@ -390,24 +446,23 @@ def _build_entry(
         raise ValueError(f"cannot build a complete index: artifact {name} is missing")
     if not sbom_path.is_file():
         raise ValueError(f"cannot build a complete index: SBOM for {name} is missing")
-    artifact_digest = sha256_file(artifact_path)
+    artifact_digest = sha256_file(artifact_path, root=artifacts_dir)
     manifest_digest = str(row.get("sha256", ""))
     if artifact_digest != manifest_digest:
         raise ValueError(
             f"{name}: artifact digest {artifact_digest} does not match the "
             f"release manifest {manifest_digest}"
         )
-    document = load_json(sbom_path)
-    if not isinstance(document, dict) or not isinstance(
-        document.get("spdxVersion"), str
-    ):
-        raise ValueError(f"{sbom_path}: not an SPDX JSON document")
+    document_errors: list[str] = []
+    _load_spdx_identifier(sbom_path, sboms_dir, document_errors)
+    if document_errors:
+        raise ValueError("; ".join(document_errors))
     return {
         "artifact": name,
         "artifact_sha256": artifact_digest,
         "artifact_identity": artifact_identity(row),
         "sbom_file": sbom_path.name,
-        "sbom_sha256": sha256_file(sbom_path),
+        "sbom_sha256": sha256_file(sbom_path, root=sboms_dir),
         "sbom_format": SBOM_FORMAT,
         "candidate_sha": binding["candidate_sha"],
         "feature_manifest_digest": binding["feature_manifest_digest"],

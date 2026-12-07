@@ -25,7 +25,7 @@ SPDX = {
     "spdxVersion": "SPDX-2.3",
     "SPDXID": "SPDXRef-DOCUMENT",
     "name": "fixture",
-    "packages": [],
+    "packages": [{"SPDXID": "SPDXRef-Package-fixture", "name": "fixture"}],
 }
 
 
@@ -62,11 +62,16 @@ def _manifest() -> dict:
     }
 
 
+def _identity(name: str) -> str:
+    arch = "amd64" if name.endswith(".rpm") else "arm64"
+    return f"{name.rsplit('.', 1)[-1]}/1.30.7/{arch}"
+
+
 def _entry(name: str, digest: str, **overrides) -> dict:
     entry = {
         "artifact": name,
         "artifact_sha256": digest,
-        "artifact_identity": "deb//1.30.7/arm64",
+        "artifact_identity": _identity(name),
         "sbom_file": f"{name}.spdx.json",
         "sbom_sha256": "3" * 64,
         "sbom_format": "spdx-json",
@@ -182,9 +187,11 @@ def test_non_spdx_document_is_rejected(tmp_path: Path) -> None:
         path.write_text('{"not": "spdx"}', encoding="utf-8")
     index = _index()
     for entry in index["entries"]:
-        entry["sbom_sha256"] = sbom_index.sha256_file(sboms / entry["sbom_file"])
+        entry["sbom_sha256"] = sbom_index.sha256_file(
+            sboms / entry["sbom_file"], root=sboms
+        )
     errors = _errors(index, sbom_dir=sboms)
-    assert any("not an SPDX JSON document" in error for error in errors)
+    assert any("unsupported SPDX version" in error for error in errors)
 
 
 def test_sbom_path_traversal_is_rejected(tmp_path: Path) -> None:
@@ -203,7 +210,7 @@ def test_generator_binds_every_artifact(tmp_path: Path) -> None:
     for row in manifest["packages"]:
         path = artifacts / row["filename"]
         path.write_bytes(b"artifact-" + row["filename"].encode())
-        row["sha256"] = sbom_index.sha256_file(path)
+        row["sha256"] = sbom_index.sha256_file(path, root=artifacts)
         (sboms / f"{row['filename']}.spdx.json").write_text(
             json.dumps(SPDX), encoding="utf-8"
         )
@@ -236,7 +243,7 @@ def test_generator_refuses_a_missing_sbom(tmp_path: Path) -> None:
     for row in manifest["packages"]:
         path = artifacts / row["filename"]
         path.write_bytes(b"artifact-" + row["filename"].encode())
-        row["sha256"] = sbom_index.sha256_file(path)
+        row["sha256"] = sbom_index.sha256_file(path, root=artifacts)
     with pytest.raises(ValueError, match="cannot build a complete index"):
         sbom_index.build_index(
             manifest=manifest,
@@ -259,6 +266,8 @@ def test_cli_exit_codes(tmp_path: Path) -> None:
     assert (
         validator_cli.main(
             [
+                "--root",
+                str(tmp_path),
                 "--index",
                 str(good),
                 "--manifest",
@@ -272,6 +281,8 @@ def test_cli_exit_codes(tmp_path: Path) -> None:
     assert (
         validator_cli.main(
             [
+                "--root",
+                str(tmp_path),
                 "--index",
                 str(bad),
                 "--manifest",
@@ -285,6 +296,8 @@ def test_cli_exit_codes(tmp_path: Path) -> None:
     assert (
         validator_cli.main(
             [
+                "--root",
+                str(tmp_path),
                 "--index",
                 str(tmp_path / "absent.json"),
                 "--manifest",
@@ -295,3 +308,84 @@ def test_cli_exit_codes(tmp_path: Path) -> None:
         )
         == 1
     )
+
+def test_input_path_outside_the_root_is_rejected(tmp_path: Path) -> None:
+    outside = tmp_path.parent / "outsider.json"
+    outside.write_text(json.dumps(_index()), encoding="utf-8")
+    root = tmp_path / "root"
+    root.mkdir()
+    manifest_path = root / "manifest.json"
+    manifest_path.write_text(json.dumps(_manifest()), encoding="utf-8")
+
+    code = validator_cli.main(
+        [
+            "--root",
+            str(root),
+            "--index",
+            str(outside),
+            "--manifest",
+            str(manifest_path),
+            "--candidate-sha",
+            CANDIDATE,
+        ]
+    )
+    assert code == 1
+
+def test_unsupported_spdx_version_is_rejected(tmp_path: Path) -> None:
+    sboms = tmp_path / "sboms"
+    sboms.mkdir()
+    for name in ("module-1.0.0-rc.1.deb", "module-1.0.0-rc.1.rpm"):
+        (sboms / f"{name}.spdx.json").write_text(
+            json.dumps({"spdxVersion": "SPDX-9.9", "SPDXID": "SPDXRef-DOCUMENT",
+                        "packages": []}),
+            encoding="utf-8",
+        )
+    index = _index()
+    for entry in index["entries"]:
+        entry["sbom_sha256"] = sbom_index.sha256_file(
+            sboms / entry["sbom_file"], root=sboms
+        )
+    errors = _errors(index, sbom_dir=sboms)
+    assert any("unsupported SPDX version" in error for error in errors)
+
+
+def test_spdx_document_without_packages_is_rejected(tmp_path: Path) -> None:
+    sboms = tmp_path / "sboms"
+    sboms.mkdir()
+    for name in ("module-1.0.0-rc.1.deb", "module-1.0.0-rc.1.rpm"):
+        (sboms / f"{name}.spdx.json").write_text(
+            json.dumps({"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT"}),
+            encoding="utf-8",
+        )
+    index = _index()
+    for entry in index["entries"]:
+        entry["sbom_sha256"] = sbom_index.sha256_file(
+            sboms / entry["sbom_file"], root=sboms
+        )
+    errors = _errors(index, sbom_dir=sboms)
+    assert any("no packages array" in error for error in errors)
+
+
+def test_spdx_document_with_empty_packages_is_rejected(tmp_path: Path) -> None:
+    sboms = tmp_path / "sboms"
+    sboms.mkdir()
+    for name in ("module-1.0.0-rc.1.deb", "module-1.0.0-rc.1.rpm"):
+        (sboms / f"{name}.spdx.json").write_text(
+            json.dumps({"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT",
+                        "packages": []}),
+            encoding="utf-8",
+        )
+    index = _index()
+    for entry in index["entries"]:
+        entry["sbom_sha256"] = sbom_index.sha256_file(
+            sboms / entry["sbom_file"], root=sboms
+        )
+    errors = _errors(index, sbom_dir=sboms)
+    assert any("lists no packages" in error for error in errors)
+
+
+def test_artifact_identity_mismatch_is_rejected() -> None:
+    index = _index()
+    index["entries"][0]["artifact_identity"] = "deb/1.30.7/amd64"
+    errors = _errors(index)
+    assert any("artifact_identity does not match" in error for error in errors)

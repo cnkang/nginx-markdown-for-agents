@@ -3955,7 +3955,20 @@ jobs:
             [ -n "${name}" ] || continue
             test -f "release-assets/${name}" || {
               echo "::error::manifest artifact is missing: ${name}"; exit 1; }
-            syft "release-assets/${name}" -o spdx-json \
+            # Scan tarballs from an extracted copy so syft reads the module's
+            # ELF metadata and linked libraries, not just the archive bytes.
+            case "${name}" in
+              *.tar.gz)
+                scan_dir="${RUNNER_TEMP}/sbom-src/${name}"
+                mkdir -p "${scan_dir}"
+                tar -xzf "release-assets/${name}" -C "${scan_dir}"
+                scan_path="${scan_dir}"
+                ;;
+              *)
+                scan_path="release-assets/${name}"
+                ;;
+            esac
+            syft "${scan_path}" -o spdx-json \
               --file "sbom-evidence/${name}.spdx.json" >/dev/null
             generated=$((generated + 1))
           done < <(python3 -c \

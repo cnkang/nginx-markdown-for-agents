@@ -17,6 +17,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools.release.gates.sbom_index import (  # noqa: E402
     load_json,
+    resolve_within,
     validate_index,
 )
 
@@ -24,6 +25,12 @@ from tools.release.gates.sbom_index import (  # noqa: E402
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Validate sbom-index.json against the release manifest."
+    )
+    parser.add_argument(
+        "--root",
+        type=pathlib.Path,
+        default=pathlib.Path.cwd(),
+        help="directory every input path must stay inside",
     )
     parser.add_argument("--index", type=pathlib.Path, required=True)
     parser.add_argument("--manifest", type=pathlib.Path, required=True)
@@ -49,8 +56,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: {label} file not found: {path}", file=sys.stderr)
             return 1
     try:
-        index = load_json(args.index)
-        manifest = load_json(args.manifest)
+        index = load_json(args.index, root=args.root)
+        manifest = load_json(args.manifest, root=args.root)
+        sbom_dir = (
+            resolve_within(args.sbom_dir, args.root, purpose="SBOM directory")
+            if args.sbom_dir is not None
+            else None
+        )
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
@@ -58,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         index,
         manifest,
         expected_candidate_sha=args.candidate_sha,
-        sbom_dir=args.sbom_dir,
+        sbom_dir=sbom_dir,
         require_all=not args.allow_partial,
     )
     if errors:
