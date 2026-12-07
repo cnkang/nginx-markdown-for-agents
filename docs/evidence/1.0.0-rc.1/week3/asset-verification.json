@@ -1,0 +1,1275 @@
+{
+  "record_type": "release-asset-verification",
+  "record_version": 1,
+  "generated_at": "2026-12-07T04:08:19Z",
+  "subject": {
+    "repository": "cnkang/nginx-markdown-for-agents",
+    "release": "v1.0.0-rc.1",
+    "version": "1.0.0-rc.1",
+    "commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+    "tag_object": "d80872a3f49b299f527b63a912e0274fae1a1074",
+    "release_published_at": "2026-12-04T08:54:38Z",
+    "release_is_prerelease": true,
+    "release_is_draft": false,
+    "release_author": "github-actions[bot]"
+  },
+  "environment": {
+    "host_os": "macOS arm64",
+    "gpg": "gpg (GnuPG) 2.5.24",
+    "dpkg": "dpkg version 1.23.12 (darwin-arm64)",
+    "rpm_harness": "docker almalinux:9 (rpm 4.16.1.3)",
+    "python": "Python 3.15.2",
+    "isolated_gnupghome": "isolated-gnupg-home"
+  },
+  "totals": {
+    "asset_count": 66,
+    "total_bytes": 191437679,
+    "sha256sums_entry_count": 64,
+    "sha256sums_unique_names": 64,
+    "sha256sums_unique_digests": 64,
+    "payload_assets_verified": 64,
+    "checksum_mismatches": 0,
+    "unlisted_assets": [
+      "SHA256SUMS",
+      "SHA256SUMS.asc"
+    ],
+    "unlisted_assets_explained": "SHA256SUMS and SHA256SUMS.asc cannot list themselves; every other asset is listed."
+  },
+  "assets": [
+    {
+      "name": "SHA256SUMS",
+      "size_bytes": 8354,
+      "sha256": "c16b51fe1174d345607d3b5700814d22a98e4b094486235025f250db2ac32b8d",
+      "role": "checksum-manifest",
+      "listed_in_sha256sums": false,
+      "checksum_match": null,
+      "listed_in_manifest_packages": false
+    },
+    {
+      "name": "SHA256SUMS.asc",
+      "size_bytes": 833,
+      "sha256": "969a3fb7bf7a2767892d1f4f59ebec71fa480d052f51bce82d1b70a48f25287d",
+      "role": "checksum-signature",
+      "listed_in_sha256sums": false,
+      "checksum_match": null,
+      "listed_in_manifest_packages": false
+    },
+    {
+      "name": "nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh",
+      "size_bytes": 87403,
+      "sha256": "259b5d4a37d66aa52a5e624794a194e6e3859f274825b7e34a05d3ae677a908a",
+      "role": "installer",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": false
+    },
+    {
+      "name": "nginx-markdown-for-agents-release.asc",
+      "size_bytes": 4065,
+      "sha256": "dadb52cc4908570e45637658a20b83efb13352e621210391f34962be10d8428f",
+      "role": "release-public-key",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": false
+    },
+    {
+      "name": "nginx-markdown-for-agents-source-v1.0.0-rc.1.tar.gz",
+      "size_bytes": 4766630,
+      "sha256": "13a35dfced04bfdc114738f4dd90cf907fd339124d5bb7feb2b1727d7b855458",
+      "role": "source-bundle",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": false
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.24.0-1.aarch64.rpm",
+      "size_bytes": 3174455,
+      "sha256": "65e9dfa9348bf2489de211795f370de1ec03d634253d965da20d760b5de5fed3",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.24.0.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.24.0-1.x86_64.rpm",
+      "size_bytes": 3182425,
+      "sha256": "0055e0a0eb4788b286b9f2650fd7e06622e63736c43170eddd7a4e05cb70c39b",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.24.0.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.26.3-1.aarch64.rpm",
+      "size_bytes": 3175451,
+      "sha256": "d3f8836d774f9e6a001a8d745c7656da9cad98d1fe05624c23a185920ed1bfc8",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.26.3.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.26.3-1.x86_64.rpm",
+      "size_bytes": 3183843,
+      "sha256": "82997dc140f643cbe111144c68b7c50937fa5115511f1e7d42701055cbb0817f",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.26.3.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.28.3-1.aarch64.rpm",
+      "size_bytes": 3176356,
+      "sha256": "0d530499ee177fc08359fcdedd3dc9ffc613ee0fef42b98168a2cbb70c706ede",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.28.3.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.28.3-1.x86_64.rpm",
+      "size_bytes": 3185012,
+      "sha256": "3ab00656a6658fdb65e7e0084d7f9cf30dac310bbbff983c380c1e0059126669",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.28.3.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.30.7-1.aarch64.rpm",
+      "size_bytes": 3179508,
+      "sha256": "77965aa60b9cad238567a7f37ff31e3667ca4fa15aefee346ef46f7c126c679a",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.30.7.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.30.7-1.x86_64.rpm",
+      "size_bytes": 3189056,
+      "sha256": "971242ceab6c7f916f460cc902f49667bd9ce31f2ff808b8a2fee2434178fd15",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.30.7.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.30.8-1.aarch64.rpm",
+      "size_bytes": 3179511,
+      "sha256": "4cf4e81520c6a8a708307979760d21ebbb8efbb0c4768ef7aec8d908a13b0009",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.30.8.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.30.8-1.x86_64.rpm",
+      "size_bytes": 3189056,
+      "sha256": "16a7c414edc09973612f8f2be3c982976eb8793d452cdcd0100de20c110f6e8b",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.30.8.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.31.10-1.aarch64.rpm",
+      "size_bytes": 3179401,
+      "sha256": "13116a5323ff9a28adf4dd159294c0078df0328ff80f9013db850d201f34e225",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.31.10.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.31.10-1.x86_64.rpm",
+      "size_bytes": 3187698,
+      "sha256": "32381367b14f3ffd789e0b364c9bdb35782f86d869375cfa59ff4d31ff492a1c",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.31.10.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.31.9-1.aarch64.rpm",
+      "size_bytes": 3179398,
+      "sha256": "91e61115121bc814725ddcf93d22fb1f608c6261e2f4638f93d6a5fd155b8e79",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.31.9.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.31.9-1.x86_64.rpm",
+      "size_bytes": 3187694,
+      "sha256": "f0596fc1962f1c3cca9e8e12129760e786e2f8483c69dd48a1f490d8f0e4d06b",
+      "role": "rpm-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "nvr": "1.0.0~bdudfaababfa-nginx1.31.9.1"
+      },
+      "package_signature": {
+        "result": "OK",
+        "header_digest": "OK",
+        "payload_digest": "OK",
+        "key_id": "d19a8a75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb",
+      "size_bytes": 3083970,
+      "sha256": "0ecc5765cd0ff0190f6ddf62f22b1e7aeaeb076d164f33ea11c00e6f42c139e3",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents-ubuntu",
+        "version": "1.0.0~bdudfaababfa-1ubuntu24.04",
+        "architecture": "amd64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_arm64.deb",
+      "size_bytes": 3080246,
+      "sha256": "e6ddf38a489d03bffaf0d74d92c34b9a3fed1e76395fe25619dc06b11b3c6f45",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents-ubuntu",
+        "version": "1.0.0~bdudfaababfa-1ubuntu24.04",
+        "architecture": "arm64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb",
+      "size_bytes": 3101650,
+      "sha256": "2d16ed22ffdd42fc71725536aae178aa845a00829537f4a0083df9cb8622a3e4",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents-ubuntu",
+        "version": "1.0.0~bdudfaababfa-1ubuntu26.04",
+        "architecture": "amd64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_arm64.deb",
+      "size_bytes": 3086836,
+      "sha256": "d8aea0c1be52e384f1e07aa75d0d716268ce8ab7e88405814719c9b6bec119e5",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents-ubuntu",
+        "version": "1.0.0~bdudfaababfa-1ubuntu26.04",
+        "architecture": "arm64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.24.0_amd64.deb",
+      "size_bytes": 3133458,
+      "sha256": "73573333104d56cd84a4bbd58cc739e581c4bf346caaa06a644741e07143475e",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.24.0",
+        "architecture": "amd64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.24.0_arm64.deb",
+      "size_bytes": 3141732,
+      "sha256": "d99841aab7b0596ffe6ed97058cf89f312e560a1723818d531589a3dc6e538f7",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.24.0",
+        "architecture": "arm64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.26.3_amd64.deb",
+      "size_bytes": 3134514,
+      "sha256": "926bf1d00b02fc7d7cfd8f03cfff0e5a3d51038c87926479bbafebd35d5a597f",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.26.3",
+        "architecture": "amd64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.26.3_arm64.deb",
+      "size_bytes": 3142992,
+      "sha256": "5fa9e1523be7610685b5842ae7abdf74a5f09ea04ef43869e487294dab2657fc",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.26.3",
+        "architecture": "arm64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.28.3_amd64.deb",
+      "size_bytes": 3135702,
+      "sha256": "86c46e3bf105a78995aa4b1cb6cf3009a5063d5efbf1246fe8ad13a461f306d4",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.28.3",
+        "architecture": "amd64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.28.3_arm64.deb",
+      "size_bytes": 3144048,
+      "sha256": "a409930fcf927700f8ab283ce703fb6c622f99c6772dced45b473fa41c2d264c",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.28.3",
+        "architecture": "arm64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.7_amd64.deb",
+      "size_bytes": 3141048,
+      "sha256": "3edd006a5bdf8ce8ce44470bc2d2e5776dc8d1b7c39d98f231b53f53ebe5036a",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.30.7",
+        "architecture": "amd64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.7_arm64.deb",
+      "size_bytes": 3147356,
+      "sha256": "989088c28611c237a7463e7998c87ef9b6378f373414b19ae3da13f5c4c0c1db",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.30.7",
+        "architecture": "arm64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.8_amd64.deb",
+      "size_bytes": 3141046,
+      "sha256": "f2ab59ccdfc202b3e3a17d59958a8db063ccf051bd8ab289024f1410962c5702",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.30.8",
+        "architecture": "amd64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.8_arm64.deb",
+      "size_bytes": 3147350,
+      "sha256": "11011089a2158b508e24d6b5d78863844b24e6abfe5a6b44480052be975fca53",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.30.8",
+        "architecture": "arm64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.31.10_amd64.deb",
+      "size_bytes": 3138800,
+      "sha256": "2997142b5b645ef33ae34d014b43bfb13a2e2d56f67f0ec202b429bc6f3e6f40",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.31.10",
+        "architecture": "amd64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.31.10_arm64.deb",
+      "size_bytes": 3147128,
+      "sha256": "ca3f154b787b13924903bff97b8067c5b67edd5a0c6d9a9bfb6adbd7a153bd95",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.31.10",
+        "architecture": "arm64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.31.9_amd64.deb",
+      "size_bytes": 3138798,
+      "sha256": "c76b9ea91395b162fe5350a418112bbcc44038acc0085afcb17cb598196d7f32",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.31.9",
+        "architecture": "amd64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.31.9_arm64.deb",
+      "size_bytes": 3147122,
+      "sha256": "47afeb2a3e312e17063e8c284ca4a4e8ca2472c2e248be14c9656105752d9fea",
+      "role": "deb-package",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true,
+      "package_metadata": {
+        "package": "nginx-module-markdown-for-agents",
+        "version": "1.0.0~bdudfaababfa-nginx1.31.9",
+        "architecture": "arm64"
+      },
+      "package_signature": {
+        "result": "OK",
+        "validsig": "15C792438EAA762B421E60D21E8D41E7D19A8A75"
+      }
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.24.0-glibc-aarch64.tar.gz",
+      "size_bytes": 3040350,
+      "sha256": "5438ce7d207e46442eacaf3375b9fa79d680ff7c3f0c4456559f09c866a6467f",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.24.0-glibc-x86_64.tar.gz",
+      "size_bytes": 3059556,
+      "sha256": "aae7bbc5d09c2f759fa08de811c38eb86e8b2b9d935f1f6127d199b665ce3d8b",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.24.0-musl-aarch64.tar.gz",
+      "size_bytes": 3051189,
+      "sha256": "d0051e1e7f5d635582270c97d9fd1070777d0e9ed20c03c92db2274ae64f5acf",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.24.0-musl-x86_64.tar.gz",
+      "size_bytes": 3071312,
+      "sha256": "13873a919a675c2d0edcabaf35d034827b6840157adc66e2f30e819c788d42a2",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.26.3-glibc-aarch64.tar.gz",
+      "size_bytes": 3041413,
+      "sha256": "d04a90018ac8e69450798deb7bb610e796b92846e75e7fece081708c67ef1cee",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.26.3-glibc-x86_64.tar.gz",
+      "size_bytes": 3060939,
+      "sha256": "07e211567f383b9485ed63430ace6df1ba0a8092fef290b01d5054dded23f03a",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.26.3-musl-aarch64.tar.gz",
+      "size_bytes": 3052117,
+      "sha256": "68e4833e30230d0a5bef1b9b8aaa691a1d33d217ea54ab38f380ec95ffb06e55",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.26.3-musl-x86_64.tar.gz",
+      "size_bytes": 3073609,
+      "sha256": "f6d68774d38d71b681c3dce83332fe8e5fee4722e25589a21f0daf640c9b27c3",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.28.3-glibc-aarch64.tar.gz",
+      "size_bytes": 3041934,
+      "sha256": "2280cb66cd7b2566b11dffc61bf34144556071d73f73416d2d8feb8a8924fa22",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.28.3-glibc-x86_64.tar.gz",
+      "size_bytes": 3061953,
+      "sha256": "2a4e5e4003c3e3754d9e0d0ded2fda1018cb3bbff163529374f9d559b2939f22",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.28.3-musl-aarch64.tar.gz",
+      "size_bytes": 3053752,
+      "sha256": "41f2823f65198fa6555639ef7387eef0402621df9f962a6bdffe8eb2501fbef3",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.28.3-musl-x86_64.tar.gz",
+      "size_bytes": 3074538,
+      "sha256": "88c651e38137eee6562aef76eb3ee41c09171cae0a9b72ecc3822821ed80afa5",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.30.7-glibc-aarch64.tar.gz",
+      "size_bytes": 3045749,
+      "sha256": "ce294ae3ce63bf6b1091e39141af3b996b04e8df8ae3cb5fa79623a36e19b6cd",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.30.7-glibc-x86_64.tar.gz",
+      "size_bytes": 3067769,
+      "sha256": "0ddd4f077ce5949d4a7b70810038084868a2a24fe648ada2ef126182cefbf856",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.30.7-musl-aarch64.tar.gz",
+      "size_bytes": 3056465,
+      "sha256": "79147a181e2e06e676565f3fb342eb4829ecfcdc53f4a8628a9540edcb967d25",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.30.7-musl-x86_64.tar.gz",
+      "size_bytes": 3076152,
+      "sha256": "9e2de7612a88b4b717504c6fffad85c19c14cdfd3c872fff880c53ec86a8631c",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.30.8-glibc-aarch64.tar.gz",
+      "size_bytes": 3045741,
+      "sha256": "c578543faa22c061337380c5116c955cf53c1c1e1c02b47457826c7104345129",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.30.8-glibc-x86_64.tar.gz",
+      "size_bytes": 3067774,
+      "sha256": "79a85005ee9e82a0d1d834685394a658459c37a1da4d14a49a9a3230557a0268",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.30.8-musl-aarch64.tar.gz",
+      "size_bytes": 3056467,
+      "sha256": "1bfa53a21a6d872720c37a4392e067f15d6b87349260054f8b2fa96d74ffa94d",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.30.8-musl-x86_64.tar.gz",
+      "size_bytes": 3075770,
+      "sha256": "59bf0fbb8f3da582eb610b4774f47df787468b11e7eff5f3c38d630436329d14",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.31.10-glibc-aarch64.tar.gz",
+      "size_bytes": 3048154,
+      "sha256": "5497860dab111dcc475051824d0fe1b79dece4dd116f16e8517cc7603d57881a",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.31.10-glibc-x86_64.tar.gz",
+      "size_bytes": 3066829,
+      "sha256": "ab2efba725cd61d6fdae24a3e93dbcbb4e02109da7678964232e702fffa3fe89",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.31.10-musl-aarch64.tar.gz",
+      "size_bytes": 3055883,
+      "sha256": "6241f3a910f403967ec94e260875f0da938d2caea4ab79a4391628e5e19a61ae",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.31.10-musl-x86_64.tar.gz",
+      "size_bytes": 3075888,
+      "sha256": "6feb67270991334b0ea7a814c4e4585cced76f7119a767ab25b142d4b4a15b2a",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.31.9-glibc-aarch64.tar.gz",
+      "size_bytes": 3048152,
+      "sha256": "0262a5d095d61fdbcae5108eedf378b725d02e0b9d63334743ef58da3b442992",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.31.9-glibc-x86_64.tar.gz",
+      "size_bytes": 3066871,
+      "sha256": "418392190d510c17dbe643a7eb2a2cdd6be21bf51f668d11f3ec21b315b045f0",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.31.9-musl-aarch64.tar.gz",
+      "size_bytes": 3055903,
+      "sha256": "e4e7659c79a93de76b9ce7dc26585d1435d2da13372da008372556c89074c1a0",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "ngx_http_markdown_filter_module-1.31.9-musl-x86_64.tar.gz",
+      "size_bytes": 3075850,
+      "sha256": "c77090621c624533527f72b7e67cae3d31683a0bc1dd89320730508176a48e49",
+      "role": "dynamic-module",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": true
+    },
+    {
+      "name": "release-manifest.json",
+      "size_bytes": 19655,
+      "sha256": "f0f71c75a52f1333628ef4c1cbc1bbc1aefcf0fa996e30cc7e234f7a56ff7ef1",
+      "role": "release-manifest",
+      "listed_in_sha256sums": true,
+      "checksum_match": true,
+      "listed_in_manifest_packages": false
+    }
+  ],
+  "checksum_file": {
+    "name": "SHA256SUMS",
+    "sha256": "c16b51fe1174d345607d3b5700814d22a98e4b094486235025f250db2ac32b8d",
+    "size_bytes": 8354,
+    "format": "sha256sum: '<64 hex>  <filename>'",
+    "sorted_by_filename": true,
+    "duplicate_names": [],
+    "duplicate_digests": [],
+    "covers_exactly_payload_plus_metadata": true,
+    "coverage_rule": "64 entries = 66 assets - SHA256SUMS - SHA256SUMS.asc",
+    "every_entry_present_on_disk": true,
+    "every_entry_digest_recomputed_and_matched": true
+  },
+  "manifest": {
+    "name": "release-manifest.json",
+    "sha256": "f0f71c75a52f1333628ef4c1cbc1bbc1aefcf0fa996e30cc7e234f7a56ff7ef1",
+    "size_bytes": 19655,
+    "schema_version": 1,
+    "project": "nginx-markdown-for-agents",
+    "version": "1.0.0-rc.1",
+    "top_level_keys": [
+      "schema_version",
+      "project",
+      "version",
+      "git",
+      "source",
+      "packages",
+      "integrity",
+      "workflow"
+    ],
+    "package_entry_count": 60,
+    "package_format_counts": {
+      "dynamic-module": 28,
+      "deb": 18,
+      "rpm": 14
+    },
+    "tier_field_present": false,
+    "records_source_commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+    "source_commit_matches_tag": true,
+    "records_workflow_run_id": "47297663773",
+    "records_qualification_run_id": false,
+    "source_bundle": {
+      "archive_url": "https://github.com/cnkang/nginx-markdown-for-agents/releases/download/v1.0.0-rc.1/nginx-markdown-for-agents-source-v1.0.0-rc.1.tar.gz",
+      "available": true,
+      "sha256": "13a35dfced04bfdc114738f4dd90cf907fd339124d5bb7feb2b1727d7b855458"
+    },
+    "integrity": {
+      "checksums": "SHA256SUMS",
+      "signature": "SHA256SUMS.asc",
+      "signature_available": true,
+      "signature_type": "gpg-detached-ascii-armored",
+      "signed_file": "SHA256SUMS"
+    },
+    "filename_set_equal_to_disk_minus_metadata": true,
+    "reverse_set_difference_manifest_missing_on_disk": [],
+    "reverse_set_difference_disk_unlisted": [
+      "SHA256SUMS",
+      "SHA256SUMS.asc",
+      "nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh",
+      "nginx-markdown-for-agents-release.asc",
+      "nginx-markdown-for-agents-source-v1.0.0-rc.1.tar.gz",
+      "release-manifest.json"
+    ],
+    "non_package_assets_allowed_by_validator": [
+      "release-manifest.json",
+      "SHA256SUMS (self)",
+      "SHA256SUMS.asc (self)",
+      "nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh",
+      "nginx-markdown-for-agents-release.asc",
+      "nginx-markdown-for-agents-source-v1.0.0-rc.1.tar.gz"
+    ],
+    "validator_command": "python3 \"packaging/scripts/validate-release-manifest.py\" -m \"release-assets/v1.0.0-rc.1/release-manifest.json\" -d \"release-assets/v1.0.0-rc.1\" --sha256sums \"release-assets/v1.0.0-rc.1/SHA256SUMS\" --version 1.0.0-rc.1 --require-bootstrap-assets",
+    "validator_exit_code": 0,
+    "validator_output": [
+      "release-manifest.json: all validations passed \u2713"
+    ]
+  },
+  "matrix": {
+    "file": "tools/release-matrix.json",
+    "entry_count": 51,
+    "tier_counts": {
+      "supported": 48,
+      "best-effort": 2,
+      "experimental": 1
+    },
+    "expected": {
+      "total": 51,
+      "supported": 48,
+      "best-effort": 2,
+      "experimental": 1
+    },
+    "matches_expected": true,
+    "dynamic_module_rows_match_manifest_1to1": true,
+    "note": "Tier counts live in tools/release-matrix.json. release-manifest.json carries no tier field; its 60 package entries are build outputs (28 dynamic-module + 18 deb + 14 rpm), not matrix rows."
+  },
+  "signature": {
+    "signed_file": "SHA256SUMS",
+    "signature_file": "SHA256SUMS.asc",
+    "signature_file_sha256": "969a3fb7bf7a2767892d1f4f59ebec71fa480d052f51bce82d1b70a48f25287d",
+    "format": "gpg-detached-ascii-armored",
+    "gpg_exit_code": 0,
+    "status": "GOOD",
+    "status_text": "Good signature from \"nginx-markdown-for-agents Release Signing Key <555836+cnkang@users.noreply.github.com>\" [unknown]",
+    "trust_warning": "WARNING: This key is not certified with a trusted signature! (expected in an isolated keyring; trust is anchored by pinned fingerprint)",
+    "validsig_fingerprint": "15C792438EAA762B421E60D21E8D41E7D19A8A75",
+    "goodsig_key_id": "1E8D41E7D19A8A75",
+    "primary_fingerprint_from_signature": "7A3743687FEEE0313128355038724643EA12C02A",
+    "signature_timestamp_utc": "2026-12-04T08:54:13Z",
+    "key_ids": {
+      "primary_fingerprint": "7A3743687FEEE0313128355038724643EA12C02A",
+      "signing_subkey_fingerprint": "15C792438EAA762B421E60D21E8D41E7D19A8A75",
+      "primary_long_key_id": "38724643EA12C02A",
+      "subkey_long_key_id": "1E8D41E7D19A8A75",
+      "uid": "nginx-markdown-for-agents Release Signing Key <555836+cnkang@users.noreply.github.com>",
+      "algorithm": "RSA 4096",
+      "primary_created": "2026-05-20T08:42:55Z",
+      "primary_expires": "2031-05-19T08:42:55Z",
+      "subkey_created": "2026-05-20T08:44:08Z",
+      "subkey_expires": "2028-05-19T08:44:08Z"
+    },
+    "public_key_asset": {
+      "name": "nginx-markdown-for-agents-release.asc",
+      "sha256": "dadb52cc4908570e45637658a20b83efb13352e621210391f34962be10d8428f",
+      "matches_repo_trust_anchor": true
+    },
+    "pinned_match": {
+      "primary": true,
+      "signing_subkey": true
+    }
+  },
+  "package_identity": {
+    "mapper": "packaging/scripts/release_version.py::packaging_versions",
+    "mapping": {
+      "1.0.0-rc.1": {
+        "deb_version": "1.0.0~bdudfaababfa",
+        "rpm_version": "1.0.0~bdudfaababfa",
+        "deb_package_version": "1.0.0~bdudfaababfa-nginx1.28.3",
+        "rpm_nvr": "1.0.0~bdudfaababfa-nginx1.28.3.1",
+        "nginx_version": "1.28.3"
+      },
+      "1.0.0": {
+        "deb_version": "1.0.0",
+        "rpm_version": "1.0.0"
+      },
+      "0.9.4": {
+        "deb_version": "0.9.4",
+        "rpm_version": "0.9.4"
+      }
+    },
+    "encoding": "core + '~' + letter-encoded prerelease; each SemVer character -> two letters, numeric identifiers get an order-preserving length prefix",
+    "ordering_proof": {
+      "dpkg_rc1_lt_1_0_0": true,
+      "dpkg_rc1_gt_0_9_4": true,
+      "rpm_vercmp_output_rc1_vs_1_0_0_and_0_9_4": "-1\t \t1",
+      "rpm_vercmp_rc1_lt_1_0_0": true,
+      "rpm_vercmp_rc1_gt_0_9_4": true,
+      "repo_ordering_test": "packaging/tests/test-version-ordering.sh",
+      "repo_ordering_test_exit": 0,
+      "repo_ordering_test_summary": [
+        "Results: 24 passed, 0 failed, 0 not run"
+      ]
+    },
+    "observed_package_metadata": {
+      "deb_distinct_versions": [
+        "1.0.0~bdudfaababfa-1ubuntu24.04",
+        "1.0.0~bdudfaababfa-1ubuntu26.04",
+        "1.0.0~bdudfaababfa-nginx1.24.0",
+        "1.0.0~bdudfaababfa-nginx1.26.3",
+        "1.0.0~bdudfaababfa-nginx1.28.3",
+        "1.0.0~bdudfaababfa-nginx1.30.7",
+        "1.0.0~bdudfaababfa-nginx1.30.8",
+        "1.0.0~bdudfaababfa-nginx1.31.10",
+        "1.0.0~bdudfaababfa-nginx1.31.9"
+      ],
+      "rpm_distinct_nvr_versions": [
+        "1.0.0~bdudfaababfa"
+      ]
+    }
+  },
+  "tag": {
+    "name": "v1.0.0-rc.1",
+    "object_type": "annotated tag (git cat-file -t = tag)",
+    "object_id": "d80872a3f49b299f527b63a912e0274fae1a1074",
+    "target_commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+    "tagger": "Kang <555836+cnkang@users.noreply.github.com>",
+    "tagger_date": "2026-12-04T16:27:08+08:00",
+    "message": "nginx-markdown-for-agents 1.0.0-rc.1",
+    "gpg_signed": false,
+    "git_verify_tag_exit": 1,
+    "git_verify_tag_output": "error: no signature found",
+    "policy_references": {
+      "release/signing-policy.json": "artifact_types = source_archive, dynamic_module, deb, rpm, oci, homebrew_formula_source, homebrew_bottle. No git_tag entry.",
+      "docs/guides/GPG_KEY_MANAGEMENT.md": "No mention of git tag signing (0 matches for 'tag').",
+      ".github/workflows/release-packages.yml": "No 'git tag' creation and no 'git verify-tag' step; the workflow triggers on an existing tag push.",
+      "docs/guides/UPGRADE-TO-0.9.2.md": "Contains an example that calls 'git verify-tag' and states 'A signed tag proves tag ownership'. This is consumer guidance for 0.9.2, not a release-contract requirement.",
+      "docs/guides/UPGRADE-TO-1.0.0-rc.1.md": "No 'git verify-tag' instruction."
+    },
+    "required_by_current_policy": false,
+    "policy_basis": "No policy file, workflow step, or release gate requires a signed tag. Tag integrity is instead enforced by the active 'protect-release-tags' ruleset (deletion, update, non_fast_forward) on refs/tags/v*.",
+    "ruleset": {
+      "id": 21691383,
+      "name": "protect-release-tags",
+      "enforcement": "active",
+      "rules": [
+        "deletion",
+        "non_fast_forward",
+        "update"
+      ]
+    }
+  },
+  "negative_checks": [
+    {
+      "id": "N1",
+      "case": "Mutate one byte in a published package",
+      "target": "ngx_http_markdown_filter_module-1.31.9-glibc-aarch64.tar.gz",
+      "tool": "shasum -a 256 -c SHA256SUMS",
+      "result": "REJECTED-AS-EXPECTED",
+      "evidence": "ngx_http_markdown_filter_module-1.31.9-glibc-aarch64.tar.gz: FAILED"
+    },
+    {
+      "id": "N1b",
+      "case": "Same mutation through the repo manifest validator",
+      "tool": "packaging/scripts/validate-release-manifest.py --sha256sums",
+      "result": "REJECTED-AS-EXPECTED",
+      "evidence": "packages[56]: SHA256 mismatch ... manifest=0262a5d0..., actual=214e6325...",
+      "exit_code": 1
+    },
+    {
+      "id": "N2",
+      "case": "Verify SHA256SUMS.asc with an unrelated key that carries the same UID",
+      "tool": "gpg --verify (keyring contains only throwaway key FE93948466A3E98365E365BF71772176CCA1DF85)",
+      "result": "REJECTED-AS-EXPECTED",
+      "evidence": "[GNUPG:] ERRSIG 1E8D41E7D19A8A75 ... [GNUPG:] NO_PUBKEY 1E8D41E7D19A8A75",
+      "exit_code": 2
+    },
+    {
+      "id": "N2b",
+      "case": "Verify the pinned signature against tampered signed data",
+      "tool": "gpg --verify SHA256SUMS.asc <tampered SHA256SUMS>",
+      "result": "REJECTED-AS-EXPECTED",
+      "evidence": "[GNUPG:] BADSIG 1E8D41E7D19A8A75 ... gpg: BAD signature",
+      "exit_code": 1
+    },
+    {
+      "id": "N3",
+      "case": "Delete one package entry from release-manifest.json",
+      "removed": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.24.0-1.aarch64.rpm",
+      "tool": "validate-release-manifest.py --sha256sums",
+      "result": "REJECTED-AS-EXPECTED",
+      "evidence": "Unexpected file in SHA256SUMS: nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.24.0-1.aarch64.rpm",
+      "exit_code": 1
+    },
+    {
+      "id": "N4",
+      "case": "Duplicate one entry in SHA256SUMS",
+      "duplicated": "nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh",
+      "tool": "validate-release-manifest.py --sha256sums",
+      "result": "REJECTED-AS-EXPECTED",
+      "evidence": "Duplicate file in SHA256SUMS: nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh",
+      "exit_code": 1
+    }
+  ],
+  "provenance": {
+    "policy_file": "release/provenance-policy.json (release.provenance-policy.v1, frozen 2026-08-05)",
+    "policy_requires_as_release_asset": [
+      "release-manifest.json with source URL, source git commit, and per-file sha256 (source_archive provenance form)",
+      "SHA256SUMS listed in the manifest integrity block and signed as SHA256SUMS.asc"
+    ],
+    "policy_requires_as_ci_evidence_not_asset": [
+      "candidate-release-artifact-index.json (deb/rpm/dynamic-module provenance)",
+      "package-abi-manifest.json",
+      "SBOM entry bound in sbom-index.json (SPDX JSON, producer anchore/sbom-action in supply-chain.yml)",
+      "security-scan-report.json"
+    ],
+    "embedded_in_packages": [
+      "deb: _gpgorigin member (debsigs --sign=origin)",
+      "rpm: V4 RSA/SHA512 header signature"
+    ],
+    "release_asset_satisfaction": {
+      "release_manifest_present": true,
+      "release_manifest_source_url_matches_tag": true,
+      "release_manifest_source_sha256_matches_bundle": true,
+      "sha256sums_signed": true,
+      "deb_embedded_signatures": "18/18",
+      "rpm_embedded_signatures": "14/14"
+    },
+    "source_bundle_content_matches_commit": {
+      "checked": true,
+      "commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "blobs_compared": 1568,
+      "symlinks_compared": 13,
+      "blob_mismatches": 0,
+      "symlink_mismatches": 0,
+      "missing_from_bundle": 0,
+      "extra_in_bundle": 0,
+      "method": "git ls-tree -r <commit> vs extracted tarball; content compared with git hash-object"
+    },
+    "sbom": {
+      "required_as_release_asset": false,
+      "required_as_ci_evidence": true,
+      "sbom_asset_present_in_release": false,
+      "sbom_artifact_in_publication_run": false,
+      "supply_chain_workflow_run_for_commit": null,
+      "status": "BLOCKED",
+      "reason": "release/provenance-policy.json requires an SPDX JSON SBOM bound in sbom-index.json, produced by supply-chain.yml. No Supply Chain Visibility run exists for commit 3c123851, and the release-packages run published no SBOM artifact or sbom-index.json. The release contract does not require an SBOM as a release asset, so this is missing evidence, not a missing asset."
+    },
+    "artifact_registry": {
+      "gate": "make artifact-registry-check (tools/release/gates/validate_artifact_registry.py)",
+      "runs_for_this_release": "not retrievable from published assets; the gate runs pre-freeze in CI",
+      "status": "NOT_VERIFIED"
+    }
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "severity": "evidence",
+      "status": "BLOCKED",
+      "item": "SBOM / sbom-index.json",
+      "detail": "No Supply Chain Visibility run for 3c123851 and no SBOM artifact in run 47297663773. Policy requires SBOM as CI evidence, not as a release asset."
+    },
+    {
+      "id": "G2",
+      "severity": "info",
+      "status": "NOT_APPLICABLE",
+      "item": "Git tag GPG signature",
+      "detail": "The v1.0.0-rc.1 annotated tag is unsigned. No policy file or workflow requires a signed tag; tag immutability is enforced by the protect-release-tags ruleset."
+    },
+    {
+      "id": "G3",
+      "severity": "info",
+      "status": "RECORDED",
+      "item": "Qualification run id in manifest",
+      "detail": "release-manifest.json records the publication run 47297663773 only. Qualification run 47261278708 is not recorded in the manifest. No policy clause requires it there."
+    },
+    {
+      "id": "G4",
+      "severity": "info",
+      "status": "RECORDED",
+      "item": "Manifest entry count vs matrix",
+      "detail": "Manifest has 60 package entries; the canonical matrix has 51 rows. Tier counts 48/2/1 match the matrix, not the manifest. The 28 dynamic-module rows match 1:1; the extra deb/rpm entries are generic packages built for every glibc matrix NGINX version."
+    }
+  ],
+  "verdict": {
+    "asset_integrity": "PASS",
+    "checksum_coverage": "PASS",
+    "signature": "PASS",
+    "manifest_structure": "PASS",
+    "package_identity_ordering": "PASS",
+    "negative_checks": "PASS",
+    "source_bundle_provenance": "PASS",
+    "sbom_evidence": "BLOCKED",
+    "tag_signature": "NOT_REQUIRED_BY_POLICY (tag is unsigned; recorded as fact)"
+  }
+}

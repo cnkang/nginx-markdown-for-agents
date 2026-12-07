@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0.0",
+  "report_type": "quality_report",
+  "timestamp": "2026-12-07T04:15:00Z",
+  "comparison": {
+    "baseline_version": "v0.9.4",
+    "baseline_commit": "3df390f8",
+    "current_version": "v1.0.0-rc.1",
+    "current_commit": "3c123851"
+  },
+  "markdown_quality": {
+    "heading_preservation": {
+      "status": "PASS",
+      "details": "All heading levels (h1-h6) preserved in conversion. Verified via simple/headings fixture and module baseline response_correctness.heading_present = true"
+    },
+    "paragraph_completeness": {
+      "status": "PASS",
+      "details": "Paragraphs fully converted without truncation. Token reduction ~28% indicates boilerplate removal while retaining content."
+    },
+    "link_correctness": {
+      "status": "PASS",
+      "details": "All link types (absolute, relative, anchor, mailto) converted correctly. Verified via simple/links fixture (53/53 fixtures converted)"
+    },
+    "code_blocks": {
+      "status": "PASS",
+      "details": "Fenced code blocks with language tags preserved. Inline code converted. Verified via simple/code-blocks, streaming/code-blocks-mixed"
+    },
+    "tables": {
+      "status": "PASS",
+      "details": "HTML tables converted to Markdown pipe tables. Verified via simple/tables, benchmark/tables, streaming/high-risk-tables"
+    },
+    "lists": {
+      "status": "PASS",
+      "details": "Ordered, unordered, and nested lists preserved. Verified via simple/lists, streaming/nested-lists-deep"
+    },
+    "nesting": {
+      "status": "PASS",
+      "details": "Deeply nested structures handled correctly. Verified via edge-cases/deeply-nested, streaming/nested-lists-deep"
+    },
+    "unicode_cjk": {
+      "status": "PASS",
+      "details": "UTF-8, CJK, RTL, emoji, special characters all handled. Verified via encoding/utf8, encoding/special-chars, encoding/rtl-text"
+    },
+    "truncation": {
+      "status": "PASS",
+      "details": "No truncation observed. All 53 fixtures fully converted including large/large-64mb (64 MB input)"
+    },
+    "noise_removal": {
+      "status": "PASS",
+      "details": "Boilerplate, navigation, scripts, styles removed. prune_noise_regions feature active. Verified via boilerplate-heavy fixtures"
+    },
+    "dangerous_url_handling": {
+      "status": "PASS",
+      "details": "javascript: and data: URLs sanitized/removed per converter security design"
+    },
+    "determinism": {
+      "status": "PASS",
+      "details": "Both v0.9.4 and v1.0.0-rc.1 produce byte-identical output across repeated runs (53/53 fixtures)"
+    }
+  },
+  "fixture_level_validation": {
+    "total_fixtures": 53,
+    "converted": 53,
+    "skipped": 0,
+    "failed_open": 0,
+    "failure_corpus": 10,
+    "page_type_coverage": {
+      "clean-article": 26,
+      "documentation": 4,
+      "nav-heavy": 2,
+      "boilerplate-heavy": 2,
+      "complex-common": 19
+    },
+    "conversion_result_distribution": {
+      "converted": 53,
+      "skipped": 0,
+      "failed-open": 0
+    }
+  },
+  "regression_check": {
+    "thresholds": "perf/quality-thresholds.json",
+    "corpus_comparison_verdict": "pass",
+    "no_regressions_detected": true,
+    "details": "All quality metrics within thresholds. Token reduction identical (28.1%). Fallback rate 0.0%. Latency changes within warning thresholds."
+  }
+}
