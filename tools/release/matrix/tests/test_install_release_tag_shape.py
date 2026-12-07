@@ -87,12 +87,10 @@ def test_main_flow_uses_the_shape_helper() -> None:
 
 @pytest.mark.parametrize("tag", ACCEPTED_TAGS + REJECTED_TAGS)
 def test_installer_agrees_with_the_shared_semver_grammar(
-    function_block: Path, tag: str
+    function_block: Path, tag: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The installer and tools/lib/semver.py must accept the same tags."""
-    import sys
-
-    sys.path.insert(0, str(REPO_ROOT))
+    monkeypatch.syspath_prepend(str(REPO_ROOT))
     from tools.lib.semver import is_release_version
 
     normalized = tag[1:] if tag.startswith("v") else tag
