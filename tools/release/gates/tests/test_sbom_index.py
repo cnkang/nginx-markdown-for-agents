@@ -253,7 +253,7 @@ def test_generator_refuses_a_missing_sbom(tmp_path: Path) -> None:
         )
 
 
-def test_cli_exit_codes(tmp_path: Path) -> None:
+def _cli_fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
     manifest_path = tmp_path / "manifest.json"
     manifest_path.write_text(json.dumps(_manifest()), encoding="utf-8")
     good = tmp_path / "good.json"
@@ -262,7 +262,11 @@ def test_cli_exit_codes(tmp_path: Path) -> None:
     bad_index = _index()
     bad_index["candidate_sha"] = OTHER_CANDIDATE
     bad.write_text(json.dumps(bad_index), encoding="utf-8")
+    return manifest_path, good, bad
 
+
+def test_cli_accepts_a_valid_index(tmp_path: Path) -> None:
+    manifest_path, good, _ = _cli_fixture(tmp_path)
     assert (
         validator_cli.main(
             [
@@ -278,6 +282,10 @@ def test_cli_exit_codes(tmp_path: Path) -> None:
         )
         == 0
     )
+
+
+def test_cli_rejects_a_wrong_candidate(tmp_path: Path) -> None:
+    manifest_path, _, bad = _cli_fixture(tmp_path)
     assert (
         validator_cli.main(
             [
@@ -293,6 +301,10 @@ def test_cli_exit_codes(tmp_path: Path) -> None:
         )
         == 1
     )
+
+
+def test_cli_rejects_a_missing_index(tmp_path: Path) -> None:
+    manifest_path, _, _ = _cli_fixture(tmp_path)
     assert (
         validator_cli.main(
             [
@@ -308,6 +320,7 @@ def test_cli_exit_codes(tmp_path: Path) -> None:
         )
         == 1
     )
+
 
 def test_input_path_outside_the_root_is_rejected(tmp_path: Path) -> None:
     outside = tmp_path.parent / "outsider.json"

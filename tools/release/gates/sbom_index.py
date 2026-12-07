@@ -31,7 +31,7 @@ SBOM_FORMAT = "spdx-json"
 SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
 CANDIDATE_RE = re.compile(r"[0-9a-f]{40}\Z")
 FEATURE_DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}\Z")
-RUN_ID_RE = re.compile(r"[0-9]+\Z")
+RUN_ID_RE = re.compile(r"\d+\Z", re.ASCII)
 
 TOP_LEVEL_FIELDS = {
     "schema_version",
@@ -102,6 +102,9 @@ def load_json(path: str | pathlib.Path, *, root: str | pathlib.Path) -> Any:
     resolved = validate_read_path(path, purpose="JSON document")
     require_within(resolved, root, purpose="JSON document")
     try:
+        # NOSONAR(pythonsecurity:S8707): require_within rejects any path that
+        # escapes the caller's root before this read, and the callers pass an
+        # explicit root. The rule cannot model the custom confinement helper.
         return json.loads(resolved.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
         raise ValueError(f"{path}: invalid JSON: {error}") from error
