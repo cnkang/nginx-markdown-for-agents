@@ -1,0 +1,57 @@
+# LTS Maintenance Cost Ledger
+
+This ledger records the measurable maintenance cost for the v1.0 LTS line. The
+maintainer updates this ledger at each release and review cycle. The goal is to
+keep the model grounded in observed effort, not estimates.
+
+All time is in wall-clock hours for the maintainer. Agent execution and CI
+runtime are separate columns.
+
+| Period | Human (hrs) | Agent (hrs) | CI runs | CI runtime (hrs) | Failed runs | Upstream compat incidents | Dependency incidents | Release approval work (hrs) | Platform-specific work (hrs) | Manual troubleshooting (hrs) | Notes |
+|--------|-------------|-------------|---------|------------------|-------------|---------------------------|----------------------|-----------------------------|------------------------------|------------------------------|-------|
+|| 2026-12 (Week 3) | | | | | | | | | | | In progress. Fill at Week 3 closeout |
+|| 2026-12 (RC.1 publication) | | | | | | | | | | | 47261278708 qualification. 47297663773 publication |
+| 2026-11 (v0.9.4) | | | | | | | | | | |  |
+
+## Definitions
+
+- **Human**: Maintainer time making decisions, reviewing evidence, running local
+  gates, writing documentation, communicating approvals.
+- **Agent**: Autonomous agent execution time (this session and delegates).
+- **CI runs**: Number of GitHub Actions workflow runs triggered for this period.
+- **CI runtime**: Sum of wall-clock time across all CI jobs in the period.
+- **Failed runs**: Runs that concluded `failure` or `cancelled` without a
+  superseding success on the same commit.
+- **Upstream compat incidents**: nginx.org or Ubuntu archive changes that
+  required a matrix update or rebuild outside a scheduled release.
+- **Dependency incidents**: Dependabot PRs that required investigation or a
+  notice-coverage fix before they could merge.
+- **Release approval work**: Time from qualification to tag push, including
+  protected environment approvals and signing.
+- **Platform-specific work**: Time spent on a single architecture, libc, or
+  NGINX origin that the maintainer cannot generalize (for example arm64 emulation quirks,
+  musl toolchain issues).
+- **Manual troubleshooting**: Time reproducing a CI failure locally that the
+  automation did not catch.
+
+## How to use
+
+At the end of each cycle (Week N, each RC, GA, each patch), add a row with
+actual numbers. The maintainer reviews the trend before committing to the next
+support period. If the average human hours per cycle exceed the sustainable
+budget, the maintainer adjusts the model (scope reduction, automation investment,
+or support period change).
+
+## Current observations
+
+- The 48 supported rows do not require 48 separate human operations. The
+  promotion tooling and the release workflow handle them in batch. The
+  promotion decision and the release approval gate dominate the human cost.
+- CI runtime is the largest measurable cost. The canonical environment runs on
+  ubuntu-latest. Local runs on macOS arm64 are non-canonical and not a
+  substitute for the gates.
+- Dependency incidents so far are notice-coverage syncs, not security
+  advisories. The tooling catches drift. The fix is a lockfile update and a
+  notice file refresh.
+- Platform-specific work concentrates on arm64 emulation in Docker for
+  amd64 targets. The maintainer uses native arm64 hardware for the native column.

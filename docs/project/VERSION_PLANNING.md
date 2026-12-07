@@ -151,6 +151,119 @@ directive source and the HTTP tests, a reduction of the support matrix, and one
 non-behavioral test edit. `INDEX.json` records those deltas with their
 rationale, so the audit reports what changed instead of claiming a zero diff.
 
+## v1.0 LTS Operating Model (Proposed)
+
+This section proposes the practical solo-maintainer operating model for the
+v1.0 LTS line. It does not take effect until the maintainer approves its
+public commitments. The current policy in `SECURITY.md` and this document
+governs the 0.9.x line until GA.
+
+### Support period and maintenance line
+
+- Initial support period: 12 months from the GA date of v1.0.0.
+- One active 1.0.x maintenance line. No simultaneous maintenance of multiple
+  active release branches.
+- Review the support scope after six months. Adjust only with maintainer
+  approval and a documented rationale.
+- Security and critical correctness fixes receive priority.
+- Compatible NGINX and Ubuntu updates remain supported according to the
+  existing compatibility support policy.
+
+### Release eligibility
+
+| Release type | Criteria | Cadence |
+|---|---|---|
+| Patch (1.0.x) | Security fix, crash or memory-safety defect, HTTP contract regression, streaming corruption, resource leak, supported-platform install failure, broken published package, or material performance regression against the GA baseline. | As needed. Target <= 30 days from triage for security. |
+| Minor (1.y.0) | Not planned. If a compatible opt-in feature is necessary, it follows the semantic versioning rules in the Post-v1.0 section and requires a separate maintainer decision. | Not applicable unless approved. |
+
+### Security release procedure
+
+1. Receive report via GitHub Security Advisories or the private channel in
+   `SECURITY.md`.
+2. Acknowledge within 14 calendar days. Complete initial triage within 45
+   calendar days when sufficient detail is available.
+3. If critical: prepare a minimal fix on the 1.0.x branch, run the full
+   qualification (build, test, release gates, cross-release compatibility,
+   install verification, performance regression check), and publish a patch
+   release with CVE reference in the release notes.
+4. If lower severity: fix in the next planned patch or evaluate a minor
+   release if the fix requires an additive API.
+5. Coordinate disclosure and release timing with the reporter.
+
+### Upstream NGINX update procedure
+
+1. The weekly discovery workflow (`update-matrix.yml`) adds new nginx.org
+   stable/mainline versions as `best-effort`, `pending`.
+2. Maintainer runs the release workflow on a branch to build, load, and
+   request-check the new target.
+3. The maintainer promotes evidence with `promote_matrix.py --evidence ...` which also
+   demotes the superseded patch of the same minor track to `best-effort`.
+4. The maintainer regenerates the matrix and `make release-matrix-check` passes.
+5. The new row becomes `supported` and release-blocking.
+
+This is the existing procedure. The LTS model does not change it.
+
+### Ubuntu package ABI update procedure
+
+When Ubuntu publishes a new NGINX revision in the same ABI, update the matrix
+revision and the evidence before the next release. When Ubuntu publishes a
+revision with a new ABI, rebuild the module, publish a new package, and write
+an operations note before the next release. This is the existing procedure.
+
+### Dependency update policy
+
+- The maintainer defers routine dependency updates during the LTS freeze window unless
+  they address a security advisory or a demonstrated compatibility regression.
+- Security-critical updates: prepare a minimal fix, run the full qualification,
+  evaluate whether RC.2 is necessary (see the RC.2 decision framework).
+- The `dependabot-sync.yml` workflow and `sync_dependency_surfaces.py` tooling
+  remain the single source of truth for surface drift and notices coverage.
+
+### Supported, best-effort, and experimental tiers
+
+The three tiers defined in the Compatibility Support Policy remain unchanged.
+This model proposes no tier changes.
+
+### Platform promotion and retirement policy
+
+- A platform promoted to `supported` must have at least one release cycle of
+  `best-effort` evidence and a successful promotion run before it blocks a
+  release.
+- The maintainer announces a platform retired to `unsupported` in the release notes and
+  the operations note, with a minimum one-release grace period.
+
+### Release qualification requirements
+
+Every patch release must pass:
+
+- `make build`, `make test`, `make test-nginx-unit`
+- `make compatibility-contract-check`, `make compatibility-contract-tests`
+- `make public-surface-drift-check`, `make schema-drift-check`
+- `make release-matrix-check`, `make package-version-ordering-check`
+- `make test-package-compatibility`
+- `make release-pytest-check`, `make docs-check`
+- `make complexity-check`, `make harness-quick-checks`
+- The full `release-gates-check-all` evidence chain (canonical environment)
+
+The maintainer records a release gate that cannot run locally as unavailable with
+the reason. The maintainer does not lower any threshold.
+
+### End-of-support communication
+
+At least 90 days before the end of the initial 12-month period, the maintainer
+publishes a support-update notice stating whether the maintainer extends
+support, shortens it, or ends it on schedule. The notice includes the migration path.
+
+### Exception handling for security-related incompatibilities
+
+If a security fix necessarily breaks a frozen contract (directive behavior,
+ABI layout, HTTP representation), the maintainer releases the fix as a patch
+and documents the incompatibility in the release notes and the migration guide,
+the maintainer states plainly. The maintainer records the decision and
+rationale in the version planning document.
+
+---
+
 ## Post-v1.0 Compatibility Policy
 
 The project follows semantic versioning for public runtime behavior.
@@ -183,6 +296,7 @@ evidence, not active compatibility rules.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0 LTS model | 2026-12-07 | Main agent | Proposed v1.0 LTS operating model with support period, patch eligibility, security procedure, and maintainer duties |
 | 1.0.0-rc.1 | 2026-11-25 | Hermes | Recorded the candidate identity and the verified repository release settings |
 | 0.9.4 | 2026-11-22 | Codex | Recorded the published compatibility release and updated current release guidance |
 | 0.9.3 | 2026-11-02 | Hermes | Wrote the published release state and set the release date |
