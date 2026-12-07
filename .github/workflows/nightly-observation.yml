@@ -102,12 +102,16 @@ jobs:
       - name: Run NGINX C unit test suite
         run: make test-nginx-unit
 
-      - name: Run coverage gates
-        run: |
-          make coverage-rust
-          make coverage-c
+      # AGENTS.md Rule 25 is a blocking floor (80% aggregate, 90% critical).
+      # `make coverage-gate` runs the same measurement recipes the nightly
+      # used to call directly and then enforces that floor, so this step
+      # cannot be read as a gate that passed without checking a threshold.
+      - name: Run coverage gate (Rule 25 — 80% aggregate, 90% critical)
+        run: make coverage-gate
 
-      - name: Run fuzz smoke
+      # 14 targets at -max_total_time=5 start each harness and prove it links;
+      # this is a smoke check, not a fuzzing campaign.
+      - name: Run fuzz smoke (14 targets × 5 s — harness check, not a campaign)
         run: make test-rust-fuzz-smoke
 
       - name: Upload coverage reports
