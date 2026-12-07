@@ -15,6 +15,11 @@ on:
         required: false
         default: false
         type: boolean
+      test_ref:
+        description: "Optional ref (branch/tag/SHA) for harness/validators; candidate builds from dispatch ref"
+        required: false
+        default: ""
+        type: string
 
 permissions: {}
 
@@ -27,10 +32,43 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout repository
+      - name: Checkout candidate repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Record candidate SHA
+        id: candidate-sha
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "ref=$(git describe --tags --exact-match HEAD 2>/dev/null || echo 'no-tag')" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout harness from test_ref (if provided)
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_ref != '' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.inputs.test_ref }}
+          path: test-harness
+          persist-credentials: false
+
+      - name: Record harness SHA
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_ref != '' }}
+        id: harness-sha
+        working-directory: test-harness
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "ref=$(git describe --tags --exact-match HEAD 2>/dev/null || echo 'no-tag')" >> "$GITHUB_OUTPUT"
+
+      - name: Validate harness matches candidate
+        if: ${{ github.event.name == 'workflow_dispatch' && github.event.inputs.test_ref != '' }}
+        run: |
+          # The harness must be an ancestor of the candidate (or same) to ensure
+          # we are qualifying the immutable candidate with a fixed/improved harness
+          cd test-harness
+          git merge-base --is-ancestor "${{ steps.harness-sha.outputs.sha }}" "${{ steps.candidate-sha.outputs.sha }}" || {
+            echo "ERROR: Harness SHA ${{ steps.harness-sha.outputs.sha }} is not an ancestor of candidate SHA ${{ steps.candidate-sha.outputs.sha }}"
+            exit 1
+          }
 
       - name: Set up Rust toolchain
         uses: ./.github/actions/setup-rust
@@ -86,6 +124,30 @@ jobs:
             --platform "${PLATFORM}" \
             --tiers small medium medium-front-matter large-1m
 
+      - name: Inject candidate and harness SHA evidence
+        if: ${{ github.event.name == 'workflow_dispatch' && github.event.inputs.test_ref != '' }}
+        env:
+          PLATFORM: ${{ steps.platform.outputs.name }}
+          CANDIDATE_SHA: ${{ steps.candidate-sha.outputs.sha }}
+          CANDIDATE_REF: ${{ steps.candidate-sha.outputs.ref }}
+          HARNESS_SHA: ${{ steps.harness-sha.outputs.sha }}
+          HARNESS_REF: ${{ steps.harness-sha.outputs.ref }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          path = f"perf/reports/perf-measurement-{os.environ['PLATFORM']}.json"
+          with open(path, encoding="utf-8") as f:
+              data = json.load(f)
+          data.setdefault("evidence", {})
+          data["evidence"]["candidate_sha"] = os.environ["CANDIDATE_SHA"]
+          data["evidence"]["candidate_ref"] = os.environ["CANDIDATE_REF"]
+          data["evidence"]["harness_sha"] = os.environ["HARNESS_SHA"]
+          data["evidence"]["harness_ref"] = os.environ["HARNESS_REF"]
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2)
+          PY
+
       - name: Run perf gate Python tests
         # Parallelise the perf suite the same way ci.yml does.  This job
         # already installs requirements-dev.txt, so pytest-xdist is present;
@@ -98,17 +160,23 @@ jobs:
         # second bind fails and the harness reports "Upstream mock failed to
         # start on port 19100".  Measured 3 failures in 12 runs before this
         # was set.  Keeping a whole file on one worker serialises them.
-        run: python3 -m pytest -n 4 --dist=loadfile tools/perf/tests/ -v
+        env:
+          TEST_HARNESS_PATH: ${{ github.event.inputs.test_ref != '' && 'test-harness' || '' }}
+        run: |
+          python3 -m pytest -n 4 --dist=loadfile ${TEST_HARNESS_PATH:+$TEST_HARNESS_PATH/}tools/perf/tests/ -v
 
       - name: Run local runner output path tests
-        run: tools/perf/tests/test_local_runner_output_paths.sh
+        env:
+          TEST_HARNESS_PATH: ${{ github.event.inputs.test_ref != '' && 'test-harness' || '' }}
+        run: ${TEST_HARNESS_PATH:+$TEST_HARNESS_PATH/}tools/perf/tests/test_local_runner_output_paths.sh
 
       - name: Generate baseline artifact
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.bootstrap_baseline == 'true' }}
         env:
           PLATFORM: ${{ steps.platform.outputs.name }}
+          TEST_HARNESS_PATH: ${{ github.event.inputs.test_ref != '' && 'test-harness' || '' }}
         run: |
-          python3 tools/perf/report_utils.py extract-baseline \
+          python3 ${TEST_HARNESS_PATH:+$TEST_HARNESS_PATH/}tools/perf/report_utils.py extract-baseline \
             --measurement "perf/reports/perf-measurement-${PLATFORM}.json" \
             --output "perf/baselines/${PLATFORM}.json" \
             --platform "${PLATFORM}"
@@ -117,8 +185,9 @@ jobs:
         if: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.bootstrap_baseline == 'true') }}
         env:
           PLATFORM: ${{ steps.platform.outputs.name }}
+          TEST_HARNESS_PATH: ${{ github.event.inputs.test_ref != '' && 'test-harness' || '' }}
         run: |
-          python3 tools/perf/threshold_engine.py \
+          python3 ${TEST_HARNESS_PATH:+$TEST_HARNESS_PATH/}tools/perf/threshold_engine.py \
             --baseline "perf/baselines/${PLATFORM}.json" \
             --current "perf/reports/perf-measurement-${PLATFORM}.json" \
             --thresholds perf/thresholds.json \
@@ -154,6 +223,7 @@ jobs:
         if: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.bootstrap_baseline == 'true') }}
         env:
           PLATFORM: ${{ steps.platform.outputs.name }}
+          TEST_HARNESS_PATH: ${{ github.event.inputs.test_ref != '' && 'test-harness' || '' }}
         run: |
           BASELINE="perf/baselines/corpus-baseline.json"
           if [ ! -f "$BASELINE" ]; then
@@ -162,7 +232,7 @@ jobs:
             echo "  cp perf/reports/corpus-report.json perf/baselines/corpus-baseline.json"
             exit 1
           fi
-          python3 tools/perf/compare_reports.py \
+          python3 ${TEST_HARNESS_PATH:+$TEST_HARNESS_PATH/}tools/perf/compare_reports.py \
             --baseline "$BASELINE" \
             --current perf/reports/corpus-report.json \
             --thresholds perf/quality-thresholds.json \
