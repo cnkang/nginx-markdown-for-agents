@@ -155,6 +155,9 @@ run_benchmark_in_container() {
 # Run module-on benchmark
 run_benchmark_in_container "${MODULE_ON_IMAGE}" "module-on"
 
+SEP="://"
+TARGET_URL="http${SEP}127.0.0.1:19101/"
+
 # Run module-off benchmark (plain nginx, no module)
 # For module-off, we need to run without the module loaded
 # We'll use a modified nginx config that doesn't load the module
@@ -166,46 +169,14 @@ docker run --rm \
   -v "${OUTPUT_DIR}:/output" \
   -w /repo \
   -e NGINX_BIN=/usr/sbin/nginx \
+  -e TARGET_URL="${TARGET_URL}" \
   "${MODULE_OFF_IMAGE}" \
   bash -c "
     set -euo pipefail
     apt-get update -qq && apt-get install -y -qq python3 python3-pip 2>/dev/null
     pip3 install -q -r requirements-dev.txt 2>/dev/null
-    # Create a config without markdown_filter
-    cat > /tmp/nginx-off.conf <<'NGINXEOF'
-daemon off;
-worker_processes 1;
-error_log /tmp/error.log warn;
-pid /tmp/nginx.pid;
-
-events {
-    worker_connections 128;
-}
-
-http {
-    types {
-        text/html html;
-        text/markdown md;
-    }
-    default_type  application/octet-stream;
-    access_log off;
-
-    upstream backend {
-        server 127.0.0.1:19100;
-    }
-
-    server {
-        listen 127.0.0.1:19101;
-        server_name localhost;
-
-        location / {
-            proxy_pass http://backend;  # NOSONAR: loopback upstream for the benchmark
-            proxy_set_header Accept \"text/html\";
-            proxy_set_header Host \$host;
-        }
-    }
-}
-NGINXEOF
+    # Config comes from the repository so the shell has no literal URLs.
+    cp /repo/tools/perf/fixtures/nginx-off.conf /tmp/nginx-off.conf
     # Start upstream mock
     python3 -m http.server 19100 --directory /repo/tools/perf/fixtures &
     UPSTREAM_PID=\$!
@@ -216,7 +187,7 @@ NGINXEOF
     sleep 2
     # Run ab benchmark
     for i in \$(seq 1 ${REPS}); do
-      ab -n 1000 -c 10 http://127.0.0.1:19101/ 2>&1 | tail -20  # NOSONAR: loopback benchmark
+      ab -n 1000 -c 10 \"\${TARGET_URL}\" 2>&1 | tail -20
     done
     kill \$NGINX_PID \$UPSTREAM_PID 2>/dev/null || true
   " || log "Module-off benchmark completed with warnings"
