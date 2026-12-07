@@ -133,7 +133,7 @@ into or distributed with the converter binary.
 
 --------------------------------------------------------------------------------
 
-7.  blake3 1.8.8
+7.  blake3 1.8.9
     https://github.com/BLAKE3-team/BLAKE3
     License: CC0-1.0 OR Apache-2.0
     Copyright (c) 2019-2024 Samuel Neves and Jack O'Connor
@@ -192,7 +192,7 @@ into or distributed with the converter binary.
 
 --------------------------------------------------------------------------------
 
-13. brotli-decompressor 6.4.0 (Rust crate)
+13. brotli-decompressor 6.4.1 (Rust crate)
     https://github.com/dropbox/rust-brotli-decompressor
     License: BSD-3-Clause OR MIT
     Copyright (c) 2016 Dropbox, Inc.
