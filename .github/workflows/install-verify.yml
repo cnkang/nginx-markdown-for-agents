@@ -11,7 +11,7 @@ on:
         required: false
         default: ""
       version:
-        description: "Specific module version to install (e.g. v1.0.0)"
+        description: "Specific module version to install (e.g. v1.0.0 or v1.0.0-rc.1)"
         required: false
         default: ""
 
@@ -108,6 +108,7 @@ jobs:
               nginx_org_version_for_suite,
               ubuntu_native_targets,
           )
+          from tools.lib.semver import is_release_version
 
           with open("tools/release-matrix.json", "r") as f:
               data = json.load(f)
@@ -136,11 +137,17 @@ jobs:
               )
 
           requested_version = os.environ.get("REQUESTED_VERSION", "").strip()
-          if requested_version and not re.fullmatch(
-              r"v[0-9]+\.[0-9]+\.[0-9]+", requested_version
+          # A published tag is a SemVer release identity with one leading 'v'.
+          # The shared grammar accepts a stable tag such as v0.9.1 and a
+          # prerelease tag such as v1.0.0-rc.1.  It rejects build metadata,
+          # empty identifiers, and any character outside the SemVer charset.
+          if requested_version and (
+              not requested_version.startswith("v")
+              or not is_release_version(requested_version[1:])
           ):
               raise SystemExit(
-                  "The version input must be a published tag such as v0.9.1"
+                  "The version input must be a published tag such as v0.9.1, "
+                  "or a prerelease tag such as v1.0.0-rc.1"
               )
 
           release_url = (
