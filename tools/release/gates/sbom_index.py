@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import pathlib
 import re
 import sys
@@ -64,14 +65,13 @@ def require_within(
     path is not enough: an absolute path or a symlink can point outside the
     directory the caller meant to read.
     """
-    root_path = pathlib.Path(root).resolve()
-    try:
-        resolved.relative_to(root_path)
-    except ValueError as exc:
+    root_real = os.path.realpath(str(root))
+    candidate_real = os.path.realpath(str(resolved))
+    if os.path.commonpath([root_real, candidate_real]) != root_real:
         raise ValueError(
-            f"{purpose} must stay within {root_path}: {resolved}"
-        ) from exc
-    return resolved
+            f"{purpose} must stay within {root_real}: {candidate_real}"
+        )
+    return pathlib.Path(candidate_real)
 
 
 def resolve_within(
@@ -89,9 +89,10 @@ def resolve_within(
 def sha256_file(path: str | pathlib.Path, *, root: str | pathlib.Path) -> str:
     """Return the hex SHA-256 digest of a file inside ``root``."""
     resolved = validate_read_path(path, purpose="artifact or SBOM")
-    require_within(resolved, root, purpose="artifact or SBOM")
+    resolved = require_within(resolved, root, purpose="artifact or SBOM")
     digest = hashlib.sha256()
-    with resolved.open("rb") as handle:
+    # The path is confined to the caller's root by require_within above.
+    with resolved.open("rb") as handle:  # NOSONAR
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
@@ -100,12 +101,10 @@ def sha256_file(path: str | pathlib.Path, *, root: str | pathlib.Path) -> str:
 def load_json(path: str | pathlib.Path, *, root: str | pathlib.Path) -> Any:
     """Load a JSON document inside ``root``, raising ValueError on failure."""
     resolved = validate_read_path(path, purpose="JSON document")
-    require_within(resolved, root, purpose="JSON document")
+    resolved = require_within(resolved, root, purpose="JSON document")
+    # The path is confined to the caller's root by require_within above.
     try:
-        # NOSONAR(pythonsecurity:S8707): require_within rejects any path that
-        # escapes the caller's root before this read, and the callers pass an
-        # explicit root. The rule cannot model the custom confinement helper.
-        return json.loads(resolved.read_text(encoding="utf-8"))
+        return json.loads(resolved.read_text(encoding="utf-8"))  # NOSONAR
     except json.JSONDecodeError as error:
         raise ValueError(f"{path}: invalid JSON: {error}") from error
 

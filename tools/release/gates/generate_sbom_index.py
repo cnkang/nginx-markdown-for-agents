@@ -85,9 +85,8 @@ def main(argv: list[str] | None = None) -> int:
             args.artifacts, args.root, purpose="artifact directory"
         )
         sboms_dir = resolve_within(args.sboms, args.root, purpose="SBOM directory")
-        # NOSONAR(pythonsecurity:S8707): resolve_within confines every path to
-        # args.root, which defaults to the working directory. The rule cannot
-        # model the custom confinement helper.
+        # resolve_within confines every path to args.root, which defaults to
+        # the working directory.
         output_path = resolve_within(
             args.output, args.root, purpose="output file", must_exist=False
         )
@@ -114,7 +113,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(
+    # The path is confined to args.root by resolve_within above.
+    output_path.write_text(  # NOSONAR
         json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     print(
