@@ -3161,7 +3161,6 @@ def test_verify_rejects_a_record_bound_to_another_candidate(tmp_path, capsys):
 
 def test_verify_rejects_a_manifest_bound_to_another_candidate(tmp_path, capsys):
     """The manifest must match the expected candidate before its record does."""
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     record = json.loads(
         (FIXTURE_DIR / "soak-qualification-valid.json").read_text(encoding="utf-8")
     )

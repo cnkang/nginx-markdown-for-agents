@@ -66,13 +66,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.abi_header is not None:
         import re
 
-        match = re.search(
-            r"#define\s+MARKDOWN_ABI_VERSION\s+(\d+)",
-            args.abi_header.read_text(encoding="utf-8"),
-        )
+        try:
+            abi_header_path = resolve_within(
+                args.abi_header, args.root, purpose="ABI header"
+            )
+            abi_text = abi_header_path.read_text(encoding="utf-8")
+        except (OSError, ValueError) as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        match = re.search(r"#define\s+MARKDOWN_ABI_VERSION\s+(\d+)", abi_text)
         if match is None:
             print(
-                f"ERROR: MARKDOWN_ABI_VERSION missing from {args.abi_header}",
+                f"ERROR: MARKDOWN_ABI_VERSION missing from {abi_header_path}",
                 file=sys.stderr,
             )
             return 1
