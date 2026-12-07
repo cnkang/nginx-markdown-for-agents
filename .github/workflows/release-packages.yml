@@ -641,6 +641,7 @@ jobs:
             --record-input "${BUNDLE_DIR}/fuzz-qualification-record.json"
           python3 tools/release/gates/validate_soak_qualification.py \
             --mode verify --git-head \
+            --candidate-sha "${CANDIDATE_SHA}" \
             --manifest "${BUNDLE_DIR}/short-soak-scenario-manifest.json" \
             --record-input "${BUNDLE_DIR}/soak-qualification-record.json"
         shell: bash
@@ -3007,6 +3008,7 @@ jobs:
           # or replace the record used by the uploaded evidence artifact.
           python3 tools/release/gates/validate_soak_qualification.py \
             --mode verify \
+            --candidate-sha "${CANDIDATE_SHA}" \
             --manifest "artifacts/release/${RELEASE_VERSION}/short-soak-scenario-manifest.json" \
             --record-input "artifacts/release/${RELEASE_VERSION}/soak-qualification-record.json"
           # Fail loudly if any candidate artifact did not materialize: the

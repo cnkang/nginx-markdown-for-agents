@@ -3080,7 +3080,10 @@ def test_verify_existing_record_without_measuring_or_writing(
     before = json.dumps(record).encode()
     if change != "missing":
         record_path.write_bytes(before)
-    monkeypatch.setattr(validator, "_git_head_sha", lambda: head)
+    # "stale-head" supplies a candidate that differs from the manifest, which
+    # stands in for a checkout at another commit. Every other case binds the
+    # verification to the manifest candidate.
+    expected_sha = head if change == "stale-head" else manifest["candidate_sha"]
 
     def unexpected_call(*args, **kwargs):
         pytest.fail("record verification must not measure or write evidence")
@@ -3091,6 +3094,7 @@ def test_verify_existing_record_without_measuring_or_writing(
         rc = validator.main([
             "--mode", "verify", "--manifest", str(manifest_path),
             "--record-input", str(record_path),
+            "--candidate-sha", expected_sha,
         ])
     except SystemExit as exc:
         rc = exc.code if isinstance(exc.code, int) else 1
@@ -3105,6 +3109,87 @@ def test_verify_existing_record_without_measuring_or_writing(
 def test_verify_requires_record_input(capsys):
     assert validator.main(["--mode", "verify"]) == 2
     assert "verify mode requires --record-input" in capsys.readouterr().err
+
+
+def test_verify_requires_a_candidate_binding(monkeypatch, tmp_path, capsys):
+    """A version-bound path is not a candidate binding.
+
+    `artifacts/release/<version>/` can hold a record written by another
+    commit, so verify mode refuses to accept it without the expected SHA.
+    """
+    record_path = tmp_path / "record.json"
+    record_path.write_text(
+        (FIXTURE_DIR / "soak-qualification-valid.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("an unbound verification must not run or write evidence")
+
+    monkeypatch.setattr(validator, "_run_soak_session", unexpected_call)
+    monkeypatch.setattr(validator, "_write_record", unexpected_call)
+    assert validator.main([
+        "--mode", "verify", "--manifest", str(MANIFEST),
+        "--record-input", str(record_path),
+    ]) == 2
+    error = capsys.readouterr().err
+    assert "requires --candidate-sha or --git-head" in error
+    assert "accept evidence by path alone" in error
+
+
+def test_verify_rejects_a_record_bound_to_another_candidate(tmp_path, capsys):
+    """A valid record for a different SHA must not pass for this candidate."""
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    record = json.loads(
+        (FIXTURE_DIR / "soak-qualification-valid.json").read_text(encoding="utf-8")
+    )
+    other_sha = "b" * 40
+    record["candidate_sha"] = other_sha
+    record_path = tmp_path / "record.json"
+    record_path.write_text(json.dumps(record), encoding="utf-8")
+
+    assert validator.main([
+        "--mode", "verify", "--manifest", str(MANIFEST),
+        "--record-input", str(record_path),
+        "--candidate-sha", manifest["candidate_sha"],
+    ]) == 1
+    output = capsys.readouterr()
+    assert "stale-digest: soak record candidate_sha" in output.err
+    assert other_sha in output.err
+    assert "PASS:" not in output.out
+
+
+def test_verify_rejects_a_manifest_bound_to_another_candidate(tmp_path, capsys):
+    """The manifest must match the expected candidate before its record does."""
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    record = json.loads(
+        (FIXTURE_DIR / "soak-qualification-valid.json").read_text(encoding="utf-8")
+    )
+    record_path = tmp_path / "record.json"
+    record_path.write_text(json.dumps(record), encoding="utf-8")
+
+    assert validator.main([
+        "--mode", "verify", "--manifest", str(MANIFEST),
+        "--record-input", str(record_path),
+        "--candidate-sha", "c" * 40,
+    ]) == 1
+    error = capsys.readouterr().err
+    assert "stale-digest: soak manifest candidate_sha" in error
+    assert "expected candidate " + "c" * 40 in error
+
+
+def test_candidate_sha_must_be_lowercase_hex(tmp_path):
+    record_path = tmp_path / "record.json"
+    record_path.write_text(
+        (FIXTURE_DIR / "soak-qualification-valid.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    with pytest.raises(SystemExit, match="--candidate-sha must be 40 lowercase hex"):
+        validator.main([
+            "--mode", "verify", "--manifest", str(MANIFEST),
+            "--record-input", str(record_path),
+            "--candidate-sha", "not-a-sha",
+        ])
 
 
 @pytest.mark.parametrize(
@@ -3133,7 +3218,8 @@ def test_record_duration_overflow_uses_normal_error_path(
     record_path = tmp_path / "record.json"
     record_path.write_text(json.dumps(record), encoding="utf-8")
     argv = ["--mode", "verify", "--manifest", str(MANIFEST),
-            "--record-input", str(record_path)]
+            "--record-input", str(record_path),
+            "--candidate-sha", manifest["candidate_sha"]]
     args = argv if entrypoint is validator.main else validator.build_parser().parse_args(argv)
     assert entrypoint(args) == 1
     output = capsys.readouterr()
