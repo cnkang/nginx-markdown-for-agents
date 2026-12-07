@@ -196,8 +196,15 @@ governs the 0.9.x line until GA.
    stable/mainline versions as `best-effort`, `pending`.
 2. Maintainer runs the release workflow on a branch to build, load, and
    request-check the new target.
-3. The maintainer promotes evidence with `promote_matrix.py --evidence ...` which also
-   demotes the superseded patch of the same minor track to `best-effort`.
+3. The maintainer promotes the evidence:
+
+   ```bash
+   python3 tools/release/matrix/promote_matrix.py \
+     --evidence <record> --demote-superseded
+   ```
+
+   Add `--keep-previous <nginx-version>` only for a documented retention
+   exception, as the 0.9.3 plan does for 1.30.4.
 4. The maintainer regenerates the matrix and `make release-matrix-check` passes.
 5. The new row becomes `supported` and release-blocking.
 
@@ -256,11 +263,20 @@ support, shortens it, or ends it on schedule. The notice includes the migration 
 
 ### Exception handling for security-related incompatibilities
 
-If a security fix necessarily breaks a frozen contract (directive behavior,
-ABI layout, HTTP representation), the maintainer releases the fix as a patch
-and documents the incompatibility in the release notes and the migration guide,
-the maintainer states plainly. The maintainer records the decision and
-rationale in the version planning document.
+The compatibility contract gate fails on a breaking delta. The approvals file
+waives exact REVIEW_REQUIRED findings only, and it never waives a breaking
+finding. A security fix that produces a BREAKING verdict therefore cannot ship
+as an ordinary patch. The maintainer takes one of three paths:
+
+1. Find a compatible fix that passes the gate.
+2. Release the fix on a new minor line, with the break documented and a
+   migration path.
+3. Record an explicit exception in this document. Name the contract delta, the
+   affected surfaces, the migration path, and the review date. State the break
+   plainly in the release notes and the migration guide.
+
+`SECURITY.md` stays authoritative for the reporting and disclosure timeline.
+The maintainer records the decision and the rationale in this document.
 
 ---
 
