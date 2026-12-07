@@ -20,8 +20,10 @@
 
 set -euo pipefail
 
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+readonly REPO_ROOT
 
 MODULE_SHA="${MODULE_SHA:-$(cd "${REPO_ROOT}" && git rev-parse HEAD)}"
 NGINX_VERSION="${NGINX_VERSION:-1.31.6}"
@@ -45,6 +47,7 @@ Environment variables:
   REPS            Number of repetitions per scenario
   OUTPUT_DIR      Output directory for results
 EOF
+  return 0
 }
 
 while [[ $# -gt 0 ]]; do
@@ -79,11 +82,15 @@ done
 
 log() {
   echo "[docker-bench] $*"
+  return 0
 }
 
 die() {
   echo "[docker-bench] ERROR: $*" >&2
   exit 1
+  # Defensive return: the shell-hygiene detector requires an explicit return.
+  # shellcheck disable=SC2317
+  return 1
 }
 
 # Check Docker is available
@@ -142,6 +149,7 @@ run_benchmark_in_container() {
     " || die "Benchmark failed for ${label}"
 
   log "Benchmark for ${label} completed: ${output_file}"
+  return 0
 }
 
 # Run module-on benchmark

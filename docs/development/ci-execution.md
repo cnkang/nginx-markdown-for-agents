@@ -55,14 +55,15 @@ status explicitly instead of relying on the conclusion.
   `NOT_RUN (policy-excluded)` row to the job summary together with its
   `skip_reason` and `policy_reference`.
   `release/scope/sanitizer-support-matrix.json` declares the same value in
-  `execution_status`; the resolver fails closed when the job label and the
+  `execution_status`. The resolver fails closed when the job label and the
   scope matrix disagree. A NOT_RUN row is not evidence that a sanitizer ran,
   and it remains non-blocking by policy.
-- `ClusterFuzzLite Corpus Prune`: `run_fuzzers` is skipped when
+- `ClusterFuzzLite Corpus Prune`: the workflow skips `run_fuzzers` when
   `vars.CFLITE_STORAGE_REPO` is unset. The `Publish corpus prune outcome`
   step derives the reported status from that step's actual outcome, so the
   job summary reads `NOT_RUN (disabled: no corpus repository configured)`
-  instead of implying a prune. No external corpus storage is configured.
+  instead of implying a prune. The workflow configures no external corpus
+  storage.
 
 ## Coverage and fuzz smoke are not implicitly gated
 
@@ -70,8 +71,8 @@ The nightly observation job names its steps for what they do. `make
 coverage-gate` runs the same `coverage-c`/`coverage-rust` measurements the
 job used to call directly and then enforces the AGENTS.md Rule 25 floor
 (80% aggregate, 90% critical) through `tools/ci/coverage_gate.py`. A green
-step now means the floor was checked, not that `lcov --summary` printed a
-number. The fuzz step is labelled a 14-target, 5-second-per-target harness
+step now means the gate checked the floor, not that `lcov --summary` printed a
+number. The workflow labels the fuzz step a 14-target, 5-second-per-target harness
 smoke: it proves the targets build and start, not that a campaign searched
 for crashes.
 
