@@ -49,6 +49,11 @@ status explicitly instead of relying on the conclusion.
   `execution_status`; the resolver fails closed when the job label and the
   scope matrix disagree. A NOT_RUN row is not evidence that a sanitizer ran,
   and it remains non-blocking by policy.
+- `ClusterFuzzLite Corpus Prune`: `run_fuzzers` is skipped when
+  `vars.CFLITE_STORAGE_REPO` is unset. The `Publish corpus prune outcome`
+  step derives the reported status from that step's actual outcome, so the
+  job summary reads `NOT_RUN (disabled: no corpus repository configured)`
+  instead of implying a prune. No external corpus storage is configured.
 
 ## Independent checks and obsolete PR revisions
 
