@@ -244,12 +244,13 @@ def test_generator_refuses_a_missing_sbom(tmp_path: Path) -> None:
         path = artifacts / row["filename"]
         path.write_bytes(b"artifact-" + row["filename"].encode())
         row["sha256"] = sbom_index.sha256_file(path, root=artifacts)
+    binding = _binding()
     with pytest.raises(ValueError, match="cannot build a complete index"):
         sbom_index.build_index(
             manifest=manifest,
             artifacts_dir=artifacts,
             sboms_dir=sboms,
-            binding=_binding(),
+            binding=binding,
         )
 
 
