@@ -266,9 +266,16 @@ After the script completes, restart NGINX:
 sudo nginx -t && sudo systemctl restart nginx
 ```
 
-Restart NGINX. A reload is not enough. The installer replaces the module file,
-and a reload keeps the binary that the running master already mapped. On
-systems without systemd, use `sudo nginx -s stop && sudo nginx`.
+Restart NGINX. A reload is not enough here. The installer replaces the file
+at a path that the master already loaded, and the master keeps that mapping,
+so a reload would serve the earlier module. On systems without systemd, stop
+NGINX, wait for the master to exit, then start it:
+
+```bash
+sudo nginx -s stop
+while sudo test -e /run/nginx.pid; do sleep 0.2; done
+sudo nginx
+```
 
 ### When to Use a Different Method
 
@@ -1134,9 +1141,15 @@ The `load_module` directive is missing from `nginx.conf`, or the path to the `.s
    ```nginx
    load_module modules/ngx_http_markdown_filter_module.so;
    ```
-5. Test and restart (a reload does not load a module that the master never mapped):
+5. Test and restart. A reload loads a newly added `load_module` entry, but it
+   keeps an already-loaded module binary mapped, so restart whenever you
+   replaced the file at a loaded path:
    ```bash
    sudo nginx -t && sudo systemctl restart nginx
+   # Without systemd:
+   # sudo nginx -s stop
+   # while sudo test -e /run/nginx.pid; do sleep 0.2; done
+   # sudo nginx
    ```
 
 ---

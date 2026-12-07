@@ -10,6 +10,7 @@ The subject is tag `v1.0.0-rc.1` at commit
 | File | Holds |
 |------|-------|
 | `asset-verification.json` | Per-asset size and SHA-256 for all 66 release assets, the signature result, the pinned fingerprints, the manifest cross-check, and the negative-check results |
+| `logs/rollback-inode-proof.log` | Corrective rollback run: a reload keeps the previous module inode mapped, and a restart switches to the new one |
 | `lifecycle-ledger.jsonl` | Ten targets across three execution batches: install, upgrade, reload, restart, rollback, and wrong-ABI checks. The `batch` field names the run that produced each row |
 | `observation-ledger.jsonl` | RC.1-bound observation rows, each with its run ID and source SHA. Later rows supersede earlier NOT_RUN rows where a run exists |
 | `soak-qualification-record.json` | Candidate-bound soak record from run `47789054526` |
