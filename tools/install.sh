@@ -339,6 +339,22 @@ semver_lt() {
   return 1
 }
 
+# is_release_tag reports whether a release tag has the accepted SemVer shape.
+# A stable tag such as v1.0.0 has no suffix.  A prerelease tag such as
+# v1.0.0-rc.1 has a hyphen and dot-separated identifiers.  Each identifier
+# holds only ASCII letters, digits, and hyphens, and no identifier is empty.
+# The leading 'v' is optional.
+#
+# Arguments:
+#   $1 - release tag
+#
+# Returns:
+#   0 when the tag shape is valid; 1 otherwise.
+is_release_tag() {
+  local tag="$1"
+  [[ "$tag" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]
+}
+
 # Compute the SHA-256 hash of a file, trying sha256sum, shasum, and openssl in order.
 #
 # Arguments:
@@ -2019,7 +2035,10 @@ else
       "See ${SOURCE_BUILD_URL}"
   fi
 
-  if [[ -z "$RELEASE_TAG" ]] || [[ ! "$RELEASE_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  # The tag must have a SemVer shape.  A stable tag and a prerelease tag are
+  # both accepted, because the signed manifest names every asset and the
+  # signature check below is the trust anchor.
+  if [[ -z "$RELEASE_TAG" ]] || ! is_release_tag "$RELEASE_TAG"; then
     die_with_error "$CATEGORY_CHECKSUM" \
       "Release metadata did not provide an immutable version tag for signed verification." \
       "Use a published release tag or provide DOWNLOAD_URL_OVERRIDE together with DOWNLOAD_SHA256." \
