@@ -3932,6 +3932,62 @@ jobs:
           ls -la release-assets/
         shell: bash
 
+      # release/provenance-policy.json requires one SPDX JSON SBOM per
+      # published artifact, bound to the artifact digest in sbom-index.json.
+      # Before this gate existed, the policy named a binding file that no
+      # tool produced, so RC.1 published with no SBOM evidence at all.  The
+      # upload below is unreachable when this step fails.
+      - name: Download syft
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+
+      - name: Generate artifact SBOMs and bind the index
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p sbom-evidence
+          manifest="release-assets/release-manifest.json"
+          test -f "${manifest}" || { echo "::error::release manifest is missing"; exit 1; }
+          generated=0
+          while IFS= read -r name; do
+            [ -n "${name}" ] || continue
+            test -f "release-assets/${name}" || {
+              echo "::error::manifest artifact is missing: ${name}"; exit 1; }
+            syft "release-assets/${name}" -o spdx-json \
+              --file "sbom-evidence/${name}.spdx.json" >/dev/null
+            generated=$((generated + 1))
+          done < <(python3 -c \
+            'import json,sys; m=json.load(open(sys.argv[1])); print("\n".join(r["filename"] for r in m["packages"]))' \
+            "${manifest}")
+          test "${generated}" -gt 0 || { echo "::error::no artifact produced an SBOM"; exit 1; }
+          echo "generated ${generated} artifact SBOM(s)"
+          make release-sbom-index-generate \
+            SBOM_ARTIFACTS=release-assets \
+            SBOM_DIR=sbom-evidence \
+            RELEASE_MANIFEST="${manifest}" \
+            CANDIDATE_SHA="${CANDIDATE_SHA}" \
+            FEATURE_MANIFEST="artifacts/release/${RELEASE_VERSION}/official-build-feature-manifest.json" \
+            SBOM_INDEX=sbom-evidence/sbom-index.json \
+            GITHUB_WORKFLOW="${GITHUB_WORKFLOW}" \
+            GITHUB_RUN_ID="${GITHUB_RUN_ID}" \
+            GITHUB_RUN_ATTEMPT="${GITHUB_RUN_ATTEMPT}"
+          make release-sbom-index-check \
+            SBOM_INDEX=sbom-evidence/sbom-index.json \
+            RELEASE_MANIFEST="${manifest}" \
+            CANDIDATE_SHA="${CANDIDATE_SHA}" \
+            SBOM_DIR=sbom-evidence
+        shell: bash
+
+      - name: Upload SBOM evidence
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-index
+          path: sbom-evidence/
+          if-no-files-found: error
+
       - name: Upload to GitHub Release (tag push)
         if: github.event_name == 'push' && github.ref_type == 'tag'
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3

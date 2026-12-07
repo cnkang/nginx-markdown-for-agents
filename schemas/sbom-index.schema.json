@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cnkang/nginx-markdown-for-agents/schemas/sbom-index.schema.json",
+  "title": "Release SBOM Index",
+  "description": "Binds one SPDX JSON SBOM to each published artifact's SHA-256, the candidate source SHA, the feature-manifest digest, and the ABI version. release/provenance-policy.json requires this binding; a release without it is not qualified.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "candidate_sha",
+    "feature_manifest_digest",
+    "abi_version",
+    "producer",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "candidate_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "feature_manifest_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "abi_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "producer": {
+      "type": "object",
+      "required": ["workflow", "run_id", "attempt"],
+      "additionalProperties": false,
+      "properties": {
+        "workflow": {"type": "string", "minLength": 1},
+        "run_id": {"type": "string", "pattern": "^[0-9]+$"},
+        "attempt": {"type": "integer", "minimum": 1}
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/sbom_entry"}
+    }
+  },
+  "$defs": {
+    "sbom_entry": {
+      "type": "object",
+      "required": [
+        "artifact",
+        "artifact_sha256",
+        "artifact_identity",
+        "sbom_file",
+        "sbom_sha256",
+        "sbom_format",
+        "candidate_sha",
+        "feature_manifest_digest",
+        "abi_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "artifact": {"type": "string", "minLength": 1},
+        "artifact_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "artifact_identity": {"type": "string", "minLength": 1},
+        "sbom_file": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+$"
+        },
+        "sbom_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "sbom_format": {"const": "spdx-json"},
+        "candidate_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "feature_manifest_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "abi_version": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

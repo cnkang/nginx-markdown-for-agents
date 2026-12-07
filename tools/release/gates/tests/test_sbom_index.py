@@ -1,0 +1,295 @@
+"""Regression tests for the release SBOM index gate.
+
+The gate exists because release/provenance-policy.json requires an SPDX SBOM
+per artifact, bound to the artifact digest, and nothing enforced it: RC.1
+published with no SBOM evidence.  These tests cover the positive case and the
+failure modes a release must not survive: a missing entry, a wrong artifact
+digest, a wrong candidate SHA, and a broken provenance binding.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tools.release.gates import sbom_index
+from tools.release.gates import validate_sbom_index as validator_cli
+
+CANDIDATE = "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f"
+OTHER_CANDIDATE = "0" * 40
+FEATURE_DIGEST = "sha256:" + "a" * 64
+ABI = 3
+SPDX = {
+    "spdxVersion": "SPDX-2.3",
+    "SPDXID": "SPDXRef-DOCUMENT",
+    "name": "fixture",
+    "packages": [],
+}
+
+
+def _manifest() -> dict:
+    return {
+        "packages": [
+            {
+                "filename": "module-1.0.0-rc.1.deb",
+                "sha256": "1" * 64,
+                "format": "deb",
+                "nginx_version": "1.30.7",
+                "arch": "arm64",
+            },
+            {
+                "filename": "module-1.0.0-rc.1.rpm",
+                "sha256": "2" * 64,
+                "format": "rpm",
+                "nginx_version": "1.30.7",
+                "arch": "amd64",
+            },
+        ]
+    }
+
+
+def _entry(name: str, digest: str, **overrides) -> dict:
+    entry = {
+        "artifact": name,
+        "artifact_sha256": digest,
+        "artifact_identity": "deb//1.30.7/arm64",
+        "sbom_file": f"{name}.spdx.json",
+        "sbom_sha256": "3" * 64,
+        "sbom_format": "spdx-json",
+        "candidate_sha": CANDIDATE,
+        "feature_manifest_digest": FEATURE_DIGEST,
+        "abi_version": ABI,
+    }
+    entry.update(overrides)
+    return entry
+
+
+def _index(entries: list[dict] | None = None) -> dict:
+    return {
+        "schema_version": 1,
+        "candidate_sha": CANDIDATE,
+        "feature_manifest_digest": FEATURE_DIGEST,
+        "abi_version": ABI,
+        "producer": {
+            "workflow": "release-packages.yml",
+            "run_id": "47297663773",
+            "attempt": 1,
+        },
+        "entries": entries
+        if entries is not None
+        else [
+            _entry("module-1.0.0-rc.1.deb", "1" * 64),
+            _entry("module-1.0.0-rc.1.rpm", "2" * 64),
+        ],
+    }
+
+
+def _errors(index: dict, **kwargs) -> list[str]:
+    kwargs.setdefault("expected_candidate_sha", CANDIDATE)
+    return sbom_index.validate_index(index, _manifest(), **kwargs)
+
+
+def test_complete_index_is_valid() -> None:
+    assert _errors(_index()) == []
+
+
+def test_missing_entry_for_a_published_artifact_is_rejected() -> None:
+    index = _index([_entry("module-1.0.0-rc.1.deb", "1" * 64)])
+    errors = _errors(index)
+    assert any("without an SBOM entry" in error for error in errors)
+    assert any("module-1.0.0-rc.1.rpm" in error for error in errors)
+
+
+def test_wrong_artifact_digest_is_rejected() -> None:
+    index = _index()
+    index["entries"][0]["artifact_sha256"] = "f" * 64
+    errors = _errors(index)
+    assert any("artifact_sha256 does not match" in error for error in errors)
+
+
+def test_wrong_candidate_sha_is_rejected() -> None:
+    index = _index()
+    index["candidate_sha"] = OTHER_CANDIDATE
+    errors = _errors(index)
+    assert any("is not the expected" in error for error in errors)
+
+
+def test_entry_candidate_sha_must_match_the_index() -> None:
+    index = _index()
+    index["entries"][1]["candidate_sha"] = OTHER_CANDIDATE
+    errors = _errors(index)
+    assert any("entry candidate_sha differs" in error for error in errors)
+
+
+def test_feature_manifest_binding_must_match() -> None:
+    index = _index()
+    index["entries"][0]["feature_manifest_digest"] = "sha256:" + "b" * 64
+    errors = _errors(index)
+    assert any("feature_manifest_digest differs" in error for error in errors)
+
+
+def test_abi_binding_must_match() -> None:
+    index = _index()
+    index["entries"][0]["abi_version"] = 2
+    errors = _errors(index)
+    assert any("abi_version differs" in error for error in errors)
+
+
+def test_duplicate_entry_is_rejected() -> None:
+    index = _index()
+    index["entries"].append(_entry("module-1.0.0-rc.1.deb", "1" * 64))
+    errors = _errors(index)
+    assert any("duplicate SBOM entry" in error for error in errors)
+
+
+def test_artifact_not_in_the_manifest_is_rejected() -> None:
+    index = _index()
+    index["entries"].append(_entry("unlisted.deb", "9" * 64))
+    errors = _errors(index)
+    assert any("manifest does not list" in error for error in errors)
+
+
+def test_sbom_digest_must_match_the_file(tmp_path: Path) -> None:
+    sboms = tmp_path / "sboms"
+    sboms.mkdir()
+    for name in ("module-1.0.0-rc.1.deb", "module-1.0.0-rc.1.rpm"):
+        (sboms / f"{name}.spdx.json").write_text(json.dumps(SPDX), encoding="utf-8")
+    index = _index()
+    index["entries"][0]["sbom_sha256"] = "4" * 64
+    errors = _errors(index, sbom_dir=sboms)
+    assert any("sbom_sha256 does not match the file" in error for error in errors)
+
+
+def test_non_spdx_document_is_rejected(tmp_path: Path) -> None:
+    sboms = tmp_path / "sboms"
+    sboms.mkdir()
+    for name in ("module-1.0.0-rc.1.deb", "module-1.0.0-rc.1.rpm"):
+        path = sboms / f"{name}.spdx.json"
+        path.write_text('{"not": "spdx"}', encoding="utf-8")
+    index = _index()
+    for entry in index["entries"]:
+        entry["sbom_sha256"] = sbom_index.sha256_file(sboms / entry["sbom_file"])
+    errors = _errors(index, sbom_dir=sboms)
+    assert any("not an SPDX JSON document" in error for error in errors)
+
+
+def test_sbom_path_traversal_is_rejected(tmp_path: Path) -> None:
+    index = _index()
+    index["entries"][0]["sbom_file"] = "../escape.spdx.json"
+    errors = _errors(index, sbom_dir=tmp_path)
+    assert any("relative path without '..'" in error for error in errors)
+
+
+def test_generator_binds_every_artifact(tmp_path: Path) -> None:
+    artifacts = tmp_path / "artifacts"
+    sboms = tmp_path / "sboms"
+    artifacts.mkdir()
+    sboms.mkdir()
+    manifest = _manifest()
+    for row in manifest["packages"]:
+        path = artifacts / row["filename"]
+        path.write_bytes(b"artifact-" + row["filename"].encode())
+        row["sha256"] = sbom_index.sha256_file(path)
+        (sboms / f"{row['filename']}.spdx.json").write_text(
+            json.dumps(SPDX), encoding="utf-8"
+        )
+    feature_manifest = tmp_path / "feature.json"
+    feature_manifest.write_text(
+        json.dumps({"prune_noise_regions": True, "streaming": True}), encoding="utf-8"
+    )
+
+    index = sbom_index.build_index(
+        manifest=manifest,
+        artifacts_dir=artifacts,
+        sboms_dir=sboms,
+        candidate_sha=CANDIDATE,
+        feature_manifest_digest=FEATURE_DIGEST,
+        abi_version=ABI,
+        workflow="release-packages.yml",
+        run_id="47297663773",
+        attempt=1,
+    )
+    assert len(index["entries"]) == 2
+    assert sbom_index.validate_index(
+        index,
+        manifest,
+        expected_candidate_sha=CANDIDATE,
+        sbom_dir=sboms,
+    ) == []
+
+
+def test_generator_refuses_a_missing_sbom(tmp_path: Path) -> None:
+    artifacts = tmp_path / "artifacts"
+    sboms = tmp_path / "sboms"
+    artifacts.mkdir()
+    sboms.mkdir()
+    manifest = _manifest()
+    for row in manifest["packages"]:
+        path = artifacts / row["filename"]
+        path.write_bytes(b"artifact-" + row["filename"].encode())
+        row["sha256"] = sbom_index.sha256_file(path)
+    with pytest.raises(ValueError, match="cannot build a complete index"):
+        sbom_index.build_index(
+            manifest=manifest,
+            artifacts_dir=artifacts,
+            sboms_dir=sboms,
+            candidate_sha=CANDIDATE,
+            feature_manifest_digest=FEATURE_DIGEST,
+            abi_version=ABI,
+            workflow="release-packages.yml",
+            run_id="47297663773",
+            attempt=1,
+        )
+
+
+def test_cli_exit_codes(tmp_path: Path) -> None:
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(_manifest()), encoding="utf-8")
+    good = tmp_path / "good.json"
+    good.write_text(json.dumps(_index()), encoding="utf-8")
+    bad = tmp_path / "bad.json"
+    bad_index = _index()
+    bad_index["candidate_sha"] = OTHER_CANDIDATE
+    bad.write_text(json.dumps(bad_index), encoding="utf-8")
+
+    assert (
+        validator_cli.main(
+            [
+                "--index",
+                str(good),
+                "--manifest",
+                str(manifest_path),
+                "--candidate-sha",
+                CANDIDATE,
+            ]
+        )
+        == 0
+    )
+    assert (
+        validator_cli.main(
+            [
+                "--index",
+                str(bad),
+                "--manifest",
+                str(manifest_path),
+                "--candidate-sha",
+                CANDIDATE,
+            ]
+        )
+        == 1
+    )
+    assert (
+        validator_cli.main(
+            [
+                "--index",
+                str(tmp_path / "absent.json"),
+                "--manifest",
+                str(manifest_path),
+                "--candidate-sha",
+                CANDIDATE,
+            ]
+        )
+        == 1
+    )
