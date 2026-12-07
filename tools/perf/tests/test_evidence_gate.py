@@ -819,6 +819,9 @@ class TestAllowSkipModule:
     def test_blocking_with_allow_skip_exits_0(self, monkeypatch, tmp_path):
         """Blocking mode with --allow-skip-module exits 0 when NGINX_BIN unset."""
         monkeypatch.delenv("NGINX_BIN", raising=False)
+        monkeypatch.delenv("GITHUB_REF", raising=False)
+        monkeypatch.delenv("CI_COMMIT_TAG", raising=False)
+        monkeypatch.delenv("RELEASE_VERSION", raising=False)
         monkeypatch.setattr(evidence_gate, "REPO_ROOT", tmp_path)
         output_path = tmp_path / "evidence.json"
 
@@ -833,6 +836,9 @@ class TestAllowSkipModule:
     def test_blocking_with_allow_skip_produces_skipped_evidence(self, monkeypatch, tmp_path):
         """Blocking + --allow-skip-module produces evidence pack with skipped=true."""
         monkeypatch.delenv("NGINX_BIN", raising=False)
+        monkeypatch.delenv("GITHUB_REF", raising=False)
+        monkeypatch.delenv("CI_COMMIT_TAG", raising=False)
+        monkeypatch.delenv("RELEASE_VERSION", raising=False)
         monkeypatch.setattr(evidence_gate, "REPO_ROOT", tmp_path)
         output_path = tmp_path / "evidence.json"
 
