@@ -265,18 +265,21 @@ support, shortens it, or ends it on schedule. The notice includes the migration 
 
 The compatibility contract gate fails on a breaking delta. The approvals file
 waives exact REVIEW_REQUIRED findings only, and it never waives a breaking
-finding. A security fix that produces a BREAKING verdict therefore cannot ship
-as an ordinary patch. The maintainer takes one of three paths:
+finding. There is no breaking-change waiver, and no patch release may bypass
+the gate.
 
-1. Find a compatible fix that passes the gate.
-2. Release the fix on a new minor line, with the break documented and a
-   migration path.
-3. Record an explicit exception in this document. Name the contract delta, the
-   affected surfaces, the migration path, and the review date. State the break
-   plainly in the release notes and the migration guide.
+A security fix that produces a BREAKING verdict has two lawful paths:
 
-`SECURITY.md` stays authoritative for the reporting and disclosure timeline.
-The maintainer records the decision and the rationale in this document.
+1. Find a compatible fix that passes the gate. This is the default, and the
+   security release procedure above applies.
+2. Release the fix in a major version. The release notes and the migration
+   guide state the break plainly, and the same change updates the frozen
+   contract anchors.
+
+Path 2 is a governed release decision, not an exception to the gate: the gate
+still runs, and it still reports the break. The maintainer records the decision
+and the rationale in this document, and `SECURITY.md` stays authoritative for
+the reporting and disclosure timeline.
 
 ---
 
