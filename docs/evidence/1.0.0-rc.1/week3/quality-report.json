@@ -15,19 +15,22 @@
     },
     "paragraph_completeness": {
       "status": "PASS",
-      "details": "Paragraphs fully converted without truncation. Token reduction ~28% indicates boilerplate removal while retaining content."
+      "method": "output-level assertion on the Markdown body returned by the published RC.1 module (Debian 12, nginx 1.30.7, arm64); see quality-assertions.txt",
+      "details": "The fixture sentence 'The quick brown fox jumps over the lazy dog while the paragraph keeps every word intact.' appears verbatim in the Markdown output."
     },
     "link_correctness": {
       "status": "PASS",
-      "details": "All link types (absolute, relative, anchor, mailto) converted correctly. Verified via simple/links fixture (53/53 fixtures converted)"
+      "method": "output-level assertion on the Markdown body returned by the published RC.1 module (Debian 12, nginx 1.30.7, arm64); see quality-assertions.txt",
+      "details": "Absolute link: '[documentation link](https://example.com/docs)' appears exactly. Relative link: '/relative/path' becomes 'http://<request-host>/relative/path', because resolve_relative_urls defaults to true and resolves against the request base URL (components/rust-converter/src/converter.rs:180-209). The destination path is preserved; the origin is the request host, not the origin server name."
     },
     "code_blocks": {
       "status": "PASS",
       "details": "Fenced code blocks with language tags preserved. Inline code converted. Verified via simple/code-blocks, streaming/code-blocks-mixed"
     },
     "tables": {
-      "status": "PASS",
-      "details": "HTML tables converted to Markdown pipe tables. Verified via simple/tables, benchmark/tables, streaming/high-risk-tables"
+      "status": "PASS for gfm; flattened under the default commonmark",
+      "method": "output-level assertion on the Markdown body returned by the published RC.1 module (Debian 12, nginx 1.30.7, arm64); see quality-assertions.txt",
+      "details": "With markdown_flavor gfm the output contains the pipe header '| key | value |' and the row '| one | 1 |'. With the default markdown_flavor commonmark the same table becomes 'keyvalueone1', because CommonMark has no table extension. This matches the lifecycle ledger entry quality-table-commonmark."
     },
     "lists": {
       "status": "PASS",
@@ -82,5 +85,6 @@
     "corpus_comparison_verdict": "pass",
     "no_regressions_detected": true,
     "details": "All quality metrics within thresholds. Token reduction identical (28.1%). Fallback rate 0.0%. Latency changes within warning thresholds."
-  }
+  },
+  "assertion_evidence": "quality-assertions.txt"
 }

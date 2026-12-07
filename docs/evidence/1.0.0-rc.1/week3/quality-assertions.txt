@@ -1,0 +1,28 @@
+paragraph_completeness=PASS
+absolute_link=PASS
+relative_link=FAIL
+heading_level_1=PASS
+table_gfm=PASS
+table_commonmark=PASS(flattened, as documented)
+--- commonmark body ---
+Quality fixture
+
+# Heading one
+
+The quick brown fox jumps over the lazy dog while the paragraph keeps every word intact.
+
+[documentation link](https://example.com/docs) and [relative link](http://127.0.0.1/relative/path).
+
+ keyvalueone1
+--- gfm body ---
+Quality fixture
+
+# Heading one
+
+The quick brown fox jumps over the lazy dog while the paragraph keeps every word intact.
+
+[documentation link](https://example.com/docs) and [relative link](http://127.0.0.1/relative/path).
+
+| key | value |
+| --- | --- |
+| one | 1 |

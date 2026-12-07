@@ -409,10 +409,10 @@
     },
     "quality_metrics": {
       "heading_preservation": "verified via response_correctness.heading_present in module baseline",
-      "paragraph_completeness": "verified via token_reduction_percent ~28%",
-      "link_correctness": "verified via corpus fixture conversion success",
+      "paragraph_completeness": "output-level assertion: the fixture sentence appears verbatim in the Markdown body (quality-assertions.txt)",
+      "link_correctness": "output-level assertions: absolute link preserved exactly; relative link resolved against the request base URL by design (resolve_relative_urls default true), path preserved (quality-assertions.txt)",
       "code_blocks": "verified via simple/code-blocks, streaming/code-blocks-mixed conversion",
-      "tables": "verified via simple/tables, streaming/high-risk-tables conversion",
+      "tables": "gfm: pipe table emitted and asserted; commonmark (default): table flattens to cell text, as documented (quality-assertions.txt)",
       "lists": "verified via simple/lists, streaming/nested-lists-deep conversion",
       "nesting": "verified via edge-cases/deeply-nested, streaming/nested-lists-deep",
       "unicode_cjk": "verified via encoding/* fixtures",
@@ -420,7 +420,8 @@
       "noise_removal": "verified via prune_noise_regions feature and boilerplate-heavy fixtures",
       "dangerous_url_handling": "javascript: and data: URLs sanitized per converter design",
       "determinism": "PASS for both versions (byte-identical output across runs)"
-    }
+    },
+    "assertion_evidence": "quality-assertions.txt"
   },
   "part_d_artifacts": {
     "perf_comparison_json": "local-workspace/perf-comparison.json",
