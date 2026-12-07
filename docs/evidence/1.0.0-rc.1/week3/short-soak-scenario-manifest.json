@@ -1,0 +1,24 @@
+{
+  "schema_version": "release.short-soak-scenario-manifest.v1",
+  "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+  "created_at": "2026-12-07T09:22:41.060119Z",
+  "duration_minutes": 30,
+  "concurrency": 16,
+  "corpus": [
+    {
+      "id": "small",
+      "conversion_memory_bytes": 33554432
+    },
+    {
+      "id": "medium",
+      "conversion_memory_bytes": 67108864
+    },
+    {
+      "id": "large",
+      "conversion_memory_bytes": 100663296
+    }
+  ],
+  "scenario_refs": [
+    "release/scope/short-soak-scope.json"
+  ]
+}

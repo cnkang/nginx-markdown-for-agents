@@ -10,8 +10,11 @@ The subject is tag `v1.0.0-rc.1` at commit
 | File | Holds |
 |------|-------|
 | `asset-verification.json` | Per-asset size and SHA-256 for all 66 release assets, the signature result, the pinned fingerprints, the manifest cross-check, and the negative-check results |
-| `lifecycle-ledger.jsonl` | The Debian 12 arm64 install, upgrade, reload, restart, rollback, and wrong-ABI sequence |
-| `observation-ledger.jsonl` | RC.1-bound observation rows, each with its run ID and source SHA |
+| `lifecycle-ledger.jsonl` | Ten targets across three execution batches: install, upgrade, reload, restart, rollback, and wrong-ABI checks. The `batch` field names the run that produced each row |
+| `observation-ledger.jsonl` | RC.1-bound observation rows, each with its run ID and source SHA. Later rows supersede earlier NOT_RUN rows where a run exists |
+| `soak-qualification-record.json` | Candidate-bound soak record from run `47789054526` |
+| `short-soak-scenario-manifest.json` | The soak scenario manifest for that run |
+| `quality-assertions.txt` | Output-level link and heading assertions, including the table behaviour per Markdown flavor |
 | `perf-comparison.json` | The canonical CI measurement and the local comparator deltas |
 | `quality-report.json` | Markdown fixture results |
 
