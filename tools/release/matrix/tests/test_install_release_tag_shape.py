@@ -36,6 +36,13 @@ REJECTED_TAGS = [
     "v1.0.0 rc.1",
     "v1.0.0-rc_1",
     "v1.0.0-rc.1+build.7",
+    # Leading zero in a numeric core field or a numeric identifier is not
+    # SemVer, and tools/lib/semver.py rejects it.
+    "v01.0.0",
+    "v1.00.0",
+    "v1.0.00",
+    "v1.0.0-01",
+    "v1.0.0-rc.01",
 ]
 
 
@@ -76,3 +83,17 @@ def test_main_flow_uses_the_shape_helper() -> None:
     text = INSTALLER.read_text(encoding="utf-8")
     assert 'is_release_tag "$RELEASE_TAG"' in text
     assert '! "$RELEASE_TAG" =~ ^v?[0-9]+\\.[0-9]+\\.[0-9]+$' not in text
+
+
+@pytest.mark.parametrize("tag", ACCEPTED_TAGS + REJECTED_TAGS)
+def test_installer_agrees_with_the_shared_semver_grammar(
+    function_block: Path, tag: str
+) -> None:
+    """The installer and tools/lib/semver.py must accept the same tags."""
+    import sys
+
+    sys.path.insert(0, str(REPO_ROOT))
+    from tools.lib.semver import is_release_version
+
+    normalized = tag[1:] if tag.startswith("v") else tag
+    assert _tag_accepted(function_block, tag) == is_release_version(normalized)
