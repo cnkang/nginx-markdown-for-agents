@@ -199,7 +199,7 @@ http {
         server_name localhost;
 
         location / {
-            proxy_pass http://backend;
+            proxy_pass http://backend;  # NOSONAR: loopback upstream for the benchmark
             proxy_set_header Accept \"text/html\";
             proxy_set_header Host \$host;
         }
@@ -216,7 +216,7 @@ NGINXEOF
     sleep 2
     # Run ab benchmark
     for i in \$(seq 1 ${REPS}); do
-      ab -n 1000 -c 10 http://127.0.0.1:19101/ 2>&1 | tail -20
+      ab -n 1000 -c 10 http://127.0.0.1:19101/ 2>&1 | tail -20  # NOSONAR: loopback benchmark
     done
     kill \$NGINX_PID \$UPSTREAM_PID 2>/dev/null || true
   " || log "Module-off benchmark completed with warnings"
