@@ -1721,10 +1721,14 @@ release-sbom-index-check:
 	@test -n "$(RELEASE_MANIFEST)" || { echo "ERROR: RELEASE_MANIFEST is required" >&2; exit 2; }
 	@test -n "$(CANDIDATE_SHA)" || { echo "ERROR: CANDIDATE_SHA is required" >&2; exit 2; }
 	python3 tools/release/gates/validate_sbom_index.py \
+		--root "$(if $(SBOM_ROOT),$(SBOM_ROOT),.)" \
 		--index "$(SBOM_INDEX)" \
 		--manifest "$(RELEASE_MANIFEST)" \
 		--candidate-sha "$(CANDIDATE_SHA)" \
 		$(if $(SBOM_DIR),--sbom-dir "$(SBOM_DIR)")
+
+# ABI_VERSION defaults to MARKDOWN_ABI_VERSION in the generated header.
+ABI_VERSION ?= $(shell sed -n 's/.*MARKDOWN_ABI_VERSION \([0-9][0-9]*\).*/\1/p' components/rust-converter/include/markdown_converter.h | head -1)
 
 # release-sbom-index-generate: Bind the SPDX files produced for a release.
 release-sbom-index-generate:
@@ -1732,12 +1736,13 @@ release-sbom-index-generate:
 	@test -n "$(SBOM_DIR)" || { echo "ERROR: SBOM_DIR is required" >&2; exit 2; }
 	@test -n "$(RELEASE_MANIFEST)" || { echo "ERROR: RELEASE_MANIFEST is required" >&2; exit 2; }
 	python3 tools/release/gates/generate_sbom_index.py \
+		--root "$(if $(SBOM_ROOT),$(SBOM_ROOT),.)" \
 		--artifacts "$(SBOM_ARTIFACTS)" \
 		--sboms "$(SBOM_DIR)" \
 		--manifest "$(RELEASE_MANIFEST)" \
 		--candidate-sha "$(CANDIDATE_SHA)" \
 		--feature-manifest "$(FEATURE_MANIFEST)" \
-		--abi-header "$(if $(ABI_HEADER),$(ABI_HEADER),components/rust-converter/include/markdown_converter.h)" \
+		--abi-version "$(ABI_VERSION)" \
 		--workflow "$(GITHUB_WORKFLOW)" \
 		--run-id "$(GITHUB_RUN_ID)" \
 		--attempt "$(GITHUB_RUN_ATTEMPT)" \

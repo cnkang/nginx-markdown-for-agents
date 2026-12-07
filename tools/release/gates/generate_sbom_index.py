@@ -21,11 +21,9 @@ if str(REPO_ROOT) not in sys.path:
 from tools.release.gates.feature_manifest_digest import (  # noqa: E402
     calculate_feature_manifest_digest,
 )
-from tools.lib.path_validation import validate_read_path  # noqa: E402
 from tools.release.gates.sbom_index import (  # noqa: E402
     build_index,
     load_json,
-    require_within,
     resolve_within,
 )
 
@@ -48,13 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="official-build-feature-manifest.json; its digest is bound in the index",
     )
-    parser.add_argument("--abi-version", type=int, default=None)
-    parser.add_argument(
-        "--abi-header",
-        type=pathlib.Path,
-        default=None,
-        help="read MARKDOWN_ABI_VERSION from this header instead of --abi-version",
-    )
+    parser.add_argument("--abi-version", type=int, required=True)
     parser.add_argument("--workflow", required=True)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--attempt", type=int, required=True)
@@ -64,36 +56,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    abi_version = args.abi_version
-    if args.abi_header is not None:
-        import re
-
-        try:
-            abi_header_path = validate_read_path(args.abi_header, purpose="ABI header")
-            require_within(abi_header_path, args.root, purpose="ABI header")
-            # The path is confined to args.root by require_within above.
-            abi_text = abi_header_path.read_text(encoding="utf-8")  # NOSONAR
-        except (OSError, ValueError) as error:
-            print(f"ERROR: {error}", file=sys.stderr)
-            return 1
-        match = re.search(r"#define\s+MARKDOWN_ABI_VERSION\s+(\d+)", abi_text)
-        if match is None:
-            print(
-                f"ERROR: MARKDOWN_ABI_VERSION missing from {abi_header_path}",
-                file=sys.stderr,
-            )
-            return 1
-        abi_version = int(match.group(1))
-    if abi_version is None:
-        print("ERROR: pass --abi-version or --abi-header", file=sys.stderr)
-        return 1
     try:
         artifacts_dir = resolve_within(
             args.artifacts, args.root, purpose="artifact directory"
         )
         sboms_dir = resolve_within(args.sboms, args.root, purpose="SBOM directory")
-        # resolve_within confines every path to args.root, which defaults to
-        # the working directory.
         output_path = resolve_within(
             args.output, args.root, purpose="output file", must_exist=False
         )
@@ -110,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
             binding={
                 "candidate_sha": args.candidate_sha,
                 "feature_manifest_digest": feature_digest,
-                "abi_version": abi_version,
+                "abi_version": args.abi_version,
                 "workflow": args.workflow,
                 "run_id": args.run_id,
                 "attempt": args.attempt,
