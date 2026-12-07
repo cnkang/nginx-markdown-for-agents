@@ -128,10 +128,11 @@ PKG="nginx-module-markdown-for-agents_${VERSION}_nginx-${NGINX_VERSION}_${ARCH}.
 BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/v${VERSION}"
 curl -fsSLO "${BASE}/${PKG}" -O "${BASE}/SHA256SUMS" -O "${BASE}/SHA256SUMS.asc"
 
-# 3a. Import the release key and require the pinned signing subkey. Obtain the
-#     key through an independent channel, as GPG_KEY_MANAGEMENT.md describes.
+# 3a. Import the release key from RELEASE_KEY_PATH (see the key setup in
+#     section 2) and require the pinned signing subkey.
+: "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to the authenticated release key file}"
 KEY_FPR=15C792438EAA762B421E60D21E8D41E7D19A8A75
-gpg --import nginx-markdown-for-agents-release.asc
+gpg --import "${RELEASE_KEY_PATH}"
 GOT_FPR="$(gpg --status-fd=1 --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
   | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"
 [ "${GOT_FPR}" = "${KEY_FPR}" ] || { echo "signature check failed" >&2; exit 1; }
