@@ -33,6 +33,23 @@ Removing the second soak saves about 31 minutes per release gate. This estimate
 uses the first successful soak in [release run 41395399789][release-run], which
 took 31 minutes and 12 seconds. Actual times vary.
 
+## Observation rows that do not execute
+
+A GitHub Actions job conclusion has no "not run" value. A policy-excluded
+matrix row therefore ends `success` with every execution step skipped, which
+reads like a pass in the run list. The observation workflows publish the row
+status explicitly instead of relying on the conclusion.
+
+- `sanitizer` rows: the job name carries the row outcome
+  (`Sanitizer msan — NOT_RUN (policy-excluded)`), the resolver writes
+  `run_status=not_run`, and the `Publish sanitizer row outcome` step writes a
+  `NOT_RUN (policy-excluded)` row to the job summary together with its
+  `skip_reason` and `policy_reference`.
+  `release/scope/sanitizer-support-matrix.json` declares the same value in
+  `execution_status`; the resolver fails closed when the job label and the
+  scope matrix disagree. A NOT_RUN row is not evidence that a sanitizer ran,
+  and it remains non-blocking by policy.
+
 ## Independent checks and obsolete PR revisions
 
 - Runtime Regressions builds its own NGINX runtime and can overlap Rust Quality.
