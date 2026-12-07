@@ -1,7 +1,7 @@
 {
   "schema_version": "release.scope.sanitizer-support-matrix.v1",
-  "scope_revision": "1",
-  "note": "Unbound scope definition; carries no candidate SHA and is not runtime evidence. The release workflow creates candidate-bound immutable copies.",
+  "scope_revision": "2",
+  "note": "Unbound scope definition; carries no candidate SHA and is not runtime evidence. The release workflow creates candidate-bound immutable copies. execution_status declares, per row, whether CI executes a sanitizer: 'executed' rows run the row command and are blocking; 'not_run' rows are policy-excluded and must be reported as NOT_RUN, never as an executed pass.",
   "rows": [
     {
       "row_id": "asan-ubsan",
@@ -9,6 +9,7 @@
       "platform": "linux",
       "compiler": "clang",
       "blocking": true,
+      "execution_status": "executed",
       "ci": {
         "workflow": ".github/workflows/nightly-observation.yml",
         "job": "sanitizer",
@@ -23,6 +24,7 @@
       "platform": "linux",
       "compiler": "clang",
       "blocking": true,
+      "execution_status": "executed",
       "ci": {
         "workflow": ".github/workflows/nightly-observation.yml",
         "job": "sanitizer",
@@ -37,6 +39,7 @@
       "platform": "linux",
       "compiler": "clang",
       "blocking": false,
+      "execution_status": "not_run",
       "ci": null,
       "command": null,
       "skip_reason": "MSan requires a fully instrumented dependency stack (libc, NGINX, and all libraries compiled with -fsanitize=memory); research/best-effort only, not a release blocker.",
@@ -48,6 +51,7 @@
       "platform": "macos",
       "compiler": "clang",
       "blocking": false,
+      "execution_status": "not_run",
       "ci": null,
       "command": null,
       "skip_reason": "macOS smoke runs are non-canonical development environments; the canonical sanitizer matrix runs on the Linux CI runner.",

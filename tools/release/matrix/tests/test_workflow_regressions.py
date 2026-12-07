@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shlex
@@ -278,6 +279,64 @@ def test_weekly_soak_manifest_tracks_the_current_cargo_release_version() -> None
     assert release_prefix + "soak-qualification-record.json" in upload["with"][
         "path"
     ]
+
+
+def test_nightly_sanitizer_policy_excluded_rows_report_not_run() -> None:
+    """A non-blocking sanitizer row must read as NOT_RUN, never as a pass.
+
+    The job conclusion is ``success`` for a policy-excluded row because every
+    execution step is skipped. The job name and the step summary therefore
+    carry the row status, and the resolver fails closed when the label and the
+    scope matrix disagree.
+    """
+    job = _workflow_data("nightly-observation.yml")["jobs"]["sanitizer"]
+    assert job["name"].endswith("${{ matrix.outcome }}")
+
+    machine = job["strategy"]["matrix"]
+    include = {
+        entry["row_id"]: entry["outcome"] for entry in machine["include"]
+    }
+    assert include == {
+        "asan-ubsan": "executed",
+        "lsan": "executed",
+        "msan": "NOT_RUN (policy-excluded)",
+    }
+
+    scope = json.loads(
+        (
+            Path(__file__).resolve().parents[4]
+            / "release"
+            / "scope"
+            / "sanitizer-support-matrix.json"
+        ).read_text(encoding="utf-8")
+    )
+    rows = {row["row_id"]: row for row in scope["rows"]}
+    assert set(include) <= set(rows)
+    for row_id, outcome in include.items():
+        assert rows[row_id]["execution_status"] == (
+            "executed" if rows[row_id]["blocking"] else "not_run"
+        )
+        expected = "executed" if rows[row_id]["blocking"] else "NOT_RUN (policy-excluded)"
+        assert outcome == expected
+        assert (rows[row_id]["blocking"] is True) == (outcome == "executed")
+
+    steps = job["steps"]
+    resolver = _step_by_name(steps, "Resolve sanitizer matrix row")["run"]
+    assert "MATRIX_OUTCOME" in resolver
+    assert "execution_status" in resolver
+    assert "run_status=" in resolver
+
+    summary = _step_by_name(steps, "Publish sanitizer row outcome")
+    assert summary["if"] == "always()"
+    assert "steps.row.outputs.run_status" in str(summary["env"])
+    assert "NOT_RUN (policy-excluded)" in summary["run"]
+    assert "${GITHUB_STEP_SUMMARY}" in summary["run"]
+
+    # The execution step stays blocked for a non-blocking row.
+    run_step = _step_by_name(steps, "Run blocking sanitizer row")
+    assert run_step["if"] == "steps.row.outputs.blocking == 'true'"
+    install = _step_by_name(steps, "Install sanitizer build dependencies")
+    assert install["if"] == "steps.row.outputs.blocking == 'true'"
 
 
 def test_non_streaming_verifier_changes_trigger_runtime_regressions() -> None:
