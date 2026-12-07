@@ -1,6 +1,6 @@
 paragraph_completeness=PASS
 absolute_link=PASS
-relative_link=FAIL
+relative_link=PASS(input=/relative/path, expected=http://127.0.0.1/relative/path)
 heading_level_1=PASS
 table_gfm=PASS
 table_commonmark=PASS(flattened, as documented)

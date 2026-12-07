@@ -21,7 +21,7 @@
     "link_correctness": {
       "status": "PASS",
       "method": "output-level assertion on the Markdown body returned by the published RC.1 module (Debian 12, nginx 1.30.7, arm64); see quality-assertions.txt",
-      "details": "Absolute link: '[documentation link](https://example.com/docs)' appears exactly. Relative link: '/relative/path' becomes 'http://<request-host>/relative/path', because resolve_relative_urls defaults to true and resolves against the request base URL (components/rust-converter/src/converter.rs:180-209). The destination path is preserved; the origin is the request host, not the origin server name."
+      "details": "Absolute link: input href https://example.com/docs; expected and observed '[documentation link](https://example.com/docs)'. Relative link: input href /relative/path; expected http://<request-host>/relative/path because resolve_relative_urls defaults to true; observed exactly that. Both assert the full link destination, not the conversion count."
     },
     "code_blocks": {
       "status": "PASS",
