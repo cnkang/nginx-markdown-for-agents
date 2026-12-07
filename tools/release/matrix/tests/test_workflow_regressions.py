@@ -405,6 +405,61 @@ def test_nightly_coverage_step_enforces_the_policy_floor() -> None:
     assert smoke["run"].strip() == "make test-rust-fuzz-smoke"
 
 
+def test_release_qualification_is_not_gated_by_pr_path_filtering() -> None:
+    """A docs-only green CI is not release qualification.
+
+    `ci.yml` filters work by changed path, so the RC commit's CI could
+    conclude `success` with 12 of 17 jobs skipped. Release qualification
+    must be a separate workflow that path filters cannot suppress: no
+    `pull_request` trigger, no trigger-level `paths`, no job-level `if:`
+    tied to changed areas, and every scenario step unconditional.
+    """
+    ci = _workflow_data("ci.yml")
+    assert "paths" in ci["on"]["pull_request"]
+    gate_job = ci["jobs"]["coverage-gate"]
+    assert gate_job["needs"] == "changes"
+    assert "needs.changes.outputs" in gate_job["if"]
+
+    rc = _workflow_data("rc-release-gates.yml")
+    assert set(rc["on"]) == {"workflow_call", "workflow_dispatch"}
+    assert "paths" not in json.dumps(rc["on"])
+
+    job = rc["jobs"]["real-nginx-e2e"]
+    assert "if" not in job
+    assert "needs" not in job
+    steps = job["steps"]
+    checks = _step_by_name(steps, "Run the real-NGINX end-to-end checks")
+    assert "if" not in checks
+    targets = (
+        "verify-realip-access-boundary-e2e",
+        "verify-slow-reader-backpressure-e2e",
+        "verify-graceful-reload-streaming-e2e",
+        "verify-module-version-mismatch-e2e",
+        "verify-auth-subrequest-observability-e2e",
+        "verify-encoding-chain-e2e",
+        "verify-helm-cluster-smoke-e2e",
+    )
+    for target in targets:
+        assert target in checks["run"]
+    # The loop asserts one evidence row per scenario before judging results.
+    assert "\"${rows}\" -ne 7" in checks["run"]
+    assert "if" not in _step_by_name(steps, "Write candidate-bound evidence")
+    assert "if" not in _step_by_name(steps, "Fail closed on any non-PASS check")
+
+    release = _workflow_data("release-packages.yml")
+    assert set(release["on"]) == {"push", "workflow_dispatch"}
+    assert "paths" not in json.dumps(release["on"])
+    release_gate = release["jobs"]["release-gate"]
+    assert "changes" not in str(release_gate.get("if", ""))
+    # The blocking soak consumer lives in the event-gated release job, not in
+    # a path-filtered PR job.
+    assert any(
+        "validate_soak_qualification.py" in str(step.get("run", ""))
+        and "--mode verify" in str(step.get("run", ""))
+        for step in release_gate["steps"]
+    )
+
+
 def test_non_streaming_verifier_changes_trigger_runtime_regressions() -> None:
     """Verifier changes must classify as E2E so the blocking job runs."""
     workflow = _workflow_data("ci.yml")
