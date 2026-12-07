@@ -216,7 +216,7 @@ into or distributed with the converter binary.
 
 --------------------------------------------------------------------------------
 
-15. serde_json 1.0.154 (development/test dependency only)
+15. serde_json 1.0.157 (development/test dependency only)
     https://github.com/serde-rs/json
     License: MIT OR Apache-2.0
     Copyright (c) 2014 The serde-rs Developers
