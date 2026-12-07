@@ -150,7 +150,7 @@ sudo dpkg -i "${PKG}"
 #    Then enable conversion in the http, server, or location block:
 #      markdown_filter on;
 sudo nginx -t
-sudo nginx -s reload
+sudo systemctl restart nginx
 
 # 6. Verify both representations.
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
@@ -159,10 +159,17 @@ curl -sD - -o /dev/null -H "Accept: text/html"     http://localhost/
 
 The Markdown response carries `Content-Type: text/markdown` with the charset
 parameter, and `Vary: Accept`. The HTML response stays the same. To roll back,
-install the `0.9.4` package for the same NGINX version and reload.
+install the `0.9.4` package for the same NGINX version and restart NGINX.
+A reload keeps the module binary that the master already loaded, so it does
+not restore the earlier module.
 
-For the installer path, wait for a release whose installer asset accepts
-prerelease tags, or build the installer from a branch that carries the fix.
+Do not use the published RC.1 installer for this release, and do not build
+one from a branch that carries only the prerelease-tag fix. Two defects block
+the normal path: the tag validation rejects prerelease tags, and asset
+matching fails with an argument-list error on the RC.1 payload. Both need
+fixes and a verified end-to-end run before the project recommends the
+installer.
+Until then, use the package path above.
 
 ---
 
@@ -253,11 +260,15 @@ The install script performs the following automatically:
   resolved binary must also have root ownership and must not be writable by
   group or other users.
 
-After the script completes, reload NGINX:
+After the script completes, restart NGINX:
 
 ```bash
-sudo nginx -t && sudo nginx -s reload
+sudo nginx -t && sudo systemctl restart nginx
 ```
+
+Restart NGINX. A reload is not enough. The installer replaces the module file,
+and a reload keeps the binary that the running master already mapped. On
+systems without systemd, use `sudo nginx -s stop && sudo nginx`.
 
 ### When to Use a Different Method
 
@@ -1123,9 +1134,9 @@ The `load_module` directive is missing from `nginx.conf`, or the path to the `.s
    ```nginx
    load_module modules/ngx_http_markdown_filter_module.so;
    ```
-5. Test and reload:
+5. Test and restart (a reload does not load a module that the master never mapped):
    ```bash
-   sudo nginx -t && sudo nginx -s reload
+   sudo nginx -t && sudo systemctl restart nginx
    ```
 
 ---
