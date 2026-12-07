@@ -16,7 +16,14 @@ import hashlib
 import json
 import pathlib
 import re
+import sys
 from typing import Any
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from tools.lib.path_validation import validate_read_path  # noqa: E402
 
 SCHEMA_VERSION = 1
 SBOM_FORMAT = "spdx-json"
@@ -50,8 +57,9 @@ PRODUCER_FIELDS = {"workflow", "run_id", "attempt"}
 
 def sha256_file(path: pathlib.Path) -> str:
     """Return the hex SHA-256 digest of a file."""
+    resolved = validate_read_path(path, purpose="artifact or SBOM")
     digest = hashlib.sha256()
-    with path.open("rb") as handle:
+    with resolved.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
@@ -59,8 +67,9 @@ def sha256_file(path: pathlib.Path) -> str:
 
 def load_json(path: pathlib.Path) -> Any:
     """Load a JSON document, raising ValueError with the path on failure."""
+    resolved = validate_read_path(path, purpose="JSON document")
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(resolved.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
         raise ValueError(f"{path}: invalid JSON: {error}") from error
 
@@ -202,26 +211,16 @@ def _load_spdx_identifier(path: pathlib.Path, errors: list[str]) -> None:
         errors.append(f"{path}: not an SPDX JSON document (no spdxVersion)")
 
 
-def validate_index(
-    index: dict[str, Any],
-    manifest: dict[str, Any],
-    *,
-    expected_candidate_sha: str,
-    sbom_dir: pathlib.Path | None = None,
-    require_all: bool = True,
-) -> list[str]:
-    """Return every defect in the SBOM index. An empty list means valid."""
-    errors: list[str] = []
-    if not isinstance(index, dict):
-        return ["SBOM index must be a JSON object"]
-
+def _validate_top_level(
+    index: dict[str, Any], expected_candidate_sha: str, errors: list[str]
+) -> tuple[str, str, Any] | None:
+    """Check the top-level fields and return (candidate, feature, abi)."""
     extra = set(index) - TOP_LEVEL_FIELDS
     missing = TOP_LEVEL_FIELDS - set(index)
     _require(not extra, f"index has unknown fields: {sorted(extra)}", errors)
     _require(not missing, f"index is missing fields: {sorted(missing)}", errors)
     if missing:
-        return errors
-
+        return None
     _require(
         index["schema_version"] == SCHEMA_VERSION,
         f"schema_version must be {SCHEMA_VERSION}",
@@ -251,6 +250,83 @@ def validate_index(
         errors,
     )
     _validate_producer(index.get("producer"), errors)
+    return candidate, feature_digest, index["abi_version"]
+
+
+def _check_entry_binding(
+    entry: dict[str, Any],
+    artifacts: dict[str, dict[str, Any]],
+    candidate: str,
+    feature_digest: str,
+    abi_version: Any,
+    errors: list[str],
+) -> None:
+    """Check one entry against the manifest and the index-level values."""
+    name = entry["artifact"]
+    row = artifacts.get(name)
+    if row is None:
+        errors.append(f"SBOM entry names an artifact the manifest does not list: {name!r}")
+        return
+    _require(
+        entry.get("artifact_sha256") == str(row.get("sha256", "")),
+        f"{name}: artifact_sha256 does not match the release manifest",
+        errors,
+    )
+    _require(
+        entry.get("candidate_sha") == candidate,
+        f"{name}: entry candidate_sha differs from the index candidate_sha",
+        errors,
+    )
+    _require(
+        entry.get("feature_manifest_digest") == feature_digest,
+        f"{name}: entry feature_manifest_digest differs from the index value",
+        errors,
+    )
+    _require(
+        entry.get("abi_version") == abi_version,
+        f"{name}: entry abi_version differs from the index value",
+        errors,
+    )
+
+
+def _check_entry_file(
+    entry: dict[str, Any], sbom_dir: pathlib.Path, errors: list[str]
+) -> None:
+    """Check the SBOM file that one entry names."""
+    name = entry["artifact"]
+    sbom_path = (sbom_dir / str(entry.get("sbom_file", ""))).resolve()
+    try:
+        sbom_path.relative_to(sbom_dir.resolve())
+    except ValueError:
+        errors.append(f"{name}: sbom_file escapes the SBOM directory")
+        return
+    if not sbom_path.is_file():
+        errors.append(f"{name}: SBOM file is missing: {entry.get('sbom_file')}")
+        return
+    _require(
+        sha256_file(sbom_path) == entry.get("sbom_sha256"),
+        f"{name}: sbom_sha256 does not match the file on disk",
+        errors,
+    )
+    _load_spdx_identifier(sbom_path, errors)
+
+
+def validate_index(
+    index: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_candidate_sha: str,
+    sbom_dir: pathlib.Path | None = None,
+    require_all: bool = True,
+) -> list[str]:
+    """Return every defect in the SBOM index. An empty list means valid."""
+    if not isinstance(index, dict):
+        return ["SBOM index must be a JSON object"]
+    errors: list[str] = []
+    top = _validate_top_level(index, expected_candidate_sha, errors)
+    if top is None:
+        return errors
+    candidate, feature_digest, abi_version = top
 
     try:
         artifacts = manifest_artifacts(manifest)
@@ -266,55 +342,17 @@ def validate_index(
     seen: set[str] = set()
     for position, entry in enumerate(entries):
         _validate_entry_shape(entry, position, errors)
-        if not isinstance(entry, dict) or "artifact" not in entry:
+        if not isinstance(entry, dict) or not isinstance(entry.get("artifact"), str):
             continue
         name = entry["artifact"]
-        if not isinstance(name, str):
-            continue
         if name in seen:
             errors.append(f"duplicate SBOM entry for {name!r}")
         seen.add(name)
-        row = artifacts.get(name)
-        if row is None:
-            errors.append(f"SBOM entry names an artifact the manifest does not list: {name!r}")
-            continue
-        expected_digest = str(row.get("sha256", ""))
-        _require(
-            entry.get("artifact_sha256") == expected_digest,
-            f"{name}: artifact_sha256 does not match the release manifest",
-            errors,
-        )
-        _require(
-            entry.get("candidate_sha") == candidate,
-            f"{name}: entry candidate_sha differs from the index candidate_sha",
-            errors,
-        )
-        _require(
-            entry.get("feature_manifest_digest") == feature_digest,
-            f"{name}: entry feature_manifest_digest differs from the index value",
-            errors,
-        )
-        _require(
-            entry.get("abi_version") == index["abi_version"],
-            f"{name}: entry abi_version differs from the index value",
-            errors,
+        _check_entry_binding(
+            entry, artifacts, candidate, feature_digest, abi_version, errors
         )
         if sbom_dir is not None:
-            sbom_path = (sbom_dir / str(entry.get("sbom_file", ""))).resolve()
-            try:
-                sbom_path.relative_to(sbom_dir.resolve())
-            except ValueError:
-                errors.append(f"{name}: sbom_file escapes the SBOM directory")
-                continue
-            if not sbom_path.is_file():
-                errors.append(f"{name}: SBOM file is missing: {entry.get('sbom_file')}")
-                continue
-            _require(
-                sha256_file(sbom_path) == entry.get("sbom_sha256"),
-                f"{name}: sbom_sha256 does not match the file on disk",
-                errors,
-            )
-            _load_spdx_identifier(sbom_path, errors)
+            _check_entry_file(entry, sbom_dir, errors)
 
     if require_all:
         missing_entries = sorted(set(artifacts) - seen)
@@ -323,7 +361,6 @@ def validate_index(
             f"artifacts without an SBOM entry: {missing_entries}",
             errors,
         )
-
     return errors
 
 
@@ -339,63 +376,66 @@ def artifact_identity(row: dict[str, Any]) -> str:
     return "/".join(part for part in parts if part)
 
 
+def _build_entry(
+    name: str,
+    row: dict[str, Any],
+    artifacts_dir: pathlib.Path,
+    sboms_dir: pathlib.Path,
+    binding: dict[str, Any],
+) -> dict[str, Any]:
+    """Build one index entry, or raise when the inputs are incomplete."""
+    artifact_path = artifacts_dir / name
+    sbom_path = sboms_dir / f"{name}.spdx.json"
+    if not artifact_path.is_file():
+        raise ValueError(f"cannot build a complete index: artifact {name} is missing")
+    if not sbom_path.is_file():
+        raise ValueError(f"cannot build a complete index: SBOM for {name} is missing")
+    artifact_digest = sha256_file(artifact_path)
+    manifest_digest = str(row.get("sha256", ""))
+    if artifact_digest != manifest_digest:
+        raise ValueError(
+            f"{name}: artifact digest {artifact_digest} does not match the "
+            f"release manifest {manifest_digest}"
+        )
+    document = load_json(sbom_path)
+    if not isinstance(document, dict) or not isinstance(
+        document.get("spdxVersion"), str
+    ):
+        raise ValueError(f"{sbom_path}: not an SPDX JSON document")
+    return {
+        "artifact": name,
+        "artifact_sha256": artifact_digest,
+        "artifact_identity": artifact_identity(row),
+        "sbom_file": sbom_path.name,
+        "sbom_sha256": sha256_file(sbom_path),
+        "sbom_format": SBOM_FORMAT,
+        "candidate_sha": binding["candidate_sha"],
+        "feature_manifest_digest": binding["feature_manifest_digest"],
+        "abi_version": binding["abi_version"],
+    }
+
+
 def build_index(
     *,
     manifest: dict[str, Any],
     artifacts_dir: pathlib.Path,
     sboms_dir: pathlib.Path,
-    candidate_sha: str,
-    feature_manifest_digest: str,
-    abi_version: int,
-    workflow: str,
-    run_id: str,
-    attempt: int,
+    binding: dict[str, Any],
 ) -> dict[str, Any]:
-    """Build an SBOM index from the artifacts and their SPDX files."""
-    entries: list[dict[str, Any]] = []
-    missing: list[str] = []
-    for name, row in sorted(manifest_artifacts(manifest).items()):
-        artifact_path = artifacts_dir / name
-        sbom_path = sboms_dir / f"{name}.spdx.json"
-        if not artifact_path.is_file():
-            missing.append(f"artifact {name}")
-            continue
-        if not sbom_path.is_file():
-            missing.append(f"SBOM for {name}")
-            continue
-        artifact_digest = sha256_file(artifact_path)
-        manifest_digest = str(row.get("sha256", ""))
-        if artifact_digest != manifest_digest:
-            raise ValueError(
-                f"{name}: artifact digest {artifact_digest} does not match the "
-                f"release manifest {manifest_digest}"
-            )
-        _load_spdx_identifier(sbom_path, [])
-        document = load_json(sbom_path)
-        if not isinstance(document, dict) or not isinstance(
-            document.get("spdxVersion"), str
-        ):
-            raise ValueError(f"{sbom_path}: not an SPDX JSON document")
-        entries.append(
-            {
-                "artifact": name,
-                "artifact_sha256": artifact_digest,
-                "artifact_identity": artifact_identity(row),
-                "sbom_file": sbom_path.name,
-                "sbom_sha256": sha256_file(sbom_path),
-                "sbom_format": SBOM_FORMAT,
-                "candidate_sha": candidate_sha,
-                "feature_manifest_digest": feature_manifest_digest,
-                "abi_version": abi_version,
-            }
-        )
-    if missing:
-        raise ValueError("cannot build a complete index: " + ", ".join(missing))
+    """Build an SBOM index from the artifacts, their SPDX files, and a binding."""
+    entries = [
+        _build_entry(name, row, artifacts_dir, sboms_dir, binding)
+        for name, row in sorted(manifest_artifacts(manifest).items())
+    ]
     return {
         "schema_version": SCHEMA_VERSION,
-        "candidate_sha": candidate_sha,
-        "feature_manifest_digest": feature_manifest_digest,
-        "abi_version": abi_version,
-        "producer": {"workflow": workflow, "run_id": run_id, "attempt": attempt},
+        "candidate_sha": binding["candidate_sha"],
+        "feature_manifest_digest": binding["feature_manifest_digest"],
+        "abi_version": binding["abi_version"],
+        "producer": {
+            "workflow": binding["workflow"],
+            "run_id": binding["run_id"],
+            "attempt": binding["attempt"],
+        },
         "entries": entries,
     }

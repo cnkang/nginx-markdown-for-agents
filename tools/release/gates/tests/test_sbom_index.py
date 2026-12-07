@@ -29,6 +29,18 @@ SPDX = {
 }
 
 
+
+def _binding() -> dict:
+    return {
+        "candidate_sha": CANDIDATE,
+        "feature_manifest_digest": FEATURE_DIGEST,
+        "abi_version": ABI,
+        "workflow": "release-packages.yml",
+        "run_id": "47297663773",
+        "attempt": 1,
+    }
+
+
 def _manifest() -> dict:
     return {
         "packages": [
@@ -204,12 +216,7 @@ def test_generator_binds_every_artifact(tmp_path: Path) -> None:
         manifest=manifest,
         artifacts_dir=artifacts,
         sboms_dir=sboms,
-        candidate_sha=CANDIDATE,
-        feature_manifest_digest=FEATURE_DIGEST,
-        abi_version=ABI,
-        workflow="release-packages.yml",
-        run_id="47297663773",
-        attempt=1,
+        binding=_binding(),
     )
     assert len(index["entries"]) == 2
     assert sbom_index.validate_index(
@@ -235,12 +242,7 @@ def test_generator_refuses_a_missing_sbom(tmp_path: Path) -> None:
             manifest=manifest,
             artifacts_dir=artifacts,
             sboms_dir=sboms,
-            candidate_sha=CANDIDATE,
-            feature_manifest_digest=FEATURE_DIGEST,
-            abi_version=ABI,
-            workflow="release-packages.yml",
-            run_id="47297663773",
-            attempt=1,
+            binding=_binding(),
         )
 
 
