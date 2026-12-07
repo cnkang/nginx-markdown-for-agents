@@ -352,7 +352,10 @@ semver_lt() {
 #   0 when the tag shape is valid; 1 otherwise.
 is_release_tag() {
   local tag="$1"
-  [[ "$tag" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]
+  if [[ "$tag" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+    return 0
+  fi
+  return 1
 }
 
 # Compute the SHA-256 hash of a file, trying sha256sum, shasum, and openssl in order.
