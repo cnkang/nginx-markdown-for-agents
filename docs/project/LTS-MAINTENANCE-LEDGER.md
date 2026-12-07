@@ -9,8 +9,9 @@ runtime are separate columns.
 
 | Period | Human (hrs) | Agent (hrs) | CI runs | CI runtime (hrs) | Failed runs | Upstream compat incidents | Dependency incidents | Release approval work (hrs) | Platform-specific work (hrs) | Manual troubleshooting (hrs) | Notes |
 |--------|-------------|-------------|---------|------------------|-------------|---------------------------|----------------------|-----------------------------|------------------------------|------------------------------|-------|
-| 2026-12 (Week 3) | | | | | | | | | | | In progress. Fill at Week 3 closeout |
-| 2026-12 (RC.1 publication) | | | | | | | | | | | 47261278708 qualification. 47297663773 publication |
+| 2026-12 (Week 3 closeout) | 0 measured | ~6 wall clock, 9 workstreams | 54 on branch + 4 RC.1-bound | n/a | 3 (install-verify, nightly-perf, 1 cancelled) | 0 | 4 PRs merged, 1 notices sync | 0 (no tag) | arm64 emulation for amd64 targets | install regex, perf ref, cbindgen | Figures read from session logs and `gh run list`, not estimated |
+| 2026-12 (Week 3) | 0 measured | ~1.5 wall clock, 8 workstreams | 4 RC.1-bound | ~0.3 | 2 | 0 | 1 | 0 | arm64 emulation | install regex, demo config | — |
+| 2026-12 (RC.1 publication) | | | 2 | | 0 | 0 | 0 | | | | 47261278708 qualification; 47297663773 publication |
 | 2026-11 (v0.9.4) | | | | | | | | | | |  |
 
 ## Definitions

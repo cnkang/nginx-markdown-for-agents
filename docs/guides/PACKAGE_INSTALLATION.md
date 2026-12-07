@@ -38,6 +38,13 @@ authenticated trust anchor.
 Package filenames include the module version, target NGINX version, and CPU
 architecture. The target NGINX version must match the installed NGINX ABI.
 
+The current prerelease is `1.0.0-rc.1`. Its packages carry that string, for
+example
+`nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.7_arm64.deb`. The
+packaged Debian version is `1.0.0~bdudfaababfa`, which sorts below `1.0.0` and
+above `0.9.4`. Package managers therefore order the prerelease correctly.
+`v0.9.4` remains the production recommendation.
+
 ### Platform Availability
 
 | Platform | Format | Source |

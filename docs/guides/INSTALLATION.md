@@ -103,6 +103,54 @@ commands before it performs any privileged operation.
 
 ---
 
+## 2.1 Prerelease candidate: 1.0.0-rc.1
+
+`v1.0.0-rc.1` is a published prerelease for staging and compatibility testing.
+It is not the production recommendation. `v0.9.4` remains that.
+
+The published RC.1 installer asset cannot select a prerelease tag: it carries
+the stable-only tag check and stops with a version error. Use the package path
+below, which this cycle verified on Debian 12 with nginx.org NGINX 1.30.7 on
+arm64.
+
+```bash
+# 1. Install the matching NGINX from nginx.org, then confirm the version.
+nginx -v
+
+# 2. Download the module package for exactly that NGINX version, plus the
+#    signed checksums, from the v1.0.0-rc.1 release.
+VERSION=1.0.0-rc.1
+NGINX_VERSION=1.30.7
+ARCH=arm64            # use amd64 on x86_64
+PKG="nginx-module-markdown-for-agents_${VERSION}_nginx-${NGINX_VERSION}_${ARCH}.deb"
+BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/v${VERSION}"
+curl -fsSLO "${BASE}/${PKG}" -O "${BASE}/SHA256SUMS" -O "${BASE}/SHA256SUMS.asc"
+
+# 3. Authenticate the checksum file, then verify the package digest.
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+
+# 4. Install, load the module, and check the configuration.
+sudo dpkg -i "${PKG}"
+# Add this line to the http block of /etc/nginx/nginx.conf:
+#   load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+sudo nginx -t
+sudo nginx -s reload
+
+# 5. Verify both representations.
+curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
+curl -sD - -o /dev/null -H "Accept: text/html"     http://localhost/
+```
+
+The Markdown response carries `Content-Type: text/markdown` with the charset
+parameter, and `Vary: Accept`. The HTML response stays the same. To roll back,
+install the `0.9.4` package for the same NGINX version and reload.
+
+For the installer path, wait for a release whose installer asset accepts
+prerelease tags, or build the installer from a branch that carries the fix.
+
+---
+
 ## 3. Install Path Tiers
 
 Each installation method falls into a tier that sets expectations for friction and support level.
