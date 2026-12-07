@@ -348,11 +348,19 @@ semver_lt() {
 # Arguments:
 #   $1 - release tag
 #
+# Outputs:
+#   Writes nothing to stdout or stderr.
+#
 # Returns:
 #   0 when the tag shape is valid; 1 otherwise.
 is_release_tag() {
   local tag="$1"
-  if [[ "$tag" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+  # Same SemVer 2.0.0 grammar as tools/lib/semver.py: no leading zero in a
+  # numeric core field or a numeric prerelease identifier.
+  local numeric='(0|[1-9][0-9]*)'
+  local ident='(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+  local pattern="^v?${numeric}\\.${numeric}\\.${numeric}(-${ident}(\\.${ident})*)?$"
+  if [[ "$tag" =~ $pattern ]]; then
     return 0
   fi
   return 1

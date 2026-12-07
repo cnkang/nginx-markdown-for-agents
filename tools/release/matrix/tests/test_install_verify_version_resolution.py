@@ -31,6 +31,9 @@ WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "install-verify.yml"
 
 MANIFEST_URL = "https://example.test/SHA256SUMS"
 MANIFEST_ASC_URL = "https://example.test/SHA256SUMS.asc"
+RELEASES_API = (
+    "https://api.github.com/repos/cnkang/nginx-markdown-for-agents/releases"
+)
 
 # Exact Ubuntu Archive revisions that the published release assets embed.
 UBUNTU_REVISIONS = {
@@ -128,8 +131,10 @@ class _StubReleaseApi:
             body = b"stub signature"
         elif "nginx.org/en/download.html" in url:
             body = b'<a href="/download/nginx-1.31.10.tar.gz">1.31.10</a>'
-        else:
+        elif url.startswith(f"{RELEASES_API}/tags/") or url == f"{RELEASES_API}/latest":
             body = json.dumps(self.payload).encode("utf-8")
+        else:
+            raise AssertionError(f"unexpected URL requested: {url}")
         return _Response(body)
 
 
@@ -138,6 +143,7 @@ def _run_resolver(
     monkeypatch: pytest.MonkeyPatch,
     requested_version: str,
     payload: dict[str, Any],
+    stub: _StubReleaseApi | None = None,
 ) -> tuple[str, _StubReleaseApi]:
     """Execute the workflow resolver block and return its GITHUB_OUTPUT."""
     monkeypatch.chdir(REPO_ROOT)
@@ -147,7 +153,8 @@ def _run_resolver(
     output_path.write_text("", encoding="utf-8")
     monkeypatch.setenv("GITHUB_OUTPUT", str(output_path))
 
-    stub = _StubReleaseApi(payload)
+    if stub is None:
+        stub = _StubReleaseApi(payload)
     monkeypatch.setattr("urllib.request.urlopen", stub)
 
     saved_path = list(sys.path)
@@ -281,12 +288,14 @@ def test_malformed_version_is_rejected_before_the_network(
     requested_version: str,
 ) -> None:
     payload = _release_payload("v0.9.4")
+    stub = _StubReleaseApi(payload)
 
     with pytest.raises(SystemExit) as excinfo:
-        _run_resolver(tmp_path, monkeypatch, requested_version, payload)
+        _run_resolver(tmp_path, monkeypatch, requested_version, payload, stub=stub)
 
     message = str(excinfo.value)
     assert "published tag" in message
     assert "prerelease" in message
     assert "v1.0.0-rc.1" in message
     assert (tmp_path / "github-output.txt").read_text(encoding="utf-8") == ""
+    assert stub.requested_urls == []

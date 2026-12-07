@@ -9,8 +9,8 @@ runtime are separate columns.
 
 | Period | Human (hrs) | Agent (hrs) | CI runs | CI runtime (hrs) | Failed runs | Upstream compat incidents | Dependency incidents | Release approval work (hrs) | Platform-specific work (hrs) | Manual troubleshooting (hrs) | Notes |
 |--------|-------------|-------------|---------|------------------|-------------|---------------------------|----------------------|-----------------------------|------------------------------|------------------------------|-------|
-|| 2026-12 (Week 3) | | | | | | | | | | | In progress. Fill at Week 3 closeout |
-|| 2026-12 (RC.1 publication) | | | | | | | | | | | 47261278708 qualification. 47297663773 publication |
+| 2026-12 (Week 3) | | | | | | | | | | | In progress. Fill at Week 3 closeout |
+| 2026-12 (RC.1 publication) | | | | | | | | | | | 47261278708 qualification. 47297663773 publication |
 | 2026-11 (v0.9.4) | | | | | | | | | | |  |
 
 ## Definitions
