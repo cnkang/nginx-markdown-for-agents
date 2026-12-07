@@ -25,9 +25,16 @@ The subject is tag `v1.0.0-rc.1` at commit
 
 ## How to reproduce
 
+The signature check needs the release signing key in your keyring. Fetch the
+key from the repository's published guide
+([GPG key management](../../../guides/GPG_KEY_MANAGEMENT.md)), or import the
+published key asset, then confirm the fingerprints before you trust it.
+
 ```bash
 gh release download v1.0.0-rc.1 -R cnkang/nginx-markdown-for-agents -D release-assets
-cd release-assets && shasum -a 256 -c SHA256SUMS
+cd release-assets
+shasum -a 256 -c SHA256SUMS
+gpg --import nginx-markdown-for-agents-release.asc
 gpg --verify SHA256SUMS.asc SHA256SUMS
 ```
 
