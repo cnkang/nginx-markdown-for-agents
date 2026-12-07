@@ -41,9 +41,12 @@ architecture. The target NGINX version must match the installed NGINX ABI.
 The current prerelease is `1.0.0-rc.1`. Its packages carry that string, for
 example
 `nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.7_arm64.deb`. The
-packaged Debian version is `1.0.0~bdudfaababfa`, which sorts below `1.0.0` and
-above `0.9.4`. Package managers therefore order the prerelease correctly.
-`v0.9.4` remains the production recommendation.
+installed Debian version adds the target NGINX version, for example
+`1.0.0~bdudfaababfa-nginx1.30.7`, so query the exact installed value with
+`dpkg-query -W -f='${Version}' nginx-module-markdown-for-agents`. The
+`1.0.0~bdudfaababfa` core sorts below `1.0.0` and above `0.9.4`, so package
+managers order the prerelease correctly. `v0.9.4` remains the production
+recommendation.
 
 ### Platform Availability
 

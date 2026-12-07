@@ -114,6 +114,8 @@ below, which this cycle verified on Debian 12 with nginx.org NGINX 1.30.7 on
 arm64.
 
 ```bash
+set -euo pipefail
+
 # 1. Install the matching NGINX from nginx.org, then confirm the version.
 nginx -v
 
@@ -126,18 +128,30 @@ PKG="nginx-module-markdown-for-agents_${VERSION}_nginx-${NGINX_VERSION}_${ARCH}.
 BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/v${VERSION}"
 curl -fsSLO "${BASE}/${PKG}" -O "${BASE}/SHA256SUMS" -O "${BASE}/SHA256SUMS.asc"
 
-# 3. Authenticate the checksum file, then verify the package digest.
-gpg --verify SHA256SUMS.asc SHA256SUMS
-sha256sum -c --ignore-missing SHA256SUMS
+# 3a. Import the release key and require the pinned signing subkey. Obtain the
+#     key through an independent channel, as GPG_KEY_MANAGEMENT.md describes.
+KEY_FPR=15C792438EAA762B421E60D21E8D41E7D19A8A75
+gpg --import nginx-markdown-for-agents-release.asc
+GOT_FPR="$(gpg --status-fd=1 --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
+  | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"
+[ "${GOT_FPR}" = "${KEY_FPR}" ] || { echo "signature check failed" >&2; exit 1; }
 
-# 4. Install, load the module, and check the configuration.
+# 3b. Require exactly one checksum entry for this package, then check it.
+ENTRY="$(awk -v f="${PKG}" '$2 == f { print; n++ } END { exit n == 1 ? 0 : 1 }' SHA256SUMS)"
+printf '%s\n' "${ENTRY}" | sha256sum -c -
+
+# 4. Install the package.
 sudo dpkg -i "${PKG}"
-# Add this line to the http block of /etc/nginx/nginx.conf:
-#   load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+
+# 5. Load the module in the main context of /etc/nginx/nginx.conf, before the
+#    events and http blocks:
+#      load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+#    Then enable conversion in the http, server, or location block:
+#      markdown_filter on;
 sudo nginx -t
 sudo nginx -s reload
 
-# 5. Verify both representations.
+# 6. Verify both representations.
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html"     http://localhost/
 ```
