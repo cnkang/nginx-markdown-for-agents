@@ -339,6 +339,42 @@ def test_nightly_sanitizer_policy_excluded_rows_report_not_run() -> None:
     assert install["if"] == "steps.row.outputs.blocking == 'true'"
 
 
+def test_cflite_cron_reports_a_disabled_prune_as_not_run() -> None:
+    """A skipped prune must not read as a successful prune.
+
+    `run_fuzzers` is gated on the corpus repository variable, so an unset
+    variable skips the only prune step and the job concludes `success`. The
+    reported status must be derived from that step outcome and say NOT_RUN.
+    """
+    job = _workflow_data("cflite_cron.yml")["jobs"]["prune"]
+    steps = job["steps"]
+    prune = next(
+        step for step in steps
+        if str(step.get("uses", "")).startswith(
+            "google/clusterfuzzlite/actions/run_fuzzers@"
+        )
+    )
+    assert prune["id"] == "prune"
+    assert prune["if"] == "vars.CFLITE_STORAGE_REPO != ''"
+    assert prune["with"]["mode"] == "prune"
+
+    summary = _step_by_name(steps, "Publish corpus prune outcome")
+    assert summary["if"] == "always()"
+    assert summary["env"]["PRUNE_OUTCOME"] == "${{ steps.prune.outcome }}"
+    assert summary["env"]["STORAGE_REPO"] == "${{ vars.CFLITE_STORAGE_REPO }}"
+    assert 'skipped)' in summary["run"]
+    assert "NOT_RUN (disabled: no corpus repository configured)" in summary["run"]
+    assert "${GITHUB_STEP_SUMMARY}" in summary["run"]
+
+    # The disabled path is recorded, never described as a completed prune.
+    disabled = _step_by_name(
+        steps, "Record corpus prune as NOT_RUN (no corpus repository configured)"
+    )
+    assert disabled["if"] == "vars.CFLITE_STORAGE_REPO == ''"
+    assert "NOT_RUN" in disabled["run"]
+    assert "pruned" not in disabled["run"].lower()
+
+
 def test_non_streaming_verifier_changes_trigger_runtime_regressions() -> None:
     """Verifier changes must classify as E2E so the blocking job runs."""
     workflow = _workflow_data("ci.yml")

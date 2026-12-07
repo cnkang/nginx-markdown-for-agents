@@ -25,7 +25,8 @@ jobs:
           sanitizer: address
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1  # v1
+      - id: prune
+        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1  # v1
         if: vars.CFLITE_STORAGE_REPO != ''
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -34,7 +35,50 @@ jobs:
           storage-repo: ${{ vars.CFLITE_STORAGE_REPO }}
           storage-repo-branch: ${{ vars.CFLITE_STORAGE_REPO_BRANCH || 'main' }}
 
-      - name: Skip prune when corpus repository is missing
+      - name: Record corpus prune as NOT_RUN (no corpus repository configured)
         if: vars.CFLITE_STORAGE_REPO == ''
         run: |
-          echo "Skip corpus prune: vars.CFLITE_STORAGE_REPO is not configured."
+          echo "Corpus prune NOT_RUN: vars.CFLITE_STORAGE_REPO is not configured."
+
+      # `run_fuzzers` is skipped when no corpus repository is configured, so
+      # the job would otherwise conclude `success` with no pruning. Derive the
+      # reported status from the actual step outcome so the job never claims a
+      # prune it did not perform.
+      - name: Publish corpus prune outcome
+        if: always()
+        env:
+          PRUNE_OUTCOME: ${{ steps.prune.outcome }}
+          STORAGE_REPO: ${{ vars.CFLITE_STORAGE_REPO }}
+        run: |
+          set -euo pipefail
+          case "${PRUNE_OUTCOME}" in
+            success)
+              STATUS_LABEL="PRUNED"
+              if [[ -z "${STORAGE_REPO}" ]]; then
+                STATUS_LABEL="FAILED (prune ran without a configured repository)"
+              fi
+              ;;
+            skipped)
+              STATUS_LABEL="NOT_RUN (disabled: no corpus repository configured)"
+              ;;
+            failure)
+              STATUS_LABEL="FAILED"
+              ;;
+            cancelled)
+              STATUS_LABEL="CANCELLED"
+              ;;
+            *)
+              STATUS_LABEL="UNKNOWN (${PRUNE_OUTCOME})"
+              ;;
+          esac
+          {
+            echo "### Corpus prune"
+            echo ""
+            echo "| field | value |"
+            echo "| --- | --- |"
+            echo "| status | ${STATUS_LABEL} |"
+            echo "| run_fuzzers outcome | ${PRUNE_OUTCOME} |"
+            echo "| storage repository | ${STORAGE_REPO:-<unset>} |"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          printf 'corpus prune: %s\n' "${STATUS_LABEL}"
+          echo "::notice title=Corpus prune ${STATUS_LABEL}::status recorded in the job summary"
