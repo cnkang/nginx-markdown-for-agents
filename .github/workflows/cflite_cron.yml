@@ -59,7 +59,14 @@ jobs:
               fi
               ;;
             skipped)
-              STATUS_LABEL="NOT_RUN (disabled: no corpus repository configured)"
+              # A skip has two causes: no corpus repository is configured, or an
+              # earlier step failed and the prune never ran.  Report them apart
+              # so a build failure cannot read as an intentional disablement.
+              if [[ -z "${STORAGE_REPO}" ]]; then
+                STATUS_LABEL="NOT_RUN (disabled: no corpus repository configured)"
+              else
+                STATUS_LABEL="NOT_RUN (skipped after an earlier step failed or was cancelled)"
+              fi
               ;;
             failure)
               STATUS_LABEL="FAILED"
