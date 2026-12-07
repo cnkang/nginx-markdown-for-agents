@@ -9,17 +9,26 @@ The release package workflow measures the candidate in the independent
 short-soak step, then uploads its manifest and qualification record. The final
 release gates reuse that record instead of running another 30-minute soak.
 
-The `verify` mode checks the existing record against the manifest and current
-git HEAD. It checks duration, concurrency, scenario results, worker RSS, and
-peak memory. Missing evidence, skipped runs, stale candidates, and failed
+The `verify` mode checks the existing record against the manifest and an
+explicit candidate -- `--candidate-sha <sha>` or `--git-head` -- and refuses to
+run without one. It checks duration, concurrency, scenario results, worker RSS,
+and peak memory. Missing evidence, skipped runs, stale candidates, and failed
 thresholds block the gate. Verification does not launch NGINX or write a record.
 The earlier measurement and the final evidence therefore use the same record.
+
+An artifact path is version-bound, not SHA-bound. `artifacts/release/1.0.0-rc.1/`
+is the same directory for every build of that version, so it can hold a record
+written by a different commit: the RC.1 `weekly-soak` artifact did hold
+`candidate_sha 5e18b3e5`. Never accept soak evidence by path. The consumer
+states the candidate it expects, and the validator rejects a manifest or record
+whose `candidate_sha` differs.
 
 For a record from the current checkout, run:
 
 ```sh
 python3 tools/release/gates/validate_soak_qualification.py \
   --mode verify \
+  --candidate-sha "$(git rev-parse HEAD)" \
   --manifest /path/to/short-soak-scenario-manifest.json \
   --record-input /path/to/soak-qualification-record.json
 ```

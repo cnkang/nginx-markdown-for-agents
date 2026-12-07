@@ -1215,6 +1215,7 @@ def test_release_gate_runs_candidate_bound_short_soak_before_validation() -> Non
     soak_command = gates["run"].split("validate_soak_qualification.py", 1)[1]
     soak_command = soak_command.split("CONTAINER_SCRIPT", 1)[0]
     assert "--mode verify" in soak_command
+    assert '--candidate-sha "${CANDIDATE_SHA}"' in soak_command
     assert "--mode real" not in soak_command
     assert (
         '--manifest "artifacts/release/${RELEASE_VERSION}/'
@@ -1250,6 +1251,7 @@ def test_release_qualification_reuse_is_sha_bound_and_fails_back_to_long_checks(
     assert "--mode fixture" in verify["run"]
     assert "validate_soak_qualification.py" in verify["run"]
     assert "--mode verify --git-head" in verify["run"]
+    assert '--candidate-sha "${CANDIDATE_SHA}"' in verify["run"]
     assert decision["env"]["UPLOAD_OUTCOME"] == "${{ steps.upload.outcome }}"
     assert "reuse=false" in decision["run"]
     assert upload["with"]["retention-days"] == "1"

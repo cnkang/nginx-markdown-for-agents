@@ -12,9 +12,11 @@ per-request memory, error rate, and latency.
 Real mode (`--mode real`) runs the soak against a module-enabled NGINX
 binary (NGINX_BIN / MODULE_SO environment) and writes the qualification
 record. Verify mode (`--mode verify`) checks an existing record against
-the manifest and git HEAD without measuring or writing it. It rejects skips.
-Fixture mode (`--mode fixture`) uses the same threshold checks for tests
-and allows explicitly skipped fixtures.
+the manifest and an explicit candidate -- `--candidate-sha <sha>` or
+`--git-head` -- without measuring or writing it, because an
+`artifacts/release/<version>/` path holds whatever commit last wrote it.
+It rejects skips. Fixture mode (`--mode fixture`) uses the same threshold
+checks for tests and allows explicitly skipped fixtures.
 
 Failure semantics are fail-closed: any missing field, stale candidate
 SHA, below-threshold metric, blocking pending state, or missing
@@ -24,6 +26,7 @@ planning inputs; every threshold comes from the manifest.
 Exit codes:
     0 - soak qualification passed (or justified skip with --allow-skip-soak)
     1 - any check failed
+    2 - verify mode was called without --candidate-sha or --git-head
 """
 
 from __future__ import annotations
@@ -421,15 +424,62 @@ def validate_soak_outcome(record: dict, manifest: dict) -> None:
         )
 
 
+def _expected_candidate_sha(args: argparse.Namespace) -> str | None:
+    """Return the candidate the evidence must match, or None.
+
+    Verify mode has no implicit candidate: the caller states it with
+    ``--candidate-sha`` or asks for the checked-out ``--git-head``. A record
+    found by path alone is not evidence for the candidate under test.
+    """
+    explicit = getattr(args, "candidate_sha", None)
+    if explicit is not None:
+        if not isinstance(explicit, str) or not CANDIDATE_SHA_RE.match(explicit):
+            raise SystemExit(
+                "ERROR: malformed: --candidate-sha must be 40 lowercase hex"
+            )
+    if explicit is not None and getattr(args, "git_head", False):
+        head = _git_head_sha()
+        if explicit != head:
+            raise SystemExit(
+                "ERROR: stale-digest: --candidate-sha does not match git HEAD"
+            )
+    if explicit is not None:
+        return explicit
+    if getattr(args, "git_head", False):
+        return _git_head_sha()
+    return None
+
+
 def record_main(args: argparse.Namespace) -> int:
     """Validate recorded evidence without starting another measurement."""
     manifest = load_manifest(args.manifest)
-    if args.mode == "verify" and manifest["candidate_sha"] != _git_head_sha():
-        print("ERROR: stale-digest: soak manifest does not match git HEAD",
-              file=sys.stderr)
+    expected_sha = _expected_candidate_sha(args)
+    if expected_sha is None and args.mode == "verify":
+        # An artifact path is version-bound, not SHA-bound: the same
+        # artifacts/release/<version>/ directory can hold another commit's
+        # record. Refuse to verify without the candidate it must match.
+        print(
+            "ERROR: stale-digest: verify mode requires --candidate-sha or "
+            "--git-head; refusing to accept evidence by path alone",
+            file=sys.stderr,
+        )
+        return 2
+    if expected_sha is not None and manifest["candidate_sha"] != expected_sha:
+        print(
+            "ERROR: stale-digest: soak manifest candidate_sha "
+            f"{manifest['candidate_sha']} != expected candidate {expected_sha}",
+            file=sys.stderr,
+        )
         return 1
     record = load_json(args.record_input, "soak record")
     validate_record_structure(record)
+    if expected_sha is not None and record.get("candidate_sha") != expected_sha:
+        print(
+            "ERROR: stale-digest: soak record candidate_sha "
+            f"{record.get('candidate_sha')} != expected candidate {expected_sha}",
+            file=sys.stderr,
+        )
+        return 1
     if args.mode == "fixture" and record.get("status") == "skip":
         print(
             f"SKIP: soak qualification fixture {args.record_input}: "
@@ -1758,15 +1808,14 @@ def _soak_failures(
 
 def real_main(args: argparse.Namespace) -> int:
     manifest = load_manifest(args.manifest)
-    if getattr(args, "git_head", False):
-        actual_head = _git_head_sha()
-        if manifest["candidate_sha"] != actual_head:
-            print(
-                "ERROR: stale-digest: soak manifest candidate_sha "
-                f"{manifest['candidate_sha']} != git HEAD {actual_head}",
-                file=sys.stderr,
-            )
-            return 1
+    expected_sha = _expected_candidate_sha(args)
+    if expected_sha is not None and manifest["candidate_sha"] != expected_sha:
+        print(
+            "ERROR: stale-digest: soak manifest candidate_sha "
+            f"{manifest['candidate_sha']} != expected candidate {expected_sha}",
+            file=sys.stderr,
+        )
+        return 1
     skip_result = handle_missing_nginx(args, manifest)
     if skip_result is not None:
         return skip_result
@@ -1846,6 +1895,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--output", default=None)
     parser.add_argument("--allow-skip-soak", action="store_true")
+    parser.add_argument(
+        "--candidate-sha",
+        default=None,
+        help=(
+            "expected 40-hex candidate SHA; verify mode rejects a manifest or "
+            "record bound to another commit"
+        ),
+    )
     parser.add_argument(
         "--git-head",
         action="store_true",
