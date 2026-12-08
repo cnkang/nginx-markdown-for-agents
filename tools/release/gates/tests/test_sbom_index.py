@@ -91,9 +91,10 @@ def _production_inventory_document() -> dict:
         "package": "nginx-markdown-converter",
         "features": "prune_noise_regions,streaming",
         "target": None,
-        "package_count": 2,
+        "package_count": 3,
         "packages": [
             {"kind": "production", "name": "blake3", "version": "1.8.9"},
+            {"kind": "production", "name": "brotli", "version": "9.1.3"},
             {
                 "kind": "production",
                 "name": "brotli-decompressor",
@@ -112,7 +113,7 @@ def _write_production_inventory(sboms: Path) -> dict:
     return {
         "file": path.name,
         "sha256": sbom_index.sha256_file(path, root=sboms),
-        "package_count": 2,
+        "package_count": 3,
     }
 
 
@@ -120,7 +121,7 @@ def _production_inventory_ref() -> dict:
     return {
         "file": "rust-production-inventory.json",
         "sha256": "4" * 64,
-        "package_count": 2,
+        "package_count": 3,
     }
 
 
@@ -159,6 +160,49 @@ def test_binary_artifacts_require_production_rust_inventory() -> None:
     del index["production_rust_inventory"]
     errors = _errors(index)
     assert any("production_rust_inventory is required" in error for error in errors)
+
+
+def test_dynamic_module_and_module_tarball_formats_need_inventory() -> None:
+    assert sbom_index.artifact_needs_production_inventory(
+        "ngx_http_markdown_filter_module-1.30.7-glibc-amd64.tar.gz",
+        {"format": "dynamic-module"},
+    )
+    assert sbom_index.artifact_needs_production_inventory(
+        "ngx_http_markdown_filter_module-1.30.7-musl-aarch64.tar.gz",
+        {"format": "module-tarball"},
+    )
+    assert not sbom_index.artifact_needs_production_inventory(
+        "nginx-markdown-for-agents-source-v1.0.0-rc.1.tar.gz",
+        {"format": "source"},
+    )
+    assert not sbom_index.artifact_needs_production_inventory(
+        "nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh",
+        {"format": "installer"},
+    )
+
+
+def test_production_inventory_requires_brotli_canary(tmp_path: Path) -> None:
+    sboms = tmp_path / "sboms"
+    sboms.mkdir()
+    document = _production_inventory_document()
+    document["packages"] = [
+        row for row in document["packages"] if row["name"] != "brotli"
+    ]
+    document["package_count"] = len(document["packages"])
+    path = sboms / "rust-production-inventory.json"
+    path.write_text(
+        json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    index = _index()
+    index["production_rust_inventory"] = {
+        "file": path.name,
+        "sha256": sbom_index.sha256_file(path, root=sboms),
+        "package_count": document["package_count"],
+    }
+    errors = _errors(index, sbom_dir=sboms)
+    assert any(
+        "missing required crate 'brotli'" in error for error in errors
+    )
 
 
 def test_missing_entry_for_a_published_artifact_is_rejected() -> None:

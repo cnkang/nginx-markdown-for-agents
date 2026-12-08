@@ -20,9 +20,9 @@
     "id": "SBOM-INV-01",
     "impact": "The gate proves artifact-to-SBOM binding, not dependency completeness for binary artifacts.",
     "recommendation": "Bind a cargo-metadata production closure (rust-production-inventory.json) beside each binary artifact SPDX document and fail closed when it is missing.",
-    "remediation": "tools/release/gates/generate_rust_production_inventory.py plus sbom-index production_rust_inventory binding; release-sbom-index-generate now emits and binds the inventory.",
+    "remediation": "tools/release/gates/generate_rust_production_inventory.py plus sbom-index production_rust_inventory binding; release-sbom-index-generate now emits and binds the inventory. Binary format aliases include dynamic-module and module-tarball; required canaries are blake3, brotli, and brotli-decompressor.",
     "status": "IN_PROGRESS",
-    "summary": "Syft on the binary artifacts recovers 1-2 packages and no Rust crates; only the source bundle SBOM contains the Rust dependency inventory."
+    "summary": "Syft on the binary artifacts recovers 1-2 packages and no Rust crates; only the source bundle SBOM contains the Rust dependency inventory. Gate code now requires production_rust_inventory; authoritative CI rehearsal against candidate artifacts remains outstanding."
   },
   "inventory": {
     "nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh": {
