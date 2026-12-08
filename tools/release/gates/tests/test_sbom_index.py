@@ -154,6 +154,80 @@ def test_abi_binding_must_match() -> None:
     assert any("abi_version differs" in error for error in errors)
 
 
+def test_feature_digest_must_match_the_expected_manifest() -> None:
+    errors = _errors(_index(), expected_feature_digest="sha256:" + "b" * 64)
+    assert any(
+        "feature_manifest_digest" in error and "is not the expected" in error
+        for error in errors
+    )
+
+
+def test_abi_version_must_match_the_expected_value() -> None:
+    errors = _errors(_index(), expected_abi_version=ABI + 1)
+    assert any(
+        "abi_version" in error and "is not the expected" in error
+        for error in errors
+    )
+
+
+def test_expected_binding_values_accept_a_matching_index() -> None:
+    assert (
+        _errors(
+            _index(),
+            expected_feature_digest=FEATURE_DIGEST,
+            expected_abi_version=ABI,
+        )
+        == []
+    )
+
+
+def test_cli_rejects_an_index_whose_abi_differs_from_the_header(
+    tmp_path: Path,
+) -> None:
+    manifest_path, good, _ = _cli_fixture(tmp_path)
+    code = validator_cli.main(
+        [
+            "--root",
+            str(tmp_path),
+            "--index",
+            str(good),
+            "--manifest",
+            str(manifest_path),
+            "--candidate-sha",
+            CANDIDATE,
+            "--expected-abi-version",
+            str(ABI + 1),
+        ]
+    )
+    assert code == 1
+
+
+def test_cli_rejects_an_index_whose_feature_digest_differs(
+    tmp_path: Path,
+) -> None:
+    manifest_path, good, _ = _cli_fixture(tmp_path)
+    feature_manifest = tmp_path / "feature.json"
+    feature_manifest.write_text(
+        json.dumps({"prune_noise_regions": True, "streaming": True}),
+        encoding="utf-8",
+    )
+    code = validator_cli.main(
+        [
+            "--root",
+            str(tmp_path),
+            "--index",
+            str(good),
+            "--manifest",
+            str(manifest_path),
+            "--candidate-sha",
+            CANDIDATE,
+            "--feature-manifest",
+            str(feature_manifest),
+        ]
+    )
+    assert code == 1
+
+
 def test_duplicate_entry_is_rejected() -> None:
     index = _index()
     index["entries"].append(_entry("module-1.0.0-rc.1.deb", "1" * 64))
