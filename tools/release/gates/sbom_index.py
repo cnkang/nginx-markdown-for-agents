@@ -42,6 +42,18 @@ TOP_LEVEL_FIELDS = {
     "producer",
     "entries",
 }
+# Optional until a binary artifact is present; then required and checked.
+OPTIONAL_TOP_LEVEL_FIELDS = {
+    "production_rust_inventory",
+}
+REQUIRED_PRODUCTION_CRATES = ("blake3", "brotli-decompressor")
+BINARY_FORMATS = {"deb", "rpm", "tarball", "tar.gz"}
+SOURCE_OR_SCRIPT_SUFFIXES = (
+    "-source-",
+    "-installer-",
+    ".asc",
+    "SHA256SUMS",
+)
 ENTRY_FIELDS = {
     "artifact",
     "artifact_sha256",
@@ -264,11 +276,134 @@ def _load_spdx_identifier(
         errors.append(f"{path}: SPDX document lists no packages")
 
 
+def artifact_needs_production_inventory(name: str, row: dict[str, Any] | None = None) -> bool:
+    """Return True when the artifact statically links the converter closure."""
+    lower = name.lower()
+    if any(token in lower for token in SOURCE_OR_SCRIPT_SUFFIXES):
+        return False
+    if lower.endswith(".sh") or lower.endswith(".asc"):
+        return False
+    if row is not None:
+        fmt = str(row.get("format", "")).lower()
+        if fmt in BINARY_FORMATS:
+            return True
+        if fmt in {"source", "installer", "checksums", "signature"}:
+            return False
+    return lower.endswith((".deb", ".rpm", ".tar.gz"))
+
+
+def _validate_production_inventory(
+    inventory_ref: Any,
+    *,
+    sbom_dir: pathlib.Path | None,
+    expected_candidate_sha: str,
+    errors: list[str],
+) -> None:
+    """Fail closed when the production Rust inventory is missing or incomplete."""
+    if not isinstance(inventory_ref, dict):
+        errors.append("production_rust_inventory must be an object")
+        return
+    required = {"file", "sha256", "package_count"}
+    extra = set(inventory_ref) - required
+    missing = required - set(inventory_ref)
+    _require(not extra, f"production_rust_inventory has unknown fields: {sorted(extra)}", errors)
+    _require(
+        not missing,
+        f"production_rust_inventory is missing fields: {sorted(missing)}",
+        errors,
+    )
+    if missing:
+        return
+    inventory_file = inventory_ref["file"]
+    _require(
+        isinstance(inventory_file, str)
+        and bool(inventory_file)
+        and not inventory_file.startswith("/")
+        and ".." not in pathlib.PurePosixPath(inventory_file).parts,
+        "production_rust_inventory.file must be a relative path without '..'",
+        errors,
+    )
+    _require(
+        isinstance(inventory_ref["sha256"], str)
+        and SHA256_RE.fullmatch(inventory_ref["sha256"]) is not None,
+        "production_rust_inventory.sha256 must be 64 lowercase hex characters",
+        errors,
+    )
+    _require(
+        isinstance(inventory_ref["package_count"], int)
+        and inventory_ref["package_count"] >= 1,
+        "production_rust_inventory.package_count must be a positive integer",
+        errors,
+    )
+    if sbom_dir is None:
+        return
+    path = (sbom_dir / str(inventory_file)).resolve()
+    try:
+        path.relative_to(sbom_dir.resolve())
+    except ValueError:
+        errors.append("production_rust_inventory.file escapes the SBOM directory")
+        return
+    if not path.is_file():
+        errors.append(f"production Rust inventory file is missing: {inventory_file}")
+        return
+    digest = sha256_file(path, root=sbom_dir)
+    _require(
+        digest == inventory_ref["sha256"],
+        "production_rust_inventory.sha256 does not match the file on disk",
+        errors,
+    )
+    try:
+        document = load_json(path, root=sbom_dir)
+    except ValueError as error:
+        errors.append(str(error))
+        return
+    if not isinstance(document, dict):
+        errors.append("production Rust inventory must be a JSON object")
+        return
+    _require(
+        document.get("candidate_sha") == expected_candidate_sha,
+        "production Rust inventory candidate_sha does not match the index",
+        errors,
+    )
+    _require(
+        document.get("inventory_kind") == "rust-production-closure",
+        "production Rust inventory_kind must be rust-production-closure",
+        errors,
+    )
+    packages = document.get("packages")
+    if not isinstance(packages, list) or not packages:
+        errors.append("production Rust inventory lists no packages")
+        return
+    _require(
+        document.get("package_count") == len(packages) == inventory_ref["package_count"],
+        "production Rust inventory package_count does not match packages",
+        errors,
+    )
+    names = {
+        row.get("name")
+        for row in packages
+        if isinstance(row, dict) and isinstance(row.get("name"), str)
+    }
+    for required_name in REQUIRED_PRODUCTION_CRATES:
+        _require(
+            required_name in names,
+            f"production Rust inventory missing required crate {required_name!r}",
+            errors,
+        )
+    forbidden_dev = {"proptest", "serde_json"}
+    leaked = sorted(names & forbidden_dev)
+    _require(
+        not leaked,
+        f"production Rust inventory includes non-production crates: {leaked}",
+        errors,
+    )
+
+
 def _validate_top_level(
     index: dict[str, Any], expected_candidate_sha: str, errors: list[str]
 ) -> tuple[str, str, Any] | None:
     """Check the top-level fields and return (candidate, feature, abi)."""
-    extra = set(index) - TOP_LEVEL_FIELDS
+    extra = set(index) - TOP_LEVEL_FIELDS - OPTIONAL_TOP_LEVEL_FIELDS
     missing = TOP_LEVEL_FIELDS - set(index)
     _require(not extra, f"index has unknown fields: {sorted(extra)}", errors)
     _require(not missing, f"index is missing fields: {sorted(missing)}", errors)
@@ -460,6 +595,24 @@ def validate_index(
             f"artifacts without an SBOM entry: {missing_entries}",
             errors,
         )
+
+    needs_inventory = any(
+        artifact_needs_production_inventory(name, artifacts.get(name))
+        for name in seen
+    )
+    inventory_ref = index.get("production_rust_inventory")
+    if needs_inventory and inventory_ref is None:
+        errors.append(
+            "production_rust_inventory is required when binary module artifacts "
+            "are present (SBOM-INV-01)"
+        )
+    elif inventory_ref is not None:
+        _validate_production_inventory(
+            inventory_ref,
+            sbom_dir=sbom_dir,
+            expected_candidate_sha=expected_candidate_sha,
+            errors=errors,
+        )
     return errors
 
 
@@ -519,13 +672,15 @@ def build_index(
     artifacts_dir: pathlib.Path,
     sboms_dir: pathlib.Path,
     binding: dict[str, Any],
+    production_inventory_path: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Build an SBOM index from the artifacts, their SPDX files, and a binding."""
+    artifacts = manifest_artifacts(manifest)
     entries = [
         _build_entry(name, row, artifacts_dir, sboms_dir, binding)
-        for name, row in sorted(manifest_artifacts(manifest).items())
+        for name, row in sorted(artifacts.items())
     ]
-    return {
+    index: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "candidate_sha": binding["candidate_sha"],
         "feature_manifest_digest": binding["feature_manifest_digest"],
@@ -537,3 +692,27 @@ def build_index(
         },
         "entries": entries,
     }
+    needs_inventory = any(
+        artifact_needs_production_inventory(name, row)
+        for name, row in artifacts.items()
+    )
+    if needs_inventory:
+        if production_inventory_path is None:
+            raise ValueError(
+                "production Rust inventory is required for binary module artifacts"
+            )
+        inventory_path = require_within(
+            production_inventory_path, sboms_dir, purpose="production inventory"
+        )
+        document = load_json(inventory_path, root=sboms_dir)
+        if not isinstance(document, dict):
+            raise ValueError("production Rust inventory must be a JSON object")
+        packages = document.get("packages")
+        if not isinstance(packages, list) or not packages:
+            raise ValueError("production Rust inventory lists no packages")
+        index["production_rust_inventory"] = {
+            "file": inventory_path.name,
+            "sha256": sha256_file(inventory_path, root=sboms_dir),
+            "package_count": len(packages),
+        }
+    return index

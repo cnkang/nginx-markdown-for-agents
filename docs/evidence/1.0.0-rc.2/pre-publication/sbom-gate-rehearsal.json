@@ -3,12 +3,25 @@
   "artifacts_in_rehearsal": 6,
   "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
   "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+  "artifact_producer": {
+    "attempt": 1,
+    "note": "Original RC.1 publication run that produced the signed artifacts. It did not generate this local SBOM rehearsal.",
+    "run_id": "47297663773",
+    "workflow": "Release Packages"
+  },
+  "evidence_producer": {
+    "kind": "local-rehearsal",
+    "note": "Local SBOM gate rehearsal against published RC.1 assets. Not an authoritative release-workflow evidence record and not a fabricated Actions run id.",
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "status": "supplemental"
+  },
   "finding": {
     "evidence": "The module tarball, DEB, and RPM SPDX documents list 1, 2, and 2 packages and none of blake3 or brotli. The source bundle SPDX lists 531 packages including blake3 and brotli.",
     "id": "SBOM-INV-01",
     "impact": "The gate proves artifact-to-SBOM binding, not dependency completeness for binary artifacts.",
-    "recommendation": "Before GA, bind a Cargo.lock-derived dependency inventory to each binary artifact, or record the source-bundle SBOM as the dependency inventory for the build and state that in the policy.",
-    "status": "OPEN",
+    "recommendation": "Bind a cargo-metadata production closure (rust-production-inventory.json) beside each binary artifact SPDX document and fail closed when it is missing.",
+    "remediation": "tools/release/gates/generate_rust_production_inventory.py plus sbom-index production_rust_inventory binding; release-sbom-index-generate now emits and binds the inventory.",
+    "status": "IN_PROGRESS",
     "summary": "Syft on the binary artifacts recovers 1-2 packages and no Rust crates; only the source bundle SBOM contains the Rust dependency inventory."
   },
   "inventory": {
@@ -52,6 +65,7 @@
   "note": "Rehearsal covers six representative RC.1 assets, not the full 66. The coverage check was exercised as a negative case.",
   "producer": {
     "attempt": 1,
+    "note": "Historical field retained for the index binding used during the rehearsal. Prefer artifact_producer and evidence_producer above.",
     "run_id": "47297663773",
     "workflow": "Release Packages"
   },

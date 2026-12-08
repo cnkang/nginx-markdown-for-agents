@@ -38,9 +38,35 @@ freeze.
 
 ## How to reproduce
 
+A clean checkout regenerates the SPDX inputs before it builds the index. The
+generator expects `sboms/<artifact-filename>.spdx.json` for every manifest
+entry. Syft must create those files. The generator does not invent them.
+
 ```bash
 gh release download v1.0.0-rc.1 -R cnkang/nginx-markdown-for-agents --dir artifacts
-# generate one SPDX document per artifact with syft, then:
+mkdir -p sboms
+# One SPDX document per manifest artifact. Name each file after the artifact.
+# For module tarballs, extract first so Syft scans the ELF, not the archive.
+while IFS= read -r name; do
+  src="artifacts/${name}"
+  scan_path="${src}"
+  case "${name}" in
+    *.tar.gz)
+      scan_dir="$(mktemp -d)"
+      tar -xzf "${src}" -C "${scan_dir}"
+      scan_path="${scan_dir}"
+      ;;
+  esac
+  syft "${scan_path}" -o spdx-json --file "sboms/${name}.spdx.json"
+  [[ -d "${scan_dir:-}" ]] && rm -rf "${scan_dir}"
+done < <(python3 -c 'import json,sys; print("\n".join(p["filename"] for p in json.load(open(sys.argv[1]))["packages"]))' \
+  docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json)
+
+# The release-workflow producer fields remain numeric run ids. A local
+# rehearsal that only regenerates SPDX inputs for gate testing must record
+# artifact producer and evidence producer separately in the evidence ledger
+# (see sbom-gate-rehearsal.json). Do not invent a GitHub Actions run id for
+# locally generated evidence.
 python3 tools/release/gates/generate_sbom_index.py \
   --root . --artifacts artifacts --sboms sboms \
   --manifest docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json \

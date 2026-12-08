@@ -287,6 +287,10 @@ test-package-compatibility:
 	  echo "  [$$t]"; \
 	  bash packaging/tests/$$t || { echo "FAIL: $$t" >&2; exit 1; }; \
 	done
+	@echo "  [lifecycle markdown assertion fail-closed]"
+	@bash tools/release/lifecycle/tests/test_markdown_assertion_fail_closed.sh
+	@echo "  [lifecycle package helpers]"
+	@bash tools/release/lifecycle/tests/test_package_helpers.sh
 	@echo "=== Package Compatibility Suites: ALL PASSED ==="
 
 test-nginx-integration:
@@ -1752,11 +1756,20 @@ release-sbom-index-check:
 ABI_VERSION ?= $(shell sed -n 's/.*MARKDOWN_ABI_VERSION \([0-9][0-9]*\).*/\1/p' components/rust-converter/include/markdown_converter.h | head -1)
 
 # release-sbom-index-generate: Bind the SPDX files produced for a release.
+# Binary module artifacts also require the build-resolved Rust production
+# inventory (SBOM-INV-01).  Pass PRODUCTION_INVENTORY or let the target
+# generate rust-production-inventory.json inside SBOM_DIR.
 release-sbom-index-generate:
 	@test -n "$(SBOM_ARTIFACTS)" || { echo "ERROR: SBOM_ARTIFACTS is required" >&2; exit 2; }
 	@test -n "$(SBOM_DIR)" || { echo "ERROR: SBOM_DIR is required" >&2; exit 2; }
 	@test -n "$(RELEASE_MANIFEST)" || { echo "ERROR: RELEASE_MANIFEST is required" >&2; exit 2; }
 	@test -n "$(ABI_VERSION)" || { echo "ERROR: ABI_VERSION could not be derived; pass the built ABI version explicitly" >&2; exit 2; }
+	@mkdir -p "$(SBOM_DIR)"
+	@if [ -z "$(PRODUCTION_INVENTORY)" ]; then \
+		python3 tools/release/gates/generate_rust_production_inventory.py \
+			--candidate-sha "$(CANDIDATE_SHA)" \
+			--output "$(SBOM_DIR)/rust-production-inventory.json"; \
+	fi
 	python3 tools/release/gates/generate_sbom_index.py \
 		--root "$(if $(SBOM_ROOT),$(SBOM_ROOT),.)" \
 		--artifacts "$(SBOM_ARTIFACTS)" \
@@ -1768,6 +1781,7 @@ release-sbom-index-generate:
 		--workflow "$(GITHUB_WORKFLOW)" \
 		--run-id "$(GITHUB_RUN_ID)" \
 		--attempt "$(GITHUB_RUN_ATTEMPT)" \
+		--production-inventory "$(if $(PRODUCTION_INVENTORY),$(PRODUCTION_INVENTORY),$(SBOM_DIR)/rust-production-inventory.json)" \
 		--output "$(SBOM_INDEX)"
 
 # test-rust-fuzz-qualification: Pre-freeze fuzz qualification gate.

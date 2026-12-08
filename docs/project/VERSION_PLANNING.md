@@ -239,8 +239,14 @@ an operations note before the next release. This is the existing procedure.
 
 - The maintainer defers routine dependency updates during the LTS freeze window unless
   they address a security advisory or a demonstrated compatibility regression.
-- Security-critical updates: prepare a minimal fix, run the full qualification,
-  evaluate whether RC.2 is necessary (see the RC.2 decision framework).
+- Security-critical updates: prepare a minimal fix and run the full qualification.
+  Then decide whether the fix needs its own prerelease candidate before the
+  patch tag: require a candidate when the change touches a shipped dependency
+  on a reachable path, changes package or installer behaviour, or alters a
+  public contract surface. Ship directly as a patch when the fix is narrowly
+  scoped, the qualification is exact-SHA, and no public contract moves. Record
+  that decision in the patch release notes. Do not reuse an earlier
+  prerelease's decision framework by name.
 - The `dependabot-sync.yml` workflow and `sync_dependency_surfaces.py` tooling
   remain the single source of truth for surface drift and notices coverage.
 
@@ -251,9 +257,16 @@ This model proposes no tier changes.
 
 ### Platform promotion and retirement policy
 
-- A platform promoted to `supported` must have at least one release cycle of
-  `best-effort` evidence and a successful promotion run before it blocks a
-  release.
+Two promotion classes stay distinct:
+
+- **New NGINX versions on an already supported OS/architecture.** The Upstream
+  NGINX update procedure above governs these rows. When the maintainer records
+  evidence and runs `promote_matrix.py`, the new version becomes `supported`
+  and release-blocking in that same release cycle. No extra wait applies.
+- **New OS or architecture targets.** A platform promoted to `supported` must
+  have at least one release cycle of `best-effort` evidence and a successful
+  promotion run before it blocks a release.
+
 - The maintainer announces a platform retired to `unsupported` in the release notes and
   the operations note, with a minimum one-release grace period.
 
@@ -276,12 +289,15 @@ the reason. The maintainer does not lower any threshold.
 ### End-of-support communication
 
 The initial 12-month active-maintenance period is a commitment. The maintainer
-publishes a support-update notice at least 90 days before it ends. The notice
-states whether active maintenance continues beyond the 12 months or ends on
-schedule, and it includes the migration path. The maintainer shortens the
-committed period only through the security-related exception below, and such a
-notice names the security reason. Ending active maintenance does not end the
-24-month backward-compatibility promise, and the notice states the remaining
+publishes a support-update notice at least 90 days before that initial period
+ends. The notice states whether active maintenance continues beyond the 12
+months or ends on schedule, and it includes the migration path.
+
+The maintainer shortens the committed period only through the security-related
+exception below. An early-end notice must appear before the revised end date,
+name the security reason, state the revised support end date, and include
+migration guidance. Ending active maintenance does not end the 24-month
+backward-compatibility promise, and the notice states the remaining
 compatibility window and the best-effort security position.
 
 ### Exception handling for security-related incompatibilities
