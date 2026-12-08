@@ -376,8 +376,18 @@ def validate_index(
     expected_candidate_sha: str,
     sbom_dir: pathlib.Path | None = None,
     require_all: bool = True,
+    expected_feature_digest: str | None = None,
+    expected_abi_version: int | None = None,
 ) -> list[str]:
-    """Return every defect in the SBOM index. An empty list means valid."""
+    """Return every defect in the SBOM index. An empty list means valid.
+
+    ``expected_candidate_sha`` binds the index to the commit under test.  The
+    feature-manifest digest and the ABI version are self-asserted inside the
+    index unless the caller passes the expected values, so the publication gate
+    passes them from the checked-out tree: an index that claims a different
+    feature set or ABI than the build produced must be rejected, not accepted
+    because its entries agree with each other.
+    """
     if not isinstance(index, dict):
         return ["SBOM index must be a JSON object"]
     errors: list[str] = []
@@ -385,6 +395,20 @@ def validate_index(
     if top is None:
         return errors
     candidate, feature_digest, abi_version = top
+    if expected_feature_digest is not None:
+        _require(
+            feature_digest == expected_feature_digest,
+            f"feature_manifest_digest {feature_digest!r} is not the expected "
+            f"{expected_feature_digest!r}",
+            errors,
+        )
+    if expected_abi_version is not None:
+        _require(
+            abi_version == expected_abi_version,
+            f"abi_version {abi_version!r} is not the expected "
+            f"{expected_abi_version!r}",
+            errors,
+        )
 
     try:
         artifacts = manifest_artifacts(manifest)

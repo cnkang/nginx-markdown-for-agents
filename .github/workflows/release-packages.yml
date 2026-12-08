@@ -3940,11 +3940,20 @@ jobs:
       # tool produced, so RC.1 published with no SBOM evidence at all.  The
       # upload below is unreachable when this step fails.
       - name: Download syft
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: >-
+          (github.event_name == 'push' && github.ref_type == 'tag')
+          || (github.event_name == 'workflow_dispatch' && inputs.qualification_versions == '')
         uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
 
       - name: Generate artifact SBOMs and bind the index
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        # A final-metadata workflow_dispatch rehearsal runs the same generation
+        # and validation path as a tag release.  It cannot publish: every
+        # upload to the GitHub Release stays gated on a tag push.  Lightweight
+        # matrix qualification dispatches keep qualification_versions set, so
+        # they do not pay for this scan.
+        if: >-
+          (github.event_name == 'push' && github.ref_type == 'tag')
+          || (github.event_name == 'workflow_dispatch' && inputs.qualification_versions == '')
         env:
           CANDIDATE_SHA: ${{ github.sha }}
         run: |
@@ -3992,11 +4001,14 @@ jobs:
             SBOM_INDEX=sbom-evidence/sbom-index.json \
             RELEASE_MANIFEST="${manifest}" \
             CANDIDATE_SHA="${CANDIDATE_SHA}" \
+            FEATURE_MANIFEST="artifacts/release/${RELEASE_VERSION}/official-build-feature-manifest.json" \
             SBOM_DIR=sbom-evidence
         shell: bash
 
       - name: Upload SBOM evidence
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: >-
+          (github.event_name == 'push' && github.ref_type == 'tag')
+          || (github.event_name == 'workflow_dispatch' && inputs.qualification_versions == '')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-index

@@ -1727,7 +1727,13 @@ release-evidence-manifest-check:
 # stops the release.
 #   make release-sbom-index-check \
 #     SBOM_INDEX=path/sbom-index.json RELEASE_MANIFEST=path/release-manifest.json \
-#     CANDIDATE_SHA=<40 hex> [SBOM_DIR=path/sboms]
+#     CANDIDATE_SHA=<40 hex> [SBOM_DIR=path/sboms] \
+#     [FEATURE_MANIFEST=path/official-build-feature-manifest.json]
+#
+# FEATURE_MANIFEST and ABI_VERSION make the gate compare the index against the
+# checked-out build inputs instead of trusting the index's own claims.  The
+# publication job passes the feature manifest; ABI_VERSION defaults to the
+# value in the generated header.
 release-sbom-index-check:
 	@test -n "$(SBOM_INDEX)" || { echo "ERROR: SBOM_INDEX is required" >&2; exit 2; }
 	@test -n "$(RELEASE_MANIFEST)" || { echo "ERROR: RELEASE_MANIFEST is required" >&2; exit 2; }
@@ -1737,6 +1743,8 @@ release-sbom-index-check:
 		--index "$(SBOM_INDEX)" \
 		--manifest "$(RELEASE_MANIFEST)" \
 		--candidate-sha "$(CANDIDATE_SHA)" \
+		$(if $(FEATURE_MANIFEST),--feature-manifest "$(FEATURE_MANIFEST)") \
+		$(if $(ABI_VERSION),--expected-abi-version "$(ABI_VERSION)") \
 		$(if $(SBOM_DIR),--sbom-dir "$(SBOM_DIR)")
 
 # ABI_VERSION defaults to MARKDOWN_ABI_VERSION in the generated header.
