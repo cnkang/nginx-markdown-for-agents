@@ -81,8 +81,8 @@ block:
 sudo sed -i '1i load_module /usr/lib64/nginx/modules/ngx_http_markdown_filter_module.so;' \
     /etc/nginx/nginx.conf
 
-# Test and reload
-sudo nginx -t && sudo systemctl reload nginx
+# Test, then restart (a reload keeps the module the master loaded at start)
+sudo nginx -t && sudo systemctl restart nginx
 ```
 
 > **Note:** The `load_module` directive is only valid in the main context.

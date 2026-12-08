@@ -87,8 +87,8 @@ instead:
 # Add at the TOP LEVEL of /etc/nginx/nginx.conf (before the http block):
 #   load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
 
-# Test and reload
-sudo nginx -t && sudo systemctl reload nginx
+# Test, then restart (a reload keeps the module the master loaded at start)
+sudo nginx -t && sudo systemctl restart nginx
 ```
 
 ### 5. Verify
