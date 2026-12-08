@@ -10,6 +10,8 @@ The inventory is the resolved normal (runtime) dependency closure of
 dev-only dependencies are excluded.  Optional dependencies that are not enabled
 for the official feature set are excluded by resolving with the official
 features.
+
+Shape contract: ``schemas/rust-production-inventory.schema.json``.
 """
 
 from __future__ import annotations
@@ -113,6 +115,11 @@ def build_inventory(
             raise ValueError(
                 f"production inventory missing required crate {required!r}"
             )
+    leaked_dev = sorted(names & {"proptest", "serde_json", "toml"})
+    if leaked_dev:
+        raise ValueError(
+            f"production inventory includes non-production crates: {leaked_dev}"
+        )
     return {
         "schema_version": 1,
         "inventory_kind": "rust-production-closure",

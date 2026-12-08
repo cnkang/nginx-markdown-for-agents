@@ -46,8 +46,17 @@ TOP_LEVEL_FIELDS = {
 OPTIONAL_TOP_LEVEL_FIELDS = {
     "production_rust_inventory",
 }
-REQUIRED_PRODUCTION_CRATES = ("blake3", "brotli-decompressor")
-BINARY_FORMATS = {"deb", "rpm", "tarball", "tar.gz"}
+REQUIRED_PRODUCTION_CRATES = ("blake3", "brotli", "brotli-decompressor")
+# Production manifests emit "dynamic-module"; the RC.2 rehearsal used
+# "module-tarball". Accept both so format aliases cannot skip the inventory.
+BINARY_FORMATS = {
+    "deb",
+    "rpm",
+    "tarball",
+    "tar.gz",
+    "dynamic-module",
+    "module-tarball",
+}
 SOURCE_OR_SCRIPT_SUFFIXES = (
     "-source-",
     "-installer-",
@@ -390,7 +399,7 @@ def _validate_production_inventory(
             f"production Rust inventory missing required crate {required_name!r}",
             errors,
         )
-    forbidden_dev = {"proptest", "serde_json"}
+    forbidden_dev = {"proptest", "serde_json", "toml"}
     leaked = sorted(names & forbidden_dev)
     _require(
         not leaked,

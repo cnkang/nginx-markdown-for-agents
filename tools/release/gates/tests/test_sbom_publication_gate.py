@@ -26,6 +26,24 @@ def test_sbom_steps_exist_in_the_publish_job() -> None:
     assert "name: sbom-index" in text
 
 
+def test_sbom_index_generate_binds_rust_production_inventory() -> None:
+    """Binary artifacts need the cargo-metadata inventory (SBOM-INV-01)."""
+    makefile = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
+    start = makefile.index("release-sbom-index-generate:")
+    # Stop at the next top-level Make target, not a mid-recipe comment.
+    next_target = makefile.find("\ntest-", start + 1)
+    body = makefile[start:next_target] if next_target > 0 else makefile[start:]
+    assert "generate_rust_production_inventory.py" in body
+    assert "--production-inventory" in body
+    assert "rust-production-inventory.json" in body
+    inventory = (
+        REPO_ROOT / "tools" / "release" / "gates" / "generate_rust_production_inventory.py"
+    )
+    assert inventory.is_file()
+    schema = REPO_ROOT / "schemas" / "rust-production-inventory.schema.json"
+    assert schema.is_file()
+
+
 def test_sbom_gate_runs_before_the_release_upload() -> None:
     text = _workflow()
     gate = text.index("Generate artifact SBOMs and bind the index")
