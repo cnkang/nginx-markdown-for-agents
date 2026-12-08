@@ -149,7 +149,7 @@ def test_invalid_features_and_target_are_rejected(tmp_path: Path) -> None:
                 "--candidate-sha",
                 "b" * 40,
                 "--features",
-                "prune;rm -rf /",
+                "not-an-official-feature-set",
                 "--output",
                 str(output),
             ]
@@ -162,7 +162,7 @@ def test_invalid_features_and_target_are_rejected(tmp_path: Path) -> None:
                 "--candidate-sha",
                 "b" * 40,
                 "--target",
-                "x86_64;evil",
+                "x86_64-pc-windows-gnu",
                 "--output",
                 str(output),
             ]

@@ -423,12 +423,13 @@ def test_generator_requires_production_inventory_for_binaries(tmp_path: Path) ->
         (sboms / f"{row['filename']}.spdx.json").write_text(
             json.dumps(SPDX), encoding="utf-8"
         )
+    binding = _binding()
     with pytest.raises(ValueError) as raised:
         sbom_index.build_index(
             manifest=manifest,
             artifacts_dir=artifacts,
             sboms_dir=sboms,
-            binding=_binding(),
+            binding=binding,
         )
     assert "production Rust inventory is required" in str(raised.value)
 
