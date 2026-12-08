@@ -369,6 +369,30 @@ def _check_entry_file(
     _load_spdx_identifier(sbom_path, sbom_dir, errors)
 
 
+def _validate_expected_binding(
+    feature_digest: str,
+    abi_version: Any,
+    expected_feature_digest: str | None,
+    expected_abi_version: int | None,
+    errors: list[str],
+) -> None:
+    """Compare the index's self-asserted build identity with the expected one."""
+    if expected_feature_digest is not None:
+        _require(
+            feature_digest == expected_feature_digest,
+            f"feature_manifest_digest {feature_digest!r} is not the expected "
+            f"{expected_feature_digest!r}",
+            errors,
+        )
+    if expected_abi_version is not None:
+        _require(
+            abi_version == expected_abi_version,
+            f"abi_version {abi_version!r} is not the expected "
+            f"{expected_abi_version!r}",
+            errors,
+        )
+
+
 def validate_index(
     index: dict[str, Any],
     manifest: dict[str, Any],
@@ -395,20 +419,13 @@ def validate_index(
     if top is None:
         return errors
     candidate, feature_digest, abi_version = top
-    if expected_feature_digest is not None:
-        _require(
-            feature_digest == expected_feature_digest,
-            f"feature_manifest_digest {feature_digest!r} is not the expected "
-            f"{expected_feature_digest!r}",
-            errors,
-        )
-    if expected_abi_version is not None:
-        _require(
-            abi_version == expected_abi_version,
-            f"abi_version {abi_version!r} is not the expected "
-            f"{expected_abi_version!r}",
-            errors,
-        )
+    _validate_expected_binding(
+        feature_digest,
+        abi_version,
+        expected_feature_digest,
+        expected_abi_version,
+        errors,
+    )
 
     try:
         artifacts = manifest_artifacts(manifest)
