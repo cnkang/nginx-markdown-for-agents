@@ -3939,6 +3939,16 @@ jobs:
       # Before this gate existed, the policy named a binding file that no
       # tool produced, so RC.1 published with no SBOM evidence at all.  The
       # upload below is unreachable when this step fails.
+      # The SBOM steps below call the repository Makefile and gate tools.  A
+      # tag release checks out earlier for its announcement; a dispatch
+      # rehearsal has no checkout yet, so give it one at the tested commit.
+      - name: Check out build inputs (dispatch rehearsal)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
       - name: Download syft
         if: >-
           (github.event_name == 'push' && github.ref_type == 'tag')
