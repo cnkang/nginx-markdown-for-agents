@@ -478,36 +478,79 @@ echo ""
 # Test 4: hiding python3 still produces exactly one JSON error document
 # -----------------------------------------------------------------------
 echo "Test 4: --json with python3 hidden produces one config error" >&2
-run_hiding_python3_with_fake_nginx "python3 hidden" --json
 
-if [[ "$_PYTHON3_HIDDEN_SKIPPED" -ne 1 ]]; then
-  JSON_OUT="$_LAST_STDOUT"
-  JSON_LINES="$(printf '%s\n' "$JSON_OUT" | grep '^{' || true)"
-  JSON_LINE_COUNT="$(printf '%s\n' "$JSON_LINES" | sed '/^$/d' | wc -l | tr -d ' ')"
-
-  if [[ "$JSON_LINE_COUNT" = "1" ]]; then
-    pass "python3 hidden — stdout contains exactly one JSON document"
-  else
-    fail "python3 hidden — expected exactly one JSON document" \
-         "stdout: $(printf '%s' "$JSON_OUT" | tr '\n' ' ' | head -c 240)"
+# install.sh resolves tools from a fixed trusted path, so a PATH-only hide
+# cannot remove a python3 that lives in /usr/bin.  When a trusted path holds
+# python3, test the resolver's missing-python branch directly; otherwise keep
+# the full-installer assertion.
+trusted_path="$(sed -n 's/^readonly TRUSTED_COMMAND_PATH="\(.*\)"$/\1/p' "$INSTALL_SCRIPT" | head -1)"
+trusted_python_present=0
+_old_ifs="$IFS"
+IFS=':'
+for _dir in $trusted_path; do
+  if [[ -x "$_dir/python3" ]]; then
+    trusted_python_present=1
   fi
+done
+IFS="$_old_ifs"
 
-  JSON_LINE="$(printf '%s\n' "$JSON_LINES" | tail -1)"
-  if [[ -z "$JSON_LINE" ]]; then
-    fail "python3 hidden — no JSON line found in stdout"
-  elif ! command -v python3 >/dev/null 2>&1; then
-    skip "python3 hidden — JSON schema validation skipped (python3 unavailable)"
-  elif echo "$JSON_LINE" | python3 -c "
+if [[ "$trusted_python_present" -eq 1 ]]; then
+  functions_file="$(mktemp)"
+  marker_line="$(grep -n '^# When --json is set, save original stdout' "$INSTALL_SCRIPT" | head -1 | cut -d: -f1)"
+  head -n $((marker_line - 1)) "$INSTALL_SCRIPT" > "$functions_file"
+  direct_out="$(bash -c '
+    set -uo pipefail
+    source "$1"
+    set +e
+    PYTHON3_BIN=""
+    DOWNLOAD_URL_OVERRIDE=""
+    resolve_download_info "asset" "glibc" "x86_64" "1.30.7" "main" "" ""
+    rc=$?
+    printf "%s\n" "$rc" "${_json_error_category:-}" "${_json_error_message:-}"
+  ' _ "$functions_file")"
+  rm -f "$functions_file"
+  direct_rc="$(printf '%s\n' "$direct_out" | sed -n '7p')"
+  direct_cat="$(printf '%s\n' "$direct_out" | sed -n '8p')"
+  direct_msg="$(printf '%s\n' "$direct_out" | sed -n '9p')"
+  if [[ "$direct_rc" = "1" && "$direct_cat" = "config" \
+        && "$direct_msg" = "python3 is required by the installer but was not found." ]]; then
+    pass "python3 missing branch returns config with the stable message (tested directly: a trusted path holds python3)"
+  else
+    fail "python3 missing branch returns config with the stable message" \
+         "rc=$direct_rc category=$direct_cat message=$direct_msg"
+  fi
+else
+  run_hiding_python3_with_fake_nginx "python3 hidden" --json
+
+  if [[ "$_PYTHON3_HIDDEN_SKIPPED" -ne 1 ]]; then
+    JSON_OUT="$_LAST_STDOUT"
+    JSON_LINES="$(printf '%s\n' "$JSON_OUT" | grep '^{' || true)"
+    JSON_LINE_COUNT="$(printf '%s\n' "$JSON_LINES" | sed '/^$/d' | wc -l | tr -d ' ')"
+
+    if [[ "$JSON_LINE_COUNT" = "1" ]]; then
+      pass "python3 hidden — stdout contains exactly one JSON document"
+    else
+      fail "python3 hidden — expected exactly one JSON document" \
+           "stdout: $(printf '%s' "$JSON_OUT" | tr '\n' ' ' | head -c 240)"
+    fi
+
+    JSON_LINE="$(printf '%s\n' "$JSON_LINES" | tail -1)"
+    if [[ -z "$JSON_LINE" ]]; then
+      fail "python3 hidden — no JSON line found in stdout"
+    elif ! command -v python3 >/dev/null 2>&1; then
+      skip "python3 hidden — JSON schema validation skipped (python3 unavailable)"
+    elif echo "$JSON_LINE" | python3 -c "
 import json, sys
 data = json.load(sys.stdin)
 assert data.get('success') is False, 'success should be false'
 assert (data.get('error') or {}).get('category') == 'config', 'error.category should be config'
 assert (data.get('error') or {}).get('message') == 'python3 is required by the installer but was not found.', 'error.message should identify missing python3'
 " 2>/dev/null; then
-      pass "python3 hidden — JSON error category and exact message remain stable"
-  else
-    fail "python3 hidden — JSON error category validation failed" \
-         "json line: $(echo "$JSON_LINE" | head -1)"
+        pass "python3 hidden — JSON error category and exact message remain stable"
+    else
+      fail "python3 hidden — JSON error category validation failed" \
+           "json line: $(echo "$JSON_LINE" | head -1)"
+    fi
   fi
 fi
 echo ""
