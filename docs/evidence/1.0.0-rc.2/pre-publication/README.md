@@ -13,7 +13,9 @@ freeze.
 | File | Holds |
 |------|-------|
 | `sbom-gate-rehearsal.json` | The SBOM index binding for six RC.1 assets, per-artifact package counts, the negative cases that were blocked, and finding `SBOM-INV-01` |
-| `sboms/sbom-index.json` | Historical binding index from the first rehearsal. It does not yet carry `production_rust_inventory`. Revalidation under the SBOM-INV-01 gate fails closed until a candidate-matched inventory is bound |
+| `sboms/sbom-index.json` | Historical binding index from the first rehearsal. It does not carry `production_rust_inventory`. Revalidation under the SBOM-INV-01 gate fails closed |
+| `sboms/rust-production-inventory.local-rehearsal.json` | Supplemental cargo-metadata Normal closure for candidate `3c123851` (`--filter-platform x86_64-unknown-linux-gnu`) |
+| `sboms/sbom-index.local-rehearsal-with-inventory.json` | Supplemental six-artifact index that binds the local inventory and validates under SBOM-INV-01 |
 | `release-manifest.json` | The six-row manifest input, with each artifact digest taken from the signed `SHA256SUMS` |
 | `official-build-feature-manifest.json` | The feature manifest from `artifacts/release/1.0.0-rc.1/`, whose digest the index binds |
 
@@ -72,6 +74,7 @@ done < <(python3 -c 'import json,sys; print("\n".join(p["filename"] for p in jso
 # must not appear.
 python3 tools/release/gates/generate_rust_production_inventory.py \
   --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
+  --target x86_64-unknown-linux-gnu \
   --output sboms/rust-production-inventory.json
 
 python3 tools/release/gates/generate_sbom_index.py \

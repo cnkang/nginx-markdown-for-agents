@@ -11,6 +11,10 @@ dev-only dependencies are excluded.  Optional dependencies that are not enabled
 for the official feature set are excluded by resolving with the official
 features.
 
+Official module artifacts are Linux only.  The generator therefore defaults to
+``x86_64-unknown-linux-gnu`` and passes ``--filter-platform`` so Windows or
+other host-gated normal edges cannot enter the production closure.
+
 Shape contract: ``schemas/rust-production-inventory.schema.json``.
 """
 
@@ -33,9 +37,12 @@ CONVERTER_MANIFEST = (
     REPO_ROOT / "components" / "rust-converter" / "Cargo.toml"
 )
 DEFAULT_FEATURES = "prune_noise_regions,streaming"
+DEFAULT_TARGET = "x86_64-unknown-linux-gnu"
 
 
-def _run_cargo_metadata(manifest: pathlib.Path, features: str) -> dict[str, Any]:
+def _run_cargo_metadata(
+    manifest: pathlib.Path, features: str, target: str
+) -> dict[str, Any]:
     cmd = [
         "cargo",
         "metadata",
@@ -46,6 +53,8 @@ def _run_cargo_metadata(manifest: pathlib.Path, features: str) -> dict[str, Any]
         str(manifest),
         "--features",
         features,
+        "--filter-platform",
+        target,
     ]
     try:
         completed = subprocess.run(
@@ -58,6 +67,24 @@ def _run_cargo_metadata(manifest: pathlib.Path, features: str) -> dict[str, Any]
         detail = getattr(error, "stderr", None) or error
         raise ValueError(f"cargo metadata failed: {detail}") from error
     return json.loads(completed.stdout)
+
+
+def _is_active_normal_edge(dep_kinds: list[dict[str, Any]] | None) -> bool:
+    """Return True when a resolve edge is a platform-active normal dependency.
+
+    ``cargo metadata --filter-platform`` already drops inactive platform edges
+    from the resolve graph.  As a second line of defense, ignore normal edges
+    whose only remaining targets are explicit Windows cfgs.
+    """
+    kinds = dep_kinds or [{"kind": None}]
+    for kind in kinds:
+        if kind.get("kind") not in (None, "normal"):
+            continue
+        target = kind.get("target")
+        if isinstance(target, str) and "windows" in target.lower():
+            continue
+        return True
+    return False
 
 
 def production_packages(
@@ -94,8 +121,7 @@ def production_packages(
                 "kind": "production",
             }
         for dep in nodes.get(package_id, {}).get("deps", []):
-            kinds = dep.get("dep_kinds") or [{"kind": None}]
-            if any(kind.get("kind") in (None, "normal") for kind in kinds):
+            if _is_active_normal_edge(dep.get("dep_kinds")):
                 queue.append(dep["pkg"])
 
     return [produced[key] for key in sorted(produced)]
@@ -105,7 +131,7 @@ def build_inventory(
     *,
     candidate_sha: str,
     features: str,
-    target: str | None,
+    target: str,
     metadata: dict[str, Any],
 ) -> dict[str, Any]:
     packages = production_packages(metadata)
@@ -119,6 +145,15 @@ def build_inventory(
     if leaked_dev:
         raise ValueError(
             f"production inventory includes non-production crates: {leaked_dev}"
+        )
+    leaked_host = sorted(
+        name
+        for name in names
+        if name.startswith("windows") or name in {"winapi", "redox_syscall"}
+    )
+    if leaked_host:
+        raise ValueError(
+            f"production inventory includes non-Linux host crates: {leaked_host}"
         )
     return {
         "schema_version": 1,
@@ -138,7 +173,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--candidate-sha", required=True)
     parser.add_argument("--features", default=DEFAULT_FEATURES)
-    parser.add_argument("--target", default=None)
+    parser.add_argument(
+        "--target",
+        default=DEFAULT_TARGET,
+        help=(
+            "Rust target triple used with cargo metadata --filter-platform "
+            f"(default: {DEFAULT_TARGET})"
+        ),
+    )
     parser.add_argument(
         "--manifest",
         type=pathlib.Path,
@@ -151,8 +193,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if not args.target:
+            raise ValueError("--target must be a non-empty Rust target triple")
         manifest = validate_read_path(args.manifest, purpose="Cargo.toml")
-        metadata = _run_cargo_metadata(manifest, args.features)
+        metadata = _run_cargo_metadata(manifest, args.features, args.target)
         inventory = build_inventory(
             candidate_sha=args.candidate_sha,
             features=args.features,

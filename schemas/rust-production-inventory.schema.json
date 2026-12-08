@@ -23,7 +23,7 @@
     },
     "package": {"const": "nginx-markdown-converter"},
     "features": {"type": "string", "minLength": 1},
-    "target": {"type": ["string", "null"]},
+    "target": {"type": "string", "minLength": 1},
     "package_count": {"type": "integer", "minimum": 1},
     "packages": {
       "type": "array",
