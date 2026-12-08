@@ -275,12 +275,14 @@ the reason. The maintainer does not lower any threshold.
 
 ### End-of-support communication
 
-At least 90 days before the end of the initial 12-month active-maintenance
-period, the maintainer publishes a support-update notice stating whether the
-maintainer extends active maintenance, shortens it, or ends it on schedule.
-The notice includes the migration path. Ending active maintenance does not end
-the 24-month backward-compatibility promise, and the notice states the
-remaining compatibility window and the best-effort security position.
+The initial 12-month active-maintenance period is a commitment. The maintainer
+publishes a support-update notice at least 90 days before it ends. The notice
+states whether active maintenance continues beyond the 12 months or ends on
+schedule, and it includes the migration path. The maintainer shortens the
+committed period only through the security-related exception below, and such a
+notice names the security reason. Ending active maintenance does not end the
+24-month backward-compatibility promise, and the notice states the remaining
+compatibility window and the best-effort security position.
 
 ### Exception handling for security-related incompatibilities
 
