@@ -69,7 +69,12 @@ responses:
 # domain, a web-of-trust signature, or a vendor
 # announcement) before trusting the verification.
 set -euo pipefail; RELEASE_TAG=v0.9.4; RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"; INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"; WORKDIR="$(mktemp -d)"; GNUPGHOME="$(mktemp -d)"; trap 'rm -rf "${WORKDIR}" "${GNUPGHOME}"' EXIT; curl --proto '=https' --tlsv1.2 -fsSL -o "${WORKDIR}/${INSTALLER}" "${RELEASE_BASE}/${INSTALLER}" -o "${WORKDIR}/SHA256SUMS" "${RELEASE_BASE}/SHA256SUMS" -o "${WORKDIR}/SHA256SUMS.asc" "${RELEASE_BASE}/SHA256SUMS.asc"
-: "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to the release public key file (see key setup above)}"; TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75; gpg --batch --homedir "${GNUPGHOME}" --import "${RELEASE_KEY_PATH}"; VALIDSIG="$(gpg --batch --homedir "${GNUPGHOME}" --status-fd=1 --verify "${WORKDIR}/SHA256SUMS.asc" "${WORKDIR}/SHA256SUMS" 2>/dev/null | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"; [[ "${VALIDSIG}" == "${TRUSTED_FINGERPRINT}" ]] || exit 1; CHECKSUM_LINE="$(awk -v file="${INSTALLER}" '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' "${WORKDIR}/SHA256SUMS")"; printf '%s\n' "${CHECKSUM_LINE}" | (cd "${WORKDIR}" && sha256sum -c -); sudo env VERSION="${RELEASE_TAG}" bash "${WORKDIR}/${INSTALLER}"; sudo nginx -t; sudo systemctl restart nginx
+: "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to the release public key file (see key setup above)}"; TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75; gpg --batch --homedir "${GNUPGHOME}" --import "${RELEASE_KEY_PATH}"; VALIDSIG="$(gpg --batch --homedir "${GNUPGHOME}" --status-fd=1 --verify "${WORKDIR}/SHA256SUMS.asc" "${WORKDIR}/SHA256SUMS" 2>/dev/null | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"; [[ "${VALIDSIG}" == "${TRUSTED_FINGERPRINT}" ]] || exit 1; CHECKSUM_LINE="$(awk -v file="${INSTALLER}" '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' "${WORKDIR}/SHA256SUMS")"; printf '%s\n' "${CHECKSUM_LINE}" | (cd "${WORKDIR}" && sha256sum -c -); sudo env VERSION="${RELEASE_TAG}" bash "${WORKDIR}/${INSTALLER}"; sudo nginx -t
+# Restart only after nginx -t succeeds. Prefer systemd when it manages NGINX:
+#   sudo nginx -t && sudo systemctl restart nginx
+# Alpine, containers, and other non-systemd hosts: stop, wait for the master
+# to exit, then start (see the non-systemd restart block under One-Line Install):
+#   sudo nginx -s stop; while sudo test -e /run/nginx.pid; do sleep 0.2; done; sudo nginx
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
@@ -151,8 +156,13 @@ sudo apt-get install -y "./${PKG}"
 #      load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
 #    Then enable conversion in the http, server, or location block:
 #      markdown_filter on;
-sudo nginx -t
-sudo systemctl restart nginx
+# Restart only after nginx -t succeeds. On systemd hosts:
+sudo nginx -t && sudo systemctl restart nginx
+# Non-systemd hosts (Alpine, many containers): after a successful nginx -t,
+# stop, wait for the master to exit, then start:
+#   sudo nginx -t && sudo nginx -s stop
+#   while sudo test -e /run/nginx.pid; do sleep 0.2; done
+#   sudo nginx
 
 # 6. Verify both representations.
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/

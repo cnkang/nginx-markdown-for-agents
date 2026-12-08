@@ -50,6 +50,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--workflow", required=True)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--attempt", type=int, required=True)
+    parser.add_argument(
+        "--production-inventory",
+        type=pathlib.Path,
+        default=None,
+        help="rust-production-inventory.json living inside --sboms",
+    )
     parser.add_argument("--output", type=pathlib.Path, required=True)
     return parser
 
@@ -70,6 +76,13 @@ def main(argv: list[str] | None = None) -> int:
                 args.feature_manifest, args.root, purpose="feature manifest"
             )
         )
+        production_inventory = None
+        if args.production_inventory is not None:
+            production_inventory = resolve_within(
+                args.production_inventory,
+                args.root,
+                purpose="production inventory",
+            )
         index = build_index(
             manifest=manifest,
             artifacts_dir=artifacts_dir,
@@ -82,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
                 "run_id": args.run_id,
                 "attempt": args.attempt,
             },
+            production_inventory_path=production_inventory,
         )
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)

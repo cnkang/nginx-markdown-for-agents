@@ -283,16 +283,15 @@ or when you build your own NGINX package.
    load_module modules/ngx_http_markdown_filter_module.so;
    ```
 
-8. Test the configuration, then restart NGINX (a reload keeps the module the
-   master loaded at start):
+8. Test the configuration, then restart NGINX only when the test succeeds (a
+   reload keeps the module the master loaded at start):
 
    ```bash
-   sudo nginx -t
-   sudo systemctl restart nginx
+   sudo nginx -t && sudo systemctl restart nginx
    ```
 
-   The test must pass before the restart. A failure names the module path or
-   the ABI mismatch.
+   A failed `nginx -t` names the module path or the ABI mismatch and must not
+   stop the running service.
 
 ## 6. Handle a security update
 

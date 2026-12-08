@@ -83,6 +83,47 @@ def _entry(name: str, digest: str, **overrides) -> dict:
     return entry
 
 
+def _production_inventory_document() -> dict:
+    return {
+        "schema_version": 1,
+        "inventory_kind": "rust-production-closure",
+        "candidate_sha": CANDIDATE,
+        "package": "nginx-markdown-converter",
+        "features": "prune_noise_regions,streaming",
+        "target": None,
+        "package_count": 2,
+        "packages": [
+            {"kind": "production", "name": "blake3", "version": "1.8.9"},
+            {
+                "kind": "production",
+                "name": "brotli-decompressor",
+                "version": "6.4.1",
+            },
+        ],
+    }
+
+
+def _write_production_inventory(sboms: Path) -> dict:
+    path = sboms / "rust-production-inventory.json"
+    path.write_text(
+        json.dumps(_production_inventory_document(), indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return {
+        "file": path.name,
+        "sha256": sbom_index.sha256_file(path, root=sboms),
+        "package_count": 2,
+    }
+
+
+def _production_inventory_ref() -> dict:
+    return {
+        "file": "rust-production-inventory.json",
+        "sha256": "4" * 64,
+        "package_count": 2,
+    }
+
+
 def _index(entries: list[dict] | None = None) -> dict:
     return {
         "schema_version": 1,
@@ -94,6 +135,7 @@ def _index(entries: list[dict] | None = None) -> dict:
             "run_id": "47297663773",
             "attempt": 1,
         },
+        "production_rust_inventory": _production_inventory_ref(),
         "entries": entries
         if entries is not None
         else [
@@ -110,6 +152,13 @@ def _errors(index: dict, **kwargs) -> list[str]:
 
 def test_complete_index_is_valid() -> None:
     assert _errors(_index()) == []
+
+
+def test_binary_artifacts_require_production_rust_inventory() -> None:
+    index = _index()
+    del index["production_rust_inventory"]
+    errors = _errors(index)
+    assert any("production_rust_inventory is required" in error for error in errors)
 
 
 def test_missing_entry_for_a_published_artifact_is_rejected() -> None:
@@ -248,6 +297,7 @@ def test_sbom_digest_must_match_the_file(tmp_path: Path) -> None:
     for name in ("module-1.0.0-rc.1.deb", "module-1.0.0-rc.1.rpm"):
         (sboms / f"{name}.spdx.json").write_text(json.dumps(SPDX), encoding="utf-8")
     index = _index()
+    index["production_rust_inventory"] = _write_production_inventory(sboms)
     index["entries"][0]["sbom_sha256"] = "4" * 64
     errors = _errors(index, sbom_dir=sboms)
     assert any("sbom_sha256 does not match the file" in error for error in errors)
@@ -260,6 +310,7 @@ def test_non_spdx_document_is_rejected(tmp_path: Path) -> None:
         path = sboms / f"{name}.spdx.json"
         path.write_text('{"not": "spdx"}', encoding="utf-8")
     index = _index()
+    index["production_rust_inventory"] = _write_production_inventory(sboms)
     for entry in index["entries"]:
         entry["sbom_sha256"] = sbom_index.sha256_file(
             sboms / entry["sbom_file"], root=sboms
@@ -288,6 +339,11 @@ def test_generator_binds_every_artifact(tmp_path: Path) -> None:
         (sboms / f"{row['filename']}.spdx.json").write_text(
             json.dumps(SPDX), encoding="utf-8"
         )
+    inventory_path = sboms / "rust-production-inventory.json"
+    inventory_path.write_text(
+        json.dumps(_production_inventory_document(), indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     feature_manifest = tmp_path / "feature.json"
     feature_manifest.write_text(
         json.dumps({"prune_noise_regions": True, "streaming": True}), encoding="utf-8"
@@ -298,14 +354,38 @@ def test_generator_binds_every_artifact(tmp_path: Path) -> None:
         artifacts_dir=artifacts,
         sboms_dir=sboms,
         binding=_binding(),
+        production_inventory_path=inventory_path,
     )
     assert len(index["entries"]) == 2
+    assert "production_rust_inventory" in index
     assert sbom_index.validate_index(
         index,
         manifest,
         expected_candidate_sha=CANDIDATE,
         sbom_dir=sboms,
     ) == []
+
+
+def test_generator_requires_production_inventory_for_binaries(tmp_path: Path) -> None:
+    artifacts = tmp_path / "artifacts"
+    sboms = tmp_path / "sboms"
+    artifacts.mkdir()
+    sboms.mkdir()
+    manifest = _manifest()
+    for row in manifest["packages"]:
+        path = artifacts / row["filename"]
+        path.write_bytes(b"artifact-" + row["filename"].encode())
+        row["sha256"] = sbom_index.sha256_file(path, root=artifacts)
+        (sboms / f"{row['filename']}.spdx.json").write_text(
+            json.dumps(SPDX), encoding="utf-8"
+        )
+    with pytest.raises(ValueError, match="production Rust inventory is required"):
+        sbom_index.build_index(
+            manifest=manifest,
+            artifacts_dir=artifacts,
+            sboms_dir=sboms,
+            binding=_binding(),
+        )
 
 
 def test_generator_refuses_a_missing_sbom(tmp_path: Path) -> None:
@@ -429,6 +509,7 @@ def test_unsupported_spdx_version_is_rejected(tmp_path: Path) -> None:
             encoding="utf-8",
         )
     index = _index()
+    index["production_rust_inventory"] = _write_production_inventory(sboms)
     for entry in index["entries"]:
         entry["sbom_sha256"] = sbom_index.sha256_file(
             sboms / entry["sbom_file"], root=sboms
@@ -446,6 +527,7 @@ def test_spdx_document_without_packages_is_rejected(tmp_path: Path) -> None:
             encoding="utf-8",
         )
     index = _index()
+    index["production_rust_inventory"] = _write_production_inventory(sboms)
     for entry in index["entries"]:
         entry["sbom_sha256"] = sbom_index.sha256_file(
             sboms / entry["sbom_file"], root=sboms
@@ -464,6 +546,7 @@ def test_spdx_document_with_empty_packages_is_rejected(tmp_path: Path) -> None:
             encoding="utf-8",
         )
     index = _index()
+    index["production_rust_inventory"] = _write_production_inventory(sboms)
     for entry in index["entries"]:
         entry["sbom_sha256"] = sbom_index.sha256_file(
             sboms / entry["sbom_file"], root=sboms

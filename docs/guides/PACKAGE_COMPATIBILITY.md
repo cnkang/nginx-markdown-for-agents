@@ -304,11 +304,12 @@ the module from source against your local NGINX installation.
    load_module modules/ngx_http_markdown_filter_module.so;
    ```
 
-   Then verify and restart (the copy replaced a loaded module binary):
+   Then verify and restart only when the test succeeds (the copy replaced a
+   loaded module binary). A failed `nginx -t` must leave the running service
+   alone:
 
    ```bash
-   sudo nginx -t
-   sudo systemctl restart nginx
+   sudo nginx -t && sudo systemctl restart nginx
    ```
 
 7. **Confirm the module is active**:
