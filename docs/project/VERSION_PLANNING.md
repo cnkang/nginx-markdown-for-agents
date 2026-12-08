@@ -160,14 +160,32 @@ governs the 0.9.x line until GA.
 
 ### Support period and maintenance line
 
-- Initial support period: 12 months from the GA date of v1.0.0.
+The model separates three commitments that earlier text ran together. The
+0.9.2 release notes already promise that all 1.x releases maintain backward
+compatibility for a minimum of 24 months. That promise stands, and this model
+does not shorten it.
+
+- **Backward compatibility:** at least 24 months from the GA date of v1.0.0.
+  A 1.x release does not remove or reinterpret a documented directive,
+  default, metric, reason code, diagnostic field, or FFI contract inside that
+  window.
+- **Active maintenance:** 12 months from the GA date of v1.0.0 as the initial
+  commitment. The maintainer reviews the maintenance cost after six months and
+  extends active maintenance toward 24 months where it stays sustainable.
+- **Security support:** best-effort response consistent with `SECURITY.md`,
+  without a commercial SLA. A security fix can ship after the active
+  maintenance period ends when a supported NGINX or Ubuntu target needs it,
+  and the release notes say so.
 - One active 1.0.x maintenance line. No simultaneous maintenance of multiple
   active release branches.
-- Review the support scope after six months. Adjust only with maintainer
-  approval and a documented rationale.
 - Security and critical correctness fixes receive priority.
 - Compatible NGINX and Ubuntu updates remain supported according to the
   existing compatibility support policy.
+- The initial LTS stabilization period carries no routine feature development.
+  A compatible opt-in feature needs a separate maintainer decision under the
+  Post-v1.0 rules.
+- There is no generic breaking-change waiver. The compatibility contract gate
+  still fails on a breaking delta.
 
 ### Release eligibility
 
@@ -257,9 +275,12 @@ the reason. The maintainer does not lower any threshold.
 
 ### End-of-support communication
 
-At least 90 days before the end of the initial 12-month period, the maintainer
-publishes a support-update notice stating whether the maintainer extends
-support, shortens it, or ends it on schedule. The notice includes the migration path.
+At least 90 days before the end of the initial 12-month active-maintenance
+period, the maintainer publishes a support-update notice stating whether the
+maintainer extends active maintenance, shortens it, or ends it on schedule.
+The notice includes the migration path. Ending active maintenance does not end
+the 24-month backward-compatibility promise, and the notice states the
+remaining compatibility window and the best-effort security position.
 
 ### Exception handling for security-related incompatibilities
 
