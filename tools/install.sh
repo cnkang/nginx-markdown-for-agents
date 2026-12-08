@@ -1371,7 +1371,8 @@ resolve_download_info() {
     fi
   fi
 
-  if ! parse_result="$(
+  local parse_rc=0
+  if parse_result="$(
     RELEASE_JSON_FILE="$release_json_file" \
     DIST_INDEX_JSON_FILE="$dist_index_json_file" \
     ASSET_NAME="$asset_name" \
@@ -1391,10 +1392,14 @@ def _read_payload(env_name):
     if not path:
         return ""
     try:
-        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+        with open(path, "r", encoding="utf-8") as handle:
             return handle.read()
-    except OSError:
-        return ""
+    except OSError as error:
+        # A transport file that exists but cannot be read is a filesystem
+        # fault, not missing metadata.  Exit 3 so the shell reports it as
+        # such instead of degrading to "no pre-built module found".
+        print("cannot read %s: %s" % (path, error), file=sys.stderr)
+        sys.exit(3)
 
 
 release_json = _read_payload("RELEASE_JSON_FILE")
@@ -1494,18 +1499,27 @@ print(sha256sums_asc_url)
 print(release_tag)
 PY
   )"; then
-    if [[ -n "$payload_dir" ]]; then
-      "$RM_BIN" -rf "$payload_dir" || true
-    fi
-    printf '\n\n\n\n\n\n'
-    _json_error_category="$CATEGORY_CONFIG"
-    _json_error_message="Failed to parse release metadata."
-    _json_suggestions=("Re-run the installer. If the failure persists, report it at https://github.com/${REPO}/issues.")
-    return 1
+    parse_rc=0
+  else
+    parse_rc=$?
   fi
 
   if [[ -n "$payload_dir" ]]; then
     "$RM_BIN" -rf "$payload_dir" || true
+  fi
+
+  if [[ "$parse_rc" -ne 0 ]]; then
+    printf '\n\n\n\n\n\n'
+    if [[ "$parse_rc" -eq 3 ]]; then
+      _json_error_category="$CATEGORY_FILESYSTEM"
+      _json_error_message="Failed to read release metadata from its temporary file."
+      _json_suggestions=("$MSG_CHECK_PERMS_TMP_DISK")
+    else
+      _json_error_category="$CATEGORY_CONFIG"
+      _json_error_message="Failed to parse release metadata."
+      _json_suggestions=("Re-run the installer. If the failure persists, report it at https://github.com/${REPO}/issues.")
+    fi
+    return 1
   fi
 
   if [[ -n "$parse_result" ]]; then

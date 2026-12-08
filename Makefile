@@ -1738,13 +1738,14 @@ release-sbom-index-check:
 	@test -n "$(SBOM_INDEX)" || { echo "ERROR: SBOM_INDEX is required" >&2; exit 2; }
 	@test -n "$(RELEASE_MANIFEST)" || { echo "ERROR: RELEASE_MANIFEST is required" >&2; exit 2; }
 	@test -n "$(CANDIDATE_SHA)" || { echo "ERROR: CANDIDATE_SHA is required" >&2; exit 2; }
+	@test -n "$(ABI_VERSION)" || { echo "ERROR: ABI_VERSION could not be derived; pass the built ABI version explicitly" >&2; exit 2; }
 	python3 tools/release/gates/validate_sbom_index.py \
 		--root "$(if $(SBOM_ROOT),$(SBOM_ROOT),.)" \
 		--index "$(SBOM_INDEX)" \
 		--manifest "$(RELEASE_MANIFEST)" \
 		--candidate-sha "$(CANDIDATE_SHA)" \
 		$(if $(FEATURE_MANIFEST),--feature-manifest "$(FEATURE_MANIFEST)") \
-		$(if $(ABI_VERSION),--expected-abi-version "$(ABI_VERSION)") \
+		--expected-abi-version "$(ABI_VERSION)" \
 		$(if $(SBOM_DIR),--sbom-dir "$(SBOM_DIR)")
 
 # ABI_VERSION defaults to MARKDOWN_ABI_VERSION in the generated header.

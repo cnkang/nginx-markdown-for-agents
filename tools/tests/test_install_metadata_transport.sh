@@ -179,8 +179,9 @@ run_resolver() {
     output="$(bash -c '
         set -uo pipefail
         source "$1"
+        set +e
         PYTHON3_BIN="$(command -v python3)"
-        MKTEMP_BIN="$(command -v mktemp)"
+        MKTEMP_BIN="${MKTEST_MKTEMP:-$(command -v mktemp)}"
         RM_BIN="$(command -v rm)"
         REPO="cnkang/nginx-markdown-for-agents"
         DOWNLOAD_URL_OVERRIDE=""
@@ -194,7 +195,14 @@ run_resolver() {
         resolve_download_info \
             "ngx_http_markdown_filter_module-1.30.7-glibc-x86_64.tar.gz" \
             "glibc" "x86_64" "1.30.7" "main" "$release_json" "$dist_json"
-        printf "rc=%s\n" "$?"
+        rc=$?
+        printf "rc=%s\n" "$rc"
+        printf "category=%s\n" "${_json_error_category:-}"
+        if env | grep -q "^RELEASE_JSON="; then
+            printf "env_leak=1\n"
+        else
+            printf "env_leak=0\n"
+        fi
     ' _ "$FUNCTIONS_FILE" "$TMP_ROOT" "$release_file" "$dist_file")"
     printf '%s\n' "$output"
     return 0
@@ -254,8 +262,8 @@ fi
 printf 'Test 2: large payload resolves the release identity\n'
 result="$(run_resolver "$RELEASE_LARGE" "$DIST_LARGE")"
 line_count="$(printf '%s\n' "$result" | wc -l | tr -d ' ')"
-# Six contract lines plus the rc line.
-if [[ "$line_count" -eq 7 ]]; then
+# Six contract lines plus rc, category, and env_leak.
+if [[ "$line_count" -eq 9 ]]; then
     pass "resolver printed six contract lines"
 else
     fail "resolver printed six contract lines" "lines=${line_count}"
@@ -263,7 +271,12 @@ fi
 if printf '%s\n' "$result" | sed -n '7p' | grep -qx 'rc=0'; then
     pass "resolver exited 0"
 else
-    fail "resolver exited 0" "$(printf '%s\n' "$result" | sed -n '1,8p' | tr '\n' ' ')"
+    fail "resolver exited 0" "$(printf '%s\n' "$result" | sed -n '1,10p' | tr '\n' ' ')"
+fi
+if [[ "$(printf '%s\n' "$result" | sed -n '9p')" == "env_leak=0" ]]; then
+    pass "the payload never enters the child environment"
+else
+    fail "the payload never enters the child environment" "$(printf '%s\n' "$result" | sed -n '9p')"
 fi
 expected_url="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/v1.0.0-rc.2/ngx_http_markdown_filter_module-1.30.7-glibc-x86_64.tar.gz"
 if [[ "$(printf '%s\n' "$result" | sed -n '1p')" == "$expected_url" ]]; then
@@ -305,7 +318,7 @@ fi
 printf 'Test 4: malformed metadata keeps the six-line contract\n'
 result="$(run_resolver "$RELEASE_MALFORMED" "")"
 line_count="$(printf '%s\n' "$result" | wc -l | tr -d ' ')"
-if [[ "$line_count" -eq 7 ]]; then
+if [[ "$line_count" -eq 9 ]]; then
     pass "malformed metadata still prints six lines"
 else
     fail "malformed metadata still prints six lines" "lines=${line_count}"
@@ -346,6 +359,53 @@ if grep -qE '^[[:space:]]+RELEASE_JSON="\$release_json" \\$' "$INSTALL_SCRIPT"; 
     fail "resolver still exports the raw release payload"
 else
     pass "resolver does not export the raw release payload"
+fi
+
+# -----------------------------------------------------------------------
+# Test 7: a temporary-directory failure reports a filesystem error.
+# -----------------------------------------------------------------------
+printf 'Test 7: temporary-directory failure is a filesystem error\n'
+result="$(MKTEST_MKTEMP=/nonexistent-mktemp run_resolver "$RELEASE_OTHER" "")"
+line_count="$(printf '%s\n' "$result" | wc -l | tr -d ' ')"
+if [[ "$line_count" -eq 9 ]]; then
+    pass "mktemp failure still prints six lines"
+else
+    fail "mktemp failure still prints six lines" "lines=${line_count}"
+fi
+if [[ "$(printf '%s\n' "$result" | sed -n '7p')" == "rc=1" ]]; then
+    pass "mktemp failure returns non-zero"
+else
+    fail "mktemp failure returns non-zero" "$(printf '%s\n' "$result" | sed -n '7p')"
+fi
+if [[ "$(printf '%s\n' "$result" | sed -n '8p')" == "category=filesystem" ]]; then
+    pass "mktemp failure reports the filesystem category"
+else
+    fail "mktemp failure reports the filesystem category" "$(printf '%s\n' "$result" | sed -n '8p')"
+fi
+
+# -----------------------------------------------------------------------
+# Test 8: an unreadable payload file fails closed inside the parser.
+# -----------------------------------------------------------------------
+printf 'Test 8: unreadable payload fails closed\n'
+RESOLVER_PY="$WORK_DIR/resolver.py"
+start_line="$(grep -n "<<'PY'" "$INSTALL_SCRIPT" | head -1 | cut -d: -f1)"
+awk -v start="$((start_line + 1))" 'NR >= start && $0 == "PY" { exit } NR >= start { print }' \
+    "$INSTALL_SCRIPT" > "$RESOLVER_PY"
+if [[ -s "$RESOLVER_PY" ]]; then
+    pass "resolver program extracted"
+else
+    fail "resolver program extracted"
+fi
+read_fail_rc=0
+RELEASE_JSON_FILE="$WORK_DIR/absent-release.json" \
+    ASSET_NAME="ngx_http_markdown_filter_module-1.30.7-glibc-x86_64.tar.gz" \
+    OS_TYPE="glibc" ARCH="x86_64" NGINX_VERSION="1.30.7" \
+    REPO_NAME="cnkang/nginx-markdown-for-agents" REF_NAME="main" \
+    python3 "$RESOLVER_PY" >/dev/null 2>"$WORK_DIR/read-fail.err" || read_fail_rc=$?
+if [[ "$read_fail_rc" -eq 3 ]]; then
+    pass "unreadable payload exits 3 for the filesystem branch"
+else
+    fail "unreadable payload exits 3 for the filesystem branch" "rc=${read_fail_rc}"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
