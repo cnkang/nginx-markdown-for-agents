@@ -26,6 +26,9 @@ AUTO_DISABLE_STALE_MODULE="${AUTO_DISABLE_STALE_MODULE:-0}"
 # NGINX_BIN overrides PATH discovery with an operator-chosen absolute path to
 # the nginx executable; the installer validates it before any invocation.
 NGINX_BIN="${NGINX_BIN:-}"
+
+# Six newlines, used to clear a previously printed status line.
+BLANK_LINES=$'\n\n\n\n\n\n'
 # TRUSTED_FINGERPRINT pins the embedded release signing key.  The default
 # matches the checked-in release signing key in
 # packaging/nginx-markdown-for-agents-release.asc (signing subkey
@@ -1323,7 +1326,7 @@ resolve_download_info() {
   if [[ -z "$PYTHON3_BIN" ]]; then
     # Keep the positional contract: the caller reads six lines (URL, digest,
     # versions, manifest URL, signature URL, tag) even when this path fails.
-    printf '\n\n\n\n\n\n'
+    printf '%s' "$BLANK_LINES"
     _json_error_category="$CATEGORY_CONFIG"
     _json_error_message="python3 is required by the installer but was not found."
     _json_suggestions=("Install python3: apt-get install python3 / apk add python3")
@@ -1341,7 +1344,7 @@ resolve_download_info() {
   # private temporary files, and only the two paths cross the process boundary.
   if [[ -n "$release_json" || -n "$dist_index_json" ]]; then
     if ! payload_dir="$("$MKTEMP_BIN" -d)"; then
-      printf '\n\n\n\n\n\n'
+      printf '%s' "$BLANK_LINES"
       _json_error_category="$CATEGORY_FILESYSTEM"
       _json_error_message="Failed to create a temporary directory for release metadata."
       _json_suggestions=("$MSG_CHECK_PERMS_TMP_DISK")
@@ -1351,7 +1354,7 @@ resolve_download_info() {
       release_json_file="$payload_dir/release.json"
       if ! printf '%s' "$release_json" > "$release_json_file"; then
         "$RM_BIN" -rf "$payload_dir" || true
-        printf '\n\n\n\n\n\n'
+        printf '%s' "$BLANK_LINES"
         _json_error_category="$CATEGORY_FILESYSTEM"
         _json_error_message="Failed to write release metadata to a temporary file."
         _json_suggestions=("$MSG_CHECK_PERMS_TMP_DISK")
@@ -1362,7 +1365,7 @@ resolve_download_info() {
       dist_index_json_file="$payload_dir/dist-index.json"
       if ! printf '%s' "$dist_index_json" > "$dist_index_json_file"; then
         "$RM_BIN" -rf "$payload_dir" || true
-        printf '\n\n\n\n\n\n'
+        printf '%s' "$BLANK_LINES"
         _json_error_category="$CATEGORY_FILESYSTEM"
         _json_error_message="Failed to write the dist index to a temporary file."
         _json_suggestions=("$MSG_CHECK_PERMS_TMP_DISK")
@@ -1513,7 +1516,7 @@ PY
   fi
 
   if [[ "$parse_rc" -ne 0 ]]; then
-    printf '\n\n\n\n\n\n'
+    printf '%s' "$BLANK_LINES"
     if [[ "$parse_rc" -eq 3 ]]; then
       _json_error_category="$CATEGORY_FILESYSTEM"
       _json_error_message="Failed to read release metadata from its temporary file."
@@ -1529,7 +1532,7 @@ PY
   if [[ -n "$parse_result" ]]; then
     printf '%s\n' "$parse_result"
   else
-    printf '\n\n\n\n\n\n'
+    printf '%s' "$BLANK_LINES"
   fi
   return 0
 }
