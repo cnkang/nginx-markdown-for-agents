@@ -11,7 +11,7 @@ The subject is tag `v1.0.0-rc.1` at commit
 |------|-------|
 | `asset-verification.json` | Per-asset size and SHA-256 for all 66 release assets, the signature result, the pinned fingerprints, the manifest cross-check, and the negative-check results |
 | `logs/rollback-inode-proof.log` | Corrective rollback run: a reload keeps the previous module inode mapped, and a restart switches to the new one |
-| `logs/*.log` | One log per cited ledger row, named after its target and step. Each ledger `evidence_path` is relative to this directory. The 24 batchA Ubuntu 24.04 arm64 rows carry no retained transcript and say so in `evidence_status` |
+| `logs/*.log` | Most cited rows have their own step log, named after the target and step. Each `evidence_path` is relative to this directory. The four batchC rollback rows share `logs/rollback-inode-proof.log`, and the 24 batchA Ubuntu 24.04 arm64 rows carry no retained transcript (`evidence_status`) |
 | `lifecycle-ledger.jsonl` | Ten targets across four execution batches: install, upgrade, reload, restart, rollback, and wrong-ABI checks. The `batch` field names the run that produced each row |
 | `observation-ledger.jsonl` | RC.1-bound observation rows, each with its run ID and source SHA. Later rows supersede earlier NOT_RUN rows where a run exists |
 | `soak-qualification-record.json` | Candidate-bound soak record from run `47789054526` |
@@ -24,11 +24,11 @@ The subject is tag `v1.0.0-rc.1` at commit
 
 - Release packages and module tarballs. They come from the GitHub Release, and
   their digests are in the signed `SHA256SUMS`.
-- Raw command logs that no ledger row cites. Every step log that
-  `lifecycle-ledger.jsonl` cites lives under `logs/`, one file per row, so a
-  reviewer can read the output behind each result. The exception is the batchA
-  Ubuntu 24.04 arm64 run, whose transcript was not retained. Those rows carry
-  `evidence_status: not_retained` instead of pointing at another run.
+- Raw command logs that no ledger row cites. Most cited step logs live under
+  `logs/`, one file per row, so a reviewer can read the output behind each
+  result. The batchC rollback rows share one proof file. The exception is the
+  batchA Ubuntu 24.04 arm64 run, whose transcript was not retained. Those rows
+  carry `evidence_status: not_retained` instead of pointing at another run.
 - Workflow artifacts. Each observation row carries its run ID, so you can
   download the artifact from that run.
 
