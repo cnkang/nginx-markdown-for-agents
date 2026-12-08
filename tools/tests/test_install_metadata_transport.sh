@@ -25,6 +25,10 @@ FAIL_COUNT=0
 
 MAIN_FLOW_MARKER='^# When --json is set, save original stdout'
 PYTHON3_BIN="$(command -v python3)"
+if [[ ! -x "$PYTHON3_BIN" ]]; then
+    printf 'FAIL: python3 is required\n' >&2
+    exit 2
+fi
 
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/install-metadata.XXXXXX")" || {
     printf 'FAIL: cannot create a scratch directory\n' >&2
@@ -181,7 +185,7 @@ run_resolver() {
         set -uo pipefail
         source "$1"
         set +e
-        PYTHON3_BIN="$(command -v python3)"
+        PYTHON3_BIN="$5"
         MKTEMP_BIN="${MKTEST_MKTEMP:-$(command -v mktemp)}"
         RM_BIN="$(command -v rm)"
         REPO="cnkang/nginx-markdown-for-agents"
@@ -204,7 +208,7 @@ run_resolver() {
         else
             printf "env_leak=0\n"
         fi
-    ' _ "$FUNCTIONS_FILE" "$TMP_ROOT" "$release_file" "$dist_file")"
+    ' _ "$FUNCTIONS_FILE" "$TMP_ROOT" "$release_file" "$dist_file" "$PYTHON3_BIN")"
     printf '%s\n' "$output"
     return 0
 }
@@ -431,6 +435,11 @@ if [[ "$damaged_rc" -eq 3 ]]; then
     pass "damaged payload exits 3 for the filesystem branch"
 else
     fail "damaged payload exits 3 for the filesystem branch" "rc=${damaged_rc}"
+fi
+if grep -q "cannot decode" "$WORK_DIR/damaged.err"; then
+    pass "damaged payload names the decode failure"
+else
+    fail "damaged payload names the decode failure" "$(cat "$WORK_DIR/damaged.err")"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
