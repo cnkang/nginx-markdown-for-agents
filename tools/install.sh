@@ -1400,6 +1400,10 @@ def _read_payload(env_name):
         # such instead of degrading to "no pre-built module found".
         print("cannot read %s: %s" % (path, error), file=sys.stderr)
         sys.exit(3)
+    except UnicodeDecodeError as error:
+        # Same classification: the bytes arrived but the payload is damaged.
+        print("cannot decode %s: %s" % (path, error), file=sys.stderr)
+        sys.exit(3)
 
 
 release_json = _read_payload("RELEASE_JSON_FILE")

@@ -1756,6 +1756,7 @@ release-sbom-index-generate:
 	@test -n "$(SBOM_ARTIFACTS)" || { echo "ERROR: SBOM_ARTIFACTS is required" >&2; exit 2; }
 	@test -n "$(SBOM_DIR)" || { echo "ERROR: SBOM_DIR is required" >&2; exit 2; }
 	@test -n "$(RELEASE_MANIFEST)" || { echo "ERROR: RELEASE_MANIFEST is required" >&2; exit 2; }
+	@test -n "$(ABI_VERSION)" || { echo "ERROR: ABI_VERSION could not be derived; pass the built ABI version explicitly" >&2; exit 2; }
 	python3 tools/release/gates/generate_sbom_index.py \
 		--root "$(if $(SBOM_ROOT),$(SBOM_ROOT),.)" \
 		--artifacts "$(SBOM_ARTIFACTS)" \

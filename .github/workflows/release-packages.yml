@@ -3820,6 +3820,21 @@ jobs:
       contents: write
 
     steps:
+      # A dispatch rehearsal has no checkout yet.  It must happen before the
+      # artifact downloads below: checkout cleans the workspace, and a later
+      # checkout would delete release-assets/.  Only the final-metadata run
+      # needs the tree; other dispatch paths upload downloaded artifacts only.
+      - name: Check out build inputs (dispatch rehearsal)
+        if: >-
+          github.event_name == 'workflow_dispatch'
+          && inputs.qualification_versions == ''
+          && inputs.final_metadata
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          clean: false
+
       - name: Check out release announcement
         if: github.event_name == 'push' && github.ref_type == 'tag'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3941,14 +3956,7 @@ jobs:
       # upload below is unreachable when this step fails.
       # The SBOM steps below call the repository Makefile and gate tools.  A
       # tag release checks out earlier for its announcement; a dispatch
-      # rehearsal has no checkout yet, so give it one at the tested commit.
-      - name: Check out build inputs (dispatch rehearsal)
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-
+      # rehearsal checked out at the top of the job.
       - name: Download syft
         if: >-
           (github.event_name == 'push' && github.ref_type == 'tag')

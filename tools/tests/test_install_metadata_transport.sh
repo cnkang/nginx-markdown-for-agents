@@ -24,6 +24,7 @@ PASS_COUNT=0
 FAIL_COUNT=0
 
 MAIN_FLOW_MARKER='^# When --json is set, save original stdout'
+PYTHON3_BIN="$(command -v python3)"
 
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/install-metadata.XXXXXX")" || {
     printf 'FAIL: cannot create a scratch directory\n' >&2
@@ -80,7 +81,7 @@ build_functions() {
 # payload is deliberately larger than the macOS ARG_MAX and the Linux
 # MAX_ARG_STRLEN so the pre-fix environment transport cannot execute.
 write_fixtures() {
-    python3 - "$FIXTURE_DIR" <<'PY'
+    "$PYTHON3_BIN" - "$FIXTURE_DIR" <<'PY'
 import json
 import os
 import sys
@@ -388,24 +389,48 @@ fi
 # -----------------------------------------------------------------------
 printf 'Test 8: unreadable payload fails closed\n'
 RESOLVER_PY="$WORK_DIR/resolver.py"
-start_line="$(grep -n "<<'PY'" "$INSTALL_SCRIPT" | head -1 | cut -d: -f1)"
+function_line="$(grep -n '^resolve_download_info()' "$INSTALL_SCRIPT" | head -1 | cut -d: -f1)"
+start_line="$(awk -v start="$function_line" 'NR > start && /<<.PY./ { print NR; exit }' "$INSTALL_SCRIPT")"
 awk -v start="$((start_line + 1))" 'NR >= start && $0 == "PY" { exit } NR >= start { print }' \
     "$INSTALL_SCRIPT" > "$RESOLVER_PY"
-if [[ -s "$RESOLVER_PY" ]]; then
-    pass "resolver program extracted"
+if [[ -s "$RESOLVER_PY" ]] && grep -q '_read_payload' "$RESOLVER_PY" \
+    && grep -q 'RELEASE_JSON_FILE' "$RESOLVER_PY"; then
+    pass "resolver program extracted from resolve_download_info"
 else
-    fail "resolver program extracted"
+    fail "resolver program extracted from resolve_download_info"
 fi
 read_fail_rc=0
 RELEASE_JSON_FILE="$WORK_DIR/absent-release.json" \
     ASSET_NAME="ngx_http_markdown_filter_module-1.30.7-glibc-x86_64.tar.gz" \
     OS_TYPE="glibc" ARCH="x86_64" NGINX_VERSION="1.30.7" \
     REPO_NAME="cnkang/nginx-markdown-for-agents" REF_NAME="main" \
-    python3 "$RESOLVER_PY" >/dev/null 2>"$WORK_DIR/read-fail.err" || read_fail_rc=$?
+    "$PYTHON3_BIN" "$RESOLVER_PY" >/dev/null 2>"$WORK_DIR/read-fail.err" || read_fail_rc=$?
 if [[ "$read_fail_rc" -eq 3 ]]; then
     pass "unreadable payload exits 3 for the filesystem branch"
 else
     fail "unreadable payload exits 3 for the filesystem branch" "rc=${read_fail_rc}"
+fi
+if grep -q "cannot read" "$WORK_DIR/read-fail.err"; then
+    pass "unreadable payload names the read failure"
+else
+    fail "unreadable payload names the read failure" "$(cat "$WORK_DIR/read-fail.err")"
+fi
+
+# -----------------------------------------------------------------------
+# Test 9: a damaged payload fails closed inside the parser.
+# -----------------------------------------------------------------------
+printf 'Test 9: damaged payload fails closed\n'
+printf '\377\376not-utf8' > "$WORK_DIR/damaged-release.json"
+damaged_rc=0
+RELEASE_JSON_FILE="$WORK_DIR/damaged-release.json" \
+    ASSET_NAME="ngx_http_markdown_filter_module-1.30.7-glibc-x86_64.tar.gz" \
+    OS_TYPE="glibc" ARCH="x86_64" NGINX_VERSION="1.30.7" \
+    REPO_NAME="cnkang/nginx-markdown-for-agents" REF_NAME="main" \
+    "$PYTHON3_BIN" "$RESOLVER_PY" >/dev/null 2>"$WORK_DIR/damaged.err" || damaged_rc=$?
+if [[ "$damaged_rc" -eq 3 ]]; then
+    pass "damaged payload exits 3 for the filesystem branch"
+else
+    fail "damaged payload exits 3 for the filesystem branch" "rc=${damaged_rc}"
 fi
 
 printf '\nSummary: %d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
