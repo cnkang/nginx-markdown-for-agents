@@ -1,0 +1,6 @@
+@@STEP_BEGIN reload-rc1
+@@TS 2026-12-07T09:45:20Z
+2026/12/07 09:45:20 [notice] 2038#2038: signal process started
+master pid after reload: 1925
+html status=200 content-type=text/html bytes=528 sha256=5f47e72be23bafe4fe4872f2593df032173cd356dbdd5a5b618e3fc38e169bce
+@@RESULT html-request-reload PASS status=200 ct=text/html vary=Accept bytes=528

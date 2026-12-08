@@ -161,11 +161,13 @@ repos:
         # (Rule 61); reformatting it would invalidate provenance.  Fix the
         # generator and re-finalize the baseline instead.
         # Fuzz corpus entries are also byte-exact inputs; never rewrite them.
-        exclude: ^(perf/baselines/.*-raw-probes/|components/rust-converter/fuzz/corpus/|tests/corpus/edge-cases/whitespace-heavy\.html$)
+        # Retained lifecycle step logs are captured command output; keep the
+        # bytes a reviewer compares against the ledger row.
+        exclude: ^(perf/baselines/.*-raw-probes/|components/rust-converter/fuzz/corpus/|tests/corpus/edge-cases/whitespace-heavy\.html$|docs/evidence/.*/logs/)
       - id: end-of-file-fixer
         # Same Rule 61 evidence-binding exclusion as trailing-whitespace.
         # Fuzz corpus entries are also byte-exact inputs; never rewrite them.
-        exclude: ^(perf/baselines/.*-raw-probes/|components/rust-converter/fuzz/corpus/)
+        exclude: ^(perf/baselines/.*-raw-probes/|components/rust-converter/fuzz/corpus/|docs/evidence/.*/logs/)
       - id: check-yaml
         exclude: ^charts/nginx-markdown/templates/
       - id: check-added-large-files

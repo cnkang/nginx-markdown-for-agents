@@ -1,0 +1,25 @@
+@@STEP_BEGIN wrong-abi-install
+@@TS 2026-12-07T09:44:22Z
+attempt: nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb on nginx version: nginx/1.24.0 (Ubuntu)
+@@PKG nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb 2d16ed22ffdd42fc71725536aae178aa845a00829537f4a0083df9cb8622a3e4
+(Reading database ... 5278 files and directories currently installed.)
+Preparing to unpack .../nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb ...
+Unpacking nginx-module-markdown-for-agents-ubuntu (1.0.0~bdudfaababfa-1ubuntu26.04) over (0.9.4-1ubuntu24.04) ...
+dpkg: dependency problems prevent configuration of nginx-module-markdown-for-agents-ubuntu:
+ nginx-module-markdown-for-agents-ubuntu depends on nginx-abi-1.28.3-1; however:
+  Package nginx-abi-1.28.3-1 is not installed.
+ nginx-module-markdown-for-agents-ubuntu depends on libbrotli1 (>= 1.2.0-3ubuntu0.1); however:
+  Version of libbrotli1:amd64 on system is 1.1.0-2ubuntu0.1.
+
+dpkg: error processing package nginx-module-markdown-for-agents-ubuntu (--install):
+ dependency problems - leaving unconfigured
+Errors were encountered while processing:
+ nginx-module-markdown-for-agents-ubuntu
+dpkg rc=1
+dpkg state: nginx-module-markdown-for-agents-ubuntu 1.0.0~bdudfaababfa-1ubuntu26.04 amd64
+module .so sha256 after failed attempt: 41d28d54b05722e0adca38c22410ba73c1164b889962cde1c469d5dcda74e91e
+nginx -t after failed attempt:
+config: 2026/12/07 09:44:23 [emerg] 2310#2310: unknown directive "markdown_filter" in /etc/nginx/conf.d/w3b.conf:6
+config: nginx: configuration file /etc/nginx/nginx.conf test failed
+nginx -t rc after failed attempt=1
+@@RESULT wrong-abi-install PASS rejected rc=1: dpkg: dependency problems prevent configuration of nginx-module-markdown-for-agents-ubuntu:  dependency problems - leaving unconfigured 

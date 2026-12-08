@@ -1,0 +1,24 @@
+----- BEGIN MARKDOWN -----
+Quality fixture
+
+# Lifecycle fixture
+
+This page exists to prove content negotiation on a real NGINX install. The paragraph has enough text for the converter to emit a complete block.
+
+## List and table
+
+- alpha
+- beta
+
+| key | value |
+| --- | --- |
+| one | 1 |
+
+```
+markdown_filter on;
+    markdown_flavor gfm;
+```
+
+[documentation link](https://example.com/docs)
+
+----- END MARKDOWN -----

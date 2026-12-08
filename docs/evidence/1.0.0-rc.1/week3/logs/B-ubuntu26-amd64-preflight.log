@@ -1,0 +1,12 @@
+@@STEP_BEGIN preflight
+@@TS 2026-12-07T09:44:25Z
+target=ubuntu26-amd64 arch=amd64 kernel=x86_64
+Setting up libcurl4t64:amd64 (8.18.0-1ubuntu2.8) ...
+Setting up curl (8.18.0-1ubuntu2.8) ...
+Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+apt nginx rc=0
+nginx version: nginx/1.28.3 (Ubuntu)
+nginx 1.28.3-2ubuntu1.14 amd64
+nginx-common 1.28.3-2ubuntu1.14 all
+nginx-abi provides: httpd, httpd-cgi, nginx-abi-1.28.3-1
+@@RESULT preflight PASS nginx 1.28.3-2ubuntu1.14 from ubuntu archive; amd64 on x86_64

@@ -1,0 +1,6 @@
+@@STEP_BEGIN upgrade-rc1
+@@TS 2026-12-07T09:43:00Z
+@@PKG ngx_http_markdown_filter_module-1.30.7-musl-aarch64.tar.gz 79147a181e2e06e676565f3fb342eb4829ecfcdc53f4a8628a9540edcb967d25
+tarball members: ngx_http_markdown_filter_module.so 
+module .so: -rw-r--r--    1 1001     1001       9899640 Dec  4 08:29 /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so sha256=f4954b76cb76db513d3905fb04acc48483fa2a893b81aec3e1152cd5bdaf245f size=9899640
+@@RESULT upgrade-rc1 PASS RC.1 tarball in place so_sha256=f4954b76cb76db513d3905fb04acc48483fa2a893b81aec3e1152cd5bdaf245f

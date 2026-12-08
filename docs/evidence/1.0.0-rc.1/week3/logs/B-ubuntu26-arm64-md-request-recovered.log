@@ -1,0 +1,15 @@
+@@STEP_BEGIN recover-after-rejects
+@@TS 2026-12-07T09:42:57Z
+@@PKG nginx-module-markdown-for-agents-ubuntu_0.9.4_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_arm64.deb 0d3f37653a26d8017b18e4c6c70bf5cda98e68e29952c904f54b44f3e7c5383a
+reinstall v0.9.4 rc=0: nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu26.04 arm64
+config: 2026/12/07 09:42:57 [info] 2302#2302: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:62
+config: 2026/12/07 09:42:57 [info] 2302#2302: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:62
+config: 2026/12/07 09:42:57 [info] 2302#2302: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:62
+config: 2026/12/07 09:42:57 [info] 2302#2302: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:62
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+2026/12/07 09:42:57 [notice] 2304#2304: signal process started
+reload: ok
+md status=200 content-type=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+md first line: Week 3 lifecycle fixture
+@@RESULT md-request-recovered PASS status=200 ct=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e

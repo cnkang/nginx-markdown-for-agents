@@ -1,0 +1,16 @@
+@@STEP_BEGIN final-state
+@@TS 2026-12-07T09:44:24Z
+dpkg: nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu24.04 amd64
+nginx: nginx version: nginx/1.24.0 (Ubuntu)
+so sha256: 608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201
+config files:
+48c6a4ec1e1fd28ccf968490f07e34a1d7f755793b2108a3ed8670b1ee2a0aa2  /etc/nginx/nginx.conf
+c3bf44b5e4b44fec119a83a4a6e5663a16ecc106df8ef448861f85f82d98647f  /etc/nginx/conf.d/w3b.conf
+running:    2153 nginx    2365 nginx    2366 nginx    2367 nginx    2368 nginx    2369 nginx    2370 nginx    2372 nginx    2373 nginx    2374 nginx    2375 nginx    2376 nginx    2377 nginx 
+config: 2026/12/07 09:44:25 [info] 2409#2409: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:25 [info] 2409#2409: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:25 [info] 2409#2409: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:25 [info] 2409#2409: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+@@RESULT final-state PASS v0.9.4 installed and serving; container is disposable

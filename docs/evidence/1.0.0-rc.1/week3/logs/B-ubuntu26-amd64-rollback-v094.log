@@ -1,0 +1,1 @@
+@@RESULT rollback-v094 PASS nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu26.04 amd64 so_sha256=e739249e2bb59d929010fdd75b099f5c74dfc04f127b72083508d6a514f68bf8 nginx -t rc=0

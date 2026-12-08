@@ -1,0 +1,9 @@
+@@STEP_BEGIN upgrade-rc1
+@@TS 2026-12-07T09:44:15Z
+@@PKG nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb 0ecc5765cd0ff0190f6ddf62f22b1e7aeaeb076d164f33ea11c00e6f42c139e3
+Unpacking nginx-module-markdown-for-agents-ubuntu (1.0.0~bdudfaababfa-1ubuntu24.04) over (0.9.4-1ubuntu24.04) ...
+Setting up nginx-module-markdown-for-agents-ubuntu (1.0.0~bdudfaababfa-1ubuntu24.04) ...
+dpkg rc=0
+dpkg: nginx-module-markdown-for-agents-ubuntu 1.0.0~bdudfaababfa-1ubuntu24.04 amd64
+module .so sha256=cb96c4112ee8cb107b76339d4004f2241c2c7eebf6bdd7f368c8cb32bb3f4820
+@@RESULT upgrade-rc1 PASS nginx-module-markdown-for-agents-ubuntu 1.0.0~bdudfaababfa-1ubuntu24.04 amd64 so_sha256=cb96c4112ee8cb107b76339d4004f2241c2c7eebf6bdd7f368c8cb32bb3f4820

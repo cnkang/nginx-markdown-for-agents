@@ -1,0 +1,1 @@
+@@RESULT rollback-v094 PASS v0.9.4 .so restored so_sha256=142d12690deac9d6ac48b983dee7940f3606a29890e59eb414549f0d96855e3d nginx -t rc=0

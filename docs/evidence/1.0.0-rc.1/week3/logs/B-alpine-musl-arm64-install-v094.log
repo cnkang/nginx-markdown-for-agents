@@ -1,0 +1,6 @@
+@@STEP_BEGIN install-v094
+@@TS 2026-12-07T09:42:59Z
+@@PKG ngx_http_markdown_filter_module-1.30.7-musl-aarch64.tar.gz fe7189e304a2331351bed21915881f4ec79a3f15d08235aba1e195ca4c8d53eb
+tarball members: ngx_http_markdown_filter_module.so 
+module .so: -rw-r--r--    1 1001     1001       9898392 Nov 22 13:33 /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so sha256=142d12690deac9d6ac48b983dee7940f3606a29890e59eb414549f0d96855e3d size=9898392
+@@RESULT install-v094 PASS tarball extracted to /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so so_sha256=142d12690deac9d6ac48b983dee7940f3606a29890e59eb414549f0d96855e3d

@@ -166,6 +166,8 @@ gitleaks-report.*
 
 # Logs / temp / backups
 *.log
+# Release evidence logs are retained: every lifecycle-ledger row cites one.
+!docs/evidence/**/logs/*.log
 *.tmp
 *.cache
 *.pid

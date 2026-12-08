@@ -1,0 +1,9 @@
+@@STEP_BEGIN upgrade-rc1
+@@TS 2026-12-07T09:42:52Z
+@@PKG nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_arm64.deb d8aea0c1be52e384f1e07aa75d0d716268ce8ab7e88405814719c9b6bec119e5
+Unpacking nginx-module-markdown-for-agents-ubuntu (1.0.0~bdudfaababfa-1ubuntu26.04) over (0.9.4-1ubuntu26.04) ...
+Setting up nginx-module-markdown-for-agents-ubuntu (1.0.0~bdudfaababfa-1ubuntu26.04) ...
+dpkg rc=0
+dpkg: nginx-module-markdown-for-agents-ubuntu 1.0.0~bdudfaababfa-1ubuntu26.04 arm64
+module .so sha256=39ec0630a0c83ce92819ad56c8e89ae5c23f5cd48494b597050bac022044dbae
+@@RESULT upgrade-rc1 PASS nginx-module-markdown-for-agents-ubuntu 1.0.0~bdudfaababfa-1ubuntu26.04 arm64 so_sha256=39ec0630a0c83ce92819ad56c8e89ae5c23f5cd48494b597050bac022044dbae

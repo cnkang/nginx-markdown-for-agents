@@ -1,0 +1,10 @@
+@@STEP_BEGIN wrong-arch-install
+@@TS 2026-12-07T09:42:57Z
+attempt: nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb on arm64
+@@PKG nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb 2d16ed22ffdd42fc71725536aae178aa845a00829537f4a0083df9cb8622a3e4
+dpkg: error processing archive /assets/rc1/nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb (--install):
+ package architecture (amd64) does not match system (arm64)
+Errors were encountered while processing:
+ /assets/rc1/nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb
+dpkg rc=1
+@@RESULT wrong-arch-install PASS rejected rc=1:  package architecture (amd64) does not match system (arm64)

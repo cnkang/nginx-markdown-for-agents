@@ -1,0 +1,18 @@
+@@STEP_BEGIN rollback-v094
+@@TS 2026-12-07T09:44:20Z
+@@PKG nginx-module-markdown-for-agents-ubuntu_0.9.4_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb 6b3557370118daf0b4e3fa14380f1bdfa133e67886755fc341c8021d0d7c4158
+Unpacking nginx-module-markdown-for-agents-ubuntu (0.9.4-1ubuntu24.04) over (1.0.0~bdudfaababfa-1ubuntu24.04) ...
+Setting up nginx-module-markdown-for-agents-ubuntu (0.9.4-1ubuntu24.04) ...
+dpkg rc=0
+dpkg: nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu24.04 amd64
+module .so sha256=608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201
+config: 2026/12/07 09:44:21 [info] 2229#2229: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:21 [info] 2229#2229: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:21 [info] 2229#2229: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:21 [info] 2229#2229: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+2026/12/07 09:44:21 [notice] 2231#2231: signal process started
+reload: ok
+html status=200 content-type=text/html bytes=528 sha256=5f47e72be23bafe4fe4872f2593df032173cd356dbdd5a5b618e3fc38e169bce
+@@RESULT html-request-rollback PASS status=200 ct=text/html vary=Accept bytes=528

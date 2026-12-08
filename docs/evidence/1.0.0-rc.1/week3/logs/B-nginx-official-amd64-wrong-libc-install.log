@@ -1,0 +1,9 @@
+@@STEP_BEGIN wrong-libc-install
+@@TS 2026-12-07T09:43:18Z
+attempt: install ngx_http_markdown_filter_module-1.30.7-musl-x86_64.tar.gz over a glibc nginx
+@@PKG ngx_http_markdown_filter_module-1.30.7-musl-x86_64.tar.gz 9e2de7612a88b4b717504c6fffad85c19c14cdfd3c872fff880c53ec86a8631c
+module .so sha256=713ac6a839e017594566ba1f558baa4e8687d57d64d04ac96f01eb1e8c51ea77
+config: nginx: [emerg] dlopen() "/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so" failed (libc.musl-x86_64.so.1: cannot open shared object file: No such file or directory) in /etc/nginx/nginx.conf:2
+config: nginx: configuration file /etc/nginx/nginx.conf test failed
+nginx -t rc=1
+@@RESULT wrong-libc-install PASS nginx -t rc=1: nginx: [emerg] dlopen() "/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so" failed (libc.musl-x86_64.so.1: cannot open shared object file: No such file or directory) in /etc/nginx/nginx.conf:2
