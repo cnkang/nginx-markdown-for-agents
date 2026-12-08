@@ -13,7 +13,7 @@ freeze.
 | File | Holds |
 |------|-------|
 | `sbom-gate-rehearsal.json` | The SBOM index binding for six RC.1 assets, per-artifact package counts, the negative cases that were blocked, and finding `SBOM-INV-01` |
-| `sboms/sbom-index.json` | The generated index itself: candidate SHA, feature-manifest digest, ABI version, producer, and one entry per artifact |
+| `sboms/sbom-index.json` | Historical binding index from the first rehearsal. It does not yet carry `production_rust_inventory`. Revalidation under the SBOM-INV-01 gate fails closed until a candidate-matched inventory is bound |
 | `release-manifest.json` | The six-row manifest input, with each artifact digest taken from the signed `SHA256SUMS` |
 | `official-build-feature-manifest.json` | The feature manifest from `artifacts/release/1.0.0-rc.1/`, whose digest the index binds |
 
@@ -67,13 +67,22 @@ done < <(python3 -c 'import json,sys; print("\n".join(p["filename"] for p in jso
 # artifact producer and evidence producer separately in the evidence ledger
 # (see sbom-gate-rehearsal.json). Do not invent a GitHub Actions run id for
 # locally generated evidence.
+# Production Rust inventory for binary artifacts (SBOM-INV-01). Use the
+# candidate SHA under test. Dev-only crates such as proptest and serde_json
+# must not appear.
+python3 tools/release/gates/generate_rust_production_inventory.py \
+  --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
+  --output sboms/rust-production-inventory.json
+
 python3 tools/release/gates/generate_sbom_index.py \
   --root . --artifacts artifacts --sboms sboms \
   --manifest docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json \
   --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
   --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
   --abi-version 3 --workflow "Release Packages" \
-  --run-id 47297663773 --attempt 1 --output sboms/sbom-index.json
+  --run-id 47297663773 --attempt 1 \
+  --production-inventory sboms/rust-production-inventory.json \
+  --output sboms/sbom-index.json
 python3 tools/release/gates/validate_sbom_index.py \
   --root . --index sboms/sbom-index.json \
   --manifest docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json \

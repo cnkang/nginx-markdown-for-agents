@@ -85,6 +85,7 @@
       "incomplete artifact coverage",
       "wrong ABI version against the header"
     ],
-    "positive": "valid"
+    "positive": "valid under the pre-inventory binding contract",
+    "note": "The checked-in sboms/sbom-index.json still lacks production_rust_inventory. Under the SBOM-INV-01 gate that field is required for binary module artifacts, so revalidation of this historical index now fails closed until a candidate-matched inventory is bound."
   }
 }
