@@ -35,6 +35,7 @@ def test_sbom_index_generate_binds_rust_production_inventory() -> None:
     body = makefile[start:next_target] if next_target > 0 else makefile[start:]
     assert "generate_rust_production_inventory.py" in body
     assert "--production-inventory" in body
+    assert "--target" in body
     assert "rust-production-inventory.json" in body
     inventory = (
         REPO_ROOT / "tools" / "release" / "gates" / "generate_rust_production_inventory.py"

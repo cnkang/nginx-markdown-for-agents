@@ -90,7 +90,7 @@ def _production_inventory_document() -> dict:
         "candidate_sha": CANDIDATE,
         "package": "nginx-markdown-converter",
         "features": "prune_noise_regions,streaming",
-        "target": None,
+        "target": "x86_64-unknown-linux-gnu",
         "package_count": 3,
         "packages": [
             {"kind": "production", "name": "blake3", "version": "1.8.9"},

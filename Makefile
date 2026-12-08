@@ -1768,6 +1768,7 @@ release-sbom-index-generate:
 	@if [ -z "$(PRODUCTION_INVENTORY)" ]; then \
 		python3 tools/release/gates/generate_rust_production_inventory.py \
 			--candidate-sha "$(CANDIDATE_SHA)" \
+			--target "$(if $(RUST_PRODUCTION_TARGET),$(RUST_PRODUCTION_TARGET),x86_64-unknown-linux-gnu)" \
 			--output "$(SBOM_DIR)/rust-production-inventory.json"; \
 	fi
 	python3 tools/release/gates/generate_sbom_index.py \
