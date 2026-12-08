@@ -1,0 +1,56 @@
+# Pre-publication qualification evidence: v1.0.0-rc.2
+
+This directory holds qualification records produced before the RC.2 tag
+exists. They are not an observation record, and they do not start the public
+observation clock.
+
+The subject of the present records is the published v1.0.0-rc.1 artifact set at
+commit `3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f`. RC.1 artifacts were the only
+real candidate artifacts available, so the release gates ran against them. A
+record produced from the final RC.2 artifacts supersedes this one at the RC.2
+freeze.
+
+| File | Holds |
+|------|-------|
+| `sbom-gate-rehearsal.json` | The SBOM index binding for six RC.1 assets, per-artifact package counts, the negative cases that were blocked, and finding `SBOM-INV-01` |
+| `sboms/sbom-index.json` | The generated index itself: candidate SHA, feature-manifest digest, ABI version, producer, and one entry per artifact |
+| `release-manifest.json` | The six-row manifest input, with each artifact digest taken from the signed `SHA256SUMS` |
+| `official-build-feature-manifest.json` | The feature manifest from `artifacts/release/1.0.0-rc.1/`, whose digest the index binds |
+
+## What the rehearsal proves
+
+- The generator binds each entry to the artifact digest from the release
+  manifest and to the candidate SHA.
+- The validator rejects a wrong candidate, a wrong artifact digest, a missing
+  SBOM file, tampered SBOM bytes, a malformed SPDX document, an invalid
+  producer run id, incomplete artifact coverage, and an index whose ABI differs
+  from the header.
+- The gate checks the feature-manifest digest and ABI version against the
+  checked-out build inputs, not against the index's own claims.
+
+## What it does not prove
+
+- Coverage of all 66 published assets. The rehearsal covers six representative
+  artifacts and exercises the coverage rule as a negative case.
+- Dependency completeness for binary artifacts. Syft reports 1–2 packages for
+  the module tarball, DEB, and RPM, and no Rust crates. The source bundle SBOM
+  is the record that carries `blake3` and `brotli-decompressor`.
+
+## How to reproduce
+
+```bash
+gh release download v1.0.0-rc.1 -R cnkang/nginx-markdown-for-agents --dir artifacts
+# generate one SPDX document per artifact with syft, then:
+python3 tools/release/gates/generate_sbom_index.py \
+  --root . --artifacts artifacts --sboms sboms \
+  --manifest release-manifest.json \
+  --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
+  --feature-manifest official-build-feature-manifest.json \
+  --abi-version 3 --workflow "Release Packages" \
+  --run-id 47297663773 --attempt 1 --output sboms/sbom-index.json
+python3 tools/release/gates/validate_sbom_index.py \
+  --root . --index sboms/sbom-index.json --manifest release-manifest.json \
+  --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
+  --feature-manifest official-build-feature-manifest.json \
+  --expected-abi-version 3 --sbom-dir sboms
+```
