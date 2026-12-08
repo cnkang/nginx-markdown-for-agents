@@ -1,0 +1,23 @@
+@@STEP_BEGIN wrong-abi-install
+@@TS 2026-12-07T09:45:27Z
+attempt: nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb on nginx version: nginx/1.28.3 (Ubuntu)
+@@PKG nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb 0ecc5765cd0ff0190f6ddf62f22b1e7aeaeb076d164f33ea11c00e6f42c139e3
+(Reading database ... 9667 files and directories currently installed.)
+Preparing to unpack .../nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb ...
+Unpacking nginx-module-markdown-for-agents-ubuntu (1.0.0~bdudfaababfa-1ubuntu24.04) over (0.9.4-1ubuntu26.04) ...
+dpkg: dependency problems prevent configuration of nginx-module-markdown-for-agents-ubuntu:
+ nginx-module-markdown-for-agents-ubuntu depends on nginx-abi-1.24.0-1; however:
+  Package nginx-abi-1.24.0-1 is not installed.
+
+dpkg: error processing package nginx-module-markdown-for-agents-ubuntu (--install):
+ dependency problems - leaving unconfigured
+Errors were encountered while processing:
+ nginx-module-markdown-for-agents-ubuntu
+dpkg rc=1
+dpkg state: nginx-module-markdown-for-agents-ubuntu 1.0.0~bdudfaababfa-1ubuntu24.04 amd64
+module .so sha256 after failed attempt: cb96c4112ee8cb107b76339d4004f2241c2c7eebf6bdd7f368c8cb32bb3f4820
+nginx -t after failed attempt:
+config: 2026/12/07 09:45:28 [emerg] 2250#2250: unknown directive "markdown_filter" in /etc/nginx/conf.d/w3b.conf:6
+config: nginx: configuration file /etc/nginx/nginx.conf test failed
+nginx -t rc after failed attempt=1
+@@RESULT wrong-abi-install PASS rejected rc=1: dpkg: dependency problems prevent configuration of nginx-module-markdown-for-agents-ubuntu:  dependency problems - leaving unconfigured 

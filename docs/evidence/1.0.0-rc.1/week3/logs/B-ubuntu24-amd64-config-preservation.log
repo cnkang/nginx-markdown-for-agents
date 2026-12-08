@@ -1,0 +1,4 @@
+@@STEP_BEGIN config-preservation
+@@TS 2026-12-07T09:44:15Z
+after  nginx.conf=48c6a4ec1e1fd28ccf968490f07e34a1d7f755793b2108a3ed8670b1ee2a0aa2 site=c3bf44b5e4b44fec119a83a4a6e5663a16ecc106df8ef448861f85f82d98647f link=/usr/share/nginx/modules-available/mod-markdown.conf snippet=906de98e3c8270a9fd639ca59155daeed4722996cb8ba60f53188d2140b3ab23 master=1985
+@@RESULT config-preservation PASS nginx.conf, site conf and module link unchanged; snippet sha 906de98e3c82->906de98e3c82

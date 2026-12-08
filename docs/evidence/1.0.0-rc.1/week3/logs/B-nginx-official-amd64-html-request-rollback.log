@@ -1,0 +1,12 @@
+@@STEP_BEGIN rollback-v094
+@@TS 2026-12-07T09:43:17Z
+@@PKG ngx_http_markdown_filter_module-1.30.7-glibc-x86_64.tar.gz b2847f25ad09fd7abe75ef1f659174f394898dec1b9ea092a37689f181bae761
+module .so: -rw-r--r-- 1 1001 1001 9527408 Nov 22 13:33 /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so sha256=7de150eed87c84f72543f2dbba88e030c0c27b79de2fcba1eb404c3eda81fe16
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+config: r=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:17
+config: 2026/12/07 09:43:17 [info] 224#224: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:17
+2026/12/07 09:43:17 [notice] 226#226: signal process started
+reload: ok
+html status=200 content-type=text/html bytes=528 sha256=5f47e72be23bafe4fe4872f2593df032173cd356dbdd5a5b618e3fc38e169bce
+@@RESULT html-request-rollback PASS status=200 ct=text/html vary=Accept bytes=528

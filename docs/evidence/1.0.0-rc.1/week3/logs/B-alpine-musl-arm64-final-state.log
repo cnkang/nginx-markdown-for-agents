@@ -1,0 +1,11 @@
+@@STEP_BEGIN final-state
+@@TS 2026-12-07T09:43:07Z
+nginx: nginx version: nginx/1.30.7
+so sha256: 142d12690deac9d6ac48b983dee7940f3606a29890e59eb414549f0d96855e3d
+config sha256: 5d7e3bb6f9ca5d2c2661292a652189891b5cac8acd826778abc9232bd6526ce2
+running:   175 root      0:00 nginx: master process nginx   298 nginx     0:00 nginx: worker process 
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+config: r=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:17
+config: 2026/12/07 09:43:07 [info] 329#329: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:17
+@@RESULT final-state PASS v0.9.4 module in place; container is disposable

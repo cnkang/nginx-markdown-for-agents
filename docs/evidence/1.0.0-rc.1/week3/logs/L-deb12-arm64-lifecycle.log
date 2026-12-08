@@ -1,0 +1,52 @@
+
+=== STEP 0: base image and nginx.org repository ===
+installed nginx: nginx version: nginx/1.30.7
+arch: arm64 / kernel: aarch64
+
+=== STEP 1: install published v0.9.4 module package ===
+dpkg: nginx-module-markdown-for-agents 0.9.4-nginx1.30.7
+module .so present: /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so
+
+=== STEP 2: configure and start nginx on v0.9.4 ===
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+html  content-type: Content-Type: text/html
+html  bytes: 528
+md    content-type: Content-Type: text/markdown; charset=utf-8
+md    vary: Vary: Accept
+md    bytes: 319
+md    first line: Week 3 lifecycle fixture
+md    heading: 1 h1, table rows: 0
+
+=== STEP 3: upgrade to published v1.0.0-rc.1 ===
+Unpacking nginx-module-markdown-for-agents (1.0.0~bdudfaababfa-nginx1.30.7) over (0.9.4-nginx1.30.7) ...
+Setting up nginx-module-markdown-for-agents (1.0.0~bdudfaababfa-nginx1.30.7) ...
+dpkg: nginx-module-markdown-for-agents 1.0.0~bdudfaababfa-nginx1.30.7
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+reload: ok
+md after upgrade content-type: Content-Type: text/markdown; charset=utf-8
+md after upgrade bytes: 319
+md after upgrade first line: Week 3 lifecycle fixture
+
+=== STEP 4: full service restart ===
+html status after restart: 200
+md after restart content-type: Content-Type: text/markdown; charset=utf-8
+
+=== STEP 5: rollback to published v0.9.4 ===
+Unpacking nginx-module-markdown-for-agents (0.9.4-nginx1.30.7) over (1.0.0~bdudfaababfa-nginx1.30.7) ...
+Setting up nginx-module-markdown-for-agents (0.9.4-nginx1.30.7) ...
+dpkg: nginx-module-markdown-for-agents 0.9.4-nginx1.30.7
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+reload: ok
+html status after rollback: 200
+md after rollback content-type: Content-Type: text/markdown; charset=utf-8
+md after rollback bytes: 319
+
+=== STEP 6: wrong-ABI install must fail safely ===
+dpkg: error processing archive /assets/wrongabi.deb (--install):
+ new nginx-module-markdown-for-agents package pre-installation script subprocess returned error exit status 1
+wrong-abi exit: 1
+
+=== DONE ===

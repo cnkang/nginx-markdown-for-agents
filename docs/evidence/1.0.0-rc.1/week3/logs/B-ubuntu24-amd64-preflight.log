@@ -1,0 +1,12 @@
+@@STEP_BEGIN preflight
+@@TS 2026-12-07T09:43:23Z
+target=ubuntu24-amd64 arch=amd64 kernel=x86_64
+invoke-rc.d: policy-rc.d denied execution of start.
+Setting up curl (8.5.0-2ubuntu10.16) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+apt nginx rc=0
+nginx version: nginx/1.24.0 (Ubuntu)
+nginx 1.24.0-2ubuntu7.21 amd64
+nginx-common 1.24.0-2ubuntu7.21 all
+nginx-abi provides: httpd, httpd-cgi, nginx-abi-1.24.0-1
+@@RESULT preflight PASS nginx 1.24.0-2ubuntu7.21 from ubuntu archive; amd64 on x86_64

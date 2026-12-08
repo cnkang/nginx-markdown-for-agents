@@ -1,0 +1,192 @@
+
+@@STEP_BEGIN preflight
+@@TS 2026-12-07T09:43:23Z
+target=ubuntu24-amd64 arch=amd64 kernel=x86_64
+invoke-rc.d: policy-rc.d denied execution of start.
+Setting up curl (8.5.0-2ubuntu10.16) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+apt nginx rc=0
+nginx version: nginx/1.24.0 (Ubuntu)
+nginx 1.24.0-2ubuntu7.21 amd64
+nginx-common 1.24.0-2ubuntu7.21 all
+nginx-abi provides: httpd, httpd-cgi, nginx-abi-1.24.0-1
+@@RESULT preflight PASS nginx 1.24.0-2ubuntu7.21 from ubuntu archive; amd64 on x86_64
+
+@@STEP_BEGIN install-v094
+@@TS 2026-12-07T09:44:13Z
+@@PKG nginx-module-markdown-for-agents-ubuntu_0.9.4_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb 6b3557370118daf0b4e3fa14380f1bdfa133e67886755fc341c8021d0d7c4158
+Unpacking nginx-module-markdown-for-agents-ubuntu (0.9.4-1ubuntu24.04) ...
+Setting up nginx-module-markdown-for-agents-ubuntu (0.9.4-1ubuntu24.04) ...
+dpkg rc=0
+dpkg: nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu24.04 amd64
+module .so: -rw-r--r-- 1 root root 9557528 Nov 22 13:32 /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so sha256=608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201
+snippet link: /usr/share/nginx/modules-available/mod-markdown.conf
+@@RESULT install-v094 PASS nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu24.04 amd64 so_sha256=608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201 link=/usr/share/nginx/modules-available/mod-markdown.conf
+
+@@STEP_BEGIN config-test-v094
+@@TS 2026-12-07T09:44:13Z
+config: 2026/12/07 09:44:13 [info] 1978#1978: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:13 [info] 1978#1978: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:13 [info] 1978#1978: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:13 [info] 1978#1978: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+92:# markdown_filter defaulting to off, so loading the module does not change
+94:load_module modules/ngx_http_markdown_filter_module.so;
+205:    markdown_filter on;
+@@RESULT config-test-v094 PASS nginx -t rc=0
+
+@@STEP_BEGIN html-request-v094
+@@TS 2026-12-07T09:44:13Z
+master pid: 1985
+html status=200 content-type=text/html bytes=528 sha256=5f47e72be23bafe4fe4872f2593df032173cd356dbdd5a5b618e3fc38e169bce
+@@RESULT html-request-v094 PASS status=200 ct=text/html vary=Accept bytes=528
+
+@@STEP_BEGIN md-request-v094
+@@TS 2026-12-07T09:44:15Z
+md status=200 content-type=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+md first line: Week 3 lifecycle fixture
+@@RESULT md-request-v094 PASS status=200 ct=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+baseline nginx.conf=48c6a4ec1e1fd28ccf968490f07e34a1d7f755793b2108a3ed8670b1ee2a0aa2 site=c3bf44b5e4b44fec119a83a4a6e5663a16ecc106df8ef448861f85f82d98647f link=/usr/share/nginx/modules-available/mod-markdown.conf snippet=906de98e3c8270a9fd639ca59155daeed4722996cb8ba60f53188d2140b3ab23 master=1985
+
+@@STEP_BEGIN upgrade-rc1
+@@TS 2026-12-07T09:44:15Z
+@@PKG nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb 0ecc5765cd0ff0190f6ddf62f22b1e7aeaeb076d164f33ea11c00e6f42c139e3
+Unpacking nginx-module-markdown-for-agents-ubuntu (1.0.0~bdudfaababfa-1ubuntu24.04) over (0.9.4-1ubuntu24.04) ...
+Setting up nginx-module-markdown-for-agents-ubuntu (1.0.0~bdudfaababfa-1ubuntu24.04) ...
+dpkg rc=0
+dpkg: nginx-module-markdown-for-agents-ubuntu 1.0.0~bdudfaababfa-1ubuntu24.04 amd64
+module .so sha256=cb96c4112ee8cb107b76339d4004f2241c2c7eebf6bdd7f368c8cb32bb3f4820
+@@RESULT upgrade-rc1 PASS nginx-module-markdown-for-agents-ubuntu 1.0.0~bdudfaababfa-1ubuntu24.04 amd64 so_sha256=cb96c4112ee8cb107b76339d4004f2241c2c7eebf6bdd7f368c8cb32bb3f4820
+
+@@STEP_BEGIN config-test-rc1
+@@TS 2026-12-07T09:44:15Z
+config: 2026/12/07 09:44:15 [info] 2081#2081: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:15 [info] 2081#2081: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:15 [info] 2081#2081: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:15 [info] 2081#2081: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+@@RESULT config-test-rc1 PASS nginx -t rc=0 after upgrade
+
+@@STEP_BEGIN config-preservation
+@@TS 2026-12-07T09:44:15Z
+after  nginx.conf=48c6a4ec1e1fd28ccf968490f07e34a1d7f755793b2108a3ed8670b1ee2a0aa2 site=c3bf44b5e4b44fec119a83a4a6e5663a16ecc106df8ef448861f85f82d98647f link=/usr/share/nginx/modules-available/mod-markdown.conf snippet=906de98e3c8270a9fd639ca59155daeed4722996cb8ba60f53188d2140b3ab23 master=1985
+@@RESULT config-preservation PASS nginx.conf, site conf and module link unchanged; snippet sha 906de98e3c82->906de98e3c82
+
+@@STEP_BEGIN reload-rc1
+@@TS 2026-12-07T09:44:16Z
+2026/12/07 09:44:16 [notice] 2098#2098: signal process started
+master pid after reload: 1985
+html status=200 content-type=text/html bytes=528 sha256=5f47e72be23bafe4fe4872f2593df032173cd356dbdd5a5b618e3fc38e169bce
+@@RESULT html-request-reload PASS status=200 ct=text/html vary=Accept bytes=528
+md status=200 content-type=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+md first line: Week 3 lifecycle fixture
+@@RESULT md-request-reload PASS status=200 ct=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+
+@@STEP_BEGIN restart-rc1
+@@TS 2026-12-07T09:44:17Z
+2026/12/07 09:44:17 [notice] 2148#2148: signal process started
+pid file after quit: absent
+master pid after restart: 2153
+html status=200 content-type=text/html bytes=528 sha256=5f47e72be23bafe4fe4872f2593df032173cd356dbdd5a5b618e3fc38e169bce
+@@RESULT html-request-restart PASS status=200 ct=text/html vary=Accept bytes=528
+md status=200 content-type=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+md first line: Week 3 lifecycle fixture
+@@RESULT md-request-restart PASS status=200 ct=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+
+@@STEP_BEGIN rollback-v094
+@@TS 2026-12-07T09:44:20Z
+@@PKG nginx-module-markdown-for-agents-ubuntu_0.9.4_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb 6b3557370118daf0b4e3fa14380f1bdfa133e67886755fc341c8021d0d7c4158
+Unpacking nginx-module-markdown-for-agents-ubuntu (0.9.4-1ubuntu24.04) over (1.0.0~bdudfaababfa-1ubuntu24.04) ...
+Setting up nginx-module-markdown-for-agents-ubuntu (0.9.4-1ubuntu24.04) ...
+dpkg rc=0
+dpkg: nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu24.04 amd64
+module .so sha256=608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201
+config: 2026/12/07 09:44:21 [info] 2229#2229: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:21 [info] 2229#2229: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:21 [info] 2229#2229: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:21 [info] 2229#2229: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+2026/12/07 09:44:21 [notice] 2231#2231: signal process started
+reload: ok
+html status=200 content-type=text/html bytes=528 sha256=5f47e72be23bafe4fe4872f2593df032173cd356dbdd5a5b618e3fc38e169bce
+@@RESULT html-request-rollback PASS status=200 ct=text/html vary=Accept bytes=528
+md status=200 content-type=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+md first line: Week 3 lifecycle fixture
+@@RESULT md-request-rollback PASS status=200 ct=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+@@RESULT rollback-v094 PASS nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu24.04 amd64 so_sha256=608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201 nginx -t rc=0
+
+@@STEP_BEGIN wrong-abi-install
+@@TS 2026-12-07T09:44:22Z
+attempt: nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb on nginx version: nginx/1.24.0 (Ubuntu)
+@@PKG nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb 2d16ed22ffdd42fc71725536aae178aa845a00829537f4a0083df9cb8622a3e4
+(Reading database ... 5278 files and directories currently installed.)
+Preparing to unpack .../nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb ...
+Unpacking nginx-module-markdown-for-agents-ubuntu (1.0.0~bdudfaababfa-1ubuntu26.04) over (0.9.4-1ubuntu24.04) ...
+dpkg: dependency problems prevent configuration of nginx-module-markdown-for-agents-ubuntu:
+ nginx-module-markdown-for-agents-ubuntu depends on nginx-abi-1.28.3-1; however:
+  Package nginx-abi-1.28.3-1 is not installed.
+ nginx-module-markdown-for-agents-ubuntu depends on libbrotli1 (>= 1.2.0-3ubuntu0.1); however:
+  Version of libbrotli1:amd64 on system is 1.1.0-2ubuntu0.1.
+
+dpkg: error processing package nginx-module-markdown-for-agents-ubuntu (--install):
+ dependency problems - leaving unconfigured
+Errors were encountered while processing:
+ nginx-module-markdown-for-agents-ubuntu
+dpkg rc=1
+dpkg state: nginx-module-markdown-for-agents-ubuntu 1.0.0~bdudfaababfa-1ubuntu26.04 amd64
+module .so sha256 after failed attempt: 41d28d54b05722e0adca38c22410ba73c1164b889962cde1c469d5dcda74e91e
+nginx -t after failed attempt:
+config: 2026/12/07 09:44:23 [emerg] 2310#2310: unknown directive "markdown_filter" in /etc/nginx/conf.d/w3b.conf:6
+config: nginx: configuration file /etc/nginx/nginx.conf test failed
+nginx -t rc after failed attempt=1
+@@RESULT wrong-abi-install PASS rejected rc=1: dpkg: dependency problems prevent configuration of nginx-module-markdown-for-agents-ubuntu:  dependency problems - leaving unconfigured 
+@@RESULT wrong-abi-residue FAIL dpkg unpacked the rejected package before dependency resolution; module .so replaced (sha256 41d28d54b05722e0adca38c22410ba73c1164b889962cde1c469d5dcda74e91e) and nginx -t rc=1: 2026/12/07 09:44:23 [emerg] 2321#2321: unknown directive "markdown_filter" in /etc/nginx/conf.d/w3b.conf:6
+
+@@STEP_BEGIN wrong-arch-install
+@@TS 2026-12-07T09:44:23Z
+attempt: nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_arm64.deb on amd64
+@@PKG nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_arm64.deb e6ddf38a489d03bffaf0d74d92c34b9a3fed1e76395fe25619dc06b11b3c6f45
+dpkg: error processing archive /assets/rc1/nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_arm64.deb (--install):
+ package architecture (arm64) does not match system (amd64)
+Errors were encountered while processing:
+ /assets/rc1/nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_arm64.deb
+dpkg rc=1
+@@RESULT wrong-arch-install PASS rejected rc=1:  package architecture (arm64) does not match system (amd64)
+
+@@STEP_BEGIN recover-after-rejects
+@@TS 2026-12-07T09:44:23Z
+@@PKG nginx-module-markdown-for-agents-ubuntu_0.9.4_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb 6b3557370118daf0b4e3fa14380f1bdfa133e67886755fc341c8021d0d7c4158
+reinstall v0.9.4 rc=0: nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu24.04 amd64
+config: 2026/12/07 09:44:23 [info] 2362#2362: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:23 [info] 2362#2362: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:23 [info] 2362#2362: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:23 [info] 2362#2362: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+2026/12/07 09:44:23 [notice] 2364#2364: signal process started
+reload: ok
+md status=200 content-type=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+md first line: Week 3 lifecycle fixture
+@@RESULT md-request-recovered PASS status=200 ct=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+@@RESULT recover-after-rejects PASS v0.9.4 restored, nginx -t rc=0, md served
+
+@@STEP_BEGIN final-state
+@@TS 2026-12-07T09:44:24Z
+dpkg: nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu24.04 amd64
+nginx: nginx version: nginx/1.24.0 (Ubuntu)
+so sha256: 608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201
+config files:
+48c6a4ec1e1fd28ccf968490f07e34a1d7f755793b2108a3ed8670b1ee2a0aa2  /etc/nginx/nginx.conf
+c3bf44b5e4b44fec119a83a4a6e5663a16ecc106df8ef448861f85f82d98647f  /etc/nginx/conf.d/w3b.conf
+running:    2153 nginx    2365 nginx    2366 nginx    2367 nginx    2368 nginx    2369 nginx    2370 nginx    2372 nginx    2373 nginx    2374 nginx    2375 nginx    2376 nginx    2377 nginx 
+config: 2026/12/07 09:44:25 [info] 2409#2409: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:25 [info] 2409#2409: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:25 [info] 2409#2409: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: 2026/12/07 09:44:25 [info] 2409#2409: markdown: enabled=0 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:61
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+@@RESULT final-state PASS v0.9.4 installed and serving; container is disposable
+@@DONE

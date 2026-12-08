@@ -1,0 +1,10 @@
+@@STEP_BEGIN install-v094
+@@TS 2026-12-07T09:45:17Z
+@@PKG nginx-module-markdown-for-agents-ubuntu_0.9.4_ubuntu-26.04_nginx-1.28.3-2ubuntu1.14_amd64.deb 2b226cc9e9959f510a3647d786a880338203c03874b6425992ec2d13c2f723f1
+Unpacking nginx-module-markdown-for-agents-ubuntu (0.9.4-1ubuntu26.04) ...
+Setting up nginx-module-markdown-for-agents-ubuntu (0.9.4-1ubuntu26.04) ...
+dpkg rc=0
+dpkg: nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu26.04 amd64
+module .so: -rw-r--r-- 1 root root 9587224 Nov 22 13:30 /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so sha256=e739249e2bb59d929010fdd75b099f5c74dfc04f127b72083508d6a514f68bf8
+snippet link: /usr/share/nginx/modules-available/mod-markdown.conf
+@@RESULT install-v094 PASS nginx-module-markdown-for-agents-ubuntu 0.9.4-1ubuntu26.04 amd64 so_sha256=e739249e2bb59d929010fdd75b099f5c74dfc04f127b72083508d6a514f68bf8 link=/usr/share/nginx/modules-available/mod-markdown.conf

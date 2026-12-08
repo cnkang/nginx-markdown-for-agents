@@ -1,0 +1,250 @@
+=== Container: w3a-alma9-nginx-org-arm64-1796636309 ===
+=== Platform: linux/arm64 ===
+=== Command: docker run --rm --name w3a-alma9-nginx-org-arm64-1796636309 --platform ... ===
+
+=== STDOUT ===
+=== Target: alma9-nginx-org-arm64 ===
+=== AlmaLinux 9, nginx.org RPM, arm64 (native) ===
+=== STEP: install_dependencies ===
+AlmaLinux 9 - AppStream                         1.3 MB/s |  16 MB     00:12    
+AlmaLinux 9 - BaseOS                            1.3 MB/s |  14 MB     00:10    
+AlmaLinux 9 - Extras                             12 kB/s |  33 kB     00:02    
+Last metadata expiration check: 0:00:01 ago on Mon Dec  7 09:38:57 2026.
+Package curl-minimal-7.76.1-40.el9.aarch64 is already installed.
+Package gnupg2-2.3.3-5.el9_7.aarch64 is already installed.
+Package ca-certificates-2025.2.80_v9.0.305-91.el9.noarch is already installed.
+Dependencies resolved.
+================================================================================
+ Package                Arch     Version                          Repo     Size
+================================================================================
+Upgrading:
+ ca-certificates        noarch   2026.2.92_v9.0.319-90.3.el9_8    baseos  954 k
+ curl-minimal           aarch64  7.76.1-44.el9_9.1                baseos  123 k
+ libcurl-minimal        aarch64  7.76.1-44.el9_9.1                baseos  223 k
+ openssl                aarch64  1:3.5.9-1.el9_9                  baseos  1.4 M
+ openssl-fips-provider  aarch64  1:3.5.9-1.el9_9                  baseos  730 k
+ openssl-libs           aarch64  1:3.5.9-1.el9_9                  baseos  2.2 M
+
+Transaction Summary
+================================================================================
+Upgrade  6 Packages
+
+Total download size: 5.6 M
+Downloading Packages:
+(1/6): curl-minimal-7.76.1-44.el9_9.1.aarch64.r  43 kB/s | 123 kB     00:02    
+(2/6): libcurl-minimal-7.76.1-44.el9_9.1.aarch6  64 kB/s | 223 kB     00:03    
+(3/6): openssl-fips-provider-3.5.9-1.el9_9.aarc 130 kB/s | 730 kB     00:05    
+(4/6): ca-certificates-2026.2.92_v9.0.319-90.3. 103 kB/s | 954 kB     00:09    
+(5/6): openssl-libs-3.5.9-1.el9_9.aarch64.rpm   438 kB/s | 2.2 MB     00:05    
+(6/6): openssl-3.5.9-1.el9_9.aarch64.rpm        118 kB/s | 1.4 MB     00:12    
+--------------------------------------------------------------------------------
+Total                                           353 kB/s | 5.6 MB     00:16     
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Preparing        :                                                        1/1 
+  Running scriptlet: ca-certificates-2026.2.92_v9.0.319-90.3.el9_8.noar    1/12 
+  Upgrading        : ca-certificates-2026.2.92_v9.0.319-90.3.el9_8.noar    1/12 
+  Running scriptlet: ca-certificates-2026.2.92_v9.0.319-90.3.el9_8.noar    1/12 
+  Upgrading        : openssl-fips-provider-1:3.5.9-1.el9_9.aarch64         2/12 
+  Upgrading        : openssl-libs-1:3.5.9-1.el9_9.aarch64                  3/12 
+  Upgrading        : libcurl-minimal-7.76.1-44.el9_9.1.aarch64             4/12 
+  Upgrading        : curl-minimal-7.76.1-44.el9_9.1.aarch64                5/12 
+  Upgrading        : openssl-1:3.5.9-1.el9_9.aarch64                       6/12 
+  Cleanup          : openssl-1:3.5.5-2.el9_8.aarch64                       7/12 
+  Cleanup          : curl-minimal-7.76.1-40.el9.aarch64                    8/12 
+  Cleanup          : libcurl-minimal-7.76.1-40.el9.aarch64                 9/12 
+  Cleanup          : openssl-fips-provider-1:3.5.5-2.el9_8.aarch64        10/12 
+  Cleanup          : openssl-libs-1:3.5.5-2.el9_8.aarch64                 11/12 
+  Cleanup          : ca-certificates-2025.2.80_v9.0.305-91.el9.noarch     12/12 
+  Running scriptlet: ca-certificates-2026.2.92_v9.0.319-90.3.el9_8.noar   12/12 
+  Running scriptlet: ca-certificates-2025.2.80_v9.0.305-91.el9.noarch     12/12 
+  Verifying        : ca-certificates-2026.2.92_v9.0.319-90.3.el9_8.noar    1/12 
+  Verifying        : ca-certificates-2025.2.80_v9.0.305-91.el9.noarch      2/12 
+  Verifying        : curl-minimal-7.76.1-44.el9_9.1.aarch64                3/12 
+  Verifying        : curl-minimal-7.76.1-40.el9.aarch64                    4/12 
+  Verifying        : libcurl-minimal-7.76.1-44.el9_9.1.aarch64             5/12 
+  Verifying        : libcurl-minimal-7.76.1-40.el9.aarch64                 6/12 
+  Verifying        : openssl-1:3.5.9-1.el9_9.aarch64                       7/12 
+  Verifying        : openssl-1:3.5.5-2.el9_8.aarch64                       8/12 
+  Verifying        : openssl-fips-provider-1:3.5.9-1.el9_9.aarch64         9/12 
+  Verifying        : openssl-fips-provider-1:3.5.5-2.el9_8.aarch64        10/12 
+  Verifying        : openssl-libs-1:3.5.9-1.el9_9.aarch64                 11/12 
+  Verifying        : openssl-libs-1:3.5.5-2.el9_8.aarch64                 12/12 
+
+Upgraded:
+  ca-certificates-2026.2.92_v9.0.319-90.3.el9_8.noarch                          
+  curl-minimal-7.76.1-44.el9_9.1.aarch64                                        
+  libcurl-minimal-7.76.1-44.el9_9.1.aarch64                                     
+  openssl-1:3.5.9-1.el9_9.aarch64                                               
+  openssl-fips-provider-1:3.5.9-1.el9_9.aarch64                                 
+  openssl-libs-1:3.5.9-1.el9_9.aarch64                                          
+
+Complete!
+=== STEP: install_nginx ===
+nginx stable repo                                68 kB/s | 111 kB     00:01    
+Dependencies resolved.
+================================================================================
+ Package        Architecture Version                    Repository         Size
+================================================================================
+Installing:
+ nginx          aarch64      2:1.30.7-1.el9.ngx         nginx-stable      1.0 M
+Installing dependencies:
+ procps-ng      aarch64      3.3.17-15.el9              baseos            330 k
+Installing weak dependencies:
+ logrotate      aarch64      3.18.0-12.el9              baseos             71 k
+
+Transaction Summary
+================================================================================
+Install  3 Packages
+
+Total download size: 1.4 M
+Installed size: 5.4 M
+Downloading Packages:
+(1/3): logrotate-3.18.0-12.el9.aarch64.rpm      182 kB/s |  71 kB     00:00    
+(2/3): procps-ng-3.3.17-15.el9.aarch64.rpm      558 kB/s | 330 kB     00:00    
+(3/3): nginx-1.30.7-1.el9.ngx.aarch64.rpm       512 kB/s | 1.0 MB     00:02    
+--------------------------------------------------------------------------------
+Total                                           474 kB/s | 1.4 MB     00:03     
+nginx stable repo                               8.9 kB/s |  12 kB     00:01    
+Key imported successfully
+Key imported successfully
+Key imported successfully
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Preparing        :                                                        1/1 
+  Installing       : procps-ng-3.3.17-15.el9.aarch64                        1/3 
+  Running scriptlet: logrotate-3.18.0-12.el9.aarch64                        2/3 
+  Installing       : logrotate-3.18.0-12.el9.aarch64                        2/3 
+  Running scriptlet: logrotate-3.18.0-12.el9.aarch64                        2/3 
+Created symlink /etc/systemd/system/timers.target.wants/logrotate.timer → /usr/lib/systemd/system/logrotate.timer.
+
+  Running scriptlet: nginx-2:1.30.7-1.el9.ngx.aarch64                       3/3 
+  Installing       : nginx-2:1.30.7-1.el9.ngx.aarch64                       3/3 
+  Running scriptlet: nginx-2:1.30.7-1.el9.ngx.aarch64                       3/3 
+----------------------------------------------------------------------
+
+Thanks for using nginx!
+
+Please find the official documentation for nginx here:
+* https://nginx.org/en/docs/
+
+Please subscribe to nginx-announce mailing list to get
+the most important news about nginx:
+* https://nginx.org/en/support.html
+
+Commercial subscriptions for nginx are available on:
+* https://nginx.com/products/
+
+----------------------------------------------------------------------
+
+  Verifying        : logrotate-3.18.0-12.el9.aarch64                        1/3 
+  Verifying        : procps-ng-3.3.17-15.el9.aarch64                        2/3 
+  Verifying        : nginx-2:1.30.7-1.el9.ngx.aarch64                       3/3 
+
+Installed:
+  logrotate-3.18.0-12.el9.aarch64        nginx-2:1.30.7-1.el9.ngx.aarch64       
+  procps-ng-3.3.17-15.el9.aarch64       
+
+Complete!
+=== STEP: install_v094 ===
+=== STEP: verify_v094_sha256 ===
+nginx-module-markdown-for-agents-0.9.4-nginx1.30.7-1.aarch64.rpm: OK
+Verifying...                          ########################################
+Preparing...                          ########################################
+Updating / installing...
+nginx-module-markdown-for-agents-0.9.4########################################
+=== STEP: enable_module_v094 ===
+=== STEP: nginx_t_v094 ===
+=== STEP: configure_site ===
+=== STEP: start_nginx ===
+=== STEP: test_html_v094 ===
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 07 Dec 2026 09:39:25 GMT
+Content-Type: text/html
+Content-Length: 57
+Connection: keep-alive
+Content-Type: text/html
+
+=== STEP: test_markdown_v094 ===
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 07 Dec 2026 09:39:25 GMT
+Content-Type: text/markdown; charset=utf-8
+Content-Length: 20
+Connection: keep-alive
+Vary: Accept
+
+=== STEP: upgrade_rc1 ===
+=== STEP: verify_rc1_sha256 ===
+
+
+=== STDERR ===
+Importing GPG key 0xB49F6B46:
+ Userid     : "nginx signing key <signing-key-2@nginx.com>"
+ Fingerprint: 8540 A6F1 8833 A80E 9C16 53A4 2FD2 1310 B49F 6B46
+ From       : https://nginx.org/keys/nginx_signing.key
+Importing GPG key 0x7BD9BF62:
+ Userid     : "nginx signing key <signing-key@nginx.com>"
+ Fingerprint: 573B FD6B 3D8F BC64 1079 A6AB ABF5 BD82 7BD9 BF62
+ From       : https://nginx.org/keys/nginx_signing.key
+Importing GPG key 0x8D88A2B3:
+ Userid     : "nginx signing key <signing-key-3@nginx.com>"
+ Fingerprint: 9E9B E90E ACBC DE69 FE9B 204C BCDC D8A3 8D88 A2B3
+ From       : https://nginx.org/keys/nginx_signing.key
+nginx version: nginx/1.30.7
+warning: ./nginx-module-markdown-for-agents-0.9.4-nginx1.30.7-1.aarch64.rpm: Header V4 RSA/SHA512 Signature, key ID d19a8a75: NOKEY
+[nginx-module-markdown] NGINX version 1.30.7 exactly matches module target 1.30.7. Proceeding.
+======================================================================
+nginx-module-markdown-for-agents module installed successfully.
+
+To enable the module:
+
+  --- Debian/Ubuntu (DEB) ---
+  1. Add the load_module directive at the TOP LEVEL of /etc/nginx/nginx.conf
+     (before the http block):
+       load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+
+     NOTE: this package targets nginx.org builds, whose default nginx.conf
+     does NOT include /etc/nginx/modules-enabled/*.conf.  A symlink in
+     modules-enabled is therefore ignored by the default configuration —
+     the main-context load_module above is the supported enablement path.
+
+  2. Verify configuration:
+       sudo nginx -t
+
+  3. Reload NGINX:
+       sudo systemctl reload nginx
+
+  --- RHEL/AlmaLinux/Amazon Linux (RPM) ---
+  1. Add to /etc/nginx/nginx.conf (top-level, before http block):
+       load_module /usr/lib64/nginx/modules/ngx_http_markdown_filter_module.so;
+
+  2. Verify configuration:
+       sudo nginx -t
+
+  3. Reload NGINX:
+       sudo systemctl reload nginx
+
+For more information, see:
+  /usr/share/doc/nginx-markdown-for-agents/README.md
+======================================================================
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+nginx: [warn] conflicting server name "localhost" on 0.0.0.0:80, ignored
+nginx: [warn] conflicting server name "localhost" on 0.0.0.0:80, ignored
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+[preremove] Checking whether active NGINX configuration loads the module.
+[preremove] No active NGINX module load was found; removal may continue.
+sha256sum: 'standard input': no properly formatted SHA256 checksum lines found
+
+
+=== Exit code: 1 ===
+=== Elapsed: 56.3s ===

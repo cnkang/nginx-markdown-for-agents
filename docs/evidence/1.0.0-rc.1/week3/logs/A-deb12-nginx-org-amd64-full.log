@@ -1,0 +1,928 @@
+=== Container: w3a-deb12-nginx-org-amd64-1796636548 ===
+=== Platform: linux/amd64 ===
+=== Command: docker run --rm --name w3a-deb12-nginx-org-amd64-1796636548 --platform ... ===
+
+=== STDOUT ===
+=== Target: deb12-nginx-org-amd64 ===
+=== Debian 12, nginx.org DEB, amd64 (emulated) ===
+=== STEP: install_dependencies ===
+Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+Get:4 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages [388 kB]
+Fetched 9427 kB in 26s (360 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  dirmngr gnupg gnupg-l10n gnupg-utils gpg gpg-agent gpg-wks-client
+  gpg-wks-server gpgconf gpgsm krb5-locales libassuan0 libbrotli1 libcurl4
+  libgpm2 libgssapi-krb5-2 libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0
+  libksba8 libldap-2.5-0 libldap-common libncursesw6 libnghttp2-14 libnpth0
+  libpsl5 libreadline8 librtmp1 libsasl2-2 libsasl2-modules
+  libsasl2-modules-db libsqlite3-0 libssh2-1 libssl3 openssl pinentry-curses
+  publicsuffix readline-common
+Suggested packages:
+  dbus-user-session libpam-systemd pinentry-gnome3 tor parcimonie xloadimage
+  scdaemon gpm krb5-doc krb5-user libsasl2-modules-gssapi-mit
+  | libsasl2-modules-gssapi-heimdal libsasl2-modules-ldap libsasl2-modules-otp
+  libsasl2-modules-sql pinentry-doc readline-doc
+The following NEW packages will be installed:
+  ca-certificates curl dirmngr gnupg gnupg-l10n gnupg-utils gnupg2 gpg
+  gpg-agent gpg-wks-client gpg-wks-server gpgconf gpgsm krb5-locales
+  libassuan0 libbrotli1 libcurl4 libgpm2 libgssapi-krb5-2 libk5crypto3
+  libkeyutils1 libkrb5-3 libkrb5support0 libksba8 libldap-2.5-0 libldap-common
+  libncursesw6 libnghttp2-14 libnpth0 libpsl5 libreadline8 librtmp1 libsasl2-2
+  libsasl2-modules libsasl2-modules-db libsqlite3-0 libssh2-1 libssl3
+  lsb-release openssl pinentry-curses publicsuffix readline-common
+0 upgraded, 43 newly installed, 0 to remove and 6 not upgraded.
+Need to get 15.7 MB of archives.
+After this operation, 35.0 MB of additional disk space will be used.
+Get:1 http://deb.debian.org/debian bookworm/main amd64 readline-common all 8.2-1.3 [69.0 kB]
+Get:2 http://deb.debian.org/debian-security bookworm-security/main amd64 libssl3 amd64 3.0.22-1~deb12u2 [2040 kB]
+Get:3 http://deb.debian.org/debian-security bookworm-security/main amd64 openssl amd64 3.0.22-1~deb12u2 [1442 kB]
+Get:4 http://deb.debian.org/debian-security bookworm-security/main amd64 ca-certificates all 20250419~deb12u2 [161 kB]
+Get:5 http://deb.debian.org/debian bookworm/main amd64 krb5-locales all 1.20.1-2+deb12u5 [63.5 kB]
+Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 libbrotli1 amd64 1.0.9-2+deb12u1 [275 kB]
+Get:7 http://deb.debian.org/debian bookworm/main amd64 libkrb5support0 amd64 1.20.1-2+deb12u5 [33.2 kB]
+Get:8 http://deb.debian.org/debian bookworm/main amd64 libk5crypto3 amd64 1.20.1-2+deb12u5 [79.7 kB]
+Get:9 http://deb.debian.org/debian bookworm/main amd64 libkeyutils1 amd64 1.6.3-2 [8808 B]
+Get:10 http://deb.debian.org/debian bookworm/main amd64 libkrb5-3 amd64 1.20.1-2+deb12u5 [332 kB]
+Get:11 http://deb.debian.org/debian bookworm/main amd64 libgssapi-krb5-2 amd64 1.20.1-2+deb12u5 [135 kB]
+Get:12 http://deb.debian.org/debian-security bookworm-security/main amd64 libsasl2-modules-db amd64 2.1.28+dfsg-10+deb12u1 [20.5 kB]
+Get:13 http://deb.debian.org/debian-security bookworm-security/main amd64 libsasl2-2 amd64 2.1.28+dfsg-10+deb12u1 [59.9 kB]
+Get:14 http://deb.debian.org/debian bookworm/main amd64 libldap-2.5-0 amd64 2.5.13+dfsg-5 [183 kB]
+Get:15 http://deb.debian.org/debian bookworm/main amd64 libnghttp2-14 amd64 1.52.0-1+deb12u3 [72.4 kB]
+Get:16 http://deb.debian.org/debian bookworm/main amd64 libpsl5 amd64 0.21.2-1 [58.7 kB]
+Get:17 http://deb.debian.org/debian bookworm/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2+b2 [60.8 kB]
+Get:18 http://deb.debian.org/debian-security bookworm-security/main amd64 libssh2-1 amd64 1.10.0-3+deb12u1 [176 kB]
+Get:19 http://deb.debian.org/debian bookworm/main amd64 libcurl4 amd64 7.88.1-10+deb12u15 [392 kB]
+Get:20 http://deb.debian.org/debian bookworm/main amd64 curl amd64 7.88.1-10+deb12u15 [316 kB]
+Get:21 http://deb.debian.org/debian bookworm/main amd64 libassuan0 amd64 2.5.5-5 [48.5 kB]
+Get:22 http://deb.debian.org/debian bookworm/main amd64 libreadline8 amd64 8.2-1.3 [166 kB]
+Get:23 http://deb.debian.org/debian bookworm/main amd64 gpgconf amd64 2.2.40-1.1+deb12u2 [565 kB]
+Get:24 http://deb.debian.org/debian bookworm/main amd64 libksba8 amd64 1.6.3-2 [128 kB]
+Get:25 http://deb.debian.org/debian bookworm/main amd64 libnpth0 amd64 1.6-3 [19.0 kB]
+Get:26 http://deb.debian.org/debian bookworm/main amd64 dirmngr amd64 2.2.40-1.1+deb12u2 [793 kB]
+Get:27 http://deb.debian.org/debian bookworm/main amd64 gnupg-l10n all 2.2.40-1.1+deb12u2 [1093 kB]
+Get:28 http://deb.debian.org/debian bookworm/main amd64 gnupg-utils amd64 2.2.40-1.1+deb12u2 [927 kB]
+Get:29 http://deb.debian.org/debian bookworm/main amd64 libsqlite3-0 amd64 3.40.1-2+deb12u2 [839 kB]
+Get:30 http://deb.debian.org/debian bookworm/main amd64 gpg amd64 2.2.40-1.1+deb12u2 [950 kB]
+Get:31 http://deb.debian.org/debian bookworm/main amd64 libncursesw6 amd64 6.4-4 [134 kB]
+Get:32 http://deb.debian.org/debian bookworm/main amd64 pinentry-curses amd64 1.2.1-1 [77.4 kB]
+Get:33 http://deb.debian.org/debian bookworm/main amd64 gpg-agent amd64 2.2.40-1.1+deb12u2 [695 kB]
+Get:34 http://deb.debian.org/debian bookworm/main amd64 gpg-wks-client amd64 2.2.40-1.1+deb12u2 [541 kB]
+Get:35 http://deb.debian.org/debian bookworm/main amd64 gpg-wks-server amd64 2.2.40-1.1+deb12u2 [531 kB]
+Get:36 http://deb.debian.org/debian bookworm/main amd64 gpgsm amd64 2.2.40-1.1+deb12u2 [671 kB]
+Get:37 http://deb.debian.org/debian bookworm/main amd64 gnupg all 2.2.40-1.1+deb12u2 [846 kB]
+Get:38 http://deb.debian.org/debian bookworm/main amd64 gnupg2 all 2.2.40-1.1+deb12u2 [446 kB]
+Get:39 http://deb.debian.org/debian bookworm/main amd64 libgpm2 amd64 1.20.7-10+b1 [14.2 kB]
+Get:40 http://deb.debian.org/debian bookworm/main amd64 libldap-common all 2.5.13+dfsg-5 [29.3 kB]
+Get:41 http://deb.debian.org/debian-security bookworm-security/main amd64 libsasl2-modules amd64 2.1.28+dfsg-10+deb12u1 [66.9 kB]
+Get:42 http://deb.debian.org/debian bookworm/main amd64 lsb-release all 12.0-1 [6416 B]
+Get:43 http://deb.debian.org/debian bookworm/main amd64 publicsuffix all 20230209.2326-1 [126 kB]
+Fetched 15.7 MB in 12s (1274 kB/s)
+Selecting previously unselected package readline-common.
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 6096 files and directories currently installed.)
+Preparing to unpack .../00-readline-common_8.2-1.3_all.deb ...
+Unpacking readline-common (8.2-1.3) ...
+Selecting previously unselected package libssl3:amd64.
+Preparing to unpack .../01-libssl3_3.0.22-1~deb12u2_amd64.deb ...
+Unpacking libssl3:amd64 (3.0.22-1~deb12u2) ...
+Selecting previously unselected package openssl.
+Preparing to unpack .../02-openssl_3.0.22-1~deb12u2_amd64.deb ...
+Unpacking openssl (3.0.22-1~deb12u2) ...
+Selecting previously unselected package ca-certificates.
+Preparing to unpack .../03-ca-certificates_20250419~deb12u2_all.deb ...
+Unpacking ca-certificates (20250419~deb12u2) ...
+Selecting previously unselected package krb5-locales.
+Preparing to unpack .../04-krb5-locales_1.20.1-2+deb12u5_all.deb ...
+Unpacking krb5-locales (1.20.1-2+deb12u5) ...
+Selecting previously unselected package libbrotli1:amd64.
+Preparing to unpack .../05-libbrotli1_1.0.9-2+deb12u1_amd64.deb ...
+Unpacking libbrotli1:amd64 (1.0.9-2+deb12u1) ...
+Selecting previously unselected package libkrb5support0:amd64.
+Preparing to unpack .../06-libkrb5support0_1.20.1-2+deb12u5_amd64.deb ...
+Unpacking libkrb5support0:amd64 (1.20.1-2+deb12u5) ...
+Selecting previously unselected package libk5crypto3:amd64.
+Preparing to unpack .../07-libk5crypto3_1.20.1-2+deb12u5_amd64.deb ...
+Unpacking libk5crypto3:amd64 (1.20.1-2+deb12u5) ...
+Selecting previously unselected package libkeyutils1:amd64.
+Preparing to unpack .../08-libkeyutils1_1.6.3-2_amd64.deb ...
+Unpacking libkeyutils1:amd64 (1.6.3-2) ...
+Selecting previously unselected package libkrb5-3:amd64.
+Preparing to unpack .../09-libkrb5-3_1.20.1-2+deb12u5_amd64.deb ...
+Unpacking libkrb5-3:amd64 (1.20.1-2+deb12u5) ...
+Selecting previously unselected package libgssapi-krb5-2:amd64.
+Preparing to unpack .../10-libgssapi-krb5-2_1.20.1-2+deb12u5_amd64.deb ...
+Unpacking libgssapi-krb5-2:amd64 (1.20.1-2+deb12u5) ...
+Selecting previously unselected package libsasl2-modules-db:amd64.
+Preparing to unpack .../11-libsasl2-modules-db_2.1.28+dfsg-10+deb12u1_amd64.deb ...
+Unpacking libsasl2-modules-db:amd64 (2.1.28+dfsg-10+deb12u1) ...
+Selecting previously unselected package libsasl2-2:amd64.
+Preparing to unpack .../12-libsasl2-2_2.1.28+dfsg-10+deb12u1_amd64.deb ...
+Unpacking libsasl2-2:amd64 (2.1.28+dfsg-10+deb12u1) ...
+Selecting previously unselected package libldap-2.5-0:amd64.
+Preparing to unpack .../13-libldap-2.5-0_2.5.13+dfsg-5_amd64.deb ...
+Unpacking libldap-2.5-0:amd64 (2.5.13+dfsg-5) ...
+Selecting previously unselected package libnghttp2-14:amd64.
+Preparing to unpack .../14-libnghttp2-14_1.52.0-1+deb12u3_amd64.deb ...
+Unpacking libnghttp2-14:amd64 (1.52.0-1+deb12u3) ...
+Selecting previously unselected package libpsl5:amd64.
+Preparing to unpack .../15-libpsl5_0.21.2-1_amd64.deb ...
+Unpacking libpsl5:amd64 (0.21.2-1) ...
+Selecting previously unselected package librtmp1:amd64.
+Preparing to unpack .../16-librtmp1_2.4+20151223.gitfa8646d.1-2+b2_amd64.deb ...
+Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b2) ...
+Selecting previously unselected package libssh2-1:amd64.
+Preparing to unpack .../17-libssh2-1_1.10.0-3+deb12u1_amd64.deb ...
+Unpacking libssh2-1:amd64 (1.10.0-3+deb12u1) ...
+Selecting previously unselected package libcurl4:amd64.
+Preparing to unpack .../18-libcurl4_7.88.1-10+deb12u15_amd64.deb ...
+Unpacking libcurl4:amd64 (7.88.1-10+deb12u15) ...
+Selecting previously unselected package curl.
+Preparing to unpack .../19-curl_7.88.1-10+deb12u15_amd64.deb ...
+Unpacking curl (7.88.1-10+deb12u15) ...
+Selecting previously unselected package libassuan0:amd64.
+Preparing to unpack .../20-libassuan0_2.5.5-5_amd64.deb ...
+Unpacking libassuan0:amd64 (2.5.5-5) ...
+Selecting previously unselected package libreadline8:amd64.
+Preparing to unpack .../21-libreadline8_8.2-1.3_amd64.deb ...
+Unpacking libreadline8:amd64 (8.2-1.3) ...
+Selecting previously unselected package gpgconf.
+Preparing to unpack .../22-gpgconf_2.2.40-1.1+deb12u2_amd64.deb ...
+Unpacking gpgconf (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package libksba8:amd64.
+Preparing to unpack .../23-libksba8_1.6.3-2_amd64.deb ...
+Unpacking libksba8:amd64 (1.6.3-2) ...
+Selecting previously unselected package libnpth0:amd64.
+Preparing to unpack .../24-libnpth0_1.6-3_amd64.deb ...
+Unpacking libnpth0:amd64 (1.6-3) ...
+Selecting previously unselected package dirmngr.
+Preparing to unpack .../25-dirmngr_2.2.40-1.1+deb12u2_amd64.deb ...
+Unpacking dirmngr (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package gnupg-l10n.
+Preparing to unpack .../26-gnupg-l10n_2.2.40-1.1+deb12u2_all.deb ...
+Unpacking gnupg-l10n (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package gnupg-utils.
+Preparing to unpack .../27-gnupg-utils_2.2.40-1.1+deb12u2_amd64.deb ...
+Unpacking gnupg-utils (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package libsqlite3-0:amd64.
+Preparing to unpack .../28-libsqlite3-0_3.40.1-2+deb12u2_amd64.deb ...
+Unpacking libsqlite3-0:amd64 (3.40.1-2+deb12u2) ...
+Selecting previously unselected package gpg.
+Preparing to unpack .../29-gpg_2.2.40-1.1+deb12u2_amd64.deb ...
+Unpacking gpg (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package libncursesw6:amd64.
+Preparing to unpack .../30-libncursesw6_6.4-4_amd64.deb ...
+Unpacking libncursesw6:amd64 (6.4-4) ...
+Selecting previously unselected package pinentry-curses.
+Preparing to unpack .../31-pinentry-curses_1.2.1-1_amd64.deb ...
+Unpacking pinentry-curses (1.2.1-1) ...
+Selecting previously unselected package gpg-agent.
+Preparing to unpack .../32-gpg-agent_2.2.40-1.1+deb12u2_amd64.deb ...
+Unpacking gpg-agent (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package gpg-wks-client.
+Preparing to unpack .../33-gpg-wks-client_2.2.40-1.1+deb12u2_amd64.deb ...
+Unpacking gpg-wks-client (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package gpg-wks-server.
+Preparing to unpack .../34-gpg-wks-server_2.2.40-1.1+deb12u2_amd64.deb ...
+Unpacking gpg-wks-server (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package gpgsm.
+Preparing to unpack .../35-gpgsm_2.2.40-1.1+deb12u2_amd64.deb ...
+Unpacking gpgsm (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package gnupg.
+Preparing to unpack .../36-gnupg_2.2.40-1.1+deb12u2_all.deb ...
+Unpacking gnupg (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package gnupg2.
+Preparing to unpack .../37-gnupg2_2.2.40-1.1+deb12u2_all.deb ...
+Unpacking gnupg2 (2.2.40-1.1+deb12u2) ...
+Selecting previously unselected package libgpm2:amd64.
+Preparing to unpack .../38-libgpm2_1.20.7-10+b1_amd64.deb ...
+Unpacking libgpm2:amd64 (1.20.7-10+b1) ...
+Selecting previously unselected package libldap-common.
+Preparing to unpack .../39-libldap-common_2.5.13+dfsg-5_all.deb ...
+Unpacking libldap-common (2.5.13+dfsg-5) ...
+Selecting previously unselected package libsasl2-modules:amd64.
+Preparing to unpack .../40-libsasl2-modules_2.1.28+dfsg-10+deb12u1_amd64.deb ...
+Unpacking libsasl2-modules:amd64 (2.1.28+dfsg-10+deb12u1) ...
+Selecting previously unselected package lsb-release.
+Preparing to unpack .../41-lsb-release_12.0-1_all.deb ...
+Unpacking lsb-release (12.0-1) ...
+Selecting previously unselected package publicsuffix.
+Preparing to unpack .../42-publicsuffix_20230209.2326-1_all.deb ...
+Unpacking publicsuffix (20230209.2326-1) ...
+Setting up libksba8:amd64 (1.6.3-2) ...
+Setting up libkeyutils1:amd64 (1.6.3-2) ...
+Setting up libpsl5:amd64 (0.21.2-1) ...
+Setting up libgpm2:amd64 (1.20.7-10+b1) ...
+Setting up libbrotli1:amd64 (1.0.9-2+deb12u1) ...
+Setting up libsqlite3-0:amd64 (3.40.1-2+deb12u2) ...
+Setting up libssl3:amd64 (3.0.22-1~deb12u2) ...
+Setting up libnghttp2-14:amd64 (1.52.0-1+deb12u3) ...
+Setting up libnpth0:amd64 (1.6-3) ...
+Setting up krb5-locales (1.20.1-2+deb12u5) ...
+Setting up libassuan0:amd64 (2.5.5-5) ...
+Setting up libldap-common (2.5.13+dfsg-5) ...
+Setting up libkrb5support0:amd64 (1.20.1-2+deb12u5) ...
+Setting up libsasl2-modules-db:amd64 (2.1.28+dfsg-10+deb12u1) ...
+Setting up gnupg-l10n (2.2.40-1.1+deb12u2) ...
+Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b2) ...
+Setting up libncursesw6:amd64 (6.4-4) ...
+Setting up libk5crypto3:amd64 (1.20.1-2+deb12u5) ...
+Setting up libsasl2-2:amd64 (2.1.28+dfsg-10+deb12u1) ...
+Setting up libssh2-1:amd64 (1.10.0-3+deb12u1) ...
+Setting up libkrb5-3:amd64 (1.20.1-2+deb12u5) ...
+Setting up lsb-release (12.0-1) ...
+Setting up openssl (3.0.22-1~deb12u2) ...
+Setting up readline-common (8.2-1.3) ...
+Setting up publicsuffix (20230209.2326-1) ...
+Setting up pinentry-curses (1.2.1-1) ...
+Setting up libreadline8:amd64 (8.2-1.3) ...
+Setting up libsasl2-modules:amd64 (2.1.28+dfsg-10+deb12u1) ...
+Setting up libldap-2.5-0:amd64 (2.5.13+dfsg-5) ...
+Setting up ca-certificates (20250419~deb12u2) ...
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.36.0 /usr/local/share/perl/5.36.0 /usr/lib/x86_64-linux-gnu/perl5/5.36 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.36 /usr/share/perl/5.36 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+debconf: falling back to frontend: Teletype
+Updating certificates in /etc/ssl/certs...
+148 added, 0 removed; done.
+Setting up libgssapi-krb5-2:amd64 (1.20.1-2+deb12u5) ...
+Setting up gpgconf (2.2.40-1.1+deb12u2) ...
+Setting up libcurl4:amd64 (7.88.1-10+deb12u15) ...
+Setting up curl (7.88.1-10+deb12u15) ...
+Setting up gpg (2.2.40-1.1+deb12u2) ...
+Setting up gnupg-utils (2.2.40-1.1+deb12u2) ...
+Setting up gpg-agent (2.2.40-1.1+deb12u2) ...
+Setting up gpgsm (2.2.40-1.1+deb12u2) ...
+Setting up dirmngr (2.2.40-1.1+deb12u2) ...
+Setting up gpg-wks-server (2.2.40-1.1+deb12u2) ...
+Setting up gpg-wks-client (2.2.40-1.1+deb12u2) ...
+Setting up gnupg (2.2.40-1.1+deb12u2) ...
+Setting up gnupg2 (2.2.40-1.1+deb12u2) ...
+Processing triggers for libc-bin (2.36-9+deb12u14) ...
+Processing triggers for ca-certificates (20250419~deb12u2) ...
+Updating certificates in /etc/ssl/certs...
+0 added, 0 removed; done.
+Running hooks in /etc/ca-certificates/update.d...
+done.
+=== STEP: install_nginx ===
+Hit:1 http://deb.debian.org/debian bookworm InRelease
+Hit:2 http://deb.debian.org/debian bookworm-updates InRelease
+Hit:3 http://deb.debian.org/debian-security bookworm-security InRelease
+Get:4 http://nginx.org/packages/debian bookworm InRelease [3296 B]
+Get:5 http://nginx.org/packages/debian bookworm/nginx Sources [44.3 kB]
+Get:6 http://nginx.org/packages/debian bookworm/nginx amd64 Packages [55.5 kB]
+Fetched 103 kB in 3s (34.5 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  bsd-mailx cron cron-daemon-common exim4-base exim4-config exim4-daemon-light
+  libbsd0 libevent-2.1-7 libgnutls-dane0 libidn12 liblockfile-bin liblockfile1
+  libnsl2 libpopt0 libtirpc-common libtirpc3 libunbound8 logrotate netbase
+  psmisc sensible-utils
+Suggested packages:
+  anacron checksecurity exim4-doc-html | exim4-doc-info eximon4 file
+  spf-tools-perl swaks dns-root-data
+The following NEW packages will be installed:
+  bsd-mailx cron cron-daemon-common exim4-base exim4-config exim4-daemon-light
+  libbsd0 libevent-2.1-7 libgnutls-dane0 libidn12 liblockfile-bin liblockfile1
+  libnsl2 libpopt0 libtirpc-common libtirpc3 libunbound8 logrotate netbase
+  nginx psmisc sensible-utils
+0 upgraded, 22 newly installed, 0 to remove and 6 not upgraded.
+Need to get 5164 kB of archives.
+After this operation, 13.0 MB of additional disk space will be used.
+Get:1 http://deb.debian.org/debian bookworm/main amd64 cron-daemon-common all 3.0pl1-162 [12.7 kB]
+Get:2 http://deb.debian.org/debian bookworm/main amd64 sensible-utils all 0.0.17+nmu1 [19.0 kB]
+Get:3 http://deb.debian.org/debian bookworm/main amd64 cron amd64 3.0pl1-162 [73.1 kB]
+Get:4 http://nginx.org/packages/debian bookworm/nginx amd64 nginx amd64 1.30.7-1~bookworm [1090 kB]
+Get:5 http://deb.debian.org/debian bookworm/main amd64 libpopt0 amd64 1.19+dfsg-1 [43.3 kB]
+Get:6 http://deb.debian.org/debian bookworm/main amd64 logrotate amd64 3.21.0-1 [62.1 kB]
+Get:7 http://deb.debian.org/debian bookworm/main amd64 netbase all 6.4 [12.8 kB]
+Get:8 http://deb.debian.org/debian bookworm/main amd64 liblockfile-bin amd64 1.17-1+b1 [20.8 kB]
+Get:9 http://deb.debian.org/debian-security bookworm-security/main amd64 exim4-config all 4.96-15+deb12u11 [257 kB]
+Get:10 http://deb.debian.org/debian-security bookworm-security/main amd64 exim4-base amd64 4.96-15+deb12u11 [1119 kB]
+Get:11 http://deb.debian.org/debian-security bookworm-security/main amd64 libevent-2.1-7 amd64 2.1.12-stable-8+deb12u1 [181 kB]
+Get:12 http://deb.debian.org/debian bookworm/main amd64 libunbound8 amd64 1.17.1-2+deb12u4 [553 kB]
+Get:13 http://deb.debian.org/debian bookworm/main amd64 libgnutls-dane0 amd64 3.7.9-2+deb12u7 [407 kB]
+Get:14 http://deb.debian.org/debian bookworm/main amd64 libidn12 amd64 1.41-1 [83.8 kB]
+Get:15 http://deb.debian.org/debian bookworm/main amd64 libtirpc-common all 1.3.3+ds-1 [14.0 kB]
+Get:16 http://deb.debian.org/debian bookworm/main amd64 libtirpc3 amd64 1.3.3+ds-1 [85.2 kB]
+Get:17 http://deb.debian.org/debian bookworm/main amd64 libnsl2 amd64 1.3.0-2 [39.5 kB]
+Get:18 http://deb.debian.org/debian-security bookworm-security/main amd64 exim4-daemon-light amd64 4.96-15+deb12u11 [607 kB]
+Get:19 http://deb.debian.org/debian bookworm/main amd64 libbsd0 amd64 0.11.7-2 [117 kB]
+Get:20 http://deb.debian.org/debian bookworm/main amd64 liblockfile1 amd64 1.17-1+b1 [17.0 kB]
+Get:21 http://deb.debian.org/debian bookworm/main amd64 bsd-mailx amd64 8.1.2-0.20220412cvs-1 [90.4 kB]
+Get:22 http://deb.debian.org/debian bookworm/main amd64 psmisc amd64 23.6-1 [259 kB]
+Fetched 5164 kB in 24s (215 kB/s)
+Selecting previously unselected package cron-daemon-common.
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 7073 files and directories currently installed.)
+Preparing to unpack .../cron-daemon-common_3.0pl1-162_all.deb ...
+Unpacking cron-daemon-common (3.0pl1-162) ...
+Selecting previously unselected package sensible-utils.
+Preparing to unpack .../sensible-utils_0.0.17+nmu1_all.deb ...
+Unpacking sensible-utils (0.0.17+nmu1) ...
+Setting up cron-daemon-common (3.0pl1-162) ...
+Adding group `crontab' (GID 101) ...
+Done.
+Selecting previously unselected package cron.
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 7118 files and directories currently installed.)
+Preparing to unpack .../00-cron_3.0pl1-162_amd64.deb ...
+Unpacking cron (3.0pl1-162) ...
+Selecting previously unselected package libpopt0:amd64.
+Preparing to unpack .../01-libpopt0_1.19+dfsg-1_amd64.deb ...
+Unpacking libpopt0:amd64 (1.19+dfsg-1) ...
+Selecting previously unselected package logrotate.
+Preparing to unpack .../02-logrotate_3.21.0-1_amd64.deb ...
+Unpacking logrotate (3.21.0-1) ...
+Selecting previously unselected package netbase.
+Preparing to unpack .../03-netbase_6.4_all.deb ...
+Unpacking netbase (6.4) ...
+Selecting previously unselected package liblockfile-bin.
+Preparing to unpack .../04-liblockfile-bin_1.17-1+b1_amd64.deb ...
+Unpacking liblockfile-bin (1.17-1+b1) ...
+Selecting previously unselected package exim4-config.
+Preparing to unpack .../05-exim4-config_4.96-15+deb12u11_all.deb ...
+Unpacking exim4-config (4.96-15+deb12u11) ...
+Selecting previously unselected package exim4-base.
+Preparing to unpack .../06-exim4-base_4.96-15+deb12u11_amd64.deb ...
+Unpacking exim4-base (4.96-15+deb12u11) ...
+Selecting previously unselected package libevent-2.1-7:amd64.
+Preparing to unpack .../07-libevent-2.1-7_2.1.12-stable-8+deb12u1_amd64.deb ...
+Unpacking libevent-2.1-7:amd64 (2.1.12-stable-8+deb12u1) ...
+Selecting previously unselected package libunbound8:amd64.
+Preparing to unpack .../08-libunbound8_1.17.1-2+deb12u4_amd64.deb ...
+Unpacking libunbound8:amd64 (1.17.1-2+deb12u4) ...
+Selecting previously unselected package libgnutls-dane0:amd64.
+Preparing to unpack .../09-libgnutls-dane0_3.7.9-2+deb12u7_amd64.deb ...
+Unpacking libgnutls-dane0:amd64 (3.7.9-2+deb12u7) ...
+Selecting previously unselected package libidn12:amd64.
+Preparing to unpack .../10-libidn12_1.41-1_amd64.deb ...
+Unpacking libidn12:amd64 (1.41-1) ...
+Selecting previously unselected package libtirpc-common.
+Preparing to unpack .../11-libtirpc-common_1.3.3+ds-1_all.deb ...
+Unpacking libtirpc-common (1.3.3+ds-1) ...
+Selecting previously unselected package libtirpc3:amd64.
+Preparing to unpack .../12-libtirpc3_1.3.3+ds-1_amd64.deb ...
+Unpacking libtirpc3:amd64 (1.3.3+ds-1) ...
+Selecting previously unselected package libnsl2:amd64.
+Preparing to unpack .../13-libnsl2_1.3.0-2_amd64.deb ...
+Unpacking libnsl2:amd64 (1.3.0-2) ...
+Selecting previously unselected package exim4-daemon-light.
+Preparing to unpack .../14-exim4-daemon-light_4.96-15+deb12u11_amd64.deb ...
+Unpacking exim4-daemon-light (4.96-15+deb12u11) ...
+Selecting previously unselected package libbsd0:amd64.
+Preparing to unpack .../15-libbsd0_0.11.7-2_amd64.deb ...
+Unpacking libbsd0:amd64 (0.11.7-2) ...
+Selecting previously unselected package liblockfile1:amd64.
+Preparing to unpack .../16-liblockfile1_1.17-1+b1_amd64.deb ...
+Unpacking liblockfile1:amd64 (1.17-1+b1) ...
+Selecting previously unselected package bsd-mailx.
+Preparing to unpack .../17-bsd-mailx_8.1.2-0.20220412cvs-1_amd64.deb ...
+Unpacking bsd-mailx (8.1.2-0.20220412cvs-1) ...
+Selecting previously unselected package nginx.
+Preparing to unpack .../18-nginx_1.30.7-1~bookworm_amd64.deb ...
+----------------------------------------------------------------------
+
+Thanks for using nginx!
+
+Please find the official documentation for nginx here:
+* https://nginx.org/en/docs/
+
+Please subscribe to nginx-announce mailing list to get
+the most important news about nginx:
+* https://nginx.org/en/support.html
+
+Commercial subscriptions for nginx are available on:
+* https://nginx.com/products/
+
+----------------------------------------------------------------------
+Unpacking nginx (1.30.7-1~bookworm) ...
+Selecting previously unselected package psmisc.
+Preparing to unpack .../19-psmisc_23.6-1_amd64.deb ...
+Unpacking psmisc (23.6-1) ...
+Setting up liblockfile-bin (1.17-1+b1) ...
+Setting up nginx (1.30.7-1~bookworm) ...
+invoke-rc.d: could not determine current runlevel
+invoke-rc.d: policy-rc.d denied execution of start.
+Setting up psmisc (23.6-1) ...
+Setting up libtirpc-common (1.3.3+ds-1) ...
+Setting up libidn12:amd64 (1.41-1) ...
+Setting up libevent-2.1-7:amd64 (2.1.12-stable-8+deb12u1) ...
+Setting up sensible-utils (0.0.17+nmu1) ...
+Setting up exim4-config (4.96-15+deb12u11) ...
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.36.0 /usr/local/share/perl/5.36.0 /usr/lib/x86_64-linux-gnu/perl5/5.36 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.36 /usr/share/perl/5.36 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+debconf: falling back to frontend: Teletype
+Adding system-user for exim (v4)
+Setting up netbase (6.4) ...
+Setting up liblockfile1:amd64 (1.17-1+b1) ...
+Setting up libbsd0:amd64 (0.11.7-2) ...
+Setting up libpopt0:amd64 (1.19+dfsg-1) ...
+Setting up libtirpc3:amd64 (1.3.3+ds-1) ...
+Setting up cron (3.0pl1-162) ...
+invoke-rc.d: could not determine current runlevel
+invoke-rc.d: policy-rc.d denied execution of start.
+Setting up libunbound8:amd64 (1.17.1-2+deb12u4) ...
+Setting up libnsl2:amd64 (1.3.0-2) ...
+Setting up logrotate (3.21.0-1) ...
+Setting up libgnutls-dane0:amd64 (3.7.9-2+deb12u7) ...
+Setting up exim4-base (4.96-15+deb12u11) ...
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.36.0 /usr/local/share/perl/5.36.0 /usr/lib/x86_64-linux-gnu/perl5/5.36 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.36 /usr/share/perl/5.36 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+debconf: falling back to frontend: Teletype
+exim: DB upgrade, deleting hints-db
+Setting up exim4-daemon-light (4.96-15+deb12u11) ...
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.36.0 /usr/local/share/perl/5.36.0 /usr/lib/x86_64-linux-gnu/perl5/5.36 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.36 /usr/share/perl/5.36 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+debconf: falling back to frontend: Teletype
+invoke-rc.d: could not determine current runlevel
+invoke-rc.d: policy-rc.d denied execution of start.
+Setting up bsd-mailx (8.1.2-0.20220412cvs-1) ...
+update-alternatives: using /usr/bin/bsd-mailx to provide /usr/bin/mailx (mailx) in auto mode
+Processing triggers for libc-bin (2.36-9+deb12u14) ...
+=== STEP: install_v094 ===
+=== STEP: verify_v094_sha256 ===
+nginx-module-markdown-for-agents_0.9.4_nginx-1.30.7_amd64.deb: OK
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following NEW packages will be installed:
+  nginx-module-markdown-for-agents
+0 upgraded, 1 newly installed, 0 to remove and 7 not upgraded.
+Need to get 0 B/3139 kB of archives.
+After this operation, 9636 kB of additional disk space will be used.
+Get:1 /tmp/nginx-module-markdown-for-agents_0.9.4_nginx-1.30.7_amd64.deb nginx-module-markdown-for-agents amd64 0.9.4-nginx1.30.7 [3139 kB]
+Selecting previously unselected package nginx-module-markdown-for-agents.
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 7638 files and directories currently installed.)
+Preparing to unpack .../nginx-module-markdown-for-agents_0.9.4_nginx-1.30.7_amd64.deb ...
+[nginx-module-markdown] NGINX version 1.30.7 exactly matches module target 1.30.7. Proceeding.
+Unpacking nginx-module-markdown-for-agents (0.9.4-nginx1.30.7) ...
+Setting up nginx-module-markdown-for-agents (0.9.4-nginx1.30.7) ...
+======================================================================
+nginx-module-markdown-for-agents module installed successfully.
+
+To enable the module:
+
+  --- Debian/Ubuntu (DEB) ---
+  1. Add the load_module directive at the TOP LEVEL of /etc/nginx/nginx.conf
+     (before the http block):
+       load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+
+     NOTE: this package targets nginx.org builds, whose default nginx.conf
+     does NOT include /etc/nginx/modules-enabled/*.conf.  A symlink in
+     modules-enabled is therefore ignored by the default configuration —
+     the main-context load_module above is the supported enablement path.
+
+  2. Verify configuration:
+       sudo nginx -t
+
+  3. Reload NGINX:
+       sudo systemctl reload nginx
+
+  --- RHEL/AlmaLinux/Amazon Linux (RPM) ---
+  1. Add to /etc/nginx/nginx.conf (top-level, before http block):
+       load_module /usr/lib64/nginx/modules/ngx_http_markdown_filter_module.so;
+
+  2. Verify configuration:
+       sudo nginx -t
+
+  3. Reload NGINX:
+       sudo systemctl reload nginx
+
+For more information, see:
+  /usr/share/doc/nginx-markdown-for-agents/README.md
+======================================================================
+=== STEP: enable_module_v094 ===
+=== STEP: nginx_t_v094 ===
+=== STEP: configure_site ===
+=== STEP: start_nginx ===
+=== STEP: test_html_v094 ===
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 07 Dec 2026 09:44:15 GMT
+Content-Type: text/html
+Content-Length: 57
+Connection: keep-alive
+Content-Type: text/html
+
+=== STEP: test_markdown_v094 ===
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 07 Dec 2026 09:44:15 GMT
+Content-Type: text/markdown; charset=utf-8
+Content-Length: 20
+Connection: keep-alive
+Vary: Accept
+
+=== STEP: upgrade_rc1 ===
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following packages will be REMOVED:
+  nginx-module-markdown-for-agents
+0 upgraded, 0 newly installed, 1 to remove and 7 not upgraded.
+After this operation, 9636 kB disk space will be freed.
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 7650 files and directories currently installed.)
+Removing nginx-module-markdown-for-agents (0.9.4-nginx1.30.7) ...
+[preremove] Checking whether active NGINX configuration loads the module.
+[preremove] No active NGINX module load was found; removal may continue.
+=== STEP: verify_rc1_sha256 ===
+nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.7_amd64.deb: OK
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following NEW packages will be installed:
+  nginx-module-markdown-for-agents
+0 upgraded, 1 newly installed, 0 to remove and 7 not upgraded.
+Need to get 0 B/3141 kB of archives.
+After this operation, 9646 kB of additional disk space will be used.
+Get:1 /tmp/nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.7_amd64.deb nginx-module-markdown-for-agents amd64 1.0.0~bdudfaababfa-nginx1.30.7 [3141 kB]
+Selecting previously unselected package nginx-module-markdown-for-agents.
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 7640 files and directories currently installed.)
+Preparing to unpack .../nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.7_amd64.deb ...
+[nginx-module-markdown] NGINX version 1.30.7 exactly matches module target 1.30.7. Proceeding.
+Unpacking nginx-module-markdown-for-agents (1.0.0~bdudfaababfa-nginx1.30.7) ...
+Setting up nginx-module-markdown-for-agents (1.0.0~bdudfaababfa-nginx1.30.7) ...
+======================================================================
+nginx-module-markdown-for-agents module installed successfully.
+
+To enable the module:
+
+  --- Debian/Ubuntu (DEB) ---
+  1. Add the load_module directive at the TOP LEVEL of /etc/nginx/nginx.conf
+     (before the http block):
+       load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+
+     NOTE: this package targets nginx.org builds, whose default nginx.conf
+     does NOT include /etc/nginx/modules-enabled/*.conf.  A symlink in
+     modules-enabled is therefore ignored by the default configuration —
+     the main-context load_module above is the supported enablement path.
+
+  2. Verify configuration:
+       sudo nginx -t
+
+  3. Restart NGINX (a reload keeps the already-loaded module):
+       sudo systemctl restart nginx
+
+  --- RHEL/AlmaLinux/Amazon Linux (RPM) ---
+  1. Add to /etc/nginx/nginx.conf (top-level, before http block):
+       load_module /usr/lib64/nginx/modules/ngx_http_markdown_filter_module.so;
+
+  2. Verify configuration:
+       sudo nginx -t
+
+  3. Restart NGINX (a reload keeps the already-loaded module):
+       sudo systemctl restart nginx
+
+For more information, see:
+  /usr/share/doc/nginx-markdown-for-agents/README.md
+======================================================================
+=== STEP: nginx_t_rc1 ===
+=== STEP: config_preservation ===
+=== STEP: reload_rc1 ===
+=== STEP: reverify_html_rc1 ===
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 07 Dec 2026 09:44:21 GMT
+Content-Type: text/html
+Content-Length: 57
+Connection: keep-alive
+Content-Type: text/html
+
+=== STEP: reverify_markdown_rc1 ===
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 07 Dec 2026 09:44:21 GMT
+Content-Type: text/html
+Content-Length: 57
+Connection: keep-alive
+
+=== STEP: restart_rc1 ===
+=== STEP: reverify_html_restart ===
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 07 Dec 2026 09:44:25 GMT
+Content-Type: text/html
+Content-Length: 57
+Connection: keep-alive
+Content-Type: text/html
+
+=== STEP: reverify_markdown_restart ===
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 07 Dec 2026 09:44:25 GMT
+Content-Type: text/html
+Content-Length: 57
+Connection: keep-alive
+
+=== STEP: rollback_v094 ===
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following packages will be REMOVED:
+  nginx-module-markdown-for-agents
+0 upgraded, 0 newly installed, 1 to remove and 7 not upgraded.
+After this operation, 9646 kB disk space will be freed.
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 7650 files and directories currently installed.)
+Removing nginx-module-markdown-for-agents (1.0.0~bdudfaababfa-nginx1.30.7) ...
+[preremove] Checking whether active NGINX configuration loads the module.
+[preremove] No active NGINX module load was found; removal may continue.
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following NEW packages will be installed:
+  nginx-module-markdown-for-agents
+0 upgraded, 1 newly installed, 0 to remove and 7 not upgraded.
+Need to get 0 B/3139 kB of archives.
+After this operation, 9636 kB of additional disk space will be used.
+Get:1 /tmp/nginx-module-markdown-for-agents_0.9.4_nginx-1.30.7_amd64.deb nginx-module-markdown-for-agents amd64 0.9.4-nginx1.30.7 [3139 kB]
+Selecting previously unselected package nginx-module-markdown-for-agents.
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 7640 files and directories currently installed.)
+Preparing to unpack .../nginx-module-markdown-for-agents_0.9.4_nginx-1.30.7_amd64.deb ...
+[nginx-module-markdown] NGINX version 1.30.7 exactly matches module target 1.30.7. Proceeding.
+Unpacking nginx-module-markdown-for-agents (0.9.4-nginx1.30.7) ...
+Setting up nginx-module-markdown-for-agents (0.9.4-nginx1.30.7) ...
+======================================================================
+nginx-module-markdown-for-agents module installed successfully.
+
+To enable the module:
+
+  --- Debian/Ubuntu (DEB) ---
+  1. Add the load_module directive at the TOP LEVEL of /etc/nginx/nginx.conf
+     (before the http block):
+       load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+
+     NOTE: this package targets nginx.org builds, whose default nginx.conf
+     does NOT include /etc/nginx/modules-enabled/*.conf.  A symlink in
+     modules-enabled is therefore ignored by the default configuration —
+     the main-context load_module above is the supported enablement path.
+
+  2. Verify configuration:
+       sudo nginx -t
+
+  3. Reload NGINX:
+       sudo systemctl reload nginx
+
+  --- RHEL/AlmaLinux/Amazon Linux (RPM) ---
+  1. Add to /etc/nginx/nginx.conf (top-level, before http block):
+       load_module /usr/lib64/nginx/modules/ngx_http_markdown_filter_module.so;
+
+  2. Verify configuration:
+       sudo nginx -t
+
+  3. Reload NGINX:
+       sudo systemctl reload nginx
+
+For more information, see:
+  /usr/share/doc/nginx-markdown-for-agents/README.md
+======================================================================
+=== STEP: reverify_html_rollback ===
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 07 Dec 2026 09:44:31 GMT
+Content-Type: text/html
+Content-Length: 57
+Connection: keep-alive
+Content-Type: text/html
+
+=== STEP: reverify_markdown_rollback ===
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 07 Dec 2026 09:44:31 GMT
+Content-Type: text/html
+Content-Length: 57
+Connection: keep-alive
+
+=== STEP: verify_module_version ===
+nginx-module-markdown-for-agents 0.9.4-nginx1.30.7
+=== STEP: wrong_abi_test ===
+nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.31.10_amd64.deb: OK
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Some packages could not be installed. This may mean that you have
+requested an impossible situation or if you are using the unstable
+distribution that some required packages have not yet been created
+or been moved out of Incoming.
+The following information may help to resolve the situation:
+
+The following packages have unmet dependencies:
+ nginx-module-markdown-for-agents : Depends: nginx (>= 1.31.10) but 1.30.7-1~bookworm is to be installed
+E: Unable to correct problems, you have held broken packages.
+EXPECTED FAILURE: 100
+=== ALL TESTS COMPLETE ===
+
+
+=== STDERR ===
+debconf: delaying package configuration, since apt-utils is not installed
+debconf: delaying package configuration, since apt-utils is not installed
+nginx version: nginx/1.30.7
+debconf: delaying package configuration, since apt-utils is not installed
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+nginx: [warn] conflicting server name "localhost" on 0.0.0.0:80, ignored
+nginx: [warn] conflicting server name "localhost" on 0.0.0.0:80, ignored
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+debconf: delaying package configuration, since apt-utils is not installed
+nginx: [warn] conflicting server name "localhost" on 0.0.0.0:80, ignored
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+nginx: [warn] conflicting server name "localhost" on 0.0.0.0:80, ignored
+nginx: [warn] conflicting server name "localhost" on 0.0.0.0:80, ignored
+nginx: [warn] conflicting server name "localhost" on 0.0.0.0:80, ignored
+nginx: [warn] conflicting server name "localhost" on 0.0.0.0:80, ignored
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+debconf: delaying package configuration, since apt-utils is not installed
+nginx: [warn] conflicting server name "localhost" on 0.0.0.0:80, ignored
+
+
+=== Exit code: 0 ===
+=== Elapsed: 124.2s ===

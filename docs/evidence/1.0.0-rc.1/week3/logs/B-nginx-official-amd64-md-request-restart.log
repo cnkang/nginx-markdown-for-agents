@@ -1,0 +1,4 @@
+127.0.0.1 - - [07/Dec/2026:09:43:17 +0000] "GET / HTTP/1.1" 200 319 "-" "curl/8.14.1"
+md status=200 content-type=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e
+md first line: Week 3 lifecycle fixture
+@@RESULT md-request-restart PASS status=200 ct=text/markdown; charset=utf-8 vary=Accept bytes=319 sha256=317e5584e59d0fdcbdd556f675a435df87d894b9623234c8f80926973381259e

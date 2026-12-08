@@ -1,0 +1,4 @@
+@@STEP_BEGIN config-preservation
+@@TS 2026-12-07T09:43:12Z
+nginx.conf before=5d7e3bb6f9ca5d2c2661292a652189891b5cac8acd826778abc9232bd6526ce2 after=5d7e3bb6f9ca5d2c2661292a652189891b5cac8acd826778abc9232bd6526ce2
+@@RESULT config-preservation PASS nginx.conf unchanged by module file swap

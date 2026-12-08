@@ -1,0 +1,1 @@
+@@RESULT recover-after-reject PASS v0.9.4 restored, nginx -t rc=0, md served

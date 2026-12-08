@@ -1,0 +1,9 @@
+@@STEP_BEGIN wrong-libc-install
+@@TS 2026-12-07T09:43:06Z
+attempt: install ngx_http_markdown_filter_module-1.30.7-glibc-aarch64.tar.gz over a musl nginx
+@@PKG ngx_http_markdown_filter_module-1.30.7-glibc-aarch64.tar.gz ce294ae3ce63bf6b1091e39141af3b996b04e8df8ae3cb5fa79623a36e19b6cd
+module .so sha256=e11db381f8441255b255885af76215f513b88e5cf68f6f035b9fc111a060d080
+config: nginx: [emerg] dlopen() "/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so" failed (Error relocating /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so: gnu_get_libc_version: symbol not found) in /etc/nginx/nginx.conf:2
+config: nginx: configuration file /etc/nginx/nginx.conf test failed
+nginx -t rc=1
+@@RESULT wrong-libc-install PASS nginx -t rc=1: nginx: [emerg] dlopen() "/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so" failed (Error relocating /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so: gnu_get_libc_version: symbol not found) in /etc/nginx/nginx.conf:2

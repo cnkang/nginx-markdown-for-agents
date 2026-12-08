@@ -1,0 +1,22 @@
+
+### preflight
+arm64
+nginx version: nginx/1.24.0 (Ubuntu)
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+rc1 markdown: 200 text/markdown; charset=utf-8
+rc1 on-disk inode: 221716
+rc1 mapped: 221716
+
+### replace with v0.9.4 file, then reload
+v094 on-disk inode: 199111
+2026/12/07 22:13:15 [notice] 49#49: signal process started
+after reload mapped: 221716
+after reload markdown: 200 text/markdown; charset=utf-8
+
+### restart, then compare inode
+2026/12/07 22:13:16 [notice] 70#70: signal process started
+disk inode now: 199111
+after restart mapped: 199111
+after restart markdown: 200 text/markdown; charset=utf-8
+after restart html: 200 text/html
+RESULT: PASS

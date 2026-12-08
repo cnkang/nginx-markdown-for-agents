@@ -1,0 +1,27 @@
+=== Container: w3a-alma9-nginx-org-amd64-1796635992 ===
+=== Platform: linux/amd64 ===
+=== Command: docker run --rm --name w3a-alma9-nginx-org-amd64-1796635992 --platform ... ===
+
+=== STDOUT ===
+=== Target: alma9-nginx-org-amd64 ===
+=== AlmaLinux 9, nginx.org RPM, amd64 (emulated) ===
+=== STEP: install_dependencies ===
+AlmaLinux 9 - AppStream                         1.1 MB/s |  16 MB     00:14    
+AlmaLinux 9 - BaseOS                            1.2 MB/s |  11 MB     00:09    
+AlmaLinux 9 - Extras                             22 kB/s |  33 kB     00:01    
+Package gnupg2-2.3.3-5.el9_7.x86_64 is already installed.
+Package ca-certificates-2025.2.80_v9.0.305-91.el9.noarch is already installed.
+(try to add '--allowerasing' to command line to replace conflicting packages or '--skip-broken' to skip uninstallable packages or '--nobest' to use not only best candidate packages)
+
+
+=== STDERR ===
+Error: 
+ Problem: problem with installed package curl-minimal-7.76.1-40.el9.x86_64
+  - package curl-minimal-7.76.1-40.el9.x86_64 from @System conflicts with curl provided by curl-7.76.1-44.el9_9.1.x86_64 from baseos
+  - package curl-minimal-7.76.1-43.el9.x86_64 from baseos conflicts with curl provided by curl-7.76.1-44.el9_9.1.x86_64 from baseos
+  - package curl-minimal-7.76.1-44.el9_9.1.x86_64 from baseos conflicts with curl provided by curl-7.76.1-44.el9_9.1.x86_64 from baseos
+  - cannot install the best candidate for the job
+
+
+=== Exit code: 1 ===
+=== Elapsed: 29.1s ===

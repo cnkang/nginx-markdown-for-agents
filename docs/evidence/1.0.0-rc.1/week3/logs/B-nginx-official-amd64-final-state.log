@@ -1,0 +1,12 @@
+@@STEP_BEGIN final-state
+@@TS 2026-12-07T09:43:20Z
+nginx: nginx version: nginx/1.30.7
+so sha256: 7de150eed87c84f72543f2dbba88e030c0c27b79de2fcba1eb404c3eda81fe16
+config sha256: 5d7e3bb6f9ca5d2c2661292a652189891b5cac8acd826778abc9232bd6526ce2
+/w3b/tar-lifecycle.sh: 215: ps: not found
+running: 
+config: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+config: nginx: configuration file /etc/nginx/nginx.conf test is successful
+config: r=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:17
+config: 2026/12/07 09:43:20 [info] 329#329: markdown: enabled=1 enabled_source=static max_size=67108864 timeout_ms=30000 on_error=pass flavor=commonmark token_estimate=0 front_matter=0 accept_policy=0 auth_policy=deny auth_cookie_patterns=0 etag=0 conditional_requests=if_modified_since_only log_verbosity=info content_types=0 streaming_policy=off streaming_budget=2097152 streaming_error_policy=pass in /etc/nginx/nginx.conf:17
+@@RESULT final-state PASS v0.9.4 module in place; container is disposable

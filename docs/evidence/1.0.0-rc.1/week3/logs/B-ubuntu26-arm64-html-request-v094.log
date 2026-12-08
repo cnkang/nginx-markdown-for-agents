@@ -1,0 +1,5 @@
+@@STEP_BEGIN html-request-v094
+@@TS 2026-12-07T09:42:51Z
+master pid: 1925
+html status=200 content-type=text/html bytes=528 sha256=5f47e72be23bafe4fe4872f2593df032173cd356dbdd5a5b618e3fc38e169bce
+@@RESULT html-request-v094 PASS status=200 ct=text/html vary=Accept bytes=528
