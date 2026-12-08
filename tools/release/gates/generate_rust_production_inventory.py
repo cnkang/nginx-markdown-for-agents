@@ -22,11 +22,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from typing import Any
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -43,21 +45,30 @@ CONVERTER_MANIFEST = (
 )
 DEFAULT_FEATURES = "prune_noise_regions,streaming"
 DEFAULT_TARGET = "x86_64-unknown-linux-gnu"
-FEATURE_RE = re.compile(r"^[A-Za-z0-9_,-]+$")
-TARGET_RE = re.compile(r"^[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)+$")
+# Return matching constants so taint analysis cannot treat CLI strings as
+# subprocess arguments after validation (Sonar pythonsecurity:S8705).
+ALLOWED_FEATURE_SETS = (DEFAULT_FEATURES,)
+ALLOWED_TARGETS = (
+    DEFAULT_TARGET,
+    "aarch64-unknown-linux-gnu",
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-musl",
+)
 CANDIDATE_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 def _validate_features(features: str) -> str:
-    if not features or FEATURE_RE.fullmatch(features) is None:
-        raise ValueError(f"invalid --features value: {features!r}")
-    return features
+    for allowed in ALLOWED_FEATURE_SETS:
+        if features == allowed:
+            return allowed
+    raise ValueError(f"unsupported --features value: {features!r}")
 
 
 def _validate_target(target: str) -> str:
-    if not target or TARGET_RE.fullmatch(target) is None:
-        raise ValueError(f"invalid --target triple: {target!r}")
-    return target
+    for allowed in ALLOWED_TARGETS:
+        if target == allowed:
+            return allowed
+    raise ValueError(f"unsupported --target triple: {target!r}")
 
 
 def _validate_candidate_sha(candidate_sha: str) -> str:
@@ -66,6 +77,30 @@ def _validate_candidate_sha(candidate_sha: str) -> str:
             "candidate_sha must be a 40-character lowercase hex Git SHA"
         )
     return candidate_sha
+
+
+def _allowed_write_roots() -> set[pathlib.Path]:
+    roots = {REPO_ROOT.resolve(), pathlib.Path(tempfile.gettempdir()).resolve()}
+    for alias in (os.environ.get("TMPDIR"), pathlib.Path(os.sep) / "tmp"):
+        if not alias:
+            continue
+        alias_root = pathlib.Path(alias).resolve()
+        if alias_root.is_dir():
+            roots.add(alias_root)
+    return roots
+
+
+def _write_root_for(path: pathlib.Path) -> pathlib.Path:
+    """Return an allowlisted root that contains the write target."""
+    if path.is_symlink():
+        raise ValueError(f"refusing symlink path: {path}")
+    target = path.expanduser().resolve()
+    if target.exists() and not target.is_file():
+        raise ValueError(f"write target is not a regular file: {path}")
+    for root in _allowed_write_roots():
+        if target == root or target.is_relative_to(root):
+            return root
+    raise ValueError(f"write target escapes allowed roots: {path}")
 
 
 def _run_cargo_metadata(
@@ -255,11 +290,14 @@ def main(argv: list[str] | None = None) -> int:
             target=target,
             metadata=metadata,
         )
-        output_parent = pathlib.Path(args.output).expanduser().resolve().parent
-        output_parent.mkdir(parents=True, exist_ok=True)
+        # Pass the argparse Path straight into the validators. Do not wrap it
+        # with Path(args.output) first (CWE-22 harness / Rule 33).
         output = validate_write_path_within_root(
-            args.output, output_parent, purpose="inventory"
+            args.output,
+            _write_root_for(args.output),
+            purpose="inventory",
         )
+        output.parent.mkdir(parents=True, exist_ok=True)
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1

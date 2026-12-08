@@ -24,7 +24,10 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tools.lib.path_validation import validate_read_path  # noqa: E402
+from tools.lib.path_validation import (  # noqa: E402
+    validate_filename_strict,
+    validate_read_path,
+)
 
 SCHEMA_VERSION = 1
 SBOM_FORMAT = "spdx-json"
@@ -350,10 +353,19 @@ def _load_inventory_document(
     errors: list[str],
 ) -> dict[str, Any] | None:
     """Load and digest-check the inventory file under ``sbom_dir``."""
-    inventory_file = inventory_ref["file"]
-    path = (sbom_dir / str(inventory_file)).resolve()
     try:
-        path.relative_to(sbom_dir.resolve())
+        inventory_file = validate_filename_strict(
+            str(inventory_ref["file"]), purpose="production inventory file"
+        )
+    except ValueError as error:
+        errors.append(str(error))
+        return None
+    try:
+        path = require_within(
+            sbom_dir / inventory_file,
+            sbom_dir,
+            purpose="production inventory file",
+        )
     except ValueError:
         errors.append("production_rust_inventory.file escapes the SBOM directory")
         return None
