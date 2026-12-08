@@ -304,11 +304,11 @@ the module from source against your local NGINX installation.
    load_module modules/ngx_http_markdown_filter_module.so;
    ```
 
-   Then verify and reload:
+   Then verify and restart (the copy replaced a loaded module binary):
 
    ```bash
    sudo nginx -t
-   sudo systemctl reload nginx
+   sudo systemctl restart nginx
    ```
 
 7. **Confirm the module is active**:

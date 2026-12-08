@@ -35,10 +35,10 @@ After installing this package:
    sudo nginx -t
    ```
 
-3. Reload NGINX:
+3. Restart NGINX (a reload keeps the previously loaded module):
 
    ```bash
-   sudo systemctl reload nginx
+   sudo systemctl restart nginx
    ```
 
 4. Test the module:

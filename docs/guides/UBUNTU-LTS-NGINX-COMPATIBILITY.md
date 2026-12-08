@@ -283,15 +283,16 @@ or when you build your own NGINX package.
    load_module modules/ngx_http_markdown_filter_module.so;
    ```
 
-8. Test the configuration, then reload NGINX:
+8. Test the configuration, then restart NGINX (a reload keeps the module the
+   master loaded at start):
 
    ```bash
    sudo nginx -t
-   sudo systemctl reload nginx
+   sudo systemctl restart nginx
    ```
 
-   The test must pass before the reload. A failure names the module path or the
-   ABI mismatch.
+   The test must pass before the restart. A failure names the module path or
+   the ABI mismatch.
 
 ## 6. Handle a security update
 
@@ -405,10 +406,10 @@ For another revision, rebuild or verify the module before restoring service.
    sudo apt-get install --allow-downgrades ./<previous-package-file>
    ```
 
-2. Test and reload:
+2. Test and restart (the rollback replaced a loaded module binary):
 
    ```bash
-   sudo nginx -t && sudo systemctl reload nginx
+   sudo nginx -t && sudo systemctl restart nginx
    ```
 
 Restore configuration only after restoring compatible packages:

@@ -135,8 +135,8 @@ To enable the module:
   2. Verify configuration:
      sudo nginx -t
 
-  3. Reload NGINX:
-     sudo systemctl reload nginx
+  3. Restart NGINX (a reload keeps the previously loaded module):
+     sudo systemctl restart nginx
 
 For compatibility information, see:
   /usr/share/doc/nginx-markdown-for-agents/PACKAGE_COMPATIBILITY.md
