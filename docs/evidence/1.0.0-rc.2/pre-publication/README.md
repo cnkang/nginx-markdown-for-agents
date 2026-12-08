@@ -43,14 +43,15 @@ gh release download v1.0.0-rc.1 -R cnkang/nginx-markdown-for-agents --dir artifa
 # generate one SPDX document per artifact with syft, then:
 python3 tools/release/gates/generate_sbom_index.py \
   --root . --artifacts artifacts --sboms sboms \
-  --manifest release-manifest.json \
+  --manifest docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json \
   --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
-  --feature-manifest official-build-feature-manifest.json \
+  --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
   --abi-version 3 --workflow "Release Packages" \
   --run-id 47297663773 --attempt 1 --output sboms/sbom-index.json
 python3 tools/release/gates/validate_sbom_index.py \
-  --root . --index sboms/sbom-index.json --manifest release-manifest.json \
+  --root . --index sboms/sbom-index.json \
+  --manifest docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json \
   --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
-  --feature-manifest official-build-feature-manifest.json \
+  --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
   --expected-abi-version 3 --sbom-dir sboms
 ```
