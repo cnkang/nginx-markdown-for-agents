@@ -392,6 +392,7 @@ TEST_ALL_CORE := \
 	perf-gate-check \
 	security-static \
 	homebrew-formula-check \
+	test-installer \
 	license-check
 
 # ci-local-check runs the CI gate set through test-all, so the two entry points
@@ -447,6 +448,17 @@ homebrew-formula-check:
 	else \
 		echo "SKIP: Homebrew formula audit runs on macOS with Homebrew" >&2; \
 	fi
+
+# Installer contracts that do not need root, network, or a running NGINX:
+# the six-line resolver shape, the release-tag identity check, the metadata
+# transport (large release payloads must not travel through the environment),
+# and the structured error vocabulary.
+test-installer:
+	@echo "=== test-installer: installer resolver contracts ==="
+	bash tools/tests/test_install_release_info_lines.sh
+	bash tools/tests/test_install_tag_identity.sh
+	bash tools/tests/test_install_metadata_transport.sh
+	bash tools/tests/test_install_error_format.sh
 
 
 test-all:

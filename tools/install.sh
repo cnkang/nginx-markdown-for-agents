@@ -1330,9 +1330,50 @@ resolve_download_info() {
     return 1
   fi
 
-  parse_result="$(
-    RELEASE_JSON="$release_json" \
-    DIST_INDEX_JSON="$dist_index_json" \
+  local payload_dir=""
+  local release_json_file=""
+  local dist_index_json_file=""
+
+  # GitHub release metadata grows with the asset count, and one environment
+  # variable is capped at MAX_ARG_STRLEN (128 KiB on Linux).  Passing the
+  # payload through the environment therefore fails with "Argument list too
+  # long" once a release carries enough assets.  The JSON now travels through
+  # private temporary files, and only the two paths cross the process boundary.
+  if [[ -n "$release_json" || -n "$dist_index_json" ]]; then
+    if ! payload_dir="$("$MKTEMP_BIN" -d)"; then
+      printf '\n\n\n\n\n\n'
+      _json_error_category="$CATEGORY_FILESYSTEM"
+      _json_error_message="Failed to create a temporary directory for release metadata."
+      _json_suggestions=("$MSG_CHECK_PERMS_TMP_DISK")
+      return 1
+    fi
+    if [[ -n "$release_json" ]]; then
+      release_json_file="$payload_dir/release.json"
+      if ! printf '%s' "$release_json" > "$release_json_file"; then
+        "$RM_BIN" -rf "$payload_dir" || true
+        printf '\n\n\n\n\n\n'
+        _json_error_category="$CATEGORY_FILESYSTEM"
+        _json_error_message="Failed to write release metadata to a temporary file."
+        _json_suggestions=("$MSG_CHECK_PERMS_TMP_DISK")
+        return 1
+      fi
+    fi
+    if [[ -n "$dist_index_json" ]]; then
+      dist_index_json_file="$payload_dir/dist-index.json"
+      if ! printf '%s' "$dist_index_json" > "$dist_index_json_file"; then
+        "$RM_BIN" -rf "$payload_dir" || true
+        printf '\n\n\n\n\n\n'
+        _json_error_category="$CATEGORY_FILESYSTEM"
+        _json_error_message="Failed to write the dist index to a temporary file."
+        _json_suggestions=("$MSG_CHECK_PERMS_TMP_DISK")
+        return 1
+      fi
+    fi
+  fi
+
+  if ! parse_result="$(
+    RELEASE_JSON_FILE="$release_json_file" \
+    DIST_INDEX_JSON_FILE="$dist_index_json_file" \
     ASSET_NAME="$asset_name" \
     OS_TYPE="$os_type" \
     ARCH="$arch" \
@@ -1345,8 +1386,19 @@ import os
 import re
 import sys
 
-release_json = os.environ.get("RELEASE_JSON", "")
-dist_index_json = os.environ.get("DIST_INDEX_JSON", "")
+def _read_payload(env_name):
+    path = os.environ.get(env_name, "")
+    if not path:
+        return ""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            return handle.read()
+    except OSError:
+        return ""
+
+
+release_json = _read_payload("RELEASE_JSON_FILE")
+dist_index_json = _read_payload("DIST_INDEX_JSON_FILE")
 asset_name = os.environ.get("ASSET_NAME", "")
 os_type = os.environ.get("OS_TYPE", "")
 arch = os.environ.get("ARCH", "")
@@ -1441,7 +1493,20 @@ print(sha256sums_url)
 print(sha256sums_asc_url)
 print(release_tag)
 PY
-  )"
+  )"; then
+    if [[ -n "$payload_dir" ]]; then
+      "$RM_BIN" -rf "$payload_dir" || true
+    fi
+    printf '\n\n\n\n\n\n'
+    _json_error_category="$CATEGORY_CONFIG"
+    _json_error_message="Failed to parse release metadata."
+    _json_suggestions=("Re-run the installer. If the failure persists, report it at https://github.com/${REPO}/issues.")
+    return 1
+  fi
+
+  if [[ -n "$payload_dir" ]]; then
+    "$RM_BIN" -rf "$payload_dir" || true
+  fi
 
   if [[ -n "$parse_result" ]]; then
     printf '%s\n' "$parse_result"
