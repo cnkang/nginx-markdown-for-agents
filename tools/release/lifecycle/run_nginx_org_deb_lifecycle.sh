@@ -58,10 +58,10 @@ record_fail() {
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq curl ca-certificates gnupg2 lsb-release procps >/dev/null
-curl -fsSL https://nginx.org/keys/nginx_signing.key | gpg --dearmor \
-    -o /usr/share/keyrings/nginx-archive-keyring.gpg
+curl -fsSL --proto '=https' --tlsv1.2 https://nginx.org/keys/nginx_signing.key \
+    | gpg --dearmor -o /usr/share/keyrings/nginx-archive-keyring.gpg
 . /etc/os-release
-echo "deb [signed-by=/usr/share/keyrings/nginx-archive-keyring.gpg] http://nginx.org/packages/debian ${VERSION_CODENAME} nginx" \
+echo "deb [signed-by=/usr/share/keyrings/nginx-archive-keyring.gpg] https://nginx.org/packages/debian ${VERSION_CODENAME} nginx" \
     >/etc/apt/sources.list.d/nginx.list
 apt-get update -qq
 apt-get install -y -qq "nginx=${NGINX_VERSION}-1~${VERSION_CODENAME}" >/dev/null

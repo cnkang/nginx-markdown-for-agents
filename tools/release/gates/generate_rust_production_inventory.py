@@ -23,6 +23,8 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import re
+import shutil
 import subprocess
 import sys
 from typing import Any
@@ -31,20 +33,51 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tools.lib.path_validation import validate_read_path  # noqa: E402
+from tools.lib.path_validation import (  # noqa: E402
+    validate_read_path,
+    validate_write_path_within_root,
+)
 
 CONVERTER_MANIFEST = (
     REPO_ROOT / "components" / "rust-converter" / "Cargo.toml"
 )
 DEFAULT_FEATURES = "prune_noise_regions,streaming"
 DEFAULT_TARGET = "x86_64-unknown-linux-gnu"
+FEATURE_RE = re.compile(r"^[A-Za-z0-9_,-]+$")
+TARGET_RE = re.compile(r"^[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)+$")
+CANDIDATE_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _validate_features(features: str) -> str:
+    if not features or FEATURE_RE.fullmatch(features) is None:
+        raise ValueError(f"invalid --features value: {features!r}")
+    return features
+
+
+def _validate_target(target: str) -> str:
+    if not target or TARGET_RE.fullmatch(target) is None:
+        raise ValueError(f"invalid --target triple: {target!r}")
+    return target
+
+
+def _validate_candidate_sha(candidate_sha: str) -> str:
+    if CANDIDATE_SHA_RE.fullmatch(candidate_sha) is None:
+        raise ValueError(
+            "candidate_sha must be a 40-character lowercase hex Git SHA"
+        )
+    return candidate_sha
 
 
 def _run_cargo_metadata(
     manifest: pathlib.Path, features: str, target: str
 ) -> dict[str, Any]:
+    cargo = shutil.which("cargo")
+    if cargo is None:
+        raise ValueError("cargo executable not found on PATH")
+    safe_features = _validate_features(features)
+    safe_target = _validate_target(target)
     cmd = [
-        "cargo",
+        cargo,
         "metadata",
         "--format-version",
         "1",
@@ -52,9 +85,9 @@ def _run_cargo_metadata(
         "--manifest-path",
         str(manifest),
         "--features",
-        features,
+        safe_features,
         "--filter-platform",
-        target,
+        safe_target,
     ]
     try:
         completed = subprocess.run(
@@ -62,6 +95,7 @@ def _run_cargo_metadata(
             check=True,
             capture_output=True,
             text=True,
+            shell=False,
         )
     except (OSError, subprocess.CalledProcessError) as error:
         detail = getattr(error, "stderr", None) or error
@@ -87,10 +121,9 @@ def _is_active_normal_edge(dep_kinds: list[dict[str, Any]] | None) -> bool:
     return False
 
 
-def production_packages(
-    metadata: dict[str, Any], *, root_name: str = "nginx-markdown-converter"
-) -> list[dict[str, str]]:
-    """Return sorted production crates reachable from the converter root."""
+def _resolve_graph(
+    metadata: dict[str, Any], *, root_name: str
+) -> tuple[str, dict[str, Any], dict[str, Any]]:
     resolve = metadata.get("resolve")
     if not isinstance(resolve, dict):
         raise ValueError("cargo metadata missing resolve graph")
@@ -103,7 +136,35 @@ def production_packages(
         raise ValueError(
             f"expected root package {root_name!r}, got {packages[root]['name']!r}"
         )
+    return root, nodes, packages
 
+
+def _record_crate(
+    package: dict[str, Any], produced: dict[tuple[str, str], dict[str, str]]
+) -> None:
+    if package.get("source") is None:
+        return
+    key = (package["name"], package["version"])
+    produced[key] = {
+        "name": package["name"],
+        "version": package["version"],
+        "kind": "production",
+    }
+
+
+def _enqueue_normal_deps(
+    package_id: str, nodes: dict[str, Any], queue: list[str]
+) -> None:
+    for dep in nodes.get(package_id, {}).get("deps", []):
+        if _is_active_normal_edge(dep.get("dep_kinds")):
+            queue.append(dep["pkg"])
+
+
+def production_packages(
+    metadata: dict[str, Any], *, root_name: str = "nginx-markdown-converter"
+) -> list[dict[str, str]]:
+    """Return sorted production crates reachable from the converter root."""
+    root, nodes, packages = _resolve_graph(metadata, root_name=root_name)
     seen: set[str] = set()
     queue = [root]
     produced: dict[tuple[str, str], dict[str, str]] = {}
@@ -112,18 +173,8 @@ def production_packages(
         if package_id in seen:
             continue
         seen.add(package_id)
-        package = packages[package_id]
-        if package.get("source") is not None:
-            key = (package["name"], package["version"])
-            produced[key] = {
-                "name": package["name"],
-                "version": package["version"],
-                "kind": "production",
-            }
-        for dep in nodes.get(package_id, {}).get("deps", []):
-            if _is_active_normal_edge(dep.get("dep_kinds")):
-                queue.append(dep["pkg"])
-
+        _record_crate(packages[package_id], produced)
+        _enqueue_normal_deps(package_id, nodes, queue)
     return [produced[key] for key in sorted(produced)]
 
 
@@ -193,25 +244,30 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        if not args.target:
-            raise ValueError("--target must be a non-empty Rust target triple")
+        candidate_sha = _validate_candidate_sha(args.candidate_sha)
+        features = _validate_features(args.features)
+        target = _validate_target(args.target)
         manifest = validate_read_path(args.manifest, purpose="Cargo.toml")
-        metadata = _run_cargo_metadata(manifest, args.features, args.target)
+        metadata = _run_cargo_metadata(manifest, features, target)
         inventory = build_inventory(
-            candidate_sha=args.candidate_sha,
-            features=args.features,
-            target=args.target,
+            candidate_sha=candidate_sha,
+            features=features,
+            target=target,
             metadata=metadata,
+        )
+        output_parent = pathlib.Path(args.output).expanduser().resolve().parent
+        output_parent.mkdir(parents=True, exist_ok=True)
+        output = validate_write_path_within_root(
+            args.output, output_parent, purpose="inventory"
         )
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
+    output.write_text(
         json.dumps(inventory, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     print(
-        f"Rust production inventory written: {args.output} "
+        f"Rust production inventory written: {output} "
         f"({inventory['package_count']} package(s))"
     )
     return 0

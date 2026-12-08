@@ -139,3 +139,33 @@ def test_live_inventory_excludes_windows_and_keeps_canaries(tmp_path: Path) -> N
     assert "redox_syscall" not in names
     assert "proptest" not in names
     assert document["target"] == gen.DEFAULT_TARGET
+
+
+def test_invalid_features_and_target_are_rejected(tmp_path: Path) -> None:
+    output = tmp_path / "out.json"
+    assert (
+        gen.main(
+            [
+                "--candidate-sha",
+                "b" * 40,
+                "--features",
+                "prune;rm -rf /",
+                "--output",
+                str(output),
+            ]
+        )
+        == 1
+    )
+    assert (
+        gen.main(
+            [
+                "--candidate-sha",
+                "b" * 40,
+                "--target",
+                "x86_64;evil",
+                "--output",
+                str(output),
+            ]
+        )
+        == 1
+    )

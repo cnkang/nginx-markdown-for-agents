@@ -290,7 +290,7 @@ def artifact_needs_production_inventory(name: str, row: dict[str, Any] | None = 
     lower = name.lower()
     if any(token in lower for token in SOURCE_OR_SCRIPT_SUFFIXES):
         return False
-    if lower.endswith(".sh") or lower.endswith(".asc"):
+    if lower.endswith((".sh", ".asc")):
         return False
     if row is not None:
         fmt = str(row.get("format", "")).lower()
@@ -301,28 +301,25 @@ def artifact_needs_production_inventory(name: str, row: dict[str, Any] | None = 
     return lower.endswith((".deb", ".rpm", ".tar.gz"))
 
 
-def _validate_production_inventory(
-    inventory_ref: Any,
-    *,
-    sbom_dir: pathlib.Path | None,
-    expected_candidate_sha: str,
-    errors: list[str],
-) -> None:
-    """Fail closed when the production Rust inventory is missing or incomplete."""
-    if not isinstance(inventory_ref, dict):
-        errors.append("production_rust_inventory must be an object")
-        return
+def _validate_inventory_ref_shape(
+    inventory_ref: dict[str, Any], errors: list[str]
+) -> bool:
+    """Validate the index-side inventory pointer. Return False when incomplete."""
     required = {"file", "sha256", "package_count"}
     extra = set(inventory_ref) - required
     missing = required - set(inventory_ref)
-    _require(not extra, f"production_rust_inventory has unknown fields: {sorted(extra)}", errors)
+    _require(
+        not extra,
+        f"production_rust_inventory has unknown fields: {sorted(extra)}",
+        errors,
+    )
     _require(
         not missing,
         f"production_rust_inventory is missing fields: {sorted(missing)}",
         errors,
     )
     if missing:
-        return
+        return False
     inventory_file = inventory_ref["file"]
     _require(
         isinstance(inventory_file, str)
@@ -344,17 +341,25 @@ def _validate_production_inventory(
         "production_rust_inventory.package_count must be a positive integer",
         errors,
     )
-    if sbom_dir is None:
-        return
+    return True
+
+
+def _load_inventory_document(
+    inventory_ref: dict[str, Any],
+    sbom_dir: pathlib.Path,
+    errors: list[str],
+) -> dict[str, Any] | None:
+    """Load and digest-check the inventory file under ``sbom_dir``."""
+    inventory_file = inventory_ref["file"]
     path = (sbom_dir / str(inventory_file)).resolve()
     try:
         path.relative_to(sbom_dir.resolve())
     except ValueError:
         errors.append("production_rust_inventory.file escapes the SBOM directory")
-        return
+        return None
     if not path.is_file():
         errors.append(f"production Rust inventory file is missing: {inventory_file}")
-        return
+        return None
     digest = sha256_file(path, root=sbom_dir)
     _require(
         digest == inventory_ref["sha256"],
@@ -365,10 +370,21 @@ def _validate_production_inventory(
         document = load_json(path, root=sbom_dir)
     except ValueError as error:
         errors.append(str(error))
-        return
+        return None
     if not isinstance(document, dict):
         errors.append("production Rust inventory must be a JSON object")
-        return
+        return None
+    return document
+
+
+def _validate_inventory_document(
+    document: dict[str, Any],
+    inventory_ref: dict[str, Any],
+    *,
+    expected_candidate_sha: str,
+    errors: list[str],
+) -> None:
+    """Validate inventory document identity and required production crates."""
     _require(
         document.get("candidate_sha") == expected_candidate_sha,
         "production Rust inventory candidate_sha does not match the index",
@@ -399,12 +415,37 @@ def _validate_production_inventory(
             f"production Rust inventory missing required crate {required_name!r}",
             errors,
         )
-    forbidden_dev = {"proptest", "serde_json", "toml"}
-    leaked = sorted(names & forbidden_dev)
+    leaked = sorted(names & {"proptest", "serde_json", "toml"})
     _require(
         not leaked,
         f"production Rust inventory includes non-production crates: {leaked}",
         errors,
+    )
+
+
+def _validate_production_inventory(
+    inventory_ref: Any,
+    *,
+    sbom_dir: pathlib.Path | None,
+    expected_candidate_sha: str,
+    errors: list[str],
+) -> None:
+    """Fail closed when the production Rust inventory is missing or incomplete."""
+    if not isinstance(inventory_ref, dict):
+        errors.append("production_rust_inventory must be an object")
+        return
+    if not _validate_inventory_ref_shape(inventory_ref, errors):
+        return
+    if sbom_dir is None:
+        return
+    document = _load_inventory_document(inventory_ref, sbom_dir, errors)
+    if document is None:
+        return
+    _validate_inventory_document(
+        document,
+        inventory_ref,
+        expected_candidate_sha=expected_candidate_sha,
+        errors=errors,
     )
 
 
@@ -605,9 +646,30 @@ def validate_index(
             errors,
         )
 
+    _validate_index_inventory(
+        index,
+        seen_artifacts=seen,
+        artifacts=artifacts,
+        sbom_dir=sbom_dir,
+        expected_candidate_sha=expected_candidate_sha,
+        errors=errors,
+    )
+    return errors
+
+
+def _validate_index_inventory(
+    index: dict[str, Any],
+    *,
+    seen_artifacts: set[str],
+    artifacts: dict[str, dict[str, Any]],
+    sbom_dir: pathlib.Path | None,
+    expected_candidate_sha: str,
+    errors: list[str],
+) -> None:
+    """Require and validate production_rust_inventory when binaries are present."""
     needs_inventory = any(
         artifact_needs_production_inventory(name, artifacts.get(name))
-        for name in seen
+        for name in seen_artifacts
     )
     inventory_ref = index.get("production_rust_inventory")
     if needs_inventory and inventory_ref is None:
@@ -615,14 +677,15 @@ def validate_index(
             "production_rust_inventory is required when binary module artifacts "
             "are present (SBOM-INV-01)"
         )
-    elif inventory_ref is not None:
-        _validate_production_inventory(
-            inventory_ref,
-            sbom_dir=sbom_dir,
-            expected_candidate_sha=expected_candidate_sha,
-            errors=errors,
-        )
-    return errors
+        return
+    if inventory_ref is None:
+        return
+    _validate_production_inventory(
+        inventory_ref,
+        sbom_dir=sbom_dir,
+        expected_candidate_sha=expected_candidate_sha,
+        errors=errors,
+    )
 
 
 def artifact_identity(row: dict[str, Any]) -> str:
