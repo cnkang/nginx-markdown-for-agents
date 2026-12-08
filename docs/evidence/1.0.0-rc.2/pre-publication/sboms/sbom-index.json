@@ -1,0 +1,79 @@
+{
+  "abi_version": 3,
+  "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+  "entries": [
+    {
+      "abi_version": 3,
+      "artifact": "nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh",
+      "artifact_identity": "installer",
+      "artifact_sha256": "259b5d4a37d66aa52a5e624794a194e6e3859f274825b7e34a05d3ae677a908a",
+      "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "sbom_file": "nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh.spdx.json",
+      "sbom_format": "spdx-json",
+      "sbom_sha256": "e8c8f409be3fefa2949a35948d14f368fdc8f89eef129bb28850c2ab310accc1"
+    },
+    {
+      "abi_version": 3,
+      "artifact": "nginx-markdown-for-agents-source-v1.0.0-rc.1.tar.gz",
+      "artifact_identity": "source",
+      "artifact_sha256": "13a35dfced04bfdc114738f4dd90cf907fd339124d5bb7feb2b1727d7b855458",
+      "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "sbom_file": "nginx-markdown-for-agents-source-v1.0.0-rc.1.tar.gz.spdx.json",
+      "sbom_format": "spdx-json",
+      "sbom_sha256": "f4f0462d5ff4071879e8981c5129ac3f0cc333c4874ab752a9dbcad50ebb607c"
+    },
+    {
+      "abi_version": 3,
+      "artifact": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.30.7-1.aarch64.rpm",
+      "artifact_identity": "rpm/glibc/almalinux-9/1.30.7/aarch64",
+      "artifact_sha256": "77965aa60b9cad238567a7f37ff31e3667ca4fa15aefee346ef46f7c126c679a",
+      "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "sbom_file": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.30.7-1.aarch64.rpm.spdx.json",
+      "sbom_format": "spdx-json",
+      "sbom_sha256": "369417a7ee3d91b172ab03d834817aa7c5f0fce7e526916cca99153e36a52e7d"
+    },
+    {
+      "abi_version": 3,
+      "artifact": "nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb",
+      "artifact_identity": "deb/glibc/ubuntu-24.04/1.24.0/amd64",
+      "artifact_sha256": "0ecc5765cd0ff0190f6ddf62f22b1e7aeaeb076d164f33ea11c00e6f42c139e3",
+      "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "sbom_file": "nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb.spdx.json",
+      "sbom_format": "spdx-json",
+      "sbom_sha256": "a1787e60906622e6f5f9255c9cc5750ea744eb134dc4521f13260ce35f69ec81"
+    },
+    {
+      "abi_version": 3,
+      "artifact": "ngx_http_markdown_filter_module-1.30.7-glibc-aarch64.tar.gz",
+      "artifact_identity": "module-tarball/glibc/1.30.7/aarch64",
+      "artifact_sha256": "ce294ae3ce63bf6b1091e39141af3b996b04e8df8ae3cb5fa79623a36e19b6cd",
+      "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "sbom_file": "ngx_http_markdown_filter_module-1.30.7-glibc-aarch64.tar.gz.spdx.json",
+      "sbom_format": "spdx-json",
+      "sbom_sha256": "a8b1046b04692baae1b5a8c319133264619b670d4fa990bdb891d37e235b3d67"
+    },
+    {
+      "abi_version": 3,
+      "artifact": "ngx_http_markdown_filter_module-1.30.7-musl-aarch64.tar.gz",
+      "artifact_identity": "module-tarball/musl/1.30.7/aarch64",
+      "artifact_sha256": "79147a181e2e06e676565f3fb342eb4829ecfcdc53f4a8628a9540edcb967d25",
+      "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "sbom_file": "ngx_http_markdown_filter_module-1.30.7-musl-aarch64.tar.gz.spdx.json",
+      "sbom_format": "spdx-json",
+      "sbom_sha256": "f5e80689e17f7537337f90728593aff6a2bb60eb233aad3c699fb3c7bc46dc18"
+    }
+  ],
+  "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+  "producer": {
+    "attempt": 1,
+    "run_id": "47297663773",
+    "workflow": "Release Packages"
+  },
+  "schema_version": 1
+}

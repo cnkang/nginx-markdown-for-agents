@@ -1,0 +1,76 @@
+{
+  "abi_version": 3,
+  "artifacts_in_rehearsal": 6,
+  "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+  "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+  "finding": {
+    "evidence": "The module tarball, DEB, and RPM SPDX documents list 1, 2, and 2 packages and none of blake3 or brotli. The source bundle SPDX lists 531 packages including blake3 and brotli.",
+    "id": "SBOM-INV-01",
+    "impact": "The gate proves artifact-to-SBOM binding, not dependency completeness for binary artifacts.",
+    "recommendation": "Before GA, bind a Cargo.lock-derived dependency inventory to each binary artifact, or record the source-bundle SBOM as the dependency inventory for the build and state that in the policy.",
+    "status": "OPEN",
+    "summary": "Syft on the binary artifacts recovers 1-2 packages and no Rust crates; only the source bundle SBOM contains the Rust dependency inventory."
+  },
+  "inventory": {
+    "nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh": {
+      "package_count": 1,
+      "rust_dependency_names": [],
+      "spdx_sha256": "e8c8f409be3fefa2949a35948d14f368fdc8f89eef129bb28850c2ab310accc1"
+    },
+    "nginx-markdown-for-agents-source-v1.0.0-rc.1.tar.gz": {
+      "package_count": 531,
+      "rust_dependency_names": [
+        "blake3",
+        "brotli",
+        "brotli-decompressor",
+        "serde",
+        "serde_json"
+      ],
+      "spdx_sha256": "f4f0462d5ff4071879e8981c5129ac3f0cc333c4874ab752a9dbcad50ebb607c"
+    },
+    "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.30.7-1.aarch64.rpm": {
+      "package_count": 2,
+      "rust_dependency_names": [],
+      "spdx_sha256": "369417a7ee3d91b172ab03d834817aa7c5f0fce7e526916cca99153e36a52e7d"
+    },
+    "nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb": {
+      "package_count": 2,
+      "rust_dependency_names": [],
+      "spdx_sha256": "a1787e60906622e6f5f9255c9cc5750ea744eb134dc4521f13260ce35f69ec81"
+    },
+    "ngx_http_markdown_filter_module-1.30.7-glibc-aarch64.tar.gz": {
+      "package_count": 1,
+      "rust_dependency_names": [],
+      "spdx_sha256": "a8b1046b04692baae1b5a8c319133264619b670d4fa990bdb891d37e235b3d67"
+    },
+    "ngx_http_markdown_filter_module-1.30.7-musl-aarch64.tar.gz": {
+      "package_count": 1,
+      "rust_dependency_names": [],
+      "spdx_sha256": "f5e80689e17f7537337f90728593aff6a2bb60eb233aad3c699fb3c7bc46dc18"
+    }
+  },
+  "note": "Rehearsal covers six representative RC.1 assets, not the full 66. The coverage check was exercised as a negative case.",
+  "producer": {
+    "attempt": 1,
+    "run_id": "47297663773",
+    "workflow": "Release Packages"
+  },
+  "published_assets_in_release": 66,
+  "record": "sbom-gate-rehearsal",
+  "sbom_index_sha256": "3901fd88abc6db86663f42a2540d538ddbddb6c4cf4673fb797165b760a50a4a",
+  "status": "PRE_PUBLICATION_QUALIFICATION",
+  "subject_release": "v1.0.0-rc.1",
+  "validation": {
+    "negative_cases_blocked": [
+      "wrong candidate SHA",
+      "wrong artifact digest",
+      "missing SBOM file",
+      "tampered SBOM bytes",
+      "malformed SPDX document",
+      "invalid producer run id",
+      "incomplete artifact coverage",
+      "wrong ABI version against the header"
+    ],
+    "positive": "valid"
+  }
+}
