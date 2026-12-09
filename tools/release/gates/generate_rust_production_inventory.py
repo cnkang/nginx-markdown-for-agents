@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import pathlib
 import re
 import shutil
@@ -82,24 +81,13 @@ def _validate_candidate_sha(candidate_sha: str) -> str:
 def _allowed_write_roots() -> set[pathlib.Path]:
     """Containment roots for inventory output paths.
 
-    Pytest stages under the platform temp dir; macOS resolves /tmp to
-    /private/tmp, so conventional aliases are included.  These roots are
-    only for the containment check — writes still go through
+    Allow the repository tree and the process temp dir returned by
+    ``tempfile.gettempdir()`` (pytest stages under that tree).  Do not
+    add raw ``TMPDIR`` / ``/tmp`` aliases — Sonar python:S5443 treats
+    those as publicly writable directory sinks.  Writes still go through
     validate_write_path_within_root after symlink and regular-file rejection.
     """
-    roots = {REPO_ROOT.resolve(), pathlib.Path(tempfile.gettempdir()).resolve()}
-    # Containment allowlist only; writes are re-validated below.
-    for alias in (
-        os.environ.get("TMPDIR"),
-        pathlib.Path(os.sep) / "tmp",  # NOSONAR S5443 (containment allowlist; write is re-validated)
-        pathlib.Path(os.sep) / "var" / "tmp",
-    ):
-        if not alias:
-            continue
-        alias_root = pathlib.Path(alias).resolve()
-        if alias_root.is_dir():
-            roots.add(alias_root)
-    return roots
+    return {REPO_ROOT.resolve(), pathlib.Path(tempfile.gettempdir()).resolve()}
 
 
 def _write_root_for(path: pathlib.Path) -> pathlib.Path:
