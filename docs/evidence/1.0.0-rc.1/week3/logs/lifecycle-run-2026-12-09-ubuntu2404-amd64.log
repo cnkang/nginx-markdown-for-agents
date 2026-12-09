@@ -1,0 +1,52 @@
+
+=== prepare nginx.org repository ===
+debconf: delaying package configuration, since apt-utils is not installed
+debconf: delaying package configuration, since apt-utils is not installed
+
+=== baseline: install and verify ===
+nginx-module-markdown-for-agents_0.9.4_nginx-1.30.7_amd64.deb: OK
+debconf: delaying package configuration, since apt-utils is not installed
+installed package identity: nginx-module-markdown-for-agents 0.9.4-nginx1.30.7 amd64
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+module active: /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so inode=2789972
+module payload: baseline sha256=7de150eed87c84f72543f2dbba88e030c0c27b79de2fcba1eb404c3eda81fe16
+baseline operator config identity: ae2e129be3eacfb2612e329eb92375a4bcf2c75a287074be8177be3c7c936b14
+assert label=baseline-html status=200 content_type=text/html want=text/html kind=html
+assert label=baseline-md status=200 content_type=text/markdown want=text/markdown kind=markdown
+
+=== upgrade: baseline -> candidate ===
+
+=== deliberate disablement before package replacement ===
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+recorded: load_module removed and /etc/nginx/conf.d/markdown-lifecycle.conf deleted before removal
+nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.7_amd64.deb: OK
+debconf: delaying package configuration, since apt-utils is not installed
+installed package identity: nginx-module-markdown-for-agents 1.0.0~bdudfaababfa-nginx1.30.7 amd64
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+module active: /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so inode=2790052
+module payload: candidate sha256=955a6d7a5098d8a08716ec0cf571216c7acdd62937e7e221b38e54bc64dee2e5
+config preserved: after candidate install identity=ae2e129be3eacfb2612e329eb92375a4bcf2c75a287074be8177be3c7c936b14
+assert label=candidate-html status=200 content_type=text/html want=text/html kind=html
+assert label=candidate-md status=200 content_type=text/markdown want=text/markdown kind=markdown
+
+=== rollback: candidate -> baseline ===
+
+=== deliberate disablement before package replacement ===
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+recorded: load_module removed and /etc/nginx/conf.d/markdown-lifecycle.conf deleted before removal
+nginx-module-markdown-for-agents_0.9.4_nginx-1.30.7_amd64.deb: OK
+debconf: delaying package configuration, since apt-utils is not installed
+installed package identity: nginx-module-markdown-for-agents 0.9.4-nginx1.30.7 amd64
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+module active: /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so inode=2790123
+module payload: rollback sha256=7de150eed87c84f72543f2dbba88e030c0c27b79de2fcba1eb404c3eda81fe16
+config preserved: after rollback install identity=ae2e129be3eacfb2612e329eb92375a4bcf2c75a287074be8177be3c7c936b14
+assert label=rollback-html status=200 content_type=text/html want=text/html kind=html
+assert label=rollback-md status=200 content_type=text/markdown want=text/markdown kind=markdown
+
+lifecycle scenario PASSED
