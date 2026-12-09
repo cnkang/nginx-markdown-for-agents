@@ -159,8 +159,12 @@ run_hiding_nginx() {
   shim_dir="$(cat "$shim_info")"
   rm -f "$shim_info"
 
-  # Run install.sh with restricted PATH
-  SKIP_ROOT_CHECK=1 PATH="$restricted_path" \
+  # install.sh resolves commands through TRUSTED_COMMAND_PATH, so hiding
+  # nginx on PATH does not hide a host install and can reach the network.
+  # A missing absolute NGINX_BIN fails before discovery, download, or install.
+  SKIP_ROOT_CHECK=1 \
+    NGINX_BIN="/usr/bin/nginx-markdown-for-agents-test-absent" \
+    PATH="$restricted_path" \
     bash "$INSTALL_SCRIPT" "$@" >"$stdout_file" 2>"$stderr_file" || true
 
   local stderr_content stdout_content

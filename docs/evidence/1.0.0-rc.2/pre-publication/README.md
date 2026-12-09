@@ -93,31 +93,47 @@ done < <(python3 -c 'import json,sys; print("\n".join(p["filename"] for p in jso
 # artifact producer and evidence producer separately in the evidence ledger
 # (see sbom-gate-rehearsal.json). Do not invent a GitHub Actions run id for
 # locally generated evidence.
-# One production Rust inventory per architecture (SBOM-INV-01). Resolve it from
-# the candidate tree, not from the branch under test.
-for arch in x86_64 aarch64; do
-  python3 tools/release/gates/generate_rust_production_inventory.py \
-    --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
-    --arch "${arch}" \
-    --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
-    --output "sboms/rust-production-inventory-${arch}.json"
-done
+# One production Rust inventory per architecture (SBOM-INV-01).
+# --candidate-sha only records the label. The generator reads this checkout's
+# converter Cargo.toml and Cargo.lock. Stage the RC.1 inputs first, generate
+# and validate, then restore the branch files even when a command fails.
+rc1=3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f
+manifest=components/rust-converter/Cargo.toml
+lock=components/rust-converter/Cargo.lock
+cp "${manifest}" "${manifest}.branch"
+cp "${lock}" "${lock}.branch"
+(
+  set -euo pipefail
+  git show "${rc1}:${manifest}" > "${manifest}"
+  git show "${rc1}:${lock}" > "${lock}"
+  for arch in x86_64 aarch64; do
+    python3 tools/release/gates/generate_rust_production_inventory.py \
+      --candidate-sha "${rc1}" \
+      --arch "${arch}" \
+      --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
+      --output "sboms/rust-production-inventory-${arch}.json"
+  done
 
-python3 tools/release/gates/generate_sbom_index.py \
-  --root . --artifacts artifacts --sboms sboms \
-  --manifest docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json \
-  --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
-  --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
-  --abi-version 3 --workflow "Release Packages" \
-  --run-id 47297663773 --attempt 1 \
-  --production-inventory-dir sboms \
-  --output sboms/sbom-index.json
-python3 tools/release/gates/validate_sbom_index.py \
-  --root . --index sboms/sbom-index.json \
-  --manifest docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json \
-  --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
-  --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
-  --expected-abi-version 3 --sbom-dir sboms \
-  --cargo-lock components/rust-converter/Cargo.lock \
-  --verify-inventory-source
+  python3 tools/release/gates/generate_sbom_index.py \
+    --root . --artifacts artifacts --sboms sboms \
+    --manifest docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json \
+    --candidate-sha "${rc1}" \
+    --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
+    --abi-version 3 --workflow "Release Packages" \
+    --run-id 47297663773 --attempt 1 \
+    --production-inventory-dir sboms \
+    --output sboms/sbom-index.json
+  python3 tools/release/gates/validate_sbom_index.py \
+    --root . --index sboms/sbom-index.json \
+    --manifest docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json \
+    --candidate-sha "${rc1}" \
+    --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
+    --expected-abi-version 3 --sbom-dir sboms \
+    --cargo-lock "${lock}" \
+    --verify-inventory-source
+)
+rc=$?
+mv "${manifest}.branch" "${manifest}"
+mv "${lock}.branch" "${lock}"
+exit "${rc}"
 ```

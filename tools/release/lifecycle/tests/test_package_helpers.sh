@@ -39,6 +39,19 @@ else
     echo "PASS: wrong digest rejected"
 fi
 
+# Debian 12 mawk has no {n} intervals. A valid 64-hex line must still match.
+if command -v mawk >/dev/null 2>&1; then
+    awk() { command mawk "$@"; }
+    if verify_artifact_sha256 "${TMP}/SHA256SUMS" "${TMP}/artifact.bin"; then
+        echo "PASS: mawk accepts a 64-hex checksum line"
+    else
+        fail "mawk rejected a valid 64-hex checksum line"
+    fi
+    unset -f awk
+else
+    echo "SKIP: mawk is not installed"
+fi
+
 # load_module enablement is idempotent and restricted to one module path.
 mkdir -p "${TMP}/conf.d"
 cat >"${TMP}/nginx.conf" <<'EOF'

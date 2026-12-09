@@ -310,18 +310,23 @@ def _load_spdx_identifier(
 
 
 def artifact_needs_production_inventory(name: str, row: dict[str, Any] | None = None) -> bool:
-    """Return True when the artifact statically links the converter closure."""
-    lower = name.lower()
-    if any(token in lower for token in SOURCE_OR_SCRIPT_SUFFIXES):
-        return False
-    if lower.endswith((".sh", ".asc")):
-        return False
+    """Return True when the artifact statically links the converter closure.
+
+    An explicit format wins. Filename tokens such as ``-source-`` apply only
+    when the row has no recognized format, so a binary whose version contains
+    that token still requires an inventory.
+    """
     if row is not None:
         fmt = str(row.get("format", "")).lower()
         if fmt in BINARY_FORMATS:
             return True
         if fmt in {"source", "installer", "checksums", "signature"}:
             return False
+    lower = name.lower()
+    if any(token in lower for token in SOURCE_OR_SCRIPT_SUFFIXES):
+        return False
+    if lower.endswith((".sh", ".asc")):
+        return False
     return lower.endswith((".deb", ".rpm", ".tar.gz"))
 
 
@@ -504,6 +509,11 @@ def _validate_inventory_header(
         errors.append("production Rust inventory targets must be a list of strings")
         return
     expected_targets = INVENTORY_TARGETS[family]
+    _require(
+        len(targets) == len(set(targets)),
+        "production Rust inventory targets must be unique",
+        errors,
+    )
     _require(
         set(targets) == expected_targets,
         f"production Rust inventory targets {sorted(set(targets))} do not match "
@@ -875,6 +885,9 @@ def validate_index(
         errors,
     )
 
+    commit_error = _manifest_commit_error(manifest, expected_candidate_sha)
+    if commit_error is not None:
+        errors.append(commit_error)
     try:
         artifacts = manifest_artifacts(manifest)
     except ValueError as error:
@@ -943,14 +956,19 @@ def _validate_index_inventory(
     needed = _required_inventory_families(
         {name: artifacts[name] for name in seen_artifacts if name in artifacts}, errors
     )
-    inventory_map = index.get("production_rust_inventory")
-    if needed and inventory_map is None:
-        errors.append(
-            "production_rust_inventory is required when binary module artifacts "
-            "are present (SBOM-INV-01)"
-        )
+    if "production_rust_inventory" not in index:
+        if needed:
+            errors.append(
+                "production_rust_inventory is required when binary module artifacts "
+                "are present (SBOM-INV-01)"
+            )
         return
-    if inventory_map is None:
+    inventory_map = index.get("production_rust_inventory")
+    if not isinstance(inventory_map, dict) or not inventory_map:
+        errors.append(
+            "production_rust_inventory, when supplied, must name at least one "
+            "architecture family"
+        )
         return
     covered = _validate_production_inventory(
         inventory_map,
@@ -1017,7 +1035,33 @@ def _build_entry(
     }
 
 
-def _inventory_ref(family: str, inventory_dir: pathlib.Path) -> dict[str, Any]:
+def _stage_inventory_copy(
+    path: pathlib.Path,
+    name: str,
+    inventory_dir: pathlib.Path,
+    stage_dir: pathlib.Path,
+) -> pathlib.Path:
+    """Return the inventory path validation will read.
+
+    The index stores a basename. Validation opens that name under the SBOM
+    directory, so a pre-generated inventory that lives elsewhere is copied
+    there before its digest is recorded. The same directory needs no copy.
+    """
+    if os.path.realpath(inventory_dir) == os.path.realpath(stage_dir):
+        return path
+    staged = require_within(
+        stage_dir / name, stage_dir, purpose="staged production inventory"
+    )
+    staged.write_bytes(path.read_bytes())
+    return staged
+
+
+def _inventory_ref(
+    family: str,
+    inventory_dir: pathlib.Path,
+    *,
+    stage_dir: pathlib.Path,
+) -> dict[str, Any]:
     """Build one index-side inventory pointer for an architecture family."""
     name = f"rust-production-inventory-{family}.json"
     path = require_within(
@@ -1028,17 +1072,40 @@ def _inventory_ref(family: str, inventory_dir: pathlib.Path) -> dict[str, Any]:
             f"production Rust inventory is required for {family} artifacts: "
             f"{name} is missing"
         )
-    document = load_json(path, root=inventory_dir)
+    staged = _stage_inventory_copy(path, name, inventory_dir, stage_dir)
+    document = load_json(staged, root=stage_dir)
     if not isinstance(document, dict):
         raise ValueError(f"{name}: production Rust inventory must be a JSON object")
     packages = document.get("packages")
     if not isinstance(packages, list) or not packages:
         raise ValueError(f"{name}: production Rust inventory lists no packages")
     return {
-        "file": path.name,
-        "sha256": sha256_file(path, root=inventory_dir),
+        "file": name,
+        "sha256": sha256_file(staged, root=stage_dir),
         "package_count": len(packages),
     }
+
+
+def _manifest_commit_error(
+    manifest: dict[str, Any], candidate_sha: str
+) -> str | None:
+    """Return an error when a full git.commit disagrees with the candidate.
+
+    Manifests without a 40-hex commit stay usable. A present full commit must
+    name the same commit the index claims, including a stand-alone run.
+    """
+    git = manifest.get("git")
+    if not isinstance(git, dict):
+        return None
+    commit = git.get("commit")
+    if not isinstance(commit, str) or CANDIDATE_RE.fullmatch(commit) is None:
+        return None
+    if commit == candidate_sha:
+        return None
+    return (
+        "release manifest git.commit does not match the candidate SHA "
+        f"({commit} != {candidate_sha})"
+    )
 
 
 def build_index(
@@ -1050,6 +1117,9 @@ def build_index(
     production_inventory_dir: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Build an SBOM index from the artifacts, their SPDX files, and a binding."""
+    commit_error = _manifest_commit_error(manifest, binding["candidate_sha"])
+    if commit_error is not None:
+        raise ValueError(commit_error)
     artifacts = manifest_artifacts(manifest)
     entries = [
         _build_entry(name, row, artifacts_dir, sboms_dir, binding)
@@ -1085,7 +1155,9 @@ def build_index(
             "production Rust inventory is required for binary module artifacts"
         )
     index["production_rust_inventory"] = {
-        family: _inventory_ref(family, production_inventory_dir)
+        family: _inventory_ref(
+            family, production_inventory_dir, stage_dir=sboms_dir
+        )
         for family in sorted(families)
     }
     return index

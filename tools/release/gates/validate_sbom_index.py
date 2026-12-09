@@ -8,6 +8,8 @@ stops the release instead of producing evidence-free artifacts.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import pathlib
 import sys
 import tomllib
@@ -59,11 +61,47 @@ def load_lock_packages(
         raise ValueError("Cargo.lock lists no packages")
     identities: set[tuple[str, str]] = set()
     for row in packages:
+        if not isinstance(row, dict):
+            raise ValueError("Cargo.lock package row is not a table")
         name, version = row.get("name"), row.get("version")
         if not isinstance(name, str) or not isinstance(version, str):
             raise ValueError("Cargo.lock package row has no name and version")
         identities.add((name, version))
     return frozenset(identities)
+
+
+def _inventory_document_for_source_pass(
+    sbom_dir: pathlib.Path, ref: dict
+) -> dict:
+    """Load one inventory from the bytes whose digest the index records.
+
+    The static pass and this pass must judge the same file contents. Hash the
+    bytes, compare them with the index digest, then parse those bytes.
+    """
+    filename = ref.get("file")
+    if not isinstance(filename, str) or not filename:
+        raise ValueError("production inventory file name is missing")
+    path = resolve_within(
+        sbom_dir / filename, sbom_dir, purpose="production inventory"
+    )
+    try:
+        raw = path.read_bytes()
+    except OSError as error:
+        raise ValueError(f"unable to read {filename}: {error}") from error
+    digest = hashlib.sha256(raw).hexdigest()
+    recorded = ref.get("sha256")
+    if digest != recorded:
+        raise ValueError(
+            f"production inventory {filename} sha256 {digest} does not match "
+            f"the index record {recorded}"
+        )
+    try:
+        document = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"{filename}: invalid inventory JSON: {error}") from error
+    if not isinstance(document, dict):
+        raise ValueError(f"{filename}: production inventory must be a JSON object")
+    return document
 
 
 def verify_inventory_against_source(
@@ -85,11 +123,9 @@ def verify_inventory_against_source(
         if not isinstance(ref, dict) or not isinstance(ref.get("file"), str):
             continue
         try:
-            document = load_json(sbom_dir / ref["file"], root=sbom_dir)
+            document = _inventory_document_for_source_pass(sbom_dir, ref)
         except ValueError as error:
             errors.append(str(error))
-            continue
-        if not isinstance(document, dict):
             continue
         try:
             expected = inventory_source.build_inventory_from_source(

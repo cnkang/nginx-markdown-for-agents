@@ -248,11 +248,15 @@ jobs:
         shell: bash
 
       - name: Run soak qualification gate
+        env:
+          SOAK_VERSION: ${{ steps.soak-manifest.outputs.version }}
         run: |
           set -euo pipefail
           test -x "${NGINX_BIN}"
           test -f "${MODULE_SO}"
-          make test-e2e-rust-soak
+          make test-e2e-rust-soak \
+            SOAK_MANIFEST="artifacts/release/${SOAK_VERSION}/short-soak-scenario-manifest.json" \
+            SOAK_RECORD="artifacts/release/${SOAK_VERSION}/soak-qualification-record.json"
         shell: bash
 
       - name: Remove weekly soak build artifacts

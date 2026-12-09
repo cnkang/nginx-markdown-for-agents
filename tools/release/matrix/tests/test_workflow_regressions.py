@@ -279,6 +279,13 @@ def test_weekly_soak_manifest_tracks_the_current_cargo_release_version() -> None
     assert release_prefix + "soak-qualification-record.json" in upload["with"][
         "path"
     ]
+    gate = _step_by_name(job["steps"], "Run soak qualification gate")
+    assert gate["env"]["SOAK_VERSION"] == (
+        "${{ steps.soak-manifest.outputs.version }}"
+    )
+    assert "SOAK_MANIFEST=" in gate["run"]
+    assert "SOAK_RECORD=" in gate["run"]
+    assert "artifacts/release/${SOAK_VERSION}/" in gate["run"]
 
 
 def test_nightly_sanitizer_policy_excluded_rows_report_not_run() -> None:

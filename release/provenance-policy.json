@@ -203,7 +203,7 @@
     "format": "SPDX JSON (spdx-json)",
     "producer": "anchore/sbom-action (supply-chain.yml sbom job) or syft",
     "binding": "SBOM digest bound to the artifact digest in sbom-index.json; SBOM covers the built artifact's dependency tree",
-    "production_rust_inventory": "Binary module artifacts additionally bind rust-production-inventory.json (cargo metadata production closure) so statically linked crates such as blake3 and brotli-decompressor are not omitted when the ELF scanner returns only OS packages",
+    "production_rust_inventory": "Binary module artifacts additionally bind one rust-production-inventory-<arch>.json per architecture family (x86_64 and aarch64). sbom-index.json names each file. The document is the cargo metadata production closure, so statically linked crates such as blake3 and brotli-decompressor are not omitted when the ELF scanner returns only OS packages",
     "verification_commands": [
       "make supply-chain-sbom",
       "make release-sbom-index-check"
