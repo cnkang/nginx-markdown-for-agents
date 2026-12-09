@@ -34,9 +34,10 @@ def test_sbom_index_generate_binds_rust_production_inventory() -> None:
     next_target = makefile.find("\ntest-", start + 1)
     body = makefile[start:next_target] if next_target > 0 else makefile[start:]
     assert "generate_rust_production_inventory.py" in body
-    assert "--production-inventory" in body
-    assert "--target" in body
-    assert "rust-production-inventory.json" in body
+    assert "--production-inventory-dir" in body
+    assert "--arch" in body
+    assert "--feature-manifest" in body
+    assert "rust-production-inventory-$${arch}.json" in body
     inventory = (
         REPO_ROOT / "tools" / "release" / "gates" / "generate_rust_production_inventory.py"
     )
@@ -69,3 +70,27 @@ def test_sbom_gate_fails_closed_on_missing_manifest() -> None:
     assert "manifest artifact is missing" in body
     assert "no artifact produced an SBOM" in body
     assert "sbom-index.json" in body
+
+
+def test_sbom_rehearsal_runs_on_the_final_metadata_dispatch() -> None:
+    """A final-metadata dispatch must exercise the same SBOM path as a tag."""
+    text = _workflow()
+    start = text.index("Install Rust toolchain for the SBOM inventory")
+    upload = text.index("Upload to GitHub Release (tag push)")
+    body = text[start:upload]
+    dispatch_condition = (
+        "github.event_name == 'workflow_dispatch' "
+        "&& inputs.qualification_versions == '' && inputs.final_metadata"
+    )
+    # Toolchain, syft, generation, and evidence upload all share it.
+    assert body.count(dispatch_condition) >= 4
+    assert "${RUST_TOOLCHAIN}" in body
+
+
+def test_dispatch_checkout_precedes_the_artifact_downloads() -> None:
+    """The rehearsal needs the tree, and a later checkout could disturb assets."""
+    text = _workflow()
+    publish = text.index("  publish:\n    name: Publish")
+    checkout = text.index("Check out build inputs (dispatch rehearsal)", publish)
+    first_download = text.index("Download all DEB artifacts", publish)
+    assert checkout < first_download

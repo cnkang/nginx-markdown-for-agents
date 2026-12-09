@@ -1737,7 +1737,8 @@ release-evidence-manifest-check:
 # FEATURE_MANIFEST and ABI_VERSION make the gate compare the index against the
 # checked-out build inputs instead of trusting the index's own claims.  The
 # publication job passes the feature manifest; ABI_VERSION defaults to the
-# value in the generated header.
+# value in the generated header.  CARGO_LOCK pins every crate identity in the
+# production inventory to the resolution the build used.
 release-sbom-index-check:
 	@test -n "$(SBOM_INDEX)" || { echo "ERROR: SBOM_INDEX is required" >&2; exit 2; }
 	@test -n "$(RELEASE_MANIFEST)" || { echo "ERROR: RELEASE_MANIFEST is required" >&2; exit 2; }
@@ -1750,26 +1751,32 @@ release-sbom-index-check:
 		--candidate-sha "$(CANDIDATE_SHA)" \
 		$(if $(FEATURE_MANIFEST),--feature-manifest "$(FEATURE_MANIFEST)") \
 		--expected-abi-version "$(ABI_VERSION)" \
-		$(if $(SBOM_DIR),--sbom-dir "$(SBOM_DIR)")
+		$(if $(SBOM_DIR),--sbom-dir "$(SBOM_DIR)") \
+		--cargo-lock "$(if $(CARGO_LOCK),$(CARGO_LOCK),components/rust-converter/Cargo.lock)"
 
 # ABI_VERSION defaults to MARKDOWN_ABI_VERSION in the generated header.
 ABI_VERSION ?= $(shell sed -n 's/.*MARKDOWN_ABI_VERSION \([0-9][0-9]*\).*/\1/p' components/rust-converter/include/markdown_converter.h | head -1)
 
 # release-sbom-index-generate: Bind the SPDX files produced for a release.
 # Binary module artifacts also require the build-resolved Rust production
-# inventory (SBOM-INV-01).  Pass PRODUCTION_INVENTORY or let the target
-# generate rust-production-inventory.json inside SBOM_DIR.
+# inventory (SBOM-INV-01).  The closure differs per architecture, so the target
+# emits one inventory per family (each covering both libc variants) unless
+# PRODUCTION_INVENTORY_DIR points at pre-generated documents.
 release-sbom-index-generate:
 	@test -n "$(SBOM_ARTIFACTS)" || { echo "ERROR: SBOM_ARTIFACTS is required" >&2; exit 2; }
 	@test -n "$(SBOM_DIR)" || { echo "ERROR: SBOM_DIR is required" >&2; exit 2; }
 	@test -n "$(RELEASE_MANIFEST)" || { echo "ERROR: RELEASE_MANIFEST is required" >&2; exit 2; }
 	@test -n "$(ABI_VERSION)" || { echo "ERROR: ABI_VERSION could not be derived; pass the built ABI version explicitly" >&2; exit 2; }
+	@test -n "$(FEATURE_MANIFEST)" || { echo "ERROR: FEATURE_MANIFEST is required; the inventory feature set comes from it" >&2; exit 2; }
 	@mkdir -p "$(SBOM_DIR)"
-	@if [ -z "$(PRODUCTION_INVENTORY)" ]; then \
-		python3 tools/release/gates/generate_rust_production_inventory.py \
-			--candidate-sha "$(CANDIDATE_SHA)" \
-			--target "$(if $(RUST_PRODUCTION_TARGET),$(RUST_PRODUCTION_TARGET),x86_64-unknown-linux-gnu)" \
-			--output "$(SBOM_DIR)/rust-production-inventory.json"; \
+	@if [ -z "$(PRODUCTION_INVENTORY_DIR)" ]; then \
+		for arch in x86_64 aarch64; do \
+			python3 tools/release/gates/generate_rust_production_inventory.py \
+				--candidate-sha "$(CANDIDATE_SHA)" \
+				--arch "$${arch}" \
+				--feature-manifest "$(FEATURE_MANIFEST)" \
+				--output "$(SBOM_DIR)/rust-production-inventory-$${arch}.json" || exit 1; \
+		done; \
 	fi
 	python3 tools/release/gates/generate_sbom_index.py \
 		--root "$(if $(SBOM_ROOT),$(SBOM_ROOT),.)" \
@@ -1782,7 +1789,7 @@ release-sbom-index-generate:
 		--workflow "$(GITHUB_WORKFLOW)" \
 		--run-id "$(GITHUB_RUN_ID)" \
 		--attempt "$(GITHUB_RUN_ATTEMPT)" \
-		--production-inventory "$(if $(PRODUCTION_INVENTORY),$(PRODUCTION_INVENTORY),$(SBOM_DIR)/rust-production-inventory.json)" \
+		--production-inventory-dir "$(if $(PRODUCTION_INVENTORY_DIR),$(PRODUCTION_INVENTORY_DIR),$(SBOM_DIR))" \
 		--output "$(SBOM_INDEX)"
 
 # test-rust-fuzz-qualification: Pre-freeze fuzz qualification gate.

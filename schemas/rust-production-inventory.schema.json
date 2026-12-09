@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/cnkang/nginx-markdown-for-agents/schemas/rust-production-inventory.schema.json",
   "title": "Rust Production Dependency Inventory",
-  "description": "Build-resolved Normal (runtime) dependency closure of nginx-markdown-converter from cargo metadata --locked. Not an ELF extraction and not the entire Cargo.lock.",
+  "description": "Build-resolved Normal (runtime) dependency closure of nginx-markdown-converter from cargo metadata --locked, for one architecture family. Not an ELF extraction and not the entire Cargo.lock. Version 2 records every covered target triple and a digest over the package identities, because the closure differs between x86_64 and aarch64.",
   "type": "object",
   "required": [
     "schema_version",
@@ -10,12 +10,14 @@
     "candidate_sha",
     "package",
     "features",
+    "targets",
     "package_count",
+    "closure_sha256",
     "packages"
   ],
   "additionalProperties": false,
   "properties": {
-    "schema_version": {"const": 1},
+    "schema_version": {"const": 2},
     "inventory_kind": {"const": "rust-production-closure"},
     "candidate_sha": {
       "type": "string",
@@ -23,8 +25,24 @@
     },
     "package": {"const": "nginx-markdown-converter"},
     "features": {"type": "string", "minLength": 1},
-    "target": {"type": "string", "minLength": 1},
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "x86_64-unknown-linux-gnu",
+          "aarch64-unknown-linux-gnu",
+          "x86_64-unknown-linux-musl",
+          "aarch64-unknown-linux-musl"
+        ]
+      }
+    },
     "package_count": {"type": "integer", "minimum": 1},
+    "closure_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "packages": {
       "type": "array",
       "minItems": 1,

@@ -38,36 +38,47 @@ from tools.lib.path_validation import (  # noqa: E402
     validate_read_path,
     validate_write_path_within_root,
 )
+from tools.release.gates.feature_manifest_digest import (  # noqa: E402
+    calculate_feature_manifest_digest,
+    canonical_feature_set,
+)
+from tools.release.gates.sbom_index import (  # noqa: E402
+    INVENTORY_FAMILIES,
+    INVENTORY_SCHEMA_VERSION,
+    INVENTORY_TARGETS,
+    closure_digest,
+)
 
 CONVERTER_MANIFEST = (
     REPO_ROOT / "components" / "rust-converter" / "Cargo.toml"
 )
-DEFAULT_FEATURES = "prune_noise_regions,streaming"
-DEFAULT_TARGET = "x86_64-unknown-linux-gnu"
+# The release feature set has one source: the canonical official-build feature
+# manifest module.  The generator never accepts an arbitrary feature string.
+DEFAULT_FEATURES = canonical_feature_set()
 # Return matching constants so taint analysis cannot treat CLI strings as
 # subprocess arguments after validation (Sonar pythonsecurity:S8705).
 ALLOWED_FEATURE_SETS = (DEFAULT_FEATURES,)
-ALLOWED_TARGETS = (
-    DEFAULT_TARGET,
-    "aarch64-unknown-linux-gnu",
-    "x86_64-unknown-linux-musl",
-    "aarch64-unknown-linux-musl",
-)
+DEFAULT_FAMILY = "x86_64"
 CANDIDATE_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 def _validate_features(features: str) -> str:
     for allowed in ALLOWED_FEATURE_SETS:
         if features == allowed:
-            return allowed
+            return features
     raise ValueError(f"unsupported --features value: {features!r}")
 
 
-def _validate_target(target: str) -> str:
-    for allowed in ALLOWED_TARGETS:
-        if target == allowed:
-            return allowed
-    raise ValueError(f"unsupported --target triple: {target!r}")
+def _validate_family(family: str) -> str:
+    for allowed in INVENTORY_FAMILIES:
+        if family == allowed:
+            return family
+    raise ValueError(f"unsupported --arch value: {family!r}")
+
+
+def family_targets(family: str) -> list[str]:
+    """Return the verified target triples one architecture family covers."""
+    return sorted(INVENTORY_TARGETS[_validate_family(family)])
 
 
 def _validate_candidate_sha(candidate_sha: str) -> str:
@@ -112,24 +123,20 @@ def _require_converter_manifest(manifest: pathlib.Path) -> None:
 
 
 def _cargo_metadata_argv(features: str, target: str) -> list[str]:
-    """Build cargo metadata argv from allowlisted string literals only.
+    """Build cargo metadata argv for one allowlisted target triple.
 
     Feature and target values are selected by equality against constants and
-    then re-stated as literals in each branch so CLI/agentic input never enters
-    subprocess argv (pythonsecurity:S8705). The manifest is always
-    CONVERTER_MANIFEST.
+    then re-stated as literals so CLI input never enters subprocess argv
+    (pythonsecurity:S8705). The manifest is always CONVERTER_MANIFEST.
     """
     cargo = shutil.which("cargo")
     if cargo is None:
         raise ValueError("cargo executable not found on PATH")
     _validate_features(features)
-    _validate_target(target)
-    # Re-state allowlisted literals per branch (do not reuse CLI strings).
-    if features == DEFAULT_FEATURES:
-        feature_flag = "prune_noise_regions,streaming"
-    else:  # pragma: no cover - validated above
-        raise ValueError(f"unsupported --features value: {features!r}")
-    if target == DEFAULT_TARGET:
+    # Use the module constant, never the CLI string, so argv and the recorded
+    # feature set cannot diverge when the canonical manifest changes.
+    feature_flag = DEFAULT_FEATURES
+    if target == "x86_64-unknown-linux-gnu":
         platform_flag = "x86_64-unknown-linux-gnu"
     elif target == "aarch64-unknown-linux-gnu":
         platform_flag = "aarch64-unknown-linux-gnu"
@@ -137,8 +144,8 @@ def _cargo_metadata_argv(features: str, target: str) -> list[str]:
         platform_flag = "x86_64-unknown-linux-musl"
     elif target == "aarch64-unknown-linux-musl":
         platform_flag = "aarch64-unknown-linux-musl"
-    else:  # pragma: no cover - validated above
-        raise ValueError(f"unsupported --target triple: {target!r}")
+    else:
+        raise ValueError(f"unsupported target triple: {target!r}")
     return [
         cargo,
         "metadata",
@@ -246,14 +253,39 @@ def production_packages(
     return [produced[key] for key in sorted(produced)]
 
 
+def _assert_equivalent_closures(
+    closures: dict[str, list[dict[str, str]]], targets: list[str]
+) -> list[dict[str, str]]:
+    """Require every libc variant of one architecture to resolve identically."""
+    base = closures[targets[0]]
+    for target in targets[1:]:
+        if closures[target] != base:
+            base_set = {(row["name"], row["version"]) for row in base}
+            other = {(row["name"], row["version"]) for row in closures[target]}
+            raise ValueError(
+                f"production closure for {target} differs from {targets[0]}: "
+                f"only {targets[0]}: {sorted(base_set - other)}, "
+                f"only {target}: {sorted(other - base_set)}"
+            )
+    return base
+
+
 def build_inventory(
     *,
     candidate_sha: str,
     features: str,
-    target: str,
-    metadata: dict[str, Any],
+    family: str,
+    metadata_by_target: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
-    packages = production_packages(metadata)
+    targets = family_targets(family)
+    missing = [target for target in targets if target not in metadata_by_target]
+    if missing:
+        raise ValueError(f"cargo metadata missing for targets: {missing}")
+    closures = {
+        target: production_packages(metadata_by_target[target])
+        for target in targets
+    }
+    packages = _assert_equivalent_closures(closures, targets)
     names = {row["name"] for row in packages}
     for required in ("blake3", "brotli", "brotli-decompressor"):
         if required not in names:
@@ -275,13 +307,14 @@ def build_inventory(
             f"production inventory includes non-Linux host crates: {leaked_host}"
         )
     return {
-        "schema_version": 1,
+        "schema_version": INVENTORY_SCHEMA_VERSION,
         "inventory_kind": "rust-production-closure",
         "candidate_sha": candidate_sha,
         "package": "nginx-markdown-converter",
         "features": features,
-        "target": target,
+        "targets": targets,
         "package_count": len(packages),
+        "closure_sha256": closure_digest(packages),
         "packages": packages,
     }
 
@@ -291,13 +324,22 @@ def build_parser() -> argparse.ArgumentParser:
         description="Generate the official Rust production dependency inventory."
     )
     parser.add_argument("--candidate-sha", required=True)
+    parser.add_argument(
+        "--arch",
+        default=DEFAULT_FAMILY,
+        help=(
+            "architecture family the inventory covers; each family resolves "
+            "both libc variants and requires them to agree"
+        ),
+    )
     parser.add_argument("--features", default=DEFAULT_FEATURES)
     parser.add_argument(
-        "--target",
-        default=DEFAULT_TARGET,
+        "--feature-manifest",
+        type=pathlib.Path,
+        default=None,
         help=(
-            "Rust target triple used with cargo metadata --filter-platform "
-            f"(default: {DEFAULT_TARGET})"
+            "official-build-feature-manifest.json; when given, it must match "
+            "the canonical release feature contract"
         ),
     )
     parser.add_argument(
@@ -314,15 +356,22 @@ def main(argv: list[str] | None = None) -> int:
     try:
         candidate_sha = _validate_candidate_sha(args.candidate_sha)
         features = _validate_features(args.features)
-        target = _validate_target(args.target)
+        family = _validate_family(args.arch)
+        if args.feature_manifest is not None:
+            calculate_feature_manifest_digest(
+                validate_read_path(args.feature_manifest, purpose="feature manifest")
+            )
         manifest = validate_read_path(args.manifest, purpose="Cargo.toml")
         _require_converter_manifest(manifest)
-        metadata = _run_cargo_metadata(features, target)
+        metadata_by_target = {
+            target: _run_cargo_metadata(features, target)
+            for target in family_targets(family)
+        }
         inventory = build_inventory(
             candidate_sha=candidate_sha,
             features=features,
-            target=target,
-            metadata=metadata,
+            family=family,
+            metadata_by_target=metadata_by_target,
         )
         # Pass the argparse Path straight into the validators. Do not wrap it
         # with Path(args.output) first (CWE-22 harness / Rule 33).
@@ -340,7 +389,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(
         f"Rust production inventory written: {output} "
-        f"({inventory['package_count']} package(s))"
+        f"({inventory['package_count']} package(s), {family}, "
+        f"{len(inventory['targets'])} target(s))"
     )
     return 0
 

@@ -83,51 +83,68 @@ def _entry(name: str, digest: str, **overrides) -> dict:
     return entry
 
 
-def _production_inventory_document() -> dict:
+def _production_inventory_document(family: str = "x86_64") -> dict:
+    packages = [
+        {"kind": "production", "name": "blake3", "version": "1.8.9"},
+        {"kind": "production", "name": "brotli", "version": "9.1.3"},
+        {
+            "kind": "production",
+            "name": "brotli-decompressor",
+            "version": "6.4.1",
+        },
+    ]
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "inventory_kind": "rust-production-closure",
         "candidate_sha": CANDIDATE,
         "package": "nginx-markdown-converter",
         "features": "prune_noise_regions,streaming",
-        "target": "x86_64-unknown-linux-gnu",
-        "package_count": 3,
-        "packages": [
-            {"kind": "production", "name": "blake3", "version": "1.8.9"},
-            {"kind": "production", "name": "brotli", "version": "9.1.3"},
-            {
-                "kind": "production",
-                "name": "brotli-decompressor",
-                "version": "6.4.1",
-            },
-        ],
+        "targets": sorted(sbom_index.INVENTORY_TARGETS[family]),
+        "package_count": len(packages),
+        "closure_sha256": sbom_index.closure_digest(packages),
+        "packages": packages,
     }
 
 
-def _write_production_inventory(sboms: Path) -> dict:
-    path = sboms / "rust-production-inventory.json"
+INVENTORY_FAMILIES = ("aarch64", "x86_64")
+
+
+def _write_inventory_document(
+    sboms: Path, family: str, document: dict | None = None
+) -> dict:
+    path = sboms / f"rust-production-inventory-{family}.json"
     path.write_text(
-        json.dumps(_production_inventory_document(), indent=2, sort_keys=True) + "\n",
+        json.dumps(document or _production_inventory_document(family), indent=2),
         encoding="utf-8",
     )
     return {
         "file": path.name,
         "sha256": sbom_index.sha256_file(path, root=sboms),
-        "package_count": 3,
+        "package_count": json.loads(path.read_text(encoding="utf-8"))["package_count"],
     }
 
 
-def _production_inventory_ref() -> dict:
+def _write_production_inventory(sboms: Path) -> dict:
     return {
-        "file": "rust-production-inventory.json",
-        "sha256": "4" * 64,
-        "package_count": 3,
+        family: _write_inventory_document(sboms, family)
+        for family in INVENTORY_FAMILIES
+    }
+
+
+def _production_inventory_refs() -> dict:
+    return {
+        family: {
+            "file": f"rust-production-inventory-{family}.json",
+            "sha256": "4" * 64,
+            "package_count": 3,
+        }
+        for family in INVENTORY_FAMILIES
     }
 
 
 def _index(entries: list[dict] | None = None) -> dict:
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "candidate_sha": CANDIDATE,
         "feature_manifest_digest": FEATURE_DIGEST,
         "abi_version": ABI,
@@ -136,7 +153,7 @@ def _index(entries: list[dict] | None = None) -> dict:
             "run_id": "47297663773",
             "attempt": 1,
         },
-        "production_rust_inventory": _production_inventory_ref(),
+        "production_rust_inventory": _production_inventory_refs(),
         "entries": entries
         if entries is not None
         else [
@@ -181,24 +198,29 @@ def test_dynamic_module_and_module_tarball_formats_need_inventory() -> None:
     )
 
 
+def _write_mutated_inventory(sboms: Path, mutate) -> dict:
+    """Write both family documents through one mutation and return the refs."""
+    refs = {}
+    for family in INVENTORY_FAMILIES:
+        document = _production_inventory_document(family)
+        mutate(document, family)
+        refs[family] = _write_inventory_document(sboms, family, document)
+    return refs
+
+
 def test_production_inventory_requires_brotli_canary(tmp_path: Path) -> None:
     sboms = tmp_path / "sboms"
     sboms.mkdir()
-    document = _production_inventory_document()
-    document["packages"] = [
-        row for row in document["packages"] if row["name"] != "brotli"
-    ]
-    document["package_count"] = len(document["packages"])
-    path = sboms / "rust-production-inventory.json"
-    path.write_text(
-        json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+
+    def drop_brotli(document: dict, family: str) -> None:
+        document["packages"] = [
+            row for row in document["packages"] if row["name"] != "brotli"
+        ]
+        document["package_count"] = len(document["packages"])
+        document["closure_sha256"] = sbom_index.closure_digest(document["packages"])
+
     index = _index()
-    index["production_rust_inventory"] = {
-        "file": path.name,
-        "sha256": sbom_index.sha256_file(path, root=sboms),
-        "package_count": document["package_count"],
-    }
+    index["production_rust_inventory"] = _write_mutated_inventory(sboms, drop_brotli)
     errors = _errors(index, sbom_dir=sboms)
     assert any(
         "missing required crate 'brotli'" in error for error in errors
@@ -248,7 +270,9 @@ def test_abi_binding_must_match() -> None:
 
 
 def test_feature_digest_must_match_the_expected_manifest() -> None:
-    errors = _errors(_index(), expected_feature_digest="sha256:" + "b" * 64)
+    errors = _errors(
+        _index(), expected_build={"feature_digest": "sha256:" + "b" * 64}
+    )
     assert any(
         "feature_manifest_digest" in error and "is not the expected" in error
         for error in errors
@@ -256,7 +280,7 @@ def test_feature_digest_must_match_the_expected_manifest() -> None:
 
 
 def test_abi_version_must_match_the_expected_value() -> None:
-    errors = _errors(_index(), expected_abi_version=ABI + 1)
+    errors = _errors(_index(), expected_build={"abi_version": ABI + 1})
     assert any(
         "abi_version" in error and "is not the expected" in error
         for error in errors
@@ -267,8 +291,7 @@ def test_expected_binding_values_accept_a_matching_index() -> None:
     assert (
         _errors(
             _index(),
-            expected_feature_digest=FEATURE_DIGEST,
-            expected_abi_version=ABI,
+            expected_build={"feature_digest": FEATURE_DIGEST, "abi_version": ABI},
         )
         == []
     )
@@ -383,11 +406,7 @@ def test_generator_binds_every_artifact(tmp_path: Path) -> None:
         (sboms / f"{row['filename']}.spdx.json").write_text(
             json.dumps(SPDX), encoding="utf-8"
         )
-    inventory_path = sboms / "rust-production-inventory.json"
-    inventory_path.write_text(
-        json.dumps(_production_inventory_document(), indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    _write_production_inventory(sboms)
     feature_manifest = tmp_path / "feature.json"
     feature_manifest.write_text(
         json.dumps({"prune_noise_regions": True, "streaming": True}), encoding="utf-8"
@@ -398,10 +417,10 @@ def test_generator_binds_every_artifact(tmp_path: Path) -> None:
         artifacts_dir=artifacts,
         sboms_dir=sboms,
         binding=_binding(),
-        production_inventory_path=inventory_path,
+        production_inventory_dir=sboms,
     )
     assert len(index["entries"]) == 2
-    assert "production_rust_inventory" in index
+    assert set(index["production_rust_inventory"]) == {"aarch64", "x86_64"}
     assert sbom_index.validate_index(
         index,
         manifest,
@@ -606,3 +625,131 @@ def test_artifact_identity_mismatch_is_rejected() -> None:
     index["entries"][0]["artifact_identity"] = "deb/1.30.7/amd64"
     errors = _errors(index)
     assert any("artifact_identity does not match" in error for error in errors)
+
+
+LOCK_PACKAGES = frozenset(
+    {
+        ("blake3", "1.8.9"),
+        ("brotli", "9.1.3"),
+        ("brotli-decompressor", "6.4.1"),
+    }
+)
+
+
+def _inventory_errors(tmp_path: Path, mutate, **kwargs) -> list[str]:
+    sboms = tmp_path / "sboms"
+    sboms.mkdir()
+    index = _index()
+    index["production_rust_inventory"] = _write_mutated_inventory(sboms, mutate)
+    kwargs.setdefault("expected_candidate_sha", CANDIDATE)
+    return sbom_index.validate_index(
+        index, _manifest(), sbom_dir=sboms, **kwargs
+    )
+
+
+def test_inventory_versions_must_exist_in_the_converter_lockfile(
+    tmp_path: Path,
+) -> None:
+    """Correct names with invented versions must not pass (SBOM-INV-01)."""
+
+    def wrong_version(document: dict, family: str) -> None:
+        for row in document["packages"]:
+            if row["name"] == "blake3":
+                row["version"] = "1.8.99"
+        document["closure_sha256"] = sbom_index.closure_digest(document["packages"])
+
+    errors = _inventory_errors(
+        tmp_path, wrong_version, expected_build={"lock_packages": LOCK_PACKAGES}
+    )
+    assert any("Cargo.lock does not resolve" in error for error in errors)
+    assert any("('blake3', '1.8.99')" in error for error in errors)
+
+
+def test_inventory_rejects_duplicate_package_identity(tmp_path: Path) -> None:
+    def duplicate(document: dict, family: str) -> None:
+        document["packages"].append(dict(document["packages"][0]))
+        document["package_count"] = len(document["packages"])
+        document["closure_sha256"] = sbom_index.closure_digest(document["packages"])
+
+    errors = _inventory_errors(tmp_path, duplicate)
+    assert any("repeats the package identity" in error for error in errors)
+
+
+def test_inventory_targets_must_match_the_architecture(tmp_path: Path) -> None:
+    def retarget(document: dict, family: str) -> None:
+        document["targets"] = ["x86_64-unknown-linux-gnu"]
+
+    errors = _inventory_errors(tmp_path, retarget)
+    assert any("closure targets" in error for error in errors)
+
+
+def test_inventory_features_must_match_the_official_build(tmp_path: Path) -> None:
+    def fewer_features(document: dict, family: str) -> None:
+        document["features"] = "streaming"
+
+    errors = _inventory_errors(
+        tmp_path,
+        fewer_features,
+        expected_build={"features": "prune_noise_regions,streaming"},
+    )
+    assert any("official build feature set" in error for error in errors)
+
+
+def test_inventory_closure_digest_must_match_its_packages(tmp_path: Path) -> None:
+    def stale_digest(document: dict, family: str) -> None:
+        document["packages"][0]["version"] = "9.9.9"
+
+    errors = _inventory_errors(tmp_path, stale_digest)
+    assert any("closure_sha256 does not match" in error for error in errors)
+
+
+def test_inventory_rejects_dev_only_crates(tmp_path: Path) -> None:
+    def leak_proptest(document: dict, family: str) -> None:
+        document["packages"].append(
+            {"kind": "production", "name": "proptest", "version": "1.12.0"}
+        )
+        document["package_count"] = len(document["packages"])
+        document["closure_sha256"] = sbom_index.closure_digest(document["packages"])
+
+    errors = _inventory_errors(tmp_path, leak_proptest)
+    assert any("non-production crates" in error for error in errors)
+
+
+def test_inventory_schema_version_is_enforced(tmp_path: Path) -> None:
+    def old_version(document: dict, family: str) -> None:
+        document["schema_version"] = 1
+
+    errors = _inventory_errors(tmp_path, old_version)
+    assert any("schema_version must be 2" in error for error in errors)
+
+
+def test_inventory_for_every_binary_architecture_is_required() -> None:
+    """An aarch64 artifact without an aarch64 closure must fail closed."""
+    index = _index()
+    del index["production_rust_inventory"]["aarch64"]
+    errors = _errors(index)
+    assert any(
+        "missing the architecture families" in error for error in errors
+    )
+
+
+def test_legacy_single_inventory_reference_is_rejected() -> None:
+    index = _index()
+    index["production_rust_inventory"] = {
+        "file": "rust-production-inventory.json",
+        "sha256": "4" * 64,
+        "package_count": 3,
+    }
+    errors = _errors(index)
+    assert any("unknown architecture keys" in error for error in errors)
+
+
+def test_binary_artifact_without_a_known_architecture_is_rejected() -> None:
+    manifest = _manifest()
+    index = _index()
+    for row in manifest["packages"]:
+        row.pop("arch", None)
+    errors = sbom_index.validate_index(
+        index, manifest, expected_candidate_sha=CANDIDATE
+    )
+    assert any("no known architecture" in error for error in errors)
