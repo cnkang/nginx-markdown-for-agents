@@ -25,6 +25,7 @@ from tools.release.gates.feature_manifest_digest import (  # noqa: E402
     calculate_feature_manifest_digest,
     canonical_feature_set,
 )
+from tools.lib.path_validation import validate_filename_strict  # noqa: E402
 from tools.release.gates.sbom_index import (  # noqa: E402
     INVENTORY_FAMILIES,
     load_json,
@@ -81,11 +82,17 @@ def _inventory_document_for_source_pass(
     filename = ref.get("file")
     if not isinstance(filename, str) or not filename:
         raise ValueError("production inventory file name is missing")
-    path = resolve_within(
-        sbom_dir / filename, sbom_dir, purpose="production inventory"
+    safe_name = validate_filename_strict(
+        filename, purpose="production inventory file"
     )
+    path = resolve_within(
+        sbom_dir / safe_name, sbom_dir, purpose="production inventory"
+    )
+    # path is confined to sbom_dir by resolve_within (realpath plus
+    # commonpath). The analyzer cannot model that helper
+    # (pythonsecurity:S2083, pythonsecurity:S8707).
     try:
-        raw = path.read_bytes()
+        raw = path.read_bytes()  # NOSONAR
     except OSError as error:
         raise ValueError(f"unable to read {filename}: {error}") from error
     digest = hashlib.sha256(raw).hexdigest()
