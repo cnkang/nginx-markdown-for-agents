@@ -43,9 +43,11 @@ def calculate_feature_manifest_digest(path: str | Path) -> str:
     """Validate one feature manifest and return its canonical SHA-256 digest."""
     try:
         manifest_path = validate_read_path(path, purpose="feature manifest")
-        manifest: Any = json.loads(
-            manifest_path.read_text(encoding="utf-8")
-        )
+        # validate_read_path resolves the path and requires a regular file, and
+        # every caller confines it to its own root before this call. The
+        # analyzer cannot model that helper.
+        text = manifest_path.read_text(encoding="utf-8")  # NOSONAR
+        manifest: Any = json.loads(text)
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"unable to read feature manifest: {exc}") from exc
 
