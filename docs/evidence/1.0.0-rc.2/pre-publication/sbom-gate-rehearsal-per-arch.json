@@ -66,6 +66,7 @@
     "syft": "syft 1.57.2"
   },
   "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+  "index_file": "sboms/sbom-index.per-arch-rehearsal.json",
   "index_sha256": "3541e2b33eb893f1887261512cfbd7c95b3bdf07b30ff0b8ccd39bfabca4b345",
   "limits": [
     "Not an authoritative CI run: the release workflow did not execute this path.",
@@ -105,5 +106,6 @@
   "record": "sbom-gate-rehearsal-per-architecture",
   "release": "v1.0.0-rc.1",
   "source_tree": "git archive v1.0.0-rc.1 (3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f)",
+  "spdx_inputs": "Not retained. The index binds each sboms/<artifact>.spdx.json by digest; regenerate those inputs with syft as the README describes, then rerun make release-sbom-index-check.",
   "tool_tree": "working tree on dev/wip-1.0.0-week3-rc-observation (uncommitted SBOM-INV-01 per-architecture change)"
 }

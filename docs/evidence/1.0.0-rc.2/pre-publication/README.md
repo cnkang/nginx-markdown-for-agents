@@ -14,6 +14,9 @@ freeze.
 |------|-------|
 | `sbom-gate-rehearsal.json` | The first SBOM index binding for six RC.1 assets, per-artifact package counts, the negative cases that were blocked, and finding `SBOM-INV-01` |
 | `sbom-gate-rehearsal-per-arch.json` | The current rehearsal. Binds one production Rust inventory per architecture, records the closure digests, and lists five fail-closed probes run against the real artifact set |
+| `sboms/sbom-index.per-arch-rehearsal.json` | The index the record describes. Its digest is `index_sha256` in the record, and its inventory references resolve to the two files below |
+| `sboms/rust-production-inventory-x86_64.json` | The 51-crate x86_64 closure, covering both libc targets, with its closure digest |
+| `sboms/rust-production-inventory-aarch64.json` | The 49-crate aarch64 closure, covering both libc targets, with its closure digest |
 | `sboms/sbom-index.json` | Historical binding index from the first rehearsal. It does not carry `production_rust_inventory`. Revalidation under the current gate fails closed on `schema_version` |
 | `sboms/rust-production-inventory.local-rehearsal.json` | Historical single inventory for candidate `3c123851` (`--filter-platform x86_64-unknown-linux-gnu`). Superseded by the per-architecture documents |
 | `sboms/sbom-index.local-rehearsal-with-inventory.json` | Historical six-artifact index in the single-inventory shape. Kept as the record of that step, not as a valid index |
