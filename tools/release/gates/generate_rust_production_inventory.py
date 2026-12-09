@@ -400,12 +400,13 @@ def main(argv: list[str] | None = None) -> int:
             purpose="inventory",
         )
         output.parent.mkdir(parents=True, exist_ok=True)
-    except ValueError as error:
+        output.write_text(
+            json.dumps(inventory, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+    except (ValueError, OSError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    output.write_text(
-        json.dumps(inventory, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
     print(
         f"Rust production inventory written: {output} "
         f"({inventory['package_count']} package(s), {family}, "

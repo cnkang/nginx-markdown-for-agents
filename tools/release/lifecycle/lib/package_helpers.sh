@@ -16,9 +16,13 @@ verify_artifact_sha256() {
     local artifact_name line
 
     artifact_name="$(basename "${artifact_file}")"
+    # Debian 12 mawk 1.3.4.20200120 has no {n} intervals, so the digest
+    # length is checked separately from the hexadecimal character class.
     line="$(awk -v file="${artifact_name}" '
         $2 == file {
-            if ($0 ~ /^[0-9a-fA-F]{64}[[:space:]]+( |\*)?[^[:space:]]+$/) {
+            digest = $1
+            if (length(digest) == 64 && digest ~ /^[0-9a-fA-F]+$/ &&
+                $0 ~ /^[0-9a-fA-F]+[[:space:]]+( |\*)?[^[:space:]]+$/) {
                 print
                 count++
             }

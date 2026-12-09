@@ -61,7 +61,10 @@ from lib.path_validation import (  # noqa: E402
 from lib.executable_validation import (  # noqa: E402
     resolve_approved_executable,
 )
-DEFAULT_RELEASE_VERSION = "1.0.0-rc.1"
+from release.gates.generate_soak_scenario_manifest import (  # noqa: E402
+    converter_package_version,
+)
+DEFAULT_RELEASE_VERSION = converter_package_version()
 DEFAULT_MANIFEST = (
     REPO_ROOT / "artifacts" / "release" / DEFAULT_RELEASE_VERSION
     / "short-soak-scenario-manifest.json"

@@ -8,12 +8,12 @@ import json
 import math
 import re
 import sys
+import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SCOPE = REPO_ROOT / "release" / "scope" / "short-soak-scope.json"
-DEFAULT_VERSION = "1.0.0-rc.1"
 MANIFEST_NAME = "short-soak-scenario-manifest.json"
 SCENARIO_IDS = ("small", "medium", "large")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -29,6 +29,28 @@ from lib.path_validation import (  # noqa: E402
     validate_write_path_within_root,
 )
 from lib.semver import SEMVER_PATTERN  # noqa: E402
+
+
+def converter_package_version() -> str:
+    """Return the converter package version that names soak artifact paths.
+
+    The weekly workflow and this generator must share one version. A hardcoded
+    release string drifts after a version bump and leaves the gate reading a
+    directory the bump no longer writes.
+    """
+    cargo = REPO_ROOT / "components" / "rust-converter" / "Cargo.toml"
+    with cargo.open("rb") as handle:
+        document = tomllib.load(handle)
+    package = document.get("package")
+    version = package.get("version") if isinstance(package, dict) else None
+    if not isinstance(version, str) or SEMVER_PATTERN.fullmatch(version) is None:
+        raise ValueError(
+            f"converter package version is not a release version: {version!r}"
+        )
+    return version
+
+
+DEFAULT_VERSION = converter_package_version()
 
 
 def _load_json(path: Path) -> dict:

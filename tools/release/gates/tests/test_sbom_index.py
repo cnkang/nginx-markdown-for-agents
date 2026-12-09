@@ -10,6 +10,7 @@ digest, a wrong candidate SHA, and a broken provenance binding.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -924,6 +925,142 @@ def test_legacy_single_inventory_reference_is_rejected() -> None:
     }
     errors = _errors(index)
     assert any("unknown architecture keys" in error for error in errors)
+
+
+def test_filename_token_does_not_override_an_explicit_binary_format() -> None:
+    name = (
+        "nginx-module-markdown-for-agents_1.0.0-source-preview_"
+        "nginx-1.26.0_amd64.deb"
+    )
+    assert sbom_index.artifact_needs_production_inventory(
+        name, {"format": "deb"}
+    )
+    assert not sbom_index.artifact_needs_production_inventory(
+        name, {"format": "source"}
+    )
+
+
+def test_duplicate_inventory_targets_are_rejected(tmp_path: Path) -> None:
+    def duplicate(document: dict, family: str) -> None:
+        document["targets"] = list(document["targets"]) + [document["targets"][0]]
+
+    errors = _inventory_errors(tmp_path, duplicate)
+    assert any("targets must be unique" in error for error in errors)
+
+
+def test_supplied_empty_or_null_inventory_map_is_rejected() -> None:
+    empty = _index()
+    empty["production_rust_inventory"] = {}
+    null_map = _index()
+    null_map["production_rust_inventory"] = None
+    assert any("when supplied" in error for error in _errors(empty))
+    assert any("when supplied" in error for error in _errors(null_map))
+
+
+def test_omitted_inventory_is_valid_without_binary_artifacts() -> None:
+    artifacts = {
+        "src.tar.gz": {
+            "filename": "src.tar.gz",
+            "format": "source",
+            "arch": "amd64",
+        }
+    }
+    errors: list[str] = []
+    sbom_index._validate_index_inventory(
+        {"entries": [{"artifact": "src.tar.gz"}]},
+        seen_artifacts={"src.tar.gz"},
+        artifacts=artifacts,
+        sbom_dir=None,
+        expectation={"candidate_sha": CANDIDATE},
+        errors=errors,
+    )
+    assert errors == []
+
+
+def test_manifest_commit_must_match_the_candidate() -> None:
+    manifest = _manifest()
+    manifest["git"] = {"commit": OTHER_CANDIDATE}
+    errors = sbom_index.validate_index(
+        _index(), manifest, expected_candidate_sha=CANDIDATE
+    )
+    assert any("git.commit" in error for error in errors)
+    manifest["git"]["commit"] = CANDIDATE
+    assert sbom_index.validate_index(
+        _index(), manifest, expected_candidate_sha=CANDIDATE
+    ) == []
+
+
+def test_pre_generated_inventory_is_staged_beside_the_sboms(tmp_path: Path) -> None:
+    inventory_dir = tmp_path / "inventories"
+    sboms = tmp_path / "sboms"
+    inventory_dir.mkdir()
+    sboms.mkdir()
+    family = "x86_64"
+    source = inventory_dir / f"rust-production-inventory-{family}.json"
+    source.write_text(
+        json.dumps(_production_inventory_document(family)), encoding="utf-8"
+    )
+    ref = sbom_index._inventory_ref(
+        family, inventory_dir, stage_dir=sboms
+    )
+    staged = sboms / ref["file"]
+    assert staged.is_file()
+    assert ref["sha256"] == sbom_index.sha256_file(staged, root=sboms)
+    same = sbom_index._inventory_ref(family, sboms, stage_dir=sboms)
+    assert same["file"] == ref["file"]
+    assert same["sha256"] == ref["sha256"]
+
+
+def test_source_pass_rejects_bytes_outside_the_index_digest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sboms = tmp_path / "sboms"
+    sboms.mkdir()
+    ref = _write_inventory_document(sboms, "x86_64")
+    path = sboms / ref["file"]
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["closure_sha256"] = "c" * 64
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+    def echo_closure(**kwargs: str) -> dict:
+        return {"closure_sha256": "c" * 64}
+
+    monkeypatch.setattr(
+        validator_cli.inventory_source,
+        "build_inventory_from_source",
+        echo_closure,
+    )
+    errors = validator_cli.verify_inventory_against_source(
+        {"production_rust_inventory": {"x86_64": ref}},
+        sbom_dir=sboms,
+        candidate_sha=CANDIDATE,
+    )
+    assert any("sha256" in error for error in errors)
+    assert not any("checked-out build" in error for error in errors)
+
+
+def test_cargo_lock_rejects_a_non_table_package_row(tmp_path: Path) -> None:
+    lock = tmp_path / "Cargo.lock"
+    lock.write_text(
+        'version = 3\npackage = ["not-a-row"]\n', encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="not a table"):
+        validator_cli.load_lock_packages(lock, root=tmp_path)
+
+
+def test_inventory_file_schema_is_a_basename() -> None:
+    schema_path = (
+        Path(__file__).resolve().parents[4] / "schemas" / "sbom-index.schema.json"
+    )
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    pattern = schema["properties"]["production_rust_inventory"][
+        "additionalProperties"
+    ]["properties"]["file"]["pattern"]
+    assert re.fullmatch(pattern, "rust-production-inventory-x86_64.json")
+    assert (
+        re.fullmatch(pattern, "inventories/rust-production-inventory-x86_64.json")
+        is None
+    )
 
 
 def test_binary_artifact_without_a_known_architecture_is_rejected() -> None:

@@ -215,6 +215,55 @@ def test_feature_manifest_must_match_the_release_contract(tmp_path: Path) -> Non
     assert not output.exists()
 
 
+def test_filesystem_errors_use_the_cli_handler(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    missing = tmp_path / "missing-feature-manifest.json"
+    output = tmp_path / "out.json"
+    assert (
+        gen.main(
+            [
+                "--candidate-sha",
+                "b" * 40,
+                "--feature-manifest",
+                str(missing),
+                "--output",
+                str(output),
+            ]
+        )
+        == 1
+    )
+    error = capsys.readouterr().err
+    assert error.startswith("ERROR:")
+    assert "Traceback" not in error
+    assert not output.exists()
+
+    monkeypatch.setattr(
+        gen,
+        "build_inventory_from_source",
+        lambda **kwargs: {"package_count": 1, "targets": []},
+    )
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_text("x", encoding="utf-8")
+    blocked = blocker / "inventory.json"
+    assert (
+        gen.main(
+            [
+                "--candidate-sha",
+                "b" * 40,
+                "--output",
+                str(blocked),
+            ]
+        )
+        == 1
+    )
+    error = capsys.readouterr().err
+    assert error.startswith("ERROR:")
+    assert "Traceback" not in error
+
+
 def test_non_converter_manifest_is_rejected(tmp_path: Path) -> None:
     """CLI --manifest must resolve to the repository converter Cargo.toml."""
     foreign = tmp_path / "Cargo.toml"

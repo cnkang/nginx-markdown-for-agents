@@ -240,11 +240,10 @@ an operations note before the next release. This is the existing procedure.
 - The maintainer defers routine dependency updates during the LTS freeze window unless
   they address a security advisory or a demonstrated compatibility regression.
 - Security-critical updates: prepare a minimal fix and run the full qualification.
-  Then decide whether the fix needs its own prerelease candidate before the
-  patch tag: require a candidate when the change touches a shipped dependency
-  on a reachable path, changes package or installer behaviour, or alters a
-  public contract surface. Ship directly as a patch when the fix is narrowly
-  scoped, the qualification is exact-SHA, and no public contract moves. Record
+  Require a candidate when the change touches a shipped dependency on a
+  reachable path, changes package or installer behaviour, or alters a public
+  contract surface. Ship directly as a patch only when none of those conditions
+  apply, the qualification is exact-SHA, and no public contract moves. Record
   that decision in the patch release notes. Do not reuse an earlier
   prerelease's decision framework by name.
 - The `dependabot-sync.yml` workflow and `sync_dependency_surfaces.py` tooling

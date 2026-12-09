@@ -52,7 +52,7 @@
           "file": {
             "type": "string",
             "minLength": 1,
-            "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+$"
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$"
           },
           "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
           "package_count": {"type": "integer", "minimum": 1}
