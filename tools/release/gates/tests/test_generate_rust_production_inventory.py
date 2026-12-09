@@ -169,3 +169,24 @@ def test_invalid_features_and_target_are_rejected(tmp_path: Path) -> None:
         )
         == 1
     )
+
+
+def test_non_converter_manifest_is_rejected(tmp_path: Path) -> None:
+    """CLI --manifest must resolve to the repository converter Cargo.toml."""
+    foreign = tmp_path / "Cargo.toml"
+    foreign.write_text("[package]\nname = \"x\"\nversion = \"0.0.0\"\n", encoding="utf-8")
+    output = tmp_path / "out.json"
+    assert (
+        gen.main(
+            [
+                "--candidate-sha",
+                "b" * 40,
+                "--manifest",
+                str(foreign),
+                "--output",
+                str(output),
+            ]
+        )
+        == 1
+    )
+    assert not output.exists()

@@ -52,12 +52,14 @@ assert_markdown_representation() {
     local label="$1"
     local url="$2"
     assert_content_type "${label}" "${url}" "text/markdown" "text/markdown"
+    return $?
 }
 
 assert_html_representation() {
     local label="$1"
     local url="$2"
     assert_content_type "${label}" "${url}" "text/html" "text/html"
+    return $?
 }
 
 # Fail closed when a required Markdown request receives HTML.

@@ -18,6 +18,7 @@ usage: run_nginx_org_deb_lifecycle.sh \
   --baseline-deb FILE --candidate-deb FILE --sums FILE \
   [--nginx-version VER] [--url URL]
 EOF
+    return 0
 }
 
 BASELINE_DEB=""
@@ -53,6 +54,7 @@ FAIL=0
 record_fail() {
     echo "SCENARIO FAIL: $*" >&2
     FAIL=1
+    return 0
 }
 
 export DEBIAN_FRONTEND=noninteractive

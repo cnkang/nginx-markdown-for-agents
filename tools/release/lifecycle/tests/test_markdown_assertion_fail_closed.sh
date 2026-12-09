@@ -55,6 +55,7 @@ printf 'body' >"${out}"
 exit 0
 EOF
     chmod +x "${TMP}/curl"
+    return 0
 }
 
 export CURL_BIN="${TMP}/curl"

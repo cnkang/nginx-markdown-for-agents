@@ -43,6 +43,7 @@ install_http_client_rpm() {
         return 0
     fi
     dnf install -y curl ca-certificates gnupg2 >/dev/null
+    return $?
 }
 
 # Ensure load_module and a markdown-enabled site exist after package
@@ -71,6 +72,7 @@ server {
 EOF
     printf '%s\n' '<html><body><h1>Hello</h1><p>World</p></body></html>' \
         >"${docroot}/index.html"
+    return 0
 }
 
 # Full stop/start. Reload never remaps a replaced module binary.
@@ -86,4 +88,5 @@ nginx_full_restart() {
         done
     fi
     "${nginx_bin}"
+    return $?
 }
