@@ -4,18 +4,19 @@ This directory holds qualification records produced before the RC.2 tag
 exists. They are not an observation record, and they do not start the public
 observation clock.
 
-The subject of the present records is the published v1.0.0-rc.1 artifact set at
+The subject of these records is the published v1.0.0-rc.1 artifact set at
 commit `3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f`. RC.1 artifacts were the only
 real candidate artifacts available, so the release gates ran against them. A
-record produced from the final RC.2 artifacts supersedes this one at the RC.2
+record produced from the final RC.2 artifacts supersedes them at the RC.2
 freeze.
 
 | File | Holds |
 |------|-------|
-| `sbom-gate-rehearsal.json` | The SBOM index binding for six RC.1 assets, per-artifact package counts, the negative cases that were blocked, and finding `SBOM-INV-01` |
-| `sboms/sbom-index.json` | Historical binding index from the first rehearsal. It does not carry `production_rust_inventory`. Revalidation under the SBOM-INV-01 gate fails closed |
-| `sboms/rust-production-inventory.local-rehearsal.json` | Supplemental cargo-metadata Normal closure for candidate `3c123851` (`--filter-platform x86_64-unknown-linux-gnu`) |
-| `sboms/sbom-index.local-rehearsal-with-inventory.json` | Supplemental six-artifact index that binds the local inventory and validates under SBOM-INV-01 |
+| `sbom-gate-rehearsal.json` | The first SBOM index binding for six RC.1 assets, per-artifact package counts, the negative cases that were blocked, and finding `SBOM-INV-01` |
+| `sbom-gate-rehearsal-per-arch.json` | The current rehearsal. Binds one production Rust inventory per architecture, records the closure digests, and lists five fail-closed probes run against the real artifact set |
+| `sboms/sbom-index.json` | Historical binding index from the first rehearsal. It does not carry `production_rust_inventory`. Revalidation under the current gate fails closed on `schema_version` |
+| `sboms/rust-production-inventory.local-rehearsal.json` | Historical single inventory for candidate `3c123851` (`--filter-platform x86_64-unknown-linux-gnu`). Superseded by the per-architecture documents |
+| `sboms/sbom-index.local-rehearsal-with-inventory.json` | Historical six-artifact index in the single-inventory shape. Kept as the record of that step, not as a valid index |
 | `release-manifest.json` | The six-row manifest input, with each artifact digest taken from the signed `SHA256SUMS` |
 | `official-build-feature-manifest.json` | The feature manifest from `artifacts/release/1.0.0-rc.1/`, whose digest the index binds |
 
@@ -27,16 +28,28 @@ freeze.
   SBOM file, tampered SBOM bytes, a malformed SPDX document, an invalid
   producer run id, incomplete artifact coverage, and an index whose ABI differs
   from the header.
-- The gate checks the feature-manifest digest and ABI version against the
-  checked-out build inputs, not against the index's own claims.
+- The gate checks the feature-manifest digest, the ABI version, the production
+  feature set, the covered target triples, the closure digest, and every crate
+  version against the checked-out build inputs. It does not trust the index or
+  the inventory to describe themselves.
+- One inventory per architecture. The index requires a document for every
+  architecture that a binary artifact names, and a missing family fails closed.
+- The x86_64 closure and the aarch64 closure differ. On the RC.1 tree the
+  x86_64 closure holds 51 crates and the aarch64 closure holds 49, because
+  `core_detect` and `cpufeatures` are x86-gated. The glibc and musl closures
+  agree within each architecture, so one document per architecture covers both
+  libc variants.
 
 ## What it does not prove
 
 - Coverage of all 66 published assets. The rehearsal covers six representative
   artifacts and exercises the coverage rule as a negative case.
-- Dependency completeness for binary artifacts. Syft reports 1–2 packages for
-  the module tarball, DEB, and RPM, and no Rust crates. The source bundle SBOM
-  is the record that carries `blake3` and `brotli-decompressor`.
+- Binary-level completeness. The inventory is the resolved normal dependency
+  closure from `cargo metadata --locked`. It does not prove that every crate's
+  machine code survives linking or that the linker dropped nothing. Syft still
+  reports one or two packages for the module tarball, DEB, and RPM.
+- Authoritative publication evidence. No CI run executed this path on a frozen
+  candidate. That belongs to the RC.2 release rehearsal.
 
 ## How to reproduce
 
@@ -69,13 +82,15 @@ done < <(python3 -c 'import json,sys; print("\n".join(p["filename"] for p in jso
 # artifact producer and evidence producer separately in the evidence ledger
 # (see sbom-gate-rehearsal.json). Do not invent a GitHub Actions run id for
 # locally generated evidence.
-# Production Rust inventory for binary artifacts (SBOM-INV-01). Use the
-# candidate SHA under test. Dev-only crates such as proptest and serde_json
-# must not appear.
-python3 tools/release/gates/generate_rust_production_inventory.py \
-  --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
-  --target x86_64-unknown-linux-gnu \
-  --output sboms/rust-production-inventory.json
+# One production Rust inventory per architecture (SBOM-INV-01). Resolve it from
+# the candidate tree, not from the branch under test.
+for arch in x86_64 aarch64; do
+  python3 tools/release/gates/generate_rust_production_inventory.py \
+    --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
+    --arch "${arch}" \
+    --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
+    --output "sboms/rust-production-inventory-${arch}.json"
+done
 
 python3 tools/release/gates/generate_sbom_index.py \
   --root . --artifacts artifacts --sboms sboms \
@@ -84,12 +99,13 @@ python3 tools/release/gates/generate_sbom_index.py \
   --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
   --abi-version 3 --workflow "Release Packages" \
   --run-id 47297663773 --attempt 1 \
-  --production-inventory sboms/rust-production-inventory.json \
+  --production-inventory-dir sboms \
   --output sboms/sbom-index.json
 python3 tools/release/gates/validate_sbom_index.py \
   --root . --index sboms/sbom-index.json \
   --manifest docs/evidence/1.0.0-rc.2/pre-publication/release-manifest.json \
   --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
   --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
-  --expected-abi-version 3 --sbom-dir sboms
+  --expected-abi-version 3 --sbom-dir sboms \
+  --cargo-lock components/rust-converter/Cargo.lock
 ```

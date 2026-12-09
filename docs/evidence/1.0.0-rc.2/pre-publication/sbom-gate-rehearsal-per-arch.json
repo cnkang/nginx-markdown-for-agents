@@ -1,0 +1,108 @@
+{
+  "abi_version": 3,
+  "artifacts": [
+    {
+      "filename": "nginx-markdown-for-agents-source-v1.0.0-rc.1.tar.gz",
+      "sha256": "13a35dfced04bfdc114738f4dd90cf907fd339124d5bb7feb2b1727d7b855458"
+    },
+    {
+      "filename": "nginx-markdown-for-agents-installer-v1.0.0-rc.1.sh",
+      "sha256": "259b5d4a37d66aa52a5e624794a194e6e3859f274825b7e34a05d3ae677a908a"
+    },
+    {
+      "filename": "nginx-module-markdown-for-agents-1.0.0-rc.1-nginx1.30.7-1.aarch64.rpm",
+      "sha256": "77965aa60b9cad238567a7f37ff31e3667ca4fa15aefee346ef46f7c126c679a"
+    },
+    {
+      "filename": "nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.1_ubuntu-24.04_nginx-1.24.0-2ubuntu7.21_amd64.deb",
+      "sha256": "0ecc5765cd0ff0190f6ddf62f22b1e7aeaeb076d164f33ea11c00e6f42c139e3"
+    },
+    {
+      "filename": "ngx_http_markdown_filter_module-1.30.7-glibc-aarch64.tar.gz",
+      "sha256": "ce294ae3ce63bf6b1091e39141af3b996b04e8df8ae3cb5fa79623a36e19b6cd"
+    },
+    {
+      "filename": "ngx_http_markdown_filter_module-1.30.7-musl-aarch64.tar.gz",
+      "sha256": "79147a181e2e06e676565f3fb342eb4829ecfcdc53f4a8628a9540edcb967d25"
+    }
+  ],
+  "authoritative": false,
+  "candidate_sha": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+  "checks": {
+    "index_valid": true,
+    "negative_probes": [
+      {
+        "expected": "reject",
+        "observed": "production_rust_inventory is missing the architecture families the binary artifacts require: ['aarch64']",
+        "probe": "missing aarch64 inventory"
+      },
+      {
+        "expected": "reject",
+        "observed": "production Rust inventory claims crate versions the converter Cargo.lock does not resolve: [('blake3', '1.8.7')]",
+        "probe": "blake3 1.8.7 with recomputed closure digest and ref digest"
+      },
+      {
+        "expected": "reject",
+        "observed": "candidate_sha '3c123851...' is not the expected '0000...' and inventory candidate_sha mismatch",
+        "probe": "wrong candidate SHA"
+      },
+      {
+        "expected": "reject",
+        "observed": "abi_version 3 is not the expected 4",
+        "probe": "wrong ABI version (4)"
+      },
+      {
+        "expected": "reject",
+        "observed": "SBOM file is missing: ngx_http_markdown_filter_module-1.30.7-musl-aarch64.tar.gz.spdx.json",
+        "probe": "missing SPDX file"
+      }
+    ]
+  },
+  "date": "2026-12-09",
+  "environment": {
+    "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+    "host": "macOS arm64",
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "syft": "syft 1.57.2"
+  },
+  "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+  "index_sha256": "3541e2b33eb893f1887261512cfbd7c95b3bdf07b30ff0b8ccd39bfabca4b345",
+  "limits": [
+    "Not an authoritative CI run: the release workflow did not execute this path.",
+    "The inventories were generated from the v1.0.0-rc.1 tag tree; the tool code came from the integration branch.",
+    "The index and SBOM files are a local rehearsal record, not publication evidence."
+  ],
+  "producer": {
+    "attempt": 1,
+    "run_id": "47297663773",
+    "workflow": "Release Packages"
+  },
+  "production_rust_inventory": {
+    "aarch64": {
+      "closure_sha256": "d0e6c7f9c99b909dec35c036a1e61deabd8ae2ea90a026cf1ad284a7a7e64b47",
+      "features": "prune_noise_regions,streaming",
+      "file": "rust-production-inventory-aarch64.json",
+      "package_count": 49,
+      "sha256": "6c921a865acd8612ff769527faf1fdbb99bec1c97d422a194f3f96e588c5e649",
+      "targets": [
+        "aarch64-unknown-linux-gnu",
+        "aarch64-unknown-linux-musl"
+      ]
+    },
+    "x86_64": {
+      "closure_sha256": "75640691258d9372fd496b6f2a8a462cf8b2588dc94ea1ce5c28d3fe8dfc78fb",
+      "features": "prune_noise_regions,streaming",
+      "file": "rust-production-inventory-x86_64.json",
+      "package_count": 51,
+      "sha256": "afc7a09301dfb2182ff4b06c46c680548c0caaae77b2a8bb78558eaf9b961bf1",
+      "targets": [
+        "x86_64-unknown-linux-gnu",
+        "x86_64-unknown-linux-musl"
+      ]
+    }
+  },
+  "record": "sbom-gate-rehearsal-per-architecture",
+  "release": "v1.0.0-rc.1",
+  "source_tree": "git archive v1.0.0-rc.1 (3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f)",
+  "tool_tree": "working tree on dev/wip-1.0.0-week3-rc-observation (uncommitted SBOM-INV-01 per-architecture change)"
+}
