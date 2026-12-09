@@ -3816,14 +3816,19 @@ jobs:
           || (needs.integrity-signature.result == 'skipped'
               && github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-24.04
+    # Write is needed only by the final "Upload to GitHub Release" step.
+    # GitHub scopes permissions per job, not per step, so the SBOM and
+    # packaging rehearsal inherit it. The bounded follow-up moves the upload
+    # into a write-scoped job that consumes release-assets as an artifact;
+    # reshaping the publication junction is deferred past this Week 3 change.
     permissions:
       contents: write
 
     steps:
       # A dispatch rehearsal has no checkout yet.  It must happen before the
-      # artifact downloads below: checkout cleans the workspace, and a later
-      # checkout would delete release-assets/.  Only the final-metadata run
-      # needs the tree; other dispatch paths upload downloaded artifacts only.
+      # artifact downloads below: the checkout may rewrite workspace files, so
+      # running it later could disturb release-assets/.  Only the final-metadata
+      # run needs the tree; other dispatch paths upload downloaded artifacts only.
       - name: Check out build inputs (dispatch rehearsal)
         if: github.event_name == 'workflow_dispatch' && inputs.qualification_versions == '' && inputs.final_metadata
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3954,6 +3959,21 @@ jobs:
       # The SBOM steps below call the repository Makefile and gate tools.  A
       # tag release checks out earlier for its announcement; a dispatch
       # rehearsal checked out at the top of the job.
+      # The production inventory calls cargo metadata --locked on the checked-out
+      # tree.  Without a pinned toolchain the runner image's cargo decides the
+      # resolution, so the same candidate could produce a different closure.
+      - name: Install Rust toolchain for the SBOM inventory
+        if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.qualification_versions == '' && inputs.final_metadata)
+        env:
+          SBOM_ARCH: amd64
+        run: |
+          bash ./packaging/scripts/install-verified-rustup.sh \
+            --arch "${SBOM_ARCH}" \
+            --toolchain "${RUST_TOOLCHAIN}"
+          echo "${HOME}/.cargo/bin" >> "$GITHUB_PATH"
+          "${HOME}/.cargo/bin/cargo" --version
+        shell: bash
+
       - name: Download syft
         if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.qualification_versions == '' && inputs.final_metadata)
         uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
