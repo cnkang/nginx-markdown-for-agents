@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/cnkang/nginx-markdown-for-agents/schemas/sbom-index.schema.json",
   "title": "Release SBOM Index",
-  "description": "Binds one SPDX JSON SBOM to each published artifact's SHA-256, the candidate source SHA, the feature-manifest digest, and the ABI version. release/provenance-policy.json requires this binding; a release without it is not qualified.",
+  "description": "Binds one SPDX JSON SBOM to each published artifact's SHA-256, the candidate source SHA, the feature-manifest digest, and the ABI version. release/provenance-policy.json requires this binding; a release without it is not qualified. Version 2 binds one production Rust inventory per architecture family, because the resolved closure differs between x86_64 and aarch64.",
   "type": "object",
   "required": [
     "schema_version",
@@ -15,7 +15,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": 1
+      "const": 2
     },
     "candidate_sha": {
       "type": "string",
@@ -41,17 +41,22 @@
     },
     "production_rust_inventory": {
       "type": "object",
-      "description": "Build-resolved production Rust dependency closure bound beside artifact SPDX documents. Required when binary module artifacts are present (SBOM-INV-01).",
-      "required": ["file", "sha256", "package_count"],
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+$"
-        },
-        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "package_count": {"type": "integer", "minimum": 1}
+      "description": "Build-resolved production Rust dependency closures, keyed by architecture family, bound beside the artifact SPDX documents. Required for every architecture a binary module artifact covers (SBOM-INV-01).",
+      "minProperties": 1,
+      "propertyNames": {"enum": ["aarch64", "x86_64"]},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["file", "sha256", "package_count"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+$"
+          },
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "package_count": {"type": "integer", "minimum": 1}
+        }
       }
     },
     "entries": {

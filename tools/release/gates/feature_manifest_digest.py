@@ -28,6 +28,17 @@ CANONICAL_FEATURE_MANIFEST: dict[str, bool] = {
 }
 
 
+def canonical_feature_set() -> str:
+    """Return the cargo feature list the official build enables.
+
+    The generator, the validator, and the release workflow all read this
+    value, so the inventory cannot claim a feature set the build never used.
+    """
+    return ",".join(
+        sorted(name for name, enabled in CANONICAL_FEATURE_MANIFEST.items() if enabled)
+    )
+
+
 def calculate_feature_manifest_digest(path: str | Path) -> str:
     """Validate one feature manifest and return its canonical SHA-256 digest."""
     try:

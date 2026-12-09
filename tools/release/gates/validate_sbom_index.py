@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import pathlib
 import sys
+import tomllib
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
@@ -17,12 +18,38 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools.release.gates.feature_manifest_digest import (  # noqa: E402
     calculate_feature_manifest_digest,
+    canonical_feature_set,
 )
 from tools.release.gates.sbom_index import (  # noqa: E402
     load_json,
     resolve_within,
     validate_index,
 )
+
+DEFAULT_CARGO_LOCK = REPO_ROOT / "components" / "rust-converter" / "Cargo.lock"
+
+
+def load_lock_packages(path: pathlib.Path) -> frozenset[tuple[str, str]]:
+    """Return every (name, version) the converter lockfile resolves.
+
+    The inventory must not invent a crate or a version.  The lockfile is the
+    build's own resolution evidence, so every claimed identity has to exist in
+    it.
+    """
+    try:
+        document = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
+        raise ValueError(f"unable to read Cargo.lock: {error}") from error
+    packages = document.get("package")
+    if not isinstance(packages, list) or not packages:
+        raise ValueError("Cargo.lock lists no packages")
+    identities: set[tuple[str, str]] = set()
+    for row in packages:
+        name, version = row.get("name"), row.get("version")
+        if not isinstance(name, str) or not isinstance(version, str):
+            raise ValueError("Cargo.lock package row has no name and version")
+        identities.add((name, version))
+    return frozenset(identities)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -64,6 +91,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="ABI version the build produced; must equal the index abi_version",
     )
+    parser.add_argument(
+        "--cargo-lock",
+        type=pathlib.Path,
+        default=None,
+        help=(
+            "Cargo.lock from the checked-out candidate; every production "
+            "inventory crate identity must exist in it. Defaults to the "
+            "repository converter lockfile when that file is inside --root."
+        ),
+    )
     return parser
 
 
@@ -90,6 +127,19 @@ def main(argv: list[str] | None = None) -> int:
             if args.feature_manifest is not None
             else None
         )
+        lock_path = args.cargo_lock
+        if lock_path is None and DEFAULT_CARGO_LOCK.is_file():
+            try:
+                lock_path = resolve_within(
+                    DEFAULT_CARGO_LOCK, args.root, purpose="Cargo.lock"
+                )
+            except ValueError:
+                # A caller-scoped root (unit fixtures) does not contain the
+                # repository lockfile; the release target passes it explicitly.
+                lock_path = None
+        lock_packages = (
+            load_lock_packages(lock_path) if lock_path is not None else None
+        )
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
@@ -99,8 +149,16 @@ def main(argv: list[str] | None = None) -> int:
         expected_candidate_sha=args.candidate_sha,
         sbom_dir=sbom_dir,
         require_all=not args.allow_partial,
-        expected_feature_digest=expected_feature_digest,
-        expected_abi_version=args.expected_abi_version,
+        expected_build={
+            "feature_digest": expected_feature_digest,
+            "abi_version": args.expected_abi_version,
+            "features": (
+                canonical_feature_set()
+                if expected_feature_digest is not None
+                else None
+            ),
+            "lock_packages": lock_packages,
+        },
     )
     if errors:
         print("SBOM index rejected:", file=sys.stderr)

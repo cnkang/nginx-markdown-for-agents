@@ -29,13 +29,34 @@ from tools.lib.path_validation import (  # noqa: E402
     validate_read_path,
 )
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 SBOM_FORMAT = "spdx-json"
+INVENTORY_SCHEMA_VERSION = 2
 
 SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
 CANDIDATE_RE = re.compile(r"[0-9a-f]{40}\Z")
 FEATURE_DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}\Z")
 RUN_ID_RE = re.compile(r"\d+\Z", re.ASCII)
+
+# The production closure is not identical for every official target: the
+# x86_64 closure carries x86-gated CPU detection crates that aarch64 does not
+# resolve.  An inventory is therefore bound per architecture family, and each
+# family covers both libc variants because their closures are byte-identical.
+INVENTORY_FAMILIES = ("aarch64", "x86_64")
+INVENTORY_TARGETS: dict[str, frozenset[str]] = {
+    "aarch64": frozenset(
+        {"aarch64-unknown-linux-gnu", "aarch64-unknown-linux-musl"}
+    ),
+    "x86_64": frozenset(
+        {"x86_64-unknown-linux-gnu", "x86_64-unknown-linux-musl"}
+    ),
+}
+ARCH_ALIASES = {
+    "aarch64": "aarch64",
+    "amd64": "x86_64",
+    "arm64": "aarch64",
+    "x86_64": "x86_64",
+}
 
 TOP_LEVEL_FIELDS = {
     "schema_version",
@@ -389,76 +410,270 @@ def _load_inventory_document(
     return document
 
 
-def _validate_inventory_document(
+INVENTORY_DOCUMENT_FIELDS = {
+    "schema_version",
+    "inventory_kind",
+    "candidate_sha",
+    "package",
+    "features",
+    "targets",
+    "package_count",
+    "closure_sha256",
+    "packages",
+}
+INVENTORY_PACKAGE_FIELDS = {"name", "version", "kind"}
+DEV_ONLY_CRATES = frozenset({"proptest", "serde_json", "toml"})
+
+
+def closure_digest(packages: list[dict[str, Any]]) -> str:
+    """Return a stable digest of the sorted package identities.
+
+    The inventory is only trustworthy if its package list is exactly the list
+    the digest covers.  A stale or hand-edited package list then fails on the
+    digest instead of quietly claiming a closure the build never resolved.
+    """
+    lines = sorted(f"{row['name']} {row['version']}" for row in packages)
+    return hashlib.sha256(("\n".join(lines) + "\n").encode("utf-8")).hexdigest()
+
+
+def artifact_family(row: dict[str, Any]) -> str | None:
+    """Return the architecture family a release-manifest row belongs to."""
+    return ARCH_ALIASES.get(str(row.get("arch", "")).strip().lower())
+
+
+def _validate_inventory_header(
     document: dict[str, Any],
     inventory_ref: dict[str, Any],
     *,
-    expected_candidate_sha: str,
+    family: str,
+    expectation: dict[str, Any],
     errors: list[str],
 ) -> None:
-    """Validate inventory document identity and required production crates."""
+    """Validate the identity fields of one production inventory document."""
+    extra = set(document) - INVENTORY_DOCUMENT_FIELDS
+    missing = INVENTORY_DOCUMENT_FIELDS - set(document)
     _require(
-        document.get("candidate_sha") == expected_candidate_sha,
+        not extra,
+        f"production Rust inventory has unknown fields: {sorted(extra)}",
+        errors,
+    )
+    _require(
+        not missing,
+        f"production Rust inventory is missing fields: {sorted(missing)}",
+        errors,
+    )
+    if missing:
+        return
+    _require(
+        document["schema_version"] == INVENTORY_SCHEMA_VERSION,
+        f"production Rust inventory schema_version must be {INVENTORY_SCHEMA_VERSION}",
+        errors,
+    )
+    _require(
+        document["inventory_kind"] == "rust-production-closure",
+        "production Rust inventory_kind must be rust-production-closure",
+        errors,
+    )
+    _require(
+        document["candidate_sha"] == expectation["candidate_sha"],
         "production Rust inventory candidate_sha does not match the index",
         errors,
     )
     _require(
-        document.get("inventory_kind") == "rust-production-closure",
-        "production Rust inventory_kind must be rust-production-closure",
+        document["package"] == "nginx-markdown-converter",
+        "production Rust inventory package must be nginx-markdown-converter",
         errors,
     )
-    packages = document.get("packages")
-    if not isinstance(packages, list) or not packages:
-        errors.append("production Rust inventory lists no packages")
-        return
+    expected_features = expectation.get("features")
     _require(
-        document.get("package_count") == len(packages) == inventory_ref["package_count"],
-        "production Rust inventory package_count does not match packages",
+        isinstance(document["features"], str) and bool(document["features"]),
+        "production Rust inventory features must be a non-empty string",
         errors,
     )
-    names = {
-        row.get("name")
-        for row in packages
-        if isinstance(row, dict) and isinstance(row.get("name"), str)
-    }
+    if expected_features is not None:
+        _require(
+            document["features"] == expected_features,
+            f"production Rust inventory features {document['features']!r} do not "
+            f"match the official build feature set {expected_features!r}",
+            errors,
+        )
+    targets = document["targets"]
+    if not isinstance(targets, list) or not all(
+        isinstance(item, str) for item in targets
+    ):
+        errors.append("production Rust inventory targets must be a list of strings")
+        return
+    expected_targets = INVENTORY_TARGETS[family]
+    _require(
+        set(targets) == expected_targets,
+        f"production Rust inventory targets {sorted(set(targets))} do not match "
+        f"the verified {family} closure targets {sorted(expected_targets)}",
+        errors,
+    )
+    _require(
+        isinstance(document["closure_sha256"], str)
+        and SHA256_RE.fullmatch(document["closure_sha256"]) is not None,
+        "production Rust inventory closure_sha256 must be 64 lowercase hex characters",
+        errors,
+    )
+    packages = document["packages"]
+    _require(
+        isinstance(packages, list) and bool(packages),
+        "production Rust inventory lists no packages",
+        errors,
+    )
+    if isinstance(packages, list) and packages:
+        _require(
+            document["package_count"] == len(packages) == inventory_ref["package_count"],
+            "production Rust inventory package_count does not match packages",
+            errors,
+        )
+
+
+def _validate_inventory_packages(
+    packages: list[Any],
+    *,
+    document: dict[str, Any],
+    expectation: dict[str, Any],
+    errors: list[str],
+) -> None:
+    """Validate package identities, versions, and the closure digest."""
+    identities: set[tuple[str, str]] = set()
+    names: set[str] = set()
+    shaped = True
+    for position, row in enumerate(packages):
+        if not isinstance(row, dict) or set(row) != INVENTORY_PACKAGE_FIELDS:
+            errors.append(
+                f"production Rust inventory package {position} must have exactly "
+                "name, version, and kind"
+            )
+            shaped = False
+            continue
+        name, version = row["name"], row["version"]
+        if not (
+            isinstance(name, str)
+            and bool(name)
+            and isinstance(version, str)
+            and bool(version)
+            and row["kind"] == "production"
+        ):
+            errors.append(
+                f"production Rust inventory package {position} is not a production "
+                "package with a name and version"
+            )
+            shaped = False
+            continue
+        identity = (name, version)
+        if identity in identities:
+            errors.append(
+                f"production Rust inventory repeats the package identity {identity}"
+            )
+        identities.add(identity)
+        names.add(name)
+    if not shaped:
+        return
     for required_name in REQUIRED_PRODUCTION_CRATES:
         _require(
             required_name in names,
             f"production Rust inventory missing required crate {required_name!r}",
             errors,
         )
-    leaked = sorted(names & {"proptest", "serde_json", "toml"})
+    leaked = sorted(names & DEV_ONLY_CRATES)
     _require(
         not leaked,
         f"production Rust inventory includes non-production crates: {leaked}",
         errors,
     )
+    lock_packages = expectation.get("lock_packages")
+    if lock_packages is not None:
+        unknown = sorted(identities - lock_packages)
+        _require(
+            not unknown,
+            "production Rust inventory claims crate versions the converter "
+            f"Cargo.lock does not resolve: {unknown}",
+            errors,
+        )
+    expected_digest = document.get("closure_sha256")
+    _require(
+        closure_digest(packages) == expected_digest,
+        "production Rust inventory closure_sha256 does not match its packages",
+        errors,
+    )
+
+
+def _validate_inventory_document(
+    document: dict[str, Any],
+    inventory_ref: dict[str, Any],
+    *,
+    family: str,
+    expectation: dict[str, Any],
+    errors: list[str],
+) -> None:
+    """Validate one inventory document: identity, coverage, and package list."""
+    before = len(errors)
+    _validate_inventory_header(
+        document,
+        inventory_ref,
+        family=family,
+        expectation=expectation,
+        errors=errors,
+    )
+    packages = document.get("packages")
+    if not isinstance(packages, list) or not packages:
+        return
+    if len(errors) != before:
+        # A wrong identity or target already invalidates the document; package
+        # checks would only add noise to the same rejection.
+        return
+    _validate_inventory_packages(
+        packages,
+        document=document,
+        expectation=expectation,
+        errors=errors,
+    )
 
 
 def _validate_production_inventory(
-    inventory_ref: Any,
+    inventory_map: Any,
     *,
     sbom_dir: pathlib.Path | None,
-    expected_candidate_sha: str,
+    expectation: dict[str, Any],
     errors: list[str],
-) -> None:
-    """Fail closed when the production Rust inventory is missing or incomplete."""
-    if not isinstance(inventory_ref, dict):
-        errors.append("production_rust_inventory must be an object")
-        return
-    if not _validate_inventory_ref_shape(inventory_ref, errors):
-        return
-    if sbom_dir is None:
-        return
-    document = _load_inventory_document(inventory_ref, sbom_dir, errors)
-    if document is None:
-        return
-    _validate_inventory_document(
-        document,
-        inventory_ref,
-        expected_candidate_sha=expected_candidate_sha,
-        errors=errors,
+) -> set[str]:
+    """Validate the per-family inventory map and return the covered families."""
+    if not isinstance(inventory_map, dict):
+        errors.append("production_rust_inventory must be an object keyed by architecture")
+        return set()
+    unknown = sorted(set(inventory_map) - set(INVENTORY_FAMILIES))
+    _require(
+        not unknown,
+        f"production_rust_inventory has unknown architecture keys: {unknown}",
+        errors,
     )
+    covered: set[str] = set()
+    for family in sorted(set(inventory_map) & set(INVENTORY_FAMILIES)):
+        inventory_ref = inventory_map[family]
+        if not isinstance(inventory_ref, dict):
+            errors.append(
+                f"production_rust_inventory.{family} must be an object"
+            )
+            continue
+        if not _validate_inventory_ref_shape(inventory_ref, errors):
+            continue
+        covered.add(family)
+        if sbom_dir is None:
+            continue
+        document = _load_inventory_document(inventory_ref, sbom_dir, errors)
+        if document is None:
+            continue
+        _validate_inventory_document(
+            document,
+            inventory_ref,
+            family=family,
+            expectation=expectation,
+            errors=errors,
+        )
+    return covered
 
 
 def _validate_top_level(
@@ -590,51 +805,18 @@ def _validate_expected_binding(
         )
 
 
-def validate_index(
-    index: dict[str, Any],
-    manifest: dict[str, Any],
+def _validate_entries(
+    entries: list[Any],
+    artifacts: dict[str, dict[str, Any]],
     *,
-    expected_candidate_sha: str,
-    sbom_dir: pathlib.Path | None = None,
-    require_all: bool = True,
-    expected_feature_digest: str | None = None,
-    expected_abi_version: int | None = None,
-) -> list[str]:
-    """Return every defect in the SBOM index. An empty list means valid.
-
-    ``expected_candidate_sha`` binds the index to the commit under test.  The
-    feature-manifest digest and the ABI version are self-asserted inside the
-    index unless the caller passes the expected values, so the publication gate
-    passes them from the checked-out tree: an index that claims a different
-    feature set or ABI than the build produced must be rejected, not accepted
-    because its entries agree with each other.
-    """
-    if not isinstance(index, dict):
-        return ["SBOM index must be a JSON object"]
-    errors: list[str] = []
-    top = _validate_top_level(index, expected_candidate_sha, errors)
-    if top is None:
-        return errors
-    candidate, feature_digest, abi_version = top
-    _validate_expected_binding(
-        feature_digest,
-        abi_version,
-        expected_feature_digest,
-        expected_abi_version,
-        errors,
-    )
-
-    try:
-        artifacts = manifest_artifacts(manifest)
-    except ValueError as error:
-        errors.append(str(error))
-        return errors
-
-    entries = index["entries"]
-    if not isinstance(entries, list) or not entries:
-        errors.append("entries must be a non-empty list")
-        return errors
-
+    candidate: str,
+    feature_digest: str,
+    abi_version: Any,
+    sbom_dir: pathlib.Path | None,
+    require_all: bool,
+    errors: list[str],
+) -> set[str]:
+    """Validate every entry and return the artifact names they cover."""
     seen: set[str] = set()
     for position, entry in enumerate(entries):
         _validate_entry_shape(entry, position, errors)
@@ -649,7 +831,6 @@ def validate_index(
         )
         if sbom_dir is not None:
             _check_entry_file(entry, sbom_dir, errors)
-
     if require_all:
         missing_entries = sorted(set(artifacts) - seen)
         _require(
@@ -657,16 +838,96 @@ def validate_index(
             f"artifacts without an SBOM entry: {missing_entries}",
             errors,
         )
+    return seen
 
+
+def validate_index(
+    index: dict[str, Any],
+    manifest: dict[str, Any],
+    *,
+    expected_candidate_sha: str,
+    sbom_dir: pathlib.Path | None = None,
+    require_all: bool = True,
+    expected_build: dict[str, Any] | None = None,
+) -> list[str]:
+    """Return every defect in the SBOM index. An empty list means valid.
+
+    ``expected_candidate_sha`` binds the index to the commit under test.  The
+    feature-manifest digest, the ABI version, the production feature set, and
+    the lockfile identities are self-asserted inside the index and its
+    inventories unless the caller passes ``expected_build`` from the checked-out
+    tree.  An index that claims a different build than the one under test must
+    be rejected, not accepted because its parts agree with each other.
+    """
+    if not isinstance(index, dict):
+        return ["SBOM index must be a JSON object"]
+    expected = expected_build or {}
+    errors: list[str] = []
+    top = _validate_top_level(index, expected_candidate_sha, errors)
+    if top is None:
+        return errors
+    candidate, feature_digest, abi_version = top
+    _validate_expected_binding(
+        feature_digest,
+        abi_version,
+        expected.get("feature_digest"),
+        expected.get("abi_version"),
+        errors,
+    )
+
+    try:
+        artifacts = manifest_artifacts(manifest)
+    except ValueError as error:
+        errors.append(str(error))
+        return errors
+
+    entries = index["entries"]
+    if not isinstance(entries, list) or not entries:
+        errors.append("entries must be a non-empty list")
+        return errors
+
+    seen = _validate_entries(
+        entries,
+        artifacts,
+        candidate=candidate,
+        feature_digest=feature_digest,
+        abi_version=abi_version,
+        sbom_dir=sbom_dir,
+        require_all=require_all,
+        errors=errors,
+    )
     _validate_index_inventory(
         index,
         seen_artifacts=seen,
         artifacts=artifacts,
         sbom_dir=sbom_dir,
-        expected_candidate_sha=expected_candidate_sha,
+        expectation={
+            "candidate_sha": expected_candidate_sha,
+            "features": expected.get("features"),
+            "lock_packages": expected.get("lock_packages"),
+        },
         errors=errors,
     )
     return errors
+
+
+def _required_inventory_families(
+    artifacts: dict[str, dict[str, Any]], errors: list[str]
+) -> set[str]:
+    """Return the architecture families the binary artifacts require."""
+    needed: set[str] = set()
+    for name, row in artifacts.items():
+        if not artifact_needs_production_inventory(name, row):
+            continue
+        family = artifact_family(row)
+        if family is None:
+            errors.append(
+                f"{name}: cannot bind the production Rust inventory because the "
+                f"release manifest gives no known architecture ({row.get('arch')!r})"
+            )
+            continue
+        needed.add(family)
+    return needed
 
 
 def _validate_index_inventory(
@@ -675,28 +936,34 @@ def _validate_index_inventory(
     seen_artifacts: set[str],
     artifacts: dict[str, dict[str, Any]],
     sbom_dir: pathlib.Path | None,
-    expected_candidate_sha: str,
+    expectation: dict[str, Any],
     errors: list[str],
 ) -> None:
-    """Require and validate production_rust_inventory when binaries are present."""
-    needs_inventory = any(
-        artifact_needs_production_inventory(name, artifacts.get(name))
-        for name in seen_artifacts
+    """Require one production inventory per binary artifact architecture."""
+    needed = _required_inventory_families(
+        {name: artifacts[name] for name in seen_artifacts if name in artifacts}, errors
     )
-    inventory_ref = index.get("production_rust_inventory")
-    if needs_inventory and inventory_ref is None:
+    inventory_map = index.get("production_rust_inventory")
+    if needed and inventory_map is None:
         errors.append(
             "production_rust_inventory is required when binary module artifacts "
             "are present (SBOM-INV-01)"
         )
         return
-    if inventory_ref is None:
+    if inventory_map is None:
         return
-    _validate_production_inventory(
-        inventory_ref,
+    covered = _validate_production_inventory(
+        inventory_map,
         sbom_dir=sbom_dir,
-        expected_candidate_sha=expected_candidate_sha,
+        expectation=expectation,
         errors=errors,
+    )
+    missing = sorted(needed - covered)
+    _require(
+        not missing,
+        "production_rust_inventory is missing the architecture families the "
+        f"binary artifacts require: {missing}",
+        errors,
     )
 
 
@@ -750,13 +1017,37 @@ def _build_entry(
     }
 
 
+def _inventory_ref(family: str, inventory_dir: pathlib.Path) -> dict[str, Any]:
+    """Build one index-side inventory pointer for an architecture family."""
+    name = f"rust-production-inventory-{family}.json"
+    path = require_within(
+        inventory_dir / name, inventory_dir, purpose="production inventory"
+    )
+    if not path.is_file():
+        raise ValueError(
+            f"production Rust inventory is required for {family} artifacts: "
+            f"{name} is missing"
+        )
+    document = load_json(path, root=inventory_dir)
+    if not isinstance(document, dict):
+        raise ValueError(f"{name}: production Rust inventory must be a JSON object")
+    packages = document.get("packages")
+    if not isinstance(packages, list) or not packages:
+        raise ValueError(f"{name}: production Rust inventory lists no packages")
+    return {
+        "file": path.name,
+        "sha256": sha256_file(path, root=inventory_dir),
+        "package_count": len(packages),
+    }
+
+
 def build_index(
     *,
     manifest: dict[str, Any],
     artifacts_dir: pathlib.Path,
     sboms_dir: pathlib.Path,
     binding: dict[str, Any],
-    production_inventory_path: pathlib.Path | None = None,
+    production_inventory_dir: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Build an SBOM index from the artifacts, their SPDX files, and a binding."""
     artifacts = manifest_artifacts(manifest)
@@ -776,27 +1067,25 @@ def build_index(
         },
         "entries": entries,
     }
-    needs_inventory = any(
-        artifact_needs_production_inventory(name, row)
-        for name, row in artifacts.items()
-    )
-    if needs_inventory:
-        if production_inventory_path is None:
+    families: set[str] = set()
+    for name, row in artifacts.items():
+        if not artifact_needs_production_inventory(name, row):
+            continue
+        family = artifact_family(row)
+        if family is None:
             raise ValueError(
-                "production Rust inventory is required for binary module artifacts"
+                f"{name}: cannot bind the production Rust inventory because the "
+                f"release manifest gives no known architecture ({row.get('arch')!r})"
             )
-        inventory_path = require_within(
-            production_inventory_path, sboms_dir, purpose="production inventory"
+        families.add(family)
+    if not families:
+        return index
+    if production_inventory_dir is None:
+        raise ValueError(
+            "production Rust inventory is required for binary module artifacts"
         )
-        document = load_json(inventory_path, root=sboms_dir)
-        if not isinstance(document, dict):
-            raise ValueError("production Rust inventory must be a JSON object")
-        packages = document.get("packages")
-        if not isinstance(packages, list) or not packages:
-            raise ValueError("production Rust inventory lists no packages")
-        index["production_rust_inventory"] = {
-            "file": inventory_path.name,
-            "sha256": sha256_file(inventory_path, root=sboms_dir),
-            "package_count": len(packages),
-        }
+    index["production_rust_inventory"] = {
+        family: _inventory_ref(family, production_inventory_dir)
+        for family in sorted(families)
+    }
     return index

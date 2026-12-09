@@ -51,10 +51,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--attempt", type=int, required=True)
     parser.add_argument(
-        "--production-inventory",
+        "--production-inventory-dir",
         type=pathlib.Path,
         default=None,
-        help="rust-production-inventory.json living inside --sboms",
+        help=(
+            "directory holding rust-production-inventory-<arch>.json; one "
+            "document per architecture family the release artifacts require"
+        ),
     )
     parser.add_argument("--output", type=pathlib.Path, required=True)
     return parser
@@ -76,12 +79,12 @@ def main(argv: list[str] | None = None) -> int:
                 args.feature_manifest, args.root, purpose="feature manifest"
             )
         )
-        production_inventory = None
-        if args.production_inventory is not None:
-            production_inventory = resolve_within(
-                args.production_inventory,
+        production_inventory_dir = None
+        if args.production_inventory_dir is not None:
+            production_inventory_dir = resolve_within(
+                args.production_inventory_dir,
                 args.root,
-                purpose="production inventory",
+                purpose="production inventory directory",
             )
         index = build_index(
             manifest=manifest,
@@ -95,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
                 "run_id": args.run_id,
                 "attempt": args.attempt,
             },
-            production_inventory_path=production_inventory,
+            production_inventory_dir=production_inventory_dir,
         )
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
