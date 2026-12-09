@@ -592,6 +592,55 @@ def test_cli_requires_an_sbom_directory(tmp_path: Path) -> None:
     assert raised.value.code == 2
 
 
+def test_cli_rejects_a_lockfile_outside_the_root(tmp_path: Path) -> None:
+    manifest_path, good, _, sboms = _cli_fixture(tmp_path)
+    outside = tmp_path.parent / "outside.lock"
+    outside.write_text(
+        '[package]\nname = "x"\nversion = "1.0.0"\n', encoding="utf-8"
+    )
+    code = validator_cli.main(
+        [
+            "--root",
+            str(tmp_path),
+            "--index",
+            str(good),
+            "--manifest",
+            str(manifest_path),
+            "--candidate-sha",
+            CANDIDATE,
+            "--sbom-dir",
+            str(sboms),
+            "--cargo-lock",
+            str(outside),
+        ]
+    )
+    assert code == 1
+
+
+def test_cli_reports_a_missing_lockfile_without_a_traceback(
+    tmp_path: Path, capsys
+) -> None:
+    manifest_path, good, _, sboms = _cli_fixture(tmp_path)
+    code = validator_cli.main(
+        [
+            "--root",
+            str(tmp_path),
+            "--index",
+            str(good),
+            "--manifest",
+            str(manifest_path),
+            "--candidate-sha",
+            CANDIDATE,
+            "--sbom-dir",
+            str(sboms),
+            "--cargo-lock",
+            str(tmp_path / "absent.lock"),
+        ]
+    )
+    assert code == 1
+    assert "Traceback" not in capsys.readouterr().err
+
+
 def _fixture_closures(sboms: Path) -> dict[str, str]:
     return {
         family: json.loads(

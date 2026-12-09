@@ -280,6 +280,10 @@ nginx_config_identity() {
         printf 'cannot read nginx configuration: %s\n' "${nginx_conf}" >&2
         return 1
     fi
+    if [[ ! -d "${conf_d}" ]]; then
+        printf 'cannot read configuration directory: %s\n' "${conf_d}" >&2
+        return 1
+    fi
     conf_body="$(sed -E '/^[[:space:]]*load_module[[:space:]]/d' "${nginx_conf}")" || {
         printf 'cannot read nginx configuration: %s\n' "${nginx_conf}" >&2
         return 1

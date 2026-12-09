@@ -1731,14 +1731,15 @@ release-evidence-manifest-check:
 # stops the release.
 #   make release-sbom-index-check \
 #     SBOM_INDEX=path/sbom-index.json RELEASE_MANIFEST=path/release-manifest.json \
-#     CANDIDATE_SHA=<40 hex> [SBOM_DIR=path/sboms] \
-#     [FEATURE_MANIFEST=path/official-build-feature-manifest.json]
+#     CANDIDATE_SHA=<40 hex> SBOM_DIR=path/sboms \
+#     FEATURE_MANIFEST=path/official-build-feature-manifest.json \
+#     [CARGO_LOCK=path/Cargo.lock]
 #
-# FEATURE_MANIFEST and ABI_VERSION make the gate compare the index against the
-# checked-out build inputs instead of trusting the index's own claims.  The
-# publication job passes the feature manifest; ABI_VERSION defaults to the
-# value in the generated header.  CARGO_LOCK pins every crate identity in the
-# production inventory to the resolution the build used.
+# SBOM_DIR and FEATURE_MANIFEST are required: the gate reads the SPDX files,
+# the production inventories, and the build feature set, and it never falls
+# back to a metadata-only check.  It also regenerates each inventory closure
+# from the checked-out converter manifest.  CARGO_LOCK pins every crate identity
+# in the production inventory to the resolution the build used.
 release-sbom-index-check:
 	@test -n "$(SBOM_INDEX)" || { echo "ERROR: SBOM_INDEX is required" >&2; exit 2; }
 	@test -n "$(RELEASE_MANIFEST)" || { echo "ERROR: RELEASE_MANIFEST is required" >&2; exit 2; }
