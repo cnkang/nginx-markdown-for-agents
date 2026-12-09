@@ -69,19 +69,10 @@ responses:
 # domain, a web-of-trust signature, or a vendor
 # announcement) before trusting the verification.
 set -euo pipefail; RELEASE_TAG=v0.9.4; RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"; INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"; WORKDIR="$(mktemp -d)"; GNUPGHOME="$(mktemp -d)"; trap 'rm -rf "${WORKDIR}" "${GNUPGHOME}"' EXIT; curl --proto '=https' --tlsv1.2 -fsSL -o "${WORKDIR}/${INSTALLER}" "${RELEASE_BASE}/${INSTALLER}" -o "${WORKDIR}/SHA256SUMS" "${RELEASE_BASE}/SHA256SUMS" -o "${WORKDIR}/SHA256SUMS.asc" "${RELEASE_BASE}/SHA256SUMS.asc"
-: "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to the release public key file (see key setup above)}"; TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75; gpg --batch --homedir "${GNUPGHOME}" --import "${RELEASE_KEY_PATH}"; VALIDSIG="$(gpg --batch --homedir "${GNUPGHOME}" --status-fd=1 --verify "${WORKDIR}/SHA256SUMS.asc" "${WORKDIR}/SHA256SUMS" 2>/dev/null | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"; [[ "${VALIDSIG}" == "${TRUSTED_FINGERPRINT}" ]] || exit 1; CHECKSUM_LINE="$(awk -v file="${INSTALLER}" '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' "${WORKDIR}/SHA256SUMS")"; printf '%s\n' "${CHECKSUM_LINE}" | (cd "${WORKDIR}" && sha256sum -c -); sudo env VERSION="${RELEASE_TAG}" bash "${WORKDIR}/${INSTALLER}"
 # Restart only after nginx -t succeeds. Use systemd when it manages NGINX.
 # Otherwise stop, wait until that stop removes the pid file, then start.
-sudo nginx -t
-if command -v systemctl >/dev/null 2>&1 \
-  && [[ -d /run/systemd/system ]] \
-  && systemctl cat nginx >/dev/null 2>&1; then
-  sudo systemctl restart nginx
-else
-  sudo nginx -s stop
-  while sudo test -e /run/nginx.pid; do sleep 0.2; done
-  sudo nginx
-fi
+# A failed nginx -t does not run either restart path.
+: "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to the release public key file (see key setup above)}"; TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75; gpg --batch --homedir "${GNUPGHOME}" --import "${RELEASE_KEY_PATH}"; VALIDSIG="$(gpg --batch --homedir "${GNUPGHOME}" --status-fd=1 --verify "${WORKDIR}/SHA256SUMS.asc" "${WORKDIR}/SHA256SUMS" 2>/dev/null | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"; [[ "${VALIDSIG}" == "${TRUSTED_FINGERPRINT}" ]] || exit 1; CHECKSUM_LINE="$(awk -v file="${INSTALLER}" '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' "${WORKDIR}/SHA256SUMS")"; printf '%s\n' "${CHECKSUM_LINE}" | (cd "${WORKDIR}" && sha256sum -c -); sudo env VERSION="${RELEASE_TAG}" bash "${WORKDIR}/${INSTALLER}" && sudo nginx -t && if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]] && systemctl cat nginx >/dev/null 2>&1; then sudo systemctl restart nginx; else sudo nginx -s stop; while sudo test -e /run/nginx.pid; do sleep 0.2; done; sudo nginx; fi
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
