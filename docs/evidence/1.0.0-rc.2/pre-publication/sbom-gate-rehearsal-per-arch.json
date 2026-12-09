@@ -56,7 +56,19 @@
         "observed": "SBOM file is missing: ngx_http_markdown_filter_module-1.30.7-musl-aarch64.tar.gz.spdx.json",
         "probe": "missing SPDX file"
       }
-    ]
+    ],
+    "source_regeneration": {
+      "from_branch_tree": {
+        "detail": "x86_64 expected d1f7c64264a6f6b26d319b52f1892e27b299ea3a91e32550c085e3ee3e6ea430, found 75640691258d9372fd496b6f2a8a462cf8b2588dc94ea1ce5c28d3fe8dfc78fb; aarch64 expected ea7aaaa3ae42963991fd08b832b24bcd3e99b691020cd7a87b961f13245986fe, found d0e6c7f9c99b909dec35c036a1e61deabd8ae2ea90a026cf1ad284a7a7e64b47",
+        "result": "REJECT",
+        "tree": "integration branch (blake3 1.8.9, brotli-decompressor 6.4.1)"
+      },
+      "from_candidate_tree": {
+        "detail": "both closure digests match the retained inventories",
+        "result": "PASS",
+        "tree": "git archive v1.0.0-rc.1"
+      }
+    }
   },
   "date": "2026-12-09",
   "environment": {

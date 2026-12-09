@@ -35,6 +35,10 @@ freeze.
   feature set, the covered target triples, the closure digest, and every crate
   version against the checked-out build inputs. It does not trust the index or
   the inventory to describe themselves.
+- The gate regenerates each closure from the checked-out converter manifest and
+  requires the same digest. A dropped-crate inventory with recomputed digests
+  therefore fails, and so does the same index evaluated against a tree whose
+  lock resolves different crate versions.
 - One inventory per architecture. The index requires a document for every
   architecture that a binary artifact names, and a missing family fails closed.
 - The x86_64 closure and the aarch64 closure differ. On the RC.1 tree the
@@ -114,5 +118,6 @@ python3 tools/release/gates/validate_sbom_index.py \
   --candidate-sha 3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f \
   --feature-manifest docs/evidence/1.0.0-rc.2/pre-publication/official-build-feature-manifest.json \
   --expected-abi-version 3 --sbom-dir sboms \
-  --cargo-lock components/rust-converter/Cargo.lock
+  --cargo-lock components/rust-converter/Cargo.lock \
+  --verify-inventory-source
 ```

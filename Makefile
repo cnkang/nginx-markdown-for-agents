@@ -1744,13 +1744,15 @@ release-sbom-index-check:
 	@test -n "$(RELEASE_MANIFEST)" || { echo "ERROR: RELEASE_MANIFEST is required" >&2; exit 2; }
 	@test -n "$(CANDIDATE_SHA)" || { echo "ERROR: CANDIDATE_SHA is required" >&2; exit 2; }
 	@test -n "$(SBOM_DIR)" || { echo "ERROR: SBOM_DIR is required; the gate never validates metadata alone" >&2; exit 2; }
+	@test -n "$(FEATURE_MANIFEST)" || { echo "ERROR: FEATURE_MANIFEST is required; the gate binds the build feature set" >&2; exit 2; }
 	@test -n "$(ABI_VERSION)" || { echo "ERROR: ABI_VERSION could not be derived; pass the built ABI version explicitly" >&2; exit 2; }
 	python3 tools/release/gates/validate_sbom_index.py \
 		--root "$(if $(SBOM_ROOT),$(SBOM_ROOT),.)" \
 		--index "$(SBOM_INDEX)" \
 		--manifest "$(RELEASE_MANIFEST)" \
 		--candidate-sha "$(CANDIDATE_SHA)" \
-		$(if $(FEATURE_MANIFEST),--feature-manifest "$(FEATURE_MANIFEST)") \
+		--feature-manifest "$(FEATURE_MANIFEST)" \
+		--verify-inventory-source \
 		--expected-abi-version "$(ABI_VERSION)" \
 		--sbom-dir "$(SBOM_DIR)" \
 		--cargo-lock "$(if $(CARGO_LOCK),$(CARGO_LOCK),components/rust-converter/Cargo.lock)"

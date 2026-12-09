@@ -16,11 +16,15 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tools.release.gates import (  # noqa: E402
+    generate_rust_production_inventory as inventory_source,
+)
 from tools.release.gates.feature_manifest_digest import (  # noqa: E402
     calculate_feature_manifest_digest,
     canonical_feature_set,
 )
 from tools.release.gates.sbom_index import (  # noqa: E402
+    INVENTORY_FAMILIES,
     load_json,
     resolve_within,
     validate_index,
@@ -58,6 +62,83 @@ def load_lock_packages(
     return frozenset(identities)
 
 
+def verify_inventory_against_source(
+    index: dict, *, sbom_dir: pathlib.Path, candidate_sha: str
+) -> list[str]:
+    """Rebuild each bound closure from the checked-out tree and compare it.
+
+    A closure digest only proves that a package list matches its own digest.
+    Dropping crates and recomputing both digests would still pass, so the gate
+    resolves the closure again from the candidate manifest and requires the
+    same digest.
+    """
+    inventory_map = index.get("production_rust_inventory")
+    if not isinstance(inventory_map, dict):
+        return []
+    errors: list[str] = []
+    for family in sorted(set(inventory_map) & set(INVENTORY_FAMILIES)):
+        ref = inventory_map[family]
+        if not isinstance(ref, dict) or not isinstance(ref.get("file"), str):
+            continue
+        try:
+            document = load_json(sbom_dir / ref["file"], root=sbom_dir)
+        except ValueError as error:
+            errors.append(str(error))
+            continue
+        if not isinstance(document, dict):
+            continue
+        try:
+            expected = inventory_source.build_inventory_from_source(
+                candidate_sha=candidate_sha,
+                features=str(document.get("features", "")),
+                family=family,
+            )
+        except ValueError as error:
+            errors.append(
+                f"cannot regenerate the {family} production inventory: {error}"
+            )
+            continue
+        if expected["closure_sha256"] != document.get("closure_sha256"):
+            errors.append(
+                f"the {family} production inventory does not match the "
+                f"checked-out build: expected closure {expected['closure_sha256']}, "
+                f"found {document.get('closure_sha256')}"
+            )
+    return errors
+
+
+def collect_errors(
+    args: argparse.Namespace,
+    index: dict,
+    manifest: dict,
+    sbom_dir: pathlib.Path,
+    expected_feature_digest: str | None,
+    lock_packages: frozenset[tuple[str, str]] | None,
+) -> list[str]:
+    """Run the static gate, then the source regeneration when requested."""
+    errors = validate_index(
+        index,
+        manifest,
+        expected_candidate_sha=args.candidate_sha,
+        sbom_dir=sbom_dir,
+        expected_build={
+            "feature_digest": expected_feature_digest,
+            "abi_version": args.expected_abi_version,
+            "features": (
+                canonical_feature_set()
+                if expected_feature_digest is not None
+                else None
+            ),
+            "lock_packages": lock_packages,
+        },
+    )
+    if errors or not args.verify_inventory_source:
+        return errors
+    return verify_inventory_against_source(
+        index, sbom_dir=sbom_dir, candidate_sha=args.candidate_sha
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Validate sbom-index.json against the release manifest."
@@ -81,9 +162,12 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--allow-partial",
+        "--verify-inventory-source",
         action="store_true",
-        help="do not require one entry per published artifact",
+        help=(
+            "rebuild each production inventory from the checked-out converter "
+            "manifest and require the closure digest to match"
+        ),
     )
     parser.add_argument(
         "--feature-manifest",
@@ -152,22 +236,13 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    errors = validate_index(
+    errors = collect_errors(
+        args,
         index,
         manifest,
-        expected_candidate_sha=args.candidate_sha,
-        sbom_dir=sbom_dir,
-        require_all=not args.allow_partial,
-        expected_build={
-            "feature_digest": expected_feature_digest,
-            "abi_version": args.expected_abi_version,
-            "features": (
-                canonical_feature_set()
-                if expected_feature_digest is not None
-                else None
-            ),
-            "lock_packages": lock_packages,
-        },
+        sbom_dir,
+        expected_feature_digest,
+        lock_packages,
     )
     if errors:
         print("SBOM index rejected:", file=sys.stderr)
