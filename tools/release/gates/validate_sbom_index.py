@@ -29,15 +29,21 @@ from tools.release.gates.sbom_index import (  # noqa: E402
 DEFAULT_CARGO_LOCK = REPO_ROOT / "components" / "rust-converter" / "Cargo.lock"
 
 
-def load_lock_packages(path: pathlib.Path) -> frozenset[tuple[str, str]]:
+def load_lock_packages(
+    path: pathlib.Path, *, root: pathlib.Path
+) -> frozenset[tuple[str, str]]:
     """Return every (name, version) the converter lockfile resolves.
 
     The inventory must not invent a crate or a version.  The lockfile is the
     build's own resolution evidence, so every claimed identity has to exist in
     it.
     """
+    resolved = resolve_within(path, root, purpose="Cargo.lock")
     try:
-        document = tomllib.loads(path.read_text(encoding="utf-8"))
+        # resolved is confined to root by resolve_within (realpath plus
+        # commonpath); the analyzer cannot model that helper.
+        text = resolved.read_text(encoding="utf-8")  # NOSONAR
+        document = tomllib.loads(text)
     except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
         raise ValueError(f"unable to read Cargo.lock: {error}") from error
     packages = document.get("package")
@@ -138,7 +144,9 @@ def main(argv: list[str] | None = None) -> int:
                 # repository lockfile; the release target passes it explicitly.
                 lock_path = None
         lock_packages = (
-            load_lock_packages(lock_path) if lock_path is not None else None
+            load_lock_packages(lock_path, root=args.root)
+            if lock_path is not None
+            else None
         )
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
