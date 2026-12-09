@@ -300,7 +300,7 @@ def test_expected_binding_values_accept_a_matching_index() -> None:
 def test_cli_rejects_an_index_whose_abi_differs_from_the_header(
     tmp_path: Path,
 ) -> None:
-    manifest_path, good, _ = _cli_fixture(tmp_path)
+    manifest_path, good, _, sboms = _cli_fixture(tmp_path)
     code = validator_cli.main(
         [
             "--root",
@@ -311,6 +311,8 @@ def test_cli_rejects_an_index_whose_abi_differs_from_the_header(
             str(manifest_path),
             "--candidate-sha",
             CANDIDATE,
+            "--sbom-dir",
+            str(sboms),
             "--expected-abi-version",
             str(ABI + 1),
         ]
@@ -321,7 +323,7 @@ def test_cli_rejects_an_index_whose_abi_differs_from_the_header(
 def test_cli_rejects_an_index_whose_feature_digest_differs(
     tmp_path: Path,
 ) -> None:
-    manifest_path, good, _ = _cli_fixture(tmp_path)
+    manifest_path, good, _, sboms = _cli_fixture(tmp_path)
     feature_manifest = tmp_path / "feature.json"
     feature_manifest.write_text(
         json.dumps({"prune_noise_regions": True, "streaming": True}),
@@ -337,6 +339,8 @@ def test_cli_rejects_an_index_whose_feature_digest_differs(
             str(manifest_path),
             "--candidate-sha",
             CANDIDATE,
+            "--sbom-dir",
+            str(sboms),
             "--feature-manifest",
             str(feature_manifest),
         ]
@@ -473,21 +477,106 @@ def test_generator_refuses_a_missing_sbom(tmp_path: Path) -> None:
         )
 
 
-def _cli_fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
+def _cli_fixture(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
+    """Build a real index, its artifacts, and its SBOM inputs inside tmp_path."""
+    artifacts = tmp_path / "artifacts"
+    sboms = tmp_path / "sboms"
+    artifacts.mkdir()
+    sboms.mkdir()
+    manifest = _manifest()
+    for row in manifest["packages"]:
+        artifact = artifacts / row["filename"]
+        artifact.write_bytes(b"artifact-" + row["filename"].encode())
+        row["sha256"] = sbom_index.sha256_file(artifact, root=artifacts)
+        (sboms / f"{row['filename']}.spdx.json").write_text(
+            json.dumps(SPDX), encoding="utf-8"
+        )
+    _write_production_inventory(sboms)
+    index = sbom_index.build_index(
+        manifest=manifest,
+        artifacts_dir=artifacts,
+        sboms_dir=sboms,
+        binding=_binding(),
+        production_inventory_dir=sboms,
+    )
     manifest_path = tmp_path / "manifest.json"
-    manifest_path.write_text(json.dumps(_manifest()), encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     good = tmp_path / "good.json"
-    good.write_text(json.dumps(_index()), encoding="utf-8")
+    good.write_text(json.dumps(index), encoding="utf-8")
     bad = tmp_path / "bad.json"
-    bad_index = _index()
+    bad_index = dict(index)
     bad_index["candidate_sha"] = OTHER_CANDIDATE
     bad.write_text(json.dumps(bad_index), encoding="utf-8")
-    return manifest_path, good, bad
+    return manifest_path, good, bad, sboms
 
 
 def test_cli_accepts_a_valid_index(tmp_path: Path) -> None:
-    manifest_path, good, _ = _cli_fixture(tmp_path)
+    manifest_path, good, _, sboms = _cli_fixture(tmp_path)
     assert (
+        validator_cli.main(
+            [
+                "--root",
+                str(tmp_path),
+                "--index",
+                str(good),
+                "--manifest",
+                str(manifest_path),
+                "--candidate-sha",
+                CANDIDATE,
+                "--sbom-dir",
+                str(sboms),
+            ]
+        )
+        == 0
+    )
+
+
+def test_cli_rejects_a_wrong_candidate(tmp_path: Path) -> None:
+    manifest_path, _, bad, sboms = _cli_fixture(tmp_path)
+    assert (
+        validator_cli.main(
+            [
+                "--root",
+                str(tmp_path),
+                "--index",
+                str(bad),
+                "--manifest",
+                str(manifest_path),
+                "--candidate-sha",
+                CANDIDATE,
+                "--sbom-dir",
+                str(sboms),
+            ]
+        )
+        == 1
+    )
+
+
+def test_cli_rejects_a_missing_index(tmp_path: Path) -> None:
+    manifest_path, _, _, sboms = _cli_fixture(tmp_path)
+    assert (
+        validator_cli.main(
+            [
+                "--root",
+                str(tmp_path),
+                "--index",
+                str(tmp_path / "absent.json"),
+                "--manifest",
+                str(manifest_path),
+                "--candidate-sha",
+                CANDIDATE,
+                "--sbom-dir",
+                str(sboms),
+            ]
+        )
+        == 1
+    )
+
+
+def test_cli_requires_an_sbom_directory(tmp_path: Path) -> None:
+    """The gate must not fall back to a metadata-only check."""
+    manifest_path, good, _, _ = _cli_fixture(tmp_path)
+    with pytest.raises(SystemExit) as raised:
         validator_cli.main(
             [
                 "--root",
@@ -500,46 +589,7 @@ def test_cli_accepts_a_valid_index(tmp_path: Path) -> None:
                 CANDIDATE,
             ]
         )
-        == 0
-    )
-
-
-def test_cli_rejects_a_wrong_candidate(tmp_path: Path) -> None:
-    manifest_path, _, bad = _cli_fixture(tmp_path)
-    assert (
-        validator_cli.main(
-            [
-                "--root",
-                str(tmp_path),
-                "--index",
-                str(bad),
-                "--manifest",
-                str(manifest_path),
-                "--candidate-sha",
-                CANDIDATE,
-            ]
-        )
-        == 1
-    )
-
-
-def test_cli_rejects_a_missing_index(tmp_path: Path) -> None:
-    manifest_path, _, _ = _cli_fixture(tmp_path)
-    assert (
-        validator_cli.main(
-            [
-                "--root",
-                str(tmp_path),
-                "--index",
-                str(tmp_path / "absent.json"),
-                "--manifest",
-                str(manifest_path),
-                "--candidate-sha",
-                CANDIDATE,
-            ]
-        )
-        == 1
-    )
+    assert raised.value.code == 2
 
 
 def test_input_path_outside_the_root_is_rejected(tmp_path: Path) -> None:
@@ -547,6 +597,8 @@ def test_input_path_outside_the_root_is_rejected(tmp_path: Path) -> None:
     outside.write_text(json.dumps(_index()), encoding="utf-8")
     root = tmp_path / "root"
     root.mkdir()
+    sboms = root / "sboms"
+    sboms.mkdir()
     manifest_path = root / "manifest.json"
     manifest_path.write_text(json.dumps(_manifest()), encoding="utf-8")
 
@@ -560,6 +612,8 @@ def test_input_path_outside_the_root_is_rejected(tmp_path: Path) -> None:
             str(manifest_path),
             "--candidate-sha",
             CANDIDATE,
+            "--sbom-dir",
+            str(sboms),
         ]
     )
     assert code == 1

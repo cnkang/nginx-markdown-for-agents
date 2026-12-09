@@ -74,8 +74,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--sbom-dir",
         type=pathlib.Path,
-        default=None,
-        help="directory that holds the SPDX files; enables digest and format checks",
+        required=True,
+        help=(
+            "directory that holds the SPDX files and the production inventory "
+            "documents; the gate never validates metadata alone"
+        ),
     )
     parser.add_argument(
         "--allow-partial",
@@ -119,10 +122,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         index = load_json(args.index, root=args.root)
         manifest = load_json(args.manifest, root=args.root)
-        sbom_dir = (
-            resolve_within(args.sbom_dir, args.root, purpose="SBOM directory")
-            if args.sbom_dir is not None
-            else None
+        sbom_dir = resolve_within(
+            args.sbom_dir, args.root, purpose="SBOM directory"
         )
         expected_feature_digest = (
             calculate_feature_manifest_digest(
