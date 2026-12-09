@@ -42,13 +42,13 @@ def load_lock_packages(
     build's own resolution evidence, so every claimed identity has to exist in
     it.
     """
-    resolved = resolve_within(path, root, purpose="Cargo.lock")
     try:
+        resolved = resolve_within(path, root, purpose="Cargo.lock")
         # resolved is confined to root by resolve_within (realpath plus
         # commonpath); the analyzer cannot model that helper.
         text = resolved.read_text(encoding="utf-8")  # NOSONAR
         document = tomllib.loads(text)
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
+    except (OSError, UnicodeError) as error:
         raise ValueError(f"unable to read Cargo.lock: {error}") from error
     packages = document.get("package")
     if not isinstance(packages, list) or not packages:

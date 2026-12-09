@@ -110,6 +110,12 @@ else
     echo "PASS: unreadable conf.d entry fails closed"
 fi
 
+if nginx_config_identity "${TMP}/nginx.conf" "${TMP}/absent.d" ""; then
+    fail "missing conf.d directory produced a configuration identity"
+else
+    echo "PASS: missing conf.d directory fails closed"
+fi
+
 # Scenario aggregation turns one required failure into a failed qualification.
 if ! lifecycle_ok; then
     fail "clean aggregation reported failure"
