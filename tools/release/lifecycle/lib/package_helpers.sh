@@ -274,13 +274,20 @@ nginx_config_identity() {
     local nginx_conf="${1:-/etc/nginx/nginx.conf}"
     local conf_d="${2:-/etc/nginx/conf.d}"
     local exclude="${3:-}"
-    local file identity
+    local file identity conf_body
 
+    if [[ ! -r "${nginx_conf}" ]]; then
+        printf 'cannot read nginx configuration: %s\n' "${nginx_conf}" >&2
+        return 1
+    fi
+    conf_body="$(sed -E '/^[[:space:]]*load_module[[:space:]]/d' "${nginx_conf}")" || {
+        printf 'cannot read nginx configuration: %s\n' "${nginx_conf}" >&2
+        return 1
+    }
     identity="$(
         {
             printf 'nginx.conf '
-            grep -v -E '^[[:space:]]*load_module[[:space:]]' "${nginx_conf}" \
-                | sha256sum | awk '{print $1}'
+            printf '%s\n' "${conf_body}" | sha256sum | awk '{print $1}'
             for file in "${conf_d}"/*.conf; do
                 [[ -e "${file}" ]] || continue
                 if [[ -n "${exclude}" && "${file}" == "${exclude}" ]]; then
