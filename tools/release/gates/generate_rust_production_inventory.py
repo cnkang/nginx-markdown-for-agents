@@ -80,8 +80,20 @@ def _validate_candidate_sha(candidate_sha: str) -> str:
 
 
 def _allowed_write_roots() -> set[pathlib.Path]:
+    """Containment roots for inventory output paths.
+
+    Pytest stages under the platform temp dir; macOS resolves /tmp to
+    /private/tmp, so conventional aliases are included.  These roots are
+    only for the containment check — writes still go through
+    validate_write_path_within_root after symlink and regular-file rejection.
+    """
     roots = {REPO_ROOT.resolve(), pathlib.Path(tempfile.gettempdir()).resolve()}
-    for alias in (os.environ.get("TMPDIR"), pathlib.Path(os.sep) / "tmp"):
+    # Containment allowlist only; writes are re-validated below.
+    for alias in (
+        os.environ.get("TMPDIR"),
+        pathlib.Path(os.sep) / "tmp",  # NOSONAR S5443 (containment allowlist; write is re-validated)
+        pathlib.Path(os.sep) / "var" / "tmp",
+    ):
         if not alias:
             continue
         alias_root = pathlib.Path(alias).resolve()
@@ -103,27 +115,60 @@ def _write_root_for(path: pathlib.Path) -> pathlib.Path:
     raise ValueError(f"write target escapes allowed roots: {path}")
 
 
-def _run_cargo_metadata(
-    manifest: pathlib.Path, features: str, target: str
-) -> dict[str, Any]:
+def _require_converter_manifest(manifest: pathlib.Path) -> None:
+    """Reject any manifest other than the repository converter Cargo.toml."""
+    if manifest.resolve() != CONVERTER_MANIFEST.resolve():
+        raise ValueError(
+            "only the repository converter Cargo.toml is supported as --manifest"
+        )
+
+
+def _cargo_metadata_argv(features: str, target: str) -> list[str]:
+    """Build cargo metadata argv from allowlisted string literals only.
+
+    Feature and target values are selected by equality against constants and
+    then re-stated as literals in each branch so CLI/agentic input never enters
+    subprocess argv (pythonsecurity:S8705). The manifest is always
+    CONVERTER_MANIFEST.
+    """
     cargo = shutil.which("cargo")
     if cargo is None:
         raise ValueError("cargo executable not found on PATH")
-    safe_features = _validate_features(features)
-    safe_target = _validate_target(target)
-    cmd = [
+    _validate_features(features)
+    _validate_target(target)
+    # Re-state allowlisted literals per branch (do not reuse CLI strings).
+    if features == DEFAULT_FEATURES:
+        feature_flag = "prune_noise_regions,streaming"
+    else:  # pragma: no cover - validated above
+        raise ValueError(f"unsupported --features value: {features!r}")
+    if target == DEFAULT_TARGET:
+        platform_flag = "x86_64-unknown-linux-gnu"
+    elif target == "aarch64-unknown-linux-gnu":
+        platform_flag = "aarch64-unknown-linux-gnu"
+    elif target == "x86_64-unknown-linux-musl":
+        platform_flag = "x86_64-unknown-linux-musl"
+    elif target == "aarch64-unknown-linux-musl":
+        platform_flag = "aarch64-unknown-linux-musl"
+    else:  # pragma: no cover - validated above
+        raise ValueError(f"unsupported --target triple: {target!r}")
+    return [
         cargo,
         "metadata",
         "--format-version",
         "1",
         "--locked",
         "--manifest-path",
-        str(manifest),
+        str(CONVERTER_MANIFEST),
         "--features",
-        safe_features,
+        feature_flag,
         "--filter-platform",
-        safe_target,
+        platform_flag,
     ]
+
+
+def _run_cargo_metadata(features: str, target: str) -> dict[str, Any]:
+    """Run cargo metadata with allowlisted literals only in argv."""
+    cmd = _cargo_metadata_argv(features, target)
     try:
         completed = subprocess.run(
             cmd,
@@ -283,7 +328,8 @@ def main(argv: list[str] | None = None) -> int:
         features = _validate_features(args.features)
         target = _validate_target(args.target)
         manifest = validate_read_path(args.manifest, purpose="Cargo.toml")
-        metadata = _run_cargo_metadata(manifest, features, target)
+        _require_converter_manifest(manifest)
+        metadata = _run_cargo_metadata(features, target)
         inventory = build_inventory(
             candidate_sha=candidate_sha,
             features=features,
