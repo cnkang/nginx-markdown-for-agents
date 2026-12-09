@@ -319,6 +319,24 @@ def build_inventory(
     }
 
 
+def build_inventory_from_source(
+    *, candidate_sha: str, features: str, family: str
+) -> dict[str, Any]:
+    """Resolve the official closure from the checked-out converter manifest."""
+    manifest = validate_read_path(CONVERTER_MANIFEST, purpose="Cargo.toml")
+    _require_converter_manifest(manifest)
+    metadata_by_target = {
+        target: _run_cargo_metadata(features, target)
+        for target in family_targets(family)
+    }
+    return build_inventory(
+        candidate_sha=candidate_sha,
+        features=features,
+        family=family,
+        metadata_by_target=metadata_by_target,
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Generate the official Rust production dependency inventory."
@@ -363,15 +381,10 @@ def main(argv: list[str] | None = None) -> int:
             )
         manifest = validate_read_path(args.manifest, purpose="Cargo.toml")
         _require_converter_manifest(manifest)
-        metadata_by_target = {
-            target: _run_cargo_metadata(features, target)
-            for target in family_targets(family)
-        }
-        inventory = build_inventory(
+        inventory = build_inventory_from_source(
             candidate_sha=candidate_sha,
             features=features,
             family=family,
-            metadata_by_target=metadata_by_target,
         )
         # Pass the argparse Path straight into the validators. Do not wrap it
         # with Path(args.output) first (CWE-22 harness / Rule 33).

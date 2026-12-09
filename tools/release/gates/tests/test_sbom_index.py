@@ -592,6 +592,85 @@ def test_cli_requires_an_sbom_directory(tmp_path: Path) -> None:
     assert raised.value.code == 2
 
 
+def _fixture_closures(sboms: Path) -> dict[str, str]:
+    return {
+        family: json.loads(
+            (sboms / f"rust-production-inventory-{family}.json").read_text(
+                encoding="utf-8"
+            )
+        )["closure_sha256"]
+        for family in INVENTORY_FAMILIES
+    }
+
+
+def test_cli_rejects_an_inventory_that_does_not_match_the_build(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """A recomputed self-digest must not survive a source regeneration."""
+    manifest_path, good, _, sboms = _cli_fixture(tmp_path)
+    closures = _fixture_closures(sboms)
+
+    def stale_closure(**kwargs: str) -> dict:
+        return {"closure_sha256": closures[kwargs["family"]] + "-stale"}
+
+    monkeypatch.setattr(
+        validator_cli.inventory_source,
+        "build_inventory_from_source",
+        stale_closure,
+    )
+    code = validator_cli.main(
+        [
+            "--root",
+            str(tmp_path),
+            "--index",
+            str(good),
+            "--manifest",
+            str(manifest_path),
+            "--candidate-sha",
+            CANDIDATE,
+            "--sbom-dir",
+            str(sboms),
+            "--verify-inventory-source",
+        ]
+    )
+    assert code == 1
+
+
+def test_cli_accepts_a_matching_regenerated_inventory(
+    tmp_path: Path, monkeypatch
+) -> None:
+    manifest_path, good, _, sboms = _cli_fixture(tmp_path)
+    closures = _fixture_closures(sboms)
+    calls: list[str] = []
+
+    def current_closure(**kwargs: str) -> dict:
+        calls.append(kwargs["family"])
+        return {"closure_sha256": closures[kwargs["family"]]}
+
+    monkeypatch.setattr(
+        validator_cli.inventory_source,
+        "build_inventory_from_source",
+        current_closure,
+    )
+    code = validator_cli.main(
+        [
+            "--root",
+            str(tmp_path),
+            "--index",
+            str(good),
+            "--manifest",
+            str(manifest_path),
+            "--candidate-sha",
+            CANDIDATE,
+            "--sbom-dir",
+            str(sboms),
+            "--verify-inventory-source",
+        ]
+    )
+    assert code == 0
+    assert sorted(calls) == sorted(INVENTORY_FAMILIES)
+
+
 def test_input_path_outside_the_root_is_rejected(tmp_path: Path) -> None:
     outside = tmp_path.parent / "outsider.json"
     outside.write_text(json.dumps(_index()), encoding="utf-8")
