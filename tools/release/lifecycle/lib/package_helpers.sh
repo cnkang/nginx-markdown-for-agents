@@ -274,7 +274,7 @@ nginx_config_identity() {
     local nginx_conf="${1:-/etc/nginx/nginx.conf}"
     local conf_d="${2:-/etc/nginx/conf.d}"
     local exclude="${3:-}"
-    local file identity conf_body
+    local file identity conf_body digest
 
     if [[ ! -r "${nginx_conf}" ]]; then
         printf 'cannot read nginx configuration: %s\n' "${nginx_conf}" >&2
@@ -293,8 +293,11 @@ nginx_config_identity() {
                 if [[ -n "${exclude}" && "${file}" == "${exclude}" ]]; then
                     continue
                 fi
-                printf '%s ' "$(basename "${file}")"
-                sha256sum "${file}" | awk '{print $1}'
+                digest="$(sha256sum "${file}")" || {
+                    printf 'cannot read %s\n' "${file}" >&2
+                    exit 1
+                }
+                printf '%s %s\n' "$(basename "${file}")" "${digest%% *}"
             done
         } | sha256sum | awk '{print $1}'
     )" || return 1

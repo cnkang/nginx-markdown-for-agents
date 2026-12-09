@@ -96,6 +96,20 @@ else
     echo "PASS: configuration identity tracks operator files"
 fi
 
+# A missing nginx.conf or an unreadable conf.d entry must fail closed.
+if nginx_config_identity "${TMP}/absent.conf" "${TMP}/conf.d" ""; then
+    fail "missing nginx.conf produced a configuration identity"
+else
+    echo "PASS: missing nginx.conf fails closed"
+fi
+
+mkdir -p "${TMP}/broken.d/bad.conf"
+if nginx_config_identity "${TMP}/nginx.conf" "${TMP}/broken.d" ""; then
+    fail "unreadable conf.d entry produced a configuration identity"
+else
+    echo "PASS: unreadable conf.d entry fails closed"
+fi
+
 # Scenario aggregation turns one required failure into a failed qualification.
 if ! lifecycle_ok; then
     fail "clean aggregation reported failure"
