@@ -30,7 +30,11 @@ from tools.release.gates.sbom_index import (  # noqa: E402
     validate_index,
 )
 
-DEFAULT_CARGO_LOCK = REPO_ROOT / "components" / "rust-converter" / "Cargo.lock"
+# The default path and its validation label share one lock filename.
+CARGO_LOCK_NAME = "Cargo.lock"
+DEFAULT_CARGO_LOCK = (
+    REPO_ROOT / "components" / "rust-converter" / CARGO_LOCK_NAME
+)
 
 
 def load_lock_packages(
@@ -43,7 +47,7 @@ def load_lock_packages(
     it.
     """
     try:
-        resolved = resolve_within(path, root, purpose="Cargo.lock")
+        resolved = resolve_within(path, root, purpose=CARGO_LOCK_NAME)
         # resolved is confined to root by resolve_within (realpath plus
         # commonpath); the analyzer cannot model that helper.
         text = resolved.read_text(encoding="utf-8")  # NOSONAR
@@ -222,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
         if lock_path is None and DEFAULT_CARGO_LOCK.is_file():
             try:
                 lock_path = resolve_within(
-                    DEFAULT_CARGO_LOCK, args.root, purpose="Cargo.lock"
+                    DEFAULT_CARGO_LOCK, args.root, purpose=CARGO_LOCK_NAME
                 )
             except ValueError:
                 # A caller-scoped root (unit fixtures) does not contain the
