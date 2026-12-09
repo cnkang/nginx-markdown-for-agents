@@ -49,8 +49,10 @@ from tools.release.gates.sbom_index import (  # noqa: E402
     closure_digest,
 )
 
+# Path checks and their validation labels share one manifest filename.
+CARGO_MANIFEST_NAME = "Cargo.toml"
 CONVERTER_MANIFEST = (
-    REPO_ROOT / "components" / "rust-converter" / "Cargo.toml"
+    REPO_ROOT / "components" / "rust-converter" / CARGO_MANIFEST_NAME
 )
 # The release feature set has one source: the canonical official-build feature
 # manifest module.  The generator never accepts an arbitrary feature string.
@@ -323,7 +325,9 @@ def build_inventory_from_source(
     *, candidate_sha: str, features: str, family: str
 ) -> dict[str, Any]:
     """Resolve the official closure from the checked-out converter manifest."""
-    manifest = validate_read_path(CONVERTER_MANIFEST, purpose="Cargo.toml")
+    manifest = validate_read_path(
+        CONVERTER_MANIFEST, purpose=CARGO_MANIFEST_NAME
+    )
     _require_converter_manifest(manifest)
     metadata_by_target = {
         target: _run_cargo_metadata(features, target)
@@ -379,7 +383,9 @@ def main(argv: list[str] | None = None) -> int:
             calculate_feature_manifest_digest(
                 validate_read_path(args.feature_manifest, purpose="feature manifest")
             )
-        manifest = validate_read_path(args.manifest, purpose="Cargo.toml")
+        manifest = validate_read_path(
+            args.manifest, purpose=CARGO_MANIFEST_NAME
+        )
         _require_converter_manifest(manifest)
         inventory = build_inventory_from_source(
             candidate_sha=candidate_sha,

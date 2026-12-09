@@ -1443,8 +1443,6 @@ def test_every_evidence_upload_name_carries_its_matrix_identity() -> None:
 
 
 def _execute_prepare(tmp_path, matrix_document=None) -> subprocess.CompletedProcess:
-    import json
-
     repo_root = Path(__file__).resolve().parents[4]
     workflow = _workflow_data("release-packages.yml")
     resolve = [s for s in _job_steps(workflow, "prepare") if s.get("id") == "resolve"][0]
@@ -1479,8 +1477,6 @@ def _execute_prepare(tmp_path, matrix_document=None) -> subprocess.CompletedProc
 
 
 def _run_prepare(tmp_path) -> dict[str, str]:
-    import json
-
     result = _execute_prepare(tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
     output = tmp_path / "github_output"
@@ -1491,8 +1487,6 @@ def _run_prepare(tmp_path) -> dict[str, str]:
 
 
 def _blocking_release_rows() -> list[dict[str, str]]:
-    import json
-
     repo_root = Path(__file__).resolve().parents[4]
     matrix = json.loads((repo_root / "tools" / "release-matrix.json").read_text())
     return [row for row in matrix["entries"] if row.get("release_blocking") is True]
@@ -1617,8 +1611,6 @@ def test_prepare_emits_one_evidence_leg_per_feasible_blocking_row(tmp_path) -> N
 
 
 def test_prepare_fails_when_ubuntu_suite_has_no_pinned_builder_image(tmp_path) -> None:
-    import json
-
     repo_root = Path(__file__).resolve().parents[4]
     matrix = json.loads((repo_root / "tools" / "release-matrix.json").read_text())
     ubuntu_row = next(
