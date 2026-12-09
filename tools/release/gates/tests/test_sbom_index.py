@@ -1011,6 +1011,32 @@ def test_pre_generated_inventory_is_staged_beside_the_sboms(tmp_path: Path) -> N
     assert same["sha256"] == ref["sha256"]
 
 
+def test_stage_inventory_copy_rejects_a_non_basename(tmp_path: Path) -> None:
+    inventory_dir = tmp_path / "inventories"
+    stage = tmp_path / "sboms"
+    inventory_dir.mkdir()
+    stage.mkdir()
+    with pytest.raises(ValueError, match="Invalid staged production inventory"):
+        sbom_index._stage_inventory_copy(
+            inventory_dir / "x.json", "../x.json", inventory_dir, stage
+        )
+
+
+def test_source_pass_rejects_a_non_basename_inventory_file(tmp_path: Path) -> None:
+    sboms = tmp_path / "sboms"
+    sboms.mkdir()
+    errors = validator_cli.verify_inventory_against_source(
+        {
+            "production_rust_inventory": {
+                "x86_64": {"file": "../inventory.json", "sha256": "a" * 64}
+            }
+        },
+        sbom_dir=sboms,
+        candidate_sha=CANDIDATE,
+    )
+    assert any("Invalid production inventory file" in error for error in errors)
+
+
 def test_source_pass_rejects_bytes_outside_the_index_digest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

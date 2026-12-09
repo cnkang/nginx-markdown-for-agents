@@ -1047,12 +1047,18 @@ def _stage_inventory_copy(
     directory, so a pre-generated inventory that lives elsewhere is copied
     there before its digest is recorded. The same directory needs no copy.
     """
-    if os.path.realpath(inventory_dir) == os.path.realpath(stage_dir):
-        return path
-    staged = require_within(
-        stage_dir / name, stage_dir, purpose="staged production inventory"
+    safe_name = validate_filename_strict(
+        name, purpose="staged production inventory"
     )
-    staged.write_bytes(path.read_bytes())
+    source = require_within(path, inventory_dir, purpose="production inventory")
+    if os.path.realpath(inventory_dir) == os.path.realpath(stage_dir):
+        return source
+    staged = require_within(
+        stage_dir / safe_name, stage_dir, purpose="staged production inventory"
+    )
+    # Both paths are confined by require_within (realpath plus commonpath).
+    # The analyzer cannot model that helper (pythonsecurity:S8707).
+    staged.write_bytes(source.read_bytes())  # NOSONAR
     return staged
 
 
