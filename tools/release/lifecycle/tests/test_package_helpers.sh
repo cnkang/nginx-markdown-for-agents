@@ -9,6 +9,13 @@ source "${ROOT}/tools/release/lifecycle/lib/package_helpers.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/pkg-helpers.XXXXXX")"
 trap 'rm -rf "${TMP}"' EXIT
 
+failures=0
+fail() {
+    echo "FAIL: $*" >&2
+    failures=$((failures + 1))
+    return 0
+}
+
 printf 'hello\n' >"${TMP}/artifact.bin"
 digest="$( (cd "${TMP}" && sha256sum artifact.bin | awk '{print $1}') )"
 
@@ -19,17 +26,131 @@ verify_artifact_sha256 "${TMP}/SHA256SUMS" "${TMP}/artifact.bin"
 # Empty extraction must fail closed.
 : >"${TMP}/empty.sums"
 if verify_artifact_sha256 "${TMP}/empty.sums" "${TMP}/artifact.bin"; then
-    echo "FAIL: empty checksum file was accepted" >&2
-    exit 1
+    fail "empty checksum file was accepted"
+else
+    echo "PASS: empty checksum file rejected"
 fi
-echo "PASS: empty checksum file rejected"
 
 # Wrong digest must fail.
 printf '%s  artifact.bin\n' "$(printf '0%.0s' {1..64})" >"${TMP}/bad.sums"
 if verify_artifact_sha256 "${TMP}/bad.sums" "${TMP}/artifact.bin"; then
-    echo "FAIL: wrong digest was accepted" >&2
+    fail "wrong digest was accepted"
+else
+    echo "PASS: wrong digest rejected"
+fi
+
+# load_module enablement is idempotent and restricted to one module path.
+mkdir -p "${TMP}/conf.d"
+cat >"${TMP}/nginx.conf" <<'EOF'
+user nginx;
+worker_processes auto;
+events {}
+http {}
+EOF
+enable_load_module_line "${TMP}/nginx.conf" "/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so"
+enable_load_module_line "${TMP}/nginx.conf" "/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so"
+count="$(grep -c '^load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;' "${TMP}/nginx.conf")"
+if [[ "${count}" -ne 1 ]]; then
+    fail "expected exactly one load_module line, got ${count}"
+else
+    echo "PASS: load_module enablement is idempotent"
+fi
+
+enable_load_module_line "${TMP}/nginx.conf" "/usr/lib/nginx/modules/ngx_http_other_module.so"
+disable_load_module_line "${TMP}/nginx.conf" "/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so"
+if grep -q "ngx_http_markdown_filter_module" "${TMP}/nginx.conf"; then
+    fail "disable_load_module_line left the markdown module enabled"
+else
+    echo "PASS: disable_load_module_line removed only its module"
+fi
+if ! grep -q "ngx_http_other_module" "${TMP}/nginx.conf"; then
+    fail "disable_load_module_line removed an unrelated module"
+else
+    echo "PASS: unrelated load_module line preserved"
+fi
+
+# Configuration identity ignores load_module lines and the harness site file,
+# but changes when any other operator file changes.
+printf 'server { listen 80; }\n' >"${TMP}/conf.d/operator.conf"
+printf 'server { listen 8080; }\n' >"${TMP}/conf.d/markdown-lifecycle.conf"
+identity_a="$(nginx_config_identity "${TMP}/nginx.conf" "${TMP}/conf.d" "${TMP}/conf.d/markdown-lifecycle.conf")"
+enable_load_module_line "${TMP}/nginx.conf" "/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so"
+identity_b="$(nginx_config_identity "${TMP}/nginx.conf" "${TMP}/conf.d" "${TMP}/conf.d/markdown-lifecycle.conf")"
+printf 'server { listen 8080; root /srv; }\n' >"${TMP}/conf.d/markdown-lifecycle.conf"
+identity_c="$(nginx_config_identity "${TMP}/nginx.conf" "${TMP}/conf.d" "${TMP}/conf.d/markdown-lifecycle.conf")"
+printf 'server { listen 81; }\n' >"${TMP}/conf.d/operator.conf"
+identity_d="$(nginx_config_identity "${TMP}/nginx.conf" "${TMP}/conf.d" "${TMP}/conf.d/markdown-lifecycle.conf")"
+if [[ "${identity_a}" != "${identity_b}" ]]; then
+    fail "configuration identity changed when only load_module changed"
+else
+    echo "PASS: configuration identity ignores load_module lines"
+fi
+if [[ "${identity_a}" != "${identity_c}" ]]; then
+    fail "configuration identity changed when only the harness site file changed"
+else
+    echo "PASS: configuration identity ignores the harness site file"
+fi
+if [[ "${identity_a}" == "${identity_d}" ]]; then
+    fail "configuration identity did not change when an operator file changed"
+else
+    echo "PASS: configuration identity tracks operator files"
+fi
+
+# Scenario aggregation turns one required failure into a failed qualification.
+if ! lifecycle_ok; then
+    fail "clean aggregation reported failure"
+else
+    echo "PASS: clean aggregation reports success"
+fi
+lifecycle_fail "required check"
+if lifecycle_ok; then
+    fail "failed aggregation reported success"
+else
+    echo "PASS: failed aggregation reports failure"
+fi
+
+# AlmaLinux/RHEL http client selection. The branches are driven through fake
+# rpm/dnf so the curl-minimal conflict handling is exercised without an EL host.
+make_fake_rpm_tools() {
+    local mode="$1"
+    mkdir -p "${TMP}/bin"
+    cat >"${TMP}/bin/rpm" <<EOF
+#!/usr/bin/env bash
+if [[ "\$1" == "-q" && "\$2" == "${mode}" ]]; then exit 0; fi
+exit 1
+EOF
+    cat >"${TMP}/bin/dnf" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >>"${TMP}/dnf.log"
+if [[ "\$*" == *curl-minimal* && "${mode}" == "none" ]]; then exit 1; fi
+exit 0
+EOF
+    chmod +x "${TMP}/bin/rpm" "${TMP}/bin/dnf"
+    : >"${TMP}/dnf.log"
+    return 0
+}
+
+make_fake_rpm_tools curl-minimal
+if ! PATH="${TMP}/bin:${PATH}" install_http_client_rpm; then
+    fail "install_http_client_rpm failed with curl-minimal present"
+elif grep -q "curl " "${TMP}/dnf.log"; then
+    fail "install_http_client_rpm tried to install curl beside curl-minimal"
+else
+    echo "PASS: curl-minimal host keeps curl-minimal"
+fi
+
+make_fake_rpm_tools none
+if ! PATH="${TMP}/bin:${PATH}" install_http_client_rpm; then
+    fail "install_http_client_rpm failed when neither curl package is present"
+elif ! grep -q "curl-minimal" "${TMP}/dnf.log"; then
+    fail "install_http_client_rpm did not try curl-minimal first"
+else
+    echo "PASS: EL9 host falls back to curl when curl-minimal is unavailable"
+fi
+
+if [[ "${failures}" -ne 0 ]]; then
+    echo "test_package_helpers: ${failures} failure(s)" >&2
     exit 1
 fi
-echo "PASS: wrong digest rejected"
 echo "test_package_helpers: all cases passed"
 exit 0
