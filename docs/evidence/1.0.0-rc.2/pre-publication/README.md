@@ -51,6 +51,10 @@ freeze.
 - Authoritative publication evidence. No CI run executed this path on a frozen
   candidate. That belongs to the RC.2 release rehearsal.
 
+The `producer` fields in the index name the RC.1 publication run that produced
+the artifacts. The index itself comes from a local run on the integration
+branch, and no GitHub Actions run produced it.
+
 ## How to reproduce
 
 A clean checkout regenerates the SPDX inputs before it builds the index. The

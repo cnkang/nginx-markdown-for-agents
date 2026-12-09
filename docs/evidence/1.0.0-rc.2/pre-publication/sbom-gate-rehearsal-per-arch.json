@@ -77,6 +77,7 @@
     "run_id": "47297663773",
     "workflow": "Release Packages"
   },
+  "producer_attribution": "producer.workflow/run_id/attempt name the RC.1 publication run that produced the artifacts. The index itself is a local rehearsal record on the integration branch, not a GitHub Actions run, and it is not publication evidence.",
   "production_rust_inventory": {
     "aarch64": {
       "closure_sha256": "d0e6c7f9c99b909dec35c036a1e61deabd8ae2ea90a026cf1ad284a7a7e64b47",
