@@ -2182,3 +2182,13 @@ stretch-census:
 
 test-stretch-census:
 	python3 -m pytest tools/stretch/tests/test_census.py -q --tb=short
+
+# Stretch invariant inventory.
+
+.PHONY: stretch-invariants test-stretch-invariants
+
+stretch-invariants:
+	python3 tools/stretch/invariants.py --check
+
+test-stretch-invariants:
+	python3 -m pytest tools/stretch/tests/test_invariants.py -q --tb=short
