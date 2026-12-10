@@ -30,6 +30,34 @@ def test_fixture_matches_a5dd3584_recount():
     )
 
 
+def test_text_lines_counts_a_bare_cr_final_line():
+    assert census.text_lines(b"") == 0
+    assert census.text_lines(b"abc") == 1
+    assert census.text_lines(b"abc\n") == 1
+    assert census.text_lines(b"abc\r\n") == 1
+    assert census.text_lines(b"abc\r") == 1
+    assert census.text_lines(b"abc\ndef\r") == 2
+
+
+def test_git_env_drops_location_overrides(monkeypatch):
+    monkeypatch.setenv("GIT_DIR", "/tmp/not-this-repo")
+    monkeypatch.setenv("GIT_WORK_TREE", "/tmp/not-this-repo")
+    monkeypatch.setenv("GIT_OBJECT_DIRECTORY", "/tmp/not-this-repo/objects")
+    env = census.git_env()
+    assert "GIT_DIR" not in env
+    assert "GIT_WORK_TREE" not in env
+    assert "GIT_OBJECT_DIRECTORY" not in env
+    assert env["GIT_NO_REPLACE_OBJECTS"] == "1"
+
+
+def test_head_commit_ignores_inherited_git_dir(monkeypatch, tmp_path):
+    monkeypatch.setenv("GIT_DIR", str(tmp_path))
+    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
+    monkeypatch.setenv("GIT_OBJECT_DIRECTORY", str(tmp_path / "objects"))
+    commit = census.head_commit(census.repo_root())
+    assert len(commit) == 40
+
+
 def test_rejects_production_lines_off_by_one():
     measured = census.census_dict(census.FIXTURE_COMMIT)
     fixture = census.load_fixture()

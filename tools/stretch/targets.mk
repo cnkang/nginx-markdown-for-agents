@@ -7,6 +7,7 @@ STRETCH_DIR := tools/stretch
 
 stretch-census:
 	python3 $(STRETCH_DIR)/census.py --check
+	python3 $(STRETCH_DIR)/census.py
 
 test-stretch-census:
 	python3 -m pytest $(STRETCH_DIR)/tests/test_census.py -q --tb=short

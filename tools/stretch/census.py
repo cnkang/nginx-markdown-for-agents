@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -75,11 +76,11 @@ def directory_group(path: str) -> str:
 
 
 def text_lines(data: bytes) -> int:
-    """Count lines, including a final line that has no newline."""
+    """Count lines. A final segment counts unless the blob ends in LF."""
     if not data:
         return 0
     lines = data.count(b"\n")
-    if not data.endswith((b"\n", b"\r")):
+    if not data.endswith(b"\n"):
         lines += 1
     return lines
 
@@ -251,6 +252,7 @@ def _read_blobs(root: Path, shas: list[str]) -> dict[str, bytes]:
         input=("\n".join(unique) + "\n").encode(),
         capture_output=True,
         check=False,
+        env=git_env(),
     )
     if result.returncode != 0:
         err = result.stderr.decode(errors="replace").strip()
@@ -322,11 +324,37 @@ def _group_reasons(measured: dict, expected: dict) -> list[str]:
     return reasons
 
 
+# These variables override `git -C` and can point the census at another repo.
+_GIT_LOCATION_VARS = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_NAMESPACE",
+    "GIT_PREFIX",
+    "GIT_CEILING_DIRECTORIES",
+)
+
+
+def git_env() -> dict[str, str]:
+    """Return the environment without inherited repository locations."""
+    environment = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in _GIT_LOCATION_VARS
+    }
+    environment["GIT_NO_REPLACE_OBJECTS"] = "1"
+    return environment
+
+
 def _git(root: Path, *args: str) -> bytes:
     result = subprocess.run(
         ["git", "-C", str(root), *args],
         capture_output=True,
         check=False,
+        env=git_env(),
     )
     if result.returncode != 0:
         err = result.stderr.decode(errors="replace").strip()
