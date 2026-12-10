@@ -1,0 +1,151 @@
+"""Dead-code rows follow callers, tests, and the known-live symbol."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import census
+import dead_code
+
+
+def _write(root: Path, rel: str, text: str) -> None:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def test_same_file_caller_stays_off_the_list(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/nginx-module/src/live.c",
+        "static void\n"
+        "helper(void)\n"
+        "{\n"
+        "}\n"
+        "\n"
+        "static void\n"
+        "caller(void)\n"
+        "{\n"
+        "    helper();\n"
+        "}\n",
+    )
+    names = {row["symbol"] for row in dead_code.dead_rows(tmp_path, set())}
+    assert "helper" not in names
+
+
+def test_bare_ngx_call_keeps_the_callee(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/nginx-module/src/call.c",
+        "static void\n"
+        "ngx_http_markdown_helper(void)\n"
+        "{\n"
+        "}\n"
+        "\n"
+        "static void\n"
+        "ngx_http_markdown_caller(void)\n"
+        "{\n"
+        "    ngx_http_markdown_helper();\n"
+        "}\n",
+    )
+    names = {row["symbol"] for row in dead_code.dead_rows(tmp_path, set())}
+    assert "ngx_http_markdown_helper" not in names
+
+
+def test_test_only_reference_is_on_the_list(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/nginx-module/src/dead.c",
+        "static void\n"
+        "only_tests(void)\n"
+        "{\n"
+        "}\n",
+    )
+    _write(
+        tmp_path,
+        "components/nginx-module/tests/unit/test_dead.c",
+        "void test_only(void)\n"
+        "{\n"
+        "    only_tests();\n"
+        "}\n",
+    )
+    rows = dead_code.dead_rows(tmp_path, set())
+    assert [row["symbol"] for row in rows] == ["only_tests"]
+
+
+def test_cfg_test_caller_does_not_keep_the_symbol(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/rust-converter/src/sample.rs",
+        "fn only_from_tests() -> i32 {\n"
+        "    1\n"
+        "}\n"
+        "\n"
+        "#[cfg(test)]\n"
+        "mod tests {\n"
+        "    #[test]\n"
+        "    fn calls_it() {\n"
+        "        assert_eq!(super::only_from_tests(), 1);\n"
+        "    }\n"
+        "}\n",
+    )
+    names = {row["symbol"] for row in dead_code.dead_rows(tmp_path, set())}
+    assert "only_from_tests" in names
+
+
+def test_trait_method_stays_off_the_list(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/rust-converter/src/sink.rs",
+        "trait Sink {\n"
+        "    fn process_token(&self);\n"
+        "}\n"
+        "struct Adapter;\n"
+        "impl Sink for Adapter {\n"
+        "    fn process_token(&self) {}\n"
+        "}\n",
+    )
+    names = {row["symbol"] for row in dead_code.dead_rows(tmp_path, set())}
+    assert "process_token" not in names
+
+
+def test_excluded_name_stays_off_the_list(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/nginx-module/src/kept.c",
+        "static void\n"
+        "markdown_filter(void)\n"
+        "{\n"
+        "}\n",
+    )
+    names = {
+        row["symbol"]
+        for row in dead_code.dead_rows(tmp_path, {"markdown_filter"})
+    }
+    assert "markdown_filter" not in names
+
+
+def test_known_live_symbol_is_absent_and_denominator_matches_census() -> None:
+    root = Path(__file__).resolve().parents[3]
+    production = census.census_dict(census.head_commit(root))["production_lines"]
+    report = dead_code.build_report(root, production)
+    assert report["production_lines"] == production
+    assert report["known_live_absent"] is True
+    names = {row["symbol"] for row in report["rows"]}
+    assert dead_code.KNOWN_LIVE not in names
+    assert "ngx_http_markdown_header_filter" not in names
+    script = subprocess.run(
+        [sys.executable, str(root / "tools" / "stretch" / "census.py")],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    printed = json.loads(script.stdout)["production_lines"]
+    assert report["production_lines"] == printed
