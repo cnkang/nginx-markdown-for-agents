@@ -44,17 +44,25 @@ def problems(seed: dict, present: set[str]) -> list[str]:
 def _label_problems(row: dict, present: set[str]) -> list[str]:
     label = row.get("label")
     row_id = row.get("id")
-    if label not in LABELS:
+    if not isinstance(label, str) or label not in LABELS:
         return [f"{row_id} label {label} is not proof-feasible or counterexample-search"]
     if label == FEASIBLE:
-        function_path = row.get("function_path")
-        if not function_path or function_path not in present:
-            return [f"{row_id} proof-feasible has no function path"]
-        return []
+        return _function_problems(row_id, row.get("function_path"), present)
+    return _search_problems(row_id, row, present)
+
+
+def _function_problems(row_id: object, function_path: object, present: set[str]) -> list[str]:
+    if not isinstance(function_path, str) or function_path.strip() not in present:
+        return [f"{row_id} proof-feasible has no function path"]
+    return []
+
+
+def _search_problems(row_id: object, row: dict, present: set[str]) -> list[str]:
     reason = str(row.get("reason") or "").strip()
-    pointer = str(row.get("pointer") or "").strip()
-    if not reason or not pointer:
-        return [f"{row_id} counterexample-search needs a reason and a pointer"]
+    pointer = row.get("pointer")
+    pointer_text = pointer.strip() if isinstance(pointer, str) else ""
+    if not reason or pointer_text not in present:
+        return [f"{row_id} counterexample-search needs a reason and an in-repo pointer"]
     return []
 
 
@@ -86,19 +94,39 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def label_counts(seed: dict) -> dict[str, int]:
-    """Count rows by label."""
-    counts = Counter(row.get("label") for row in seed.get("rows", []))
-    return dict(sorted((label, count) for label, count in counts.items() if label))
+    """Count rows by label. Non-string labels are omitted."""
+    labels = []
+    for row in seed.get("rows", []):
+        label = row.get("label")
+        if isinstance(label, str) and label:
+            labels.append(label)
+    return dict(sorted(Counter(labels).items()))
 
 
 def _present(root: Path, seed: dict) -> set[str]:
     found = set()
     for row in seed.get("rows", []):
-        for key in ("test_path", "function_path"):
+        for key in ("test_path", "function_path", "pointer"):
             path = row.get(key)
-            if path and (root / path).is_file():
-                found.add(path)
+            if _contained_file(root, path):
+                found.add(path.strip())
     return found
+
+
+def _contained_file(root: Path, raw: object) -> bool:
+    """True when raw is a file whose resolved path stays inside root."""
+    if not isinstance(raw, str) or "\0" in raw:
+        return False
+    text = raw.strip()
+    if not text:
+        return False
+    root_real = root.resolve()
+    try:
+        candidate = (root_real / text).resolve()
+        candidate.relative_to(root_real)
+    except (OSError, ValueError):
+        return False
+    return candidate.is_file()
 
 
 def _load_seed() -> dict:

@@ -49,7 +49,7 @@ def test_extra_row_id_fails() -> None:
             "test_path": broken["rows"][0]["test_path"],
             "label": "counterexample-search",
             "reason": "Invented.",
-            "pointer": "none",
+            "pointer": broken["rows"][0]["test_path"],
         }
     )
     reasons = invariants.problems(broken, _present(broken))
@@ -67,6 +67,41 @@ def test_unlabeled_fails() -> None:
     seed["rows"][0]["label"] = "unlabeled"
     reasons = invariants.problems(seed, _present(seed))
     assert any("unlabeled" in reason for reason in reasons)
+
+
+def test_non_string_label_is_invalid() -> None:
+    seed = _seed()
+    seed["rows"][0]["label"] = ["counterexample-search"]
+    reasons = invariants.problems(seed, _present(seed))
+    assert any("label" in reason for reason in reasons)
+    assert invariants.label_counts(seed)["counterexample-search"] == 7
+
+
+def test_placeholder_pointer_fails() -> None:
+    seed = _seed()
+    seed["rows"][0]["pointer"] = "none"
+    reasons = invariants.problems(seed, _present(seed))
+    assert any("pointer" in reason for reason in reasons)
+
+
+def test_present_rejects_paths_outside_the_repo(tmp_path: Path) -> None:
+    inside = tmp_path / "evidence.c"
+    inside.write_text("int x;\n", encoding="utf-8")
+    assert invariants._contained_file(tmp_path, "evidence.c")
+    assert not invariants._contained_file(tmp_path, "/etc/passwd")
+    assert not invariants._contained_file(tmp_path, "../etc/passwd")
+    assert not invariants._contained_file(tmp_path, "none")
+    assert not invariants._contained_file(tmp_path, ["evidence.c"])
+    root = Path(__file__).resolve().parents[3]
+    seed = _seed()
+    seed["rows"][0]["function_path"] = "/etc/passwd"
+    seed["rows"][1]["pointer"] = "none"
+    found = invariants._present(root, seed)
+    assert "/etc/passwd" not in found
+    assert "none" not in found
+    assert seed["rows"][0]["test_path"] in found
+    reasons = invariants.problems(seed, found)
+    assert any("pointer" in reason for reason in reasons)
 
 
 def test_proof_feasible_without_function_path_fails() -> None:
