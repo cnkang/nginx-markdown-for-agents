@@ -1,0 +1,94 @@
+{
+  "commit": "a5dd35842014759a9a776c9b3f84c3ae7df521fb",
+  "groups": [
+    {
+      "group": "c_module_src",
+      "files": 53,
+      "lines": 44835,
+      "bytes": 1565034
+    },
+    {
+      "group": "c_module_tests",
+      "files": 117,
+      "lines": 84285,
+      "bytes": 2824171
+    },
+    {
+      "group": "rust_src",
+      "files": 55,
+      "lines": 47600,
+      "bytes": 1806740
+    },
+    {
+      "group": "rust_converter_other_incl_tests",
+      "files": 62,
+      "lines": 25995,
+      "bytes": 914685
+    },
+    {
+      "group": "rust_fuzz",
+      "files": 47,
+      "lines": 2504,
+      "bytes": 84217
+    },
+    {
+      "group": "tests_top",
+      "files": 160,
+      "lines": 21442,
+      "bytes": 1492820
+    },
+    {
+      "group": "tools",
+      "files": 532,
+      "lines": 248936,
+      "bytes": 9054731
+    },
+    {
+      "group": "docs",
+      "files": 442,
+      "lines": 66393,
+      "bytes": 3259353
+    },
+    {
+      "group": "perf_meta",
+      "files": 28,
+      "lines": 4662,
+      "bytes": 178261
+    },
+    {
+      "group": "perf_probe_payloads",
+      "files": 48,
+      "lines": 642369,
+      "bytes": 11326029
+    },
+    {
+      "group": "github",
+      "files": 29,
+      "lines": 11586,
+      "bytes": 483357
+    },
+    {
+      "group": "other",
+      "files": 163,
+      "lines": 30600,
+      "bytes": 1248830
+    },
+    {
+      "group": "binary_skipped",
+      "files": 2,
+      "lines": 0,
+      "bytes": 71
+    }
+  ],
+  "production_lines": 92435,
+  "tracked_lines": 1231207,
+  "tracked_files": 1738,
+  "proptest_files": 28,
+  "fuzz_targets": 15,
+  "baseline_092": {
+    "git_commit": "712c5300228373677c367e6c0d83ac9d729ff63b",
+    "nginx_version": "nginx version: nginx/1.30.4",
+    "platform": "linux-x86_64",
+    "timestamp": "2026-08-20T17:00:49Z"
+  }
+}
