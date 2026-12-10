@@ -1,0 +1,185 @@
+{
+  "scope": "bounded",
+  "rows": [
+    {
+      "id": "changelog:1.0.0-rc.1:001",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:002",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:003",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:004",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:005",
+      "source": "CHANGELOG.md",
+      "class": "behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:006",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:007",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:0.9.4:001",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:0.9.4:002",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:0.9.4:003",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:0.9.4:004",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:0.9.4:005",
+      "source": "CHANGELOG.md",
+      "class": "not_a_behavior",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "lts-r018:1",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "class": "lifecycle",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/stream_commit_test.c"
+    },
+    {
+      "id": "lts-r018:2",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "class": "lifecycle",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/stream_postcommit_test.c"
+    },
+    {
+      "id": "lts-r018:3",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "class": "lifecycle",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/stream_postcommit_test.c"
+    },
+    {
+      "id": "lts-r018:4",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "class": "lifecycle",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/stream_postcommit_test.c"
+    },
+    {
+      "id": "lts-r018:5",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "class": "lifecycle",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/stream_replay_test.c"
+    },
+    {
+      "id": "lts-r018:6",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "class": "lifecycle",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/streaming_replay_overflow_security_test.c"
+    },
+    {
+      "id": "lts-r018:7",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "class": "lifecycle",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": "components/rust-converter/tests/ffi_test.rs"
+    },
+    {
+      "id": "lts-r018:8",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "class": "lifecycle",
+      "input": null,
+      "observable": null,
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/metrics_v1_renderer_test.c"
+    }
+  ]
+}

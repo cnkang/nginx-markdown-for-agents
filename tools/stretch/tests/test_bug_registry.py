@@ -1,0 +1,81 @@
+"""Bounded registry rows keep their ids and do not invent inputs."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import bug_registry
+
+
+_CHANGELOG = """## [1.0.0-rc.1] - 2026-12-04
+
+### Added
+
+- The docs now list the gate.
+- The parser rejects a NUL byte.
+
+## [0.9.4] - 2026-11-22
+
+### Changed
+
+- Packaging metadata keeps the prerelease below the final release.
+
+## [0.9.3] - 2026-11-02
+
+- This bullet is outside the bounded sections.
+"""
+
+_MAPPING = """
+| 1. Headers precede body bytes | production | [`stream_commit_test.c`](../../components/nginx-module/tests/unit/stream_commit_test.c) |
+| 2. NGX_AGAIN | production | [`stream_postcommit_test.c`](../../components/nginx-module/tests/unit/stream_postcommit_test.c) |
+| 3. NGX_DONE | production | [`stream_postcommit_test.c`](../../components/nginx-module/tests/unit/stream_postcommit_test.c) |
+| 4. Latches | production | [`stream_postcommit_test.c`](../../components/nginx-module/tests/unit/stream_postcommit_test.c) |
+| 5. Cleanup | production | [`stream_replay_test.c`](../../components/nginx-module/tests/unit/stream_replay_test.c) |
+| 6. Allocation | production | [`streaming_replay_overflow_security_test.c`](../../components/nginx-module/tests/unit/streaming_replay_overflow_security_test.c) |
+| 7. FFI | production | [`ffi_test.rs`](../../components/rust-converter/tests/ffi_test.rs) |
+| 8. Metrics | production | [`metrics_v1_renderer_test.c`](../../components/nginx-module/tests/unit/metrics_v1_renderer_test.c) |
+"""
+
+
+def test_fixture_bullet_becomes_one_row_and_docs_are_not_behavior() -> None:
+    rows = bug_registry.extract(_CHANGELOG, _MAPPING, "docs/architecture")
+    changelog_rows = [row for row in rows if row["source"] == "CHANGELOG.md"]
+    assert [row["id"] for row in changelog_rows] == [
+        "changelog:1.0.0-rc.1:001",
+        "changelog:1.0.0-rc.1:002",
+        "changelog:0.9.4:001",
+    ]
+    docs = changelog_rows[0]
+    assert docs["class"] == "not_a_behavior"
+    assert docs["input"] is None
+    assert docs["disposition"] == "unclassified"
+    behavior = changelog_rows[1]
+    assert behavior["class"] == "behavior"
+    assert behavior["input"] is None
+    assert "outside" not in {row["id"] for row in rows}
+
+
+def test_second_extract_keeps_ids_and_lts_rows_cite_tests() -> None:
+    first = bug_registry.extract(_CHANGELOG, _MAPPING, "docs/architecture")
+    second = bug_registry.extract(_CHANGELOG, _MAPPING, "docs/architecture")
+    assert bug_registry.identity(first) == bug_registry.identity(second)
+    lts = [row for row in first if row["id"].startswith("lts-r018:")]
+    assert len(lts) == 8
+    assert lts[0]["test_path"] == (
+        "components/nginx-module/tests/unit/stream_commit_test.c"
+    )
+    assert lts[0]["input"] is None
+    assert lts[0]["class"] == "lifecycle"
+
+
+def test_repo_seed_matches_extract_and_test_paths_exist() -> None:
+    root = Path(__file__).resolve().parents[3]
+    rows = bug_registry._extract_repo(root)
+    seed = bug_registry._load_seed()
+    assert bug_registry.identity(rows) == bug_registry.identity(seed["rows"])
+    assert seed["scope"] == "bounded"
+    assert bug_registry._lts_paths_exist(root, rows)
