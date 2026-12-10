@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Check the eight LTS-R018 invariant rows and their test paths.
+"""Check the eight LTS-R018 invariant rows and their feasibility labels.
 
-The initial label is unlabeled. A later change may replace that label.
-This check does not add a proof tool.
+proof-feasible needs a function path. counterexample-search needs a reason
+and a pointer. unlabeled fails. This check does not add a proof tool.
 """
 
 from __future__ import annotations
@@ -16,6 +16,9 @@ from pathlib import Path
 
 REQUIRED_IDS = tuple(f"lts-r018:{number}" for number in range(1, 9))
 SEED_NAME = "invariant_seed.json"
+FEASIBLE = "proof-feasible"
+SEARCH = "counterexample-search"
+LABELS = {FEASIBLE, SEARCH}
 
 
 class InventoryError(Exception):
@@ -33,7 +36,25 @@ def problems(seed: dict, present: set[str]) -> list[str]:
         path = row.get("test_path")
         if path not in present:
             reasons.append(f"missing test path {path}")
+        reasons.extend(_label_problems(row, present))
     return reasons
+
+
+def _label_problems(row: dict, present: set[str]) -> list[str]:
+    label = row.get("label")
+    row_id = row.get("id")
+    if label not in LABELS:
+        return [f"{row_id} label {label} is not proof-feasible or counterexample-search"]
+    if label == FEASIBLE:
+        function_path = row.get("function_path")
+        if not function_path or function_path not in present:
+            return [f"{row_id} proof-feasible has no function path"]
+        return []
+    reason = str(row.get("reason") or "").strip()
+    pointer = str(row.get("pointer") or "").strip()
+    if not reason or not pointer:
+        return [f"{row_id} counterexample-search needs a reason and a pointer"]
+    return []
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -64,9 +85,10 @@ def main(argv: list[str] | None = None) -> int:
 def _present(root: Path, seed: dict) -> set[str]:
     found = set()
     for row in seed.get("rows", []):
-        path = row.get("test_path")
-        if path and (root / path).is_file():
-            found.add(path)
+        for key in ("test_path", "function_path"):
+            path = row.get(key)
+            if path and (root / path).is_file():
+                found.add(path)
     return found
 
 

@@ -25,7 +25,9 @@ def test_seed_has_eight_rows_and_paths_resolve() -> None:
     root = Path(__file__).resolve().parents[3]
     assert invariants.problems(seed, _present(seed)) == []
     for row in seed["rows"]:
-        assert row["label"] == "unlabeled"
+        assert row["label"] == "counterexample-search"
+        assert row["reason"].strip()
+        assert row["pointer"]
         assert (root / row["test_path"]).is_file()
 
 
@@ -45,8 +47,25 @@ def test_extra_row_id_fails() -> None:
             "id": "lts-r018:9",
             "claim": "Invented.",
             "test_path": broken["rows"][0]["test_path"],
-            "label": "unlabeled",
+            "label": "counterexample-search",
+            "reason": "Invented.",
+            "pointer": "none",
         }
     )
     reasons = invariants.problems(broken, _present(broken))
     assert reasons == ["row ids are not the eight LTS-R018 ids"]
+
+
+def test_unlabeled_fails() -> None:
+    seed = _seed()
+    seed["rows"][0]["label"] = "unlabeled"
+    reasons = invariants.problems(seed, _present(seed))
+    assert any("unlabeled" in reason for reason in reasons)
+
+
+def test_proof_feasible_without_function_path_fails() -> None:
+    seed = _seed()
+    seed["rows"][0]["label"] = "proof-feasible"
+    seed["rows"][0].pop("function_path", None)
+    reasons = invariants.problems(seed, _present(seed))
+    assert any("no function path" in reason for reason in reasons)
