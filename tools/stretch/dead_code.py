@@ -25,15 +25,16 @@ HALF_SHARE = 0.05
 
 _NAME_LINE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 _TYPE_LINE = re.compile(
-    r"^(?:static\s+|extern\s+|inline\s+|const\s+)*"
-    r"(?:unsigned\s+|signed\s+|struct\s+|enum\s+|const\s+)*"
-    r"[A-Za-z_][A-Za-z0-9_]*(?:\s+\*?\s*[A-Za-z_][A-Za-z0-9_]*)?\s*\**\s*$"
+    r"^(?:static\s+|extern\s+|inline\s+){0,3}"
+    r"(?:unsigned\s+|signed\s+|struct\s+|enum\s+|const\s+){0,4}"
+    r"[A-Za-z_][A-Za-z0-9_]{0,64}"
+    r"(?:\s+\*?\s*[A-Za-z_][A-Za-z0-9_]{0,64})?\s*\**\s*$"
 )
 _ONE_LINE = re.compile(
     r"^(?:static\s+|extern\s+|inline\s+)?"
     r"(?:const\s+|unsigned\s+|struct\s+|enum\s+)?"
-    r"(?:[A-Za-z_][A-Za-z0-9_]*\s+)+"
-    r"\*?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\([^;]*\)\s*\{"
+    r"(?:[A-Za-z_][A-Za-z0-9_]{0,64}\s+){1,6}"
+    r"\*?\s*([A-Za-z_][A-Za-z0-9_]{0,64})\s*\([^;]{0,400}\)\s*\{"
 )
 _RUST_FN = re.compile(
     r"^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+"
