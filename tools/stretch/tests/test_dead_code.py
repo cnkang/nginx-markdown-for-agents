@@ -136,8 +136,10 @@ def test_known_live_symbol_is_absent_and_denominator_matches_census() -> None:
     production = census.census_dict(census.head_commit(root))["production_lines"]
     report = dead_code.build_report(root, production)
     assert report["production_lines"] == production
+    assert report["rows"]
     assert report["known_live_absent"] is True
     names = {row["symbol"] for row in report["rows"]}
+    assert "parse_forwarded_headers" in names
     assert dead_code.KNOWN_LIVE not in names
     assert "ngx_http_markdown_header_filter" not in names
     script = subprocess.run(
