@@ -2174,10 +2174,14 @@ help:
 
 # Stretch census. The harness makefile parser reads only this file.
 
-.PHONY: stretch-census test-stretch-census
+.PHONY: stretch-census stretch-census-head test-stretch-census
 
+# The historical fixture check requires commit a5dd3584.
 stretch-census:
 	python3 tools/stretch/census.py --check
+	python3 tools/stretch/census.py
+
+stretch-census-head:
 	python3 tools/stretch/census.py
 
 test-stretch-census:

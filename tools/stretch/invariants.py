@@ -21,6 +21,7 @@ SEED_NAME = "invariant_seed.json"
 FEASIBLE = "proof-feasible"
 SEARCH = "counterexample-search"
 LABELS = {FEASIBLE, SEARCH}
+STREAM_POSTCOMMIT_TEST = "components/nginx-module/tests/unit/stream_postcommit_test.c"
 # Mapping of each invariant to its claim and the test that covers it.
 EXPECTED_ROWS = {
     "lts-r018:1": (
@@ -29,15 +30,15 @@ EXPECTED_ROWS = {
     ),
     "lts-r018:2": (
         "NGX_AGAIN suspends and resumes without duplicate or overwritten data.",
-        "components/nginx-module/tests/unit/stream_postcommit_test.c",
+        STREAM_POSTCOMMIT_TEST,
     ),
     "lts-r018:3": (
         "NGX_DONE is terminal.",
-        "components/nginx-module/tests/unit/stream_postcommit_test.c",
+        STREAM_POSTCOMMIT_TEST,
     ),
     "lts-r018:4": (
         "Commit and delivery latches are set only after successful downstream delivery.",
-        "components/nginx-module/tests/unit/stream_postcommit_test.c",
+        STREAM_POSTCOMMIT_TEST,
     ),
     "lts-r018:5": (
         "Disconnect, backpressure, subrequest, and cleanup release request-lifetime buffers.",

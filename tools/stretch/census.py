@@ -5,7 +5,8 @@ Directory groups match the 1.0 stretch decision-log recount.
 production_lines is c_module_src lines plus rust_src lines.
 A trailing partial line counts, because those files are in the
 log's line totals. A symlink counts its target blob, because that
-recount read the worktree and followed links.
+recount read the worktree and followed links. A directory symlink
+counts as one entry with zero bytes and lines.
 """
 
 from __future__ import annotations
@@ -16,7 +17,10 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import BinaryIO
 
 
 FIXTURE_COMMIT = "a5dd35842014759a9a776c9b3f84c3ae7df521fb"
@@ -24,6 +28,8 @@ BASELINE_PATH = "perf/baselines/module-baseline-092.json"
 PRODUCTION_GROUPS = ("c_module_src", "rust_src")
 FUZZ_DIR = "components/rust-converter/fuzz/fuzz_targets/"
 PROPTEST_MARK = b"proptest!"
+GIT_TIMEOUT_SECONDS = 60
+TREE_MODE = "040000"
 GROUP_ORDER = (
     "c_module_src",
     "c_module_tests",
@@ -89,7 +95,7 @@ def repo_root() -> Path:
     """Return the git work tree that contains this script."""
     start = Path(__file__).resolve().parent
     raw = _git(start, "rev-parse", "--show-toplevel")
-    return Path(raw.decode().strip())
+    return Path(os.fsdecode(raw.removesuffix(b"\n")))
 
 
 def head_commit(root: Path) -> str:
@@ -158,13 +164,33 @@ def _check() -> int:
 def _build(commit: str) -> dict:
     root = repo_root()
     entries = _list_tree(root, commit)
-    blobs = _read_blobs(root, [sha for _mode, sha, _path in entries])
+    # Keep batch contents on disk so memory does not grow with the tree size.
+    with tempfile.TemporaryFile() as batch:
+        blob_ids = (sha for mode, sha, _path in entries if mode != TREE_MODE)
+        offsets = _index_blobs(root, blob_ids, batch)
+
+        def read_blob(sha: str) -> bytes:
+            offset, size = offsets[sha]
+            batch.seek(offset)
+            return batch.read(size)
+
+        return _report(commit, entries, read_blob)
+
+
+def _report(
+    commit: str,
+    entries: list[tuple[str, str, str]],
+    read_blob: Callable[[str], bytes],
+) -> dict:
     by_path = {path: (mode, sha) for mode, sha, path in entries}
+    by_path[""] = (TREE_MODE, "")
     buckets = {group: {"files": 0, "lines": 0, "bytes": 0} for group in GROUP_ORDER}
     proptest_files = 0
     fuzz_targets = 0
-    for _mode, _sha, path in entries:
-        data = _file_bytes(path, by_path, blobs)
+    for mode, _sha, path in entries:
+        if mode == TREE_MODE:
+            continue
+        data = _file_bytes(path, by_path, read_blob)
         _add_file(buckets, path, data)
         if path.endswith(".rs") and PROPTEST_MARK in data and b"\0" not in data:
             proptest_files += 1
@@ -180,7 +206,7 @@ def _build(commit: str) -> dict:
         "tracked_files": sum(row["files"] for row in groups),
         "proptest_files": proptest_files,
         "fuzz_targets": fuzz_targets,
-        "baseline_092": _baseline_identity(blobs[by_path[BASELINE_PATH][1]]),
+        "baseline_092": _baseline_identity(read_blob(by_path[BASELINE_PATH][1])),
     }
 
 
@@ -197,18 +223,22 @@ def _add_file(buckets: dict, path: str, data: bytes) -> None:
     bucket["bytes"] += len(data)
 
 
-def _file_bytes(path: str, by_path: dict, blobs: dict, depth: int = 0) -> bytes:
-    if depth > 8:
-        raise CensusError(f"symlink cycle at {path}")
-    try:
-        mode, sha = by_path[path]
-    except KeyError as exc:
-        raise CensusError(f"symlink target is not in the tree: {path}") from exc
-    data = blobs[sha]
-    if mode != "120000":
-        return data
-    target = data.decode("utf-8", errors="surrogateescape").strip("\n\r")
-    return _file_bytes(_join_link(path, target), by_path, blobs, depth + 1)
+def _file_bytes(path: str, by_path: dict, read_blob: Callable[[str], bytes]) -> bytes:
+    visited = set()
+    while path not in visited:
+        try:
+            mode, sha = by_path[path]
+        except KeyError as exc:
+            raise CensusError(f"symlink target is not in the tree: {path}") from exc
+        if mode == TREE_MODE:
+            return b""
+        data = read_blob(sha)
+        if mode != "120000":
+            return data
+        visited.add(path)
+        target = data.decode("utf-8", errors="surrogateescape")
+        path = _join_link(path, target)
+    raise CensusError(f"symlink cycle at {path}")
 
 
 def _join_link(path: str, target: str) -> str:
@@ -230,52 +260,43 @@ def _join_link(path: str, target: str) -> str:
 
 
 def _list_tree(root: Path, commit: str) -> list[tuple[str, str, str]]:
-    raw = _git(root, "ls-tree", "-r", "-z", commit)
+    raw = _git(root, "ls-tree", "-r", "-t", "-z", commit)
     entries = []
     for item in raw.split(b"\0"):
         if not item:
             continue
         meta, path = item.split(b"\t", 1)
         mode, kind, sha = meta.decode().split()
-        if kind != "blob":
+        if kind not in ("blob", "tree"):
             continue
-        entries.append((mode, sha, path.decode()))
+        entries.append((mode, sha, path.decode("utf-8", errors="surrogateescape")))
     return entries
 
 
-def _read_blobs(root: Path, shas: list[str]) -> dict[str, bytes]:
+def _index_blobs(
+    root: Path, shas: Iterable[str], batch: BinaryIO
+) -> dict[str, tuple[int, int]]:
     unique = list(dict.fromkeys(shas))
     if not unique:
         return {}
-    result = subprocess.run(
-        ["git", "-C", str(root), "cat-file", "--batch"],
+    _run_git(
+        root,
+        ("cat-file", "--batch"),
         input=("\n".join(unique) + "\n").encode(),
-        capture_output=True,
-        check=False,
-        env=git_env(),
+        stdout=batch,
     )
-    if result.returncode != 0:
-        err = result.stderr.decode(errors="replace").strip()
-        raise CensusError(err or "git cat-file --batch failed")
-    return _parse_batch(result.stdout, unique)
-
-
-def _parse_batch(raw: bytes, shas: list[str]) -> dict[str, bytes]:
-    blobs: dict[str, bytes] = {}
-    pos = 0
-    for sha in shas:
-        nl = raw.find(b"\n", pos)
-        if nl < 0:
-            raise CensusError(f"short cat-file response for {sha}")
-        header = raw[pos:nl].decode()
-        pos = nl + 1
-        parts = header.split()
-        if len(parts) < 3 or parts[1] == "missing":
-            raise CensusError(f"missing blob {sha}")
+    batch.seek(0)
+    offsets = {}
+    for sha in unique:
+        parts = batch.readline().split()
+        if len(parts) != 3 or parts[:2] != [sha.encode(), b"blob"]:
+            raise CensusError(f"invalid cat-file response for blob {sha}")
         size = int(parts[2])
-        blobs[sha] = raw[pos : pos + size]
-        pos += size + 1
-    return blobs
+        offsets[sha] = (batch.tell(), size)
+        batch.seek(size, os.SEEK_CUR)
+        if batch.read(1) != b"\n":
+            raise CensusError(f"short cat-file response for {sha}")
+    return offsets
 
 
 def _baseline_identity(data: bytes) -> dict:
@@ -350,16 +371,34 @@ def git_env() -> dict[str, str]:
 
 
 def _git(root: Path, *args: str) -> bytes:
-    result = subprocess.run(
-        ["git", "-C", str(root), *args],
-        capture_output=True,
-        check=False,
-        env=git_env(),
-    )
+    return _run_git(root, args).stdout
+
+
+def _run_git(
+    root: Path,
+    args: tuple[str, ...],
+    *,
+    input: bytes | None = None,
+    stdout: int | BinaryIO = subprocess.PIPE,
+) -> subprocess.CompletedProcess[bytes]:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), *args],
+            input=input,
+            stdout=stdout,
+            stderr=subprocess.PIPE,
+            check=False,
+            env=git_env(),
+            timeout=GIT_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise CensusError(
+            f"git {' '.join(args)} timed out after {GIT_TIMEOUT_SECONDS}s"
+        ) from exc
     if result.returncode != 0:
         err = result.stderr.decode(errors="replace").strip()
         raise CensusError(err or f"git {' '.join(args)} failed")
-    return result.stdout
+    return result
 
 
 if __name__ == "__main__":

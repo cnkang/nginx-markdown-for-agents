@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import copy
+import json
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -56,6 +60,61 @@ def test_head_commit_ignores_inherited_git_dir(monkeypatch, tmp_path):
     monkeypatch.setenv("GIT_OBJECT_DIRECTORY", str(tmp_path / "objects"))
     commit = census.head_commit(census.repo_root())
     assert len(commit) == 40
+
+
+def test_repo_root_preserves_trailing_space(monkeypatch):
+    monkeypatch.setattr(census, "_git", lambda *_args: b"/checkout \n")
+    assert census.repo_root() == Path("/checkout ")
+
+
+def test_symlinks_preserve_git_path_bytes_and_detect_cycles(monkeypatch, tmp_path):
+    target = b"file-\xff\n"
+    monkeypatch.setattr(
+        census, "_git", lambda *_args: b"100644 blob target\t" + target + b"\0"
+    )
+    by_path = {path: (mode, sha) for mode, sha, path in census._list_tree(tmp_path, "HEAD")}
+    blobs = {"target": b"content\n"}
+    for index in range(10):
+        link = f"link-{index}"
+        by_path[link] = ("120000", link)
+        blobs[link] = target if index == 9 else f"link-{index + 1}".encode()
+
+    assert census._file_bytes("link-0", by_path, blobs.__getitem__) == b"content\n"
+    blobs["link-9"] = b"link-0"
+    with pytest.raises(census.CensusError, match="symlink cycle at link-0"):
+        census._file_bytes("link-0", by_path, blobs.__getitem__)
+
+
+def test_git_timeout_reports_census_error(monkeypatch, tmp_path):
+    def timeout(command, **kwargs):
+        assert kwargs["timeout"] == census.GIT_TIMEOUT_SECONDS
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(census.subprocess, "run", timeout)
+    with pytest.raises(census.CensusError, match="git cat-file --batch timed out"):
+        with (tmp_path / "batch").open("w+b") as batch:
+            census._index_blobs(tmp_path, ["blob"], batch)
+
+
+def test_report_counts_a_directory_symlink_without_counting_children_twice():
+    entries = [
+        ("100644", "baseline", census.BASELINE_PATH),
+        (census.TREE_MODE, "tree", "docs"),
+        ("100644", "content", "docs/file.md"),
+        ("120000", "link", "docs-link"),
+    ]
+    baseline = census.load_fixture()["baseline_092"]
+    blobs = {
+        "baseline": json.dumps({"module_benchmark": baseline}).encode(),
+        "content": b"text\n",
+        "link": b"docs",
+    }
+    report = census._report("HEAD", entries, blobs.__getitem__)
+
+    assert report["tracked_files"] == 3
+    assert report["tracked_lines"] == 2
+    other = next(row for row in report["groups"] if row["group"] == "other")
+    assert other == {"group": "other", "files": 1, "lines": 0, "bytes": 0}
 
 
 def test_rejects_production_lines_off_by_one():
