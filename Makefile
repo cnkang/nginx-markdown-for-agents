@@ -832,6 +832,7 @@ test-harness:
 	PYTHONPATH=. python3 -m pytest tools/harness/tests/test_release_build_context.py -q --tb=short
 	PYTHONPATH=. python3 -m pytest tools/docs/tests/ -q --tb=short $(PYTEST_JOBS)
 	PYTHONPATH=. python3 -m pytest tools/sonar/tests/ -q --tb=short $(PYTEST_JOBS)
+	PYTHONPATH=. python3 -m pytest tools/stretch/tests/ -q --tb=short $(PYTEST_JOBS)
 	bash tools/harness/tests/test_detect_ffi_struct_init.sh
 	bash tools/harness/tests/test_detect_c_pure_logic.sh
 	bash tools/harness/tests/test_detect_volatile_atomic.sh
