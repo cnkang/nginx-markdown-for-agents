@@ -154,12 +154,110 @@ def load_json(path: str | pathlib.Path, *, root: str | pathlib.Path) -> Any:
         raise ValueError(f"{path}: invalid JSON: {error}") from error
 
 
-def manifest_artifacts(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Return the manifest's published artifacts keyed by filename.
+def _release_tag(manifest: dict[str, Any]) -> str | None:
+    """Return the git tag when this manifest describes a tag publication."""
+    git = manifest.get("git")
+    if isinstance(git, dict):
+        tag = git.get("tag")
+        if isinstance(tag, str) and tag:
+            return tag
+    workflow = manifest.get("workflow")
+    if isinstance(workflow, dict) and workflow.get("ref_type") == "tag":
+        raise ValueError("tag release manifest has no git.tag")
+    return None
 
-    The release manifest lists published packages under ``packages``.  Each row
-    carries the filename and its SHA-256, which is the identity the SBOM index
-    must bind to.
+
+def _published_filename(tag: str, kind: str) -> str:
+    """Return the canonical basename a tag release publishes.
+
+    The tag is one path segment. SemVer build metadata may contain ``+``, so
+    the basename allowlist used for inventory files is too narrow here.
+    """
+    if (
+        not isinstance(tag, str)
+        or not tag
+        or tag in {".", ".."}
+        or "/" in tag
+        or "\\" in tag
+        or tag.startswith(".")
+    ):
+        raise ValueError(f"release tag is not a single path segment: {tag!r}")
+    if kind == "source":
+        name = f"nginx-markdown-for-agents-source-{tag}.tar.gz"
+    elif kind == "installer":
+        name = f"nginx-markdown-for-agents-installer-{tag}.sh"
+    else:
+        raise ValueError(f"unknown published artifact kind {kind!r}")
+    if pathlib.Path(name).name != name:
+        raise ValueError(f"{kind} artifact name is not a basename: {name!r}")
+    return name
+
+
+def _index_artifact(
+    indexed: dict[str, dict[str, Any]], name: str, row: dict[str, Any]
+) -> None:
+    if name in indexed:
+        raise ValueError(f"release manifest repeats the artifact {name!r}")
+    indexed[name] = row
+
+
+def _tag_publication_rows(
+    manifest: dict[str, Any], tag: str
+) -> dict[str, dict[str, Any]]:
+    """Return the source archive and installer a tag release publishes.
+
+    Dispatch manifests have no git.tag, so they never reach this function and
+    the SBOM gate does not require those files.
+    """
+    source_name = _published_filename(tag, "source")
+    installer_name = _published_filename(tag, "installer")
+    source = manifest.get("source")
+    if not isinstance(source, dict) or source.get("available") is not True:
+        raise ValueError("tag release manifest has no published source archive")
+    archive_url = source.get("archive_url")
+    if not isinstance(archive_url, str) or not archive_url.endswith("/" + source_name):
+        raise ValueError(
+            "tag release source.archive_url does not name the published bundle "
+            f"{source_name}"
+        )
+    source_sha = source.get("sha256")
+    if not isinstance(source_sha, str) or SHA256_RE.fullmatch(source_sha) is None:
+        raise ValueError("tag release source archive has no sha256")
+    installer = manifest.get("installer")
+    if not isinstance(installer, dict):
+        raise ValueError("tag release manifest has no installer identity")
+    if installer.get("filename") != installer_name:
+        raise ValueError(
+            "installer.filename must be the published installer script "
+            f"{installer_name}"
+        )
+    installer_sha = installer.get("sha256")
+    if (
+        not isinstance(installer_sha, str)
+        or SHA256_RE.fullmatch(installer_sha) is None
+    ):
+        raise ValueError("tag release installer has no sha256")
+    return {
+        source_name: {
+            "filename": source_name,
+            "sha256": source_sha,
+            "format": "source",
+        },
+        installer_name: {
+            "filename": installer_name,
+            "sha256": installer_sha,
+            "format": "installer",
+        },
+    }
+
+
+def manifest_artifacts(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Return every published artifact the SBOM index must bind, by filename.
+
+    Package rows are always required. A tag release also publishes the source
+    archive (``source.sha256`` and the canonical bundle name) and the installer
+    (``installer.filename`` and ``installer.sha256``). A dispatch manifest has
+    no git.tag, so those two assets are not required.
     """
     rows = manifest.get("packages")
     if not isinstance(rows, list):
@@ -171,11 +269,13 @@ def manifest_artifacts(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
         name = row.get("filename")
         if not isinstance(name, str) or not name:
             raise ValueError("release manifest package row has no filename")
-        if name in indexed:
-            raise ValueError(f"release manifest repeats the artifact {name!r}")
-        indexed[name] = row
+        _index_artifact(indexed, name, row)
     if not indexed:
         raise ValueError("release manifest lists no artifacts")
+    tag = _release_tag(manifest)
+    if tag is not None:
+        for name, row in _tag_publication_rows(manifest, tag).items():
+            _index_artifact(indexed, name, row)
     return indexed
 
 

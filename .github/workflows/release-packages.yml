@@ -4014,9 +4014,7 @@ jobs:
             syft "${scan_path}" -o spdx-json \
               --file "sbom-evidence/${name}.spdx.json" >/dev/null
             generated=$((generated + 1))
-          done < <(python3 -c \
-            'import json,sys; m=json.load(open(sys.argv[1])); print("\n".join(r["filename"] for r in m["packages"]))' \
-            "${manifest}")
+          done < <(python3 -c 'import json,sys; from tools.release.gates.sbom_index import manifest_artifacts; manifest=json.load(open(sys.argv[1], encoding="utf-8")); print("\n".join(manifest_artifacts(manifest)))' "${manifest}")
           test "${generated}" -gt 0 || { echo "::error::no artifact produced an SBOM"; exit 1; }
           echo "generated ${generated} artifact SBOM(s)"
           make release-sbom-index-generate \

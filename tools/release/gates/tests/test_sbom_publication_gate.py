@@ -72,6 +72,16 @@ def test_sbom_gate_fails_closed_on_missing_manifest() -> None:
     assert "sbom-index.json" in body
 
 
+def test_sbom_loop_uses_the_shared_published_artifact_list() -> None:
+    """Tag source and installer bindings come from the same list as packages."""
+    text = _workflow()
+    start = text.index("Generate artifact SBOMs and bind the index")
+    end = text.index("Upload SBOM evidence", start)
+    body = text[start:end]
+    assert "manifest_artifacts" in body
+    assert 'm["packages"]' not in body
+
+
 def test_sbom_rehearsal_runs_on_the_final_metadata_dispatch() -> None:
     """A final-metadata dispatch must exercise the same SBOM path as a tag."""
     text = _workflow()

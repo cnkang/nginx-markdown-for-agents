@@ -1089,6 +1089,90 @@ def test_inventory_file_schema_is_a_basename() -> None:
     )
 
 
+def _tag_release_manifest() -> dict:
+    manifest = _manifest()
+    tag = "v1.0.0-rc.1"
+    source_name = f"nginx-markdown-for-agents-source-{tag}.tar.gz"
+    installer_name = f"nginx-markdown-for-agents-installer-{tag}.sh"
+    manifest["git"] = {"tag": tag, "commit": CANDIDATE}
+    manifest["source"] = {
+        "available": True,
+        "archive_url": (
+            "https://github.com/cnkang/nginx-markdown-for-agents/releases/"
+            f"download/{tag}/{source_name}"
+        ),
+        "sha256": "5" * 64,
+    }
+    manifest["installer"] = {
+        "filename": installer_name,
+        "sha256": "6" * 64,
+    }
+    manifest["workflow"] = {"ref_type": "tag"}
+    return manifest
+
+
+def _tag_entry(name: str, digest: str, identity: str) -> dict:
+    entry = _entry(name, digest)
+    entry["artifact_identity"] = identity
+    return entry
+
+
+def test_dispatch_manifest_does_not_require_source_or_installer() -> None:
+    names = set(sbom_index.manifest_artifacts(_manifest()))
+    assert names == {
+        "module-1.0.0-rc.1.deb",
+        "module-1.0.0-rc.1.rpm",
+    }
+
+
+def test_tag_release_requires_source_and_installer_bindings() -> None:
+    manifest = _tag_release_manifest()
+    errors = sbom_index.validate_index(
+        _index(), manifest, expected_candidate_sha=CANDIDATE
+    )
+    assert any("source archive" in error or "installer" in error for error in errors)
+    bare = _tag_release_manifest()
+    del bare["installer"]
+    del bare["source"]
+    with pytest.raises(ValueError, match="source archive"):
+        sbom_index.manifest_artifacts(bare)
+
+
+def test_tag_release_accepts_bound_source_and_installer() -> None:
+    manifest = _tag_release_manifest()
+    source_name = manifest["source"]["archive_url"].rsplit("/", 1)[-1]
+    installer_name = manifest["installer"]["filename"]
+    index = _index(
+        [
+            _entry("module-1.0.0-rc.1.deb", "1" * 64),
+            _entry("module-1.0.0-rc.1.rpm", "2" * 64),
+            _tag_entry(source_name, "5" * 64, "source"),
+            _tag_entry(installer_name, "6" * 64, "installer"),
+        ]
+    )
+    assert (
+        sbom_index.validate_index(
+            index, manifest, expected_candidate_sha=CANDIDATE
+        )
+        == []
+    )
+    names = set(sbom_index.manifest_artifacts(manifest))
+    assert source_name in names
+    assert installer_name in names
+    assert (
+        sbom_index.artifact_needs_production_inventory(
+            source_name, {"format": "source"}
+        )
+        is False
+    )
+    assert (
+        sbom_index.artifact_needs_production_inventory(
+            installer_name, {"format": "installer"}
+        )
+        is False
+    )
+
+
 def test_binary_artifact_without_a_known_architecture_is_rejected() -> None:
     manifest = _manifest()
     index = _index()
