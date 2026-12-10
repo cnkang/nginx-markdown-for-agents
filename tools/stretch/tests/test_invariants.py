@@ -56,6 +56,12 @@ def test_extra_row_id_fails() -> None:
     assert reasons == ["row ids are not the eight LTS-R018 ids"]
 
 
+def test_label_counts_have_no_unlabeled_rows() -> None:
+    counts = invariants.label_counts(_seed())
+    assert counts.get("unlabeled", 0) == 0
+    assert counts == {"counterexample-search": 8}
+
+
 def test_unlabeled_fails() -> None:
     seed = _seed()
     seed["rows"][0]["label"] = "unlabeled"

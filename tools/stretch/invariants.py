@@ -11,6 +11,7 @@ import argparse
 import json
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 
@@ -77,9 +78,17 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(reasons), file=sys.stderr)
         return 1
     print(f"rows {len(seed['rows'])}")
+    for label, count in label_counts(seed).items():
+        print(f"label {label} {count}")
     for row in seed["rows"]:
         print(f"{row['id']}\t{row['label']}\t{row['test_path']}")
     return 0
+
+
+def label_counts(seed: dict) -> dict[str, int]:
+    """Count rows by label."""
+    counts = Counter(row.get("label") for row in seed.get("rows", []))
+    return dict(sorted((label, count) for label, count in counts.items() if label))
 
 
 def _present(root: Path, seed: dict) -> set[str]:
