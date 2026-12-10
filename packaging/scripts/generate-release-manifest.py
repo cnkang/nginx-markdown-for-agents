@@ -418,6 +418,23 @@ def build_manifest(
     else:
         source = source_archive_info(repository, tag, source_url, source_sha)
 
+    # A tag release publishes the installer next to the packages. Dispatch
+    # runs do not copy it, so they must not record an identity for it.
+    installer = None
+    if tag:
+        installer_name = f"nginx-markdown-for-agents-installer-{tag}.sh"
+        installer_path = artifact_dir / installer_name
+        if not installer_path.is_file():
+            print(
+                f"ERROR: tag release is missing the installer {installer_name}",
+                file=sys.stderr,
+            )
+            raise SystemExit(1)
+        installer = {
+            "filename": installer_name,
+            "sha256": sha256_file(installer_path),
+        }
+
     # Workflow info
     workflow: dict = {
         "provider": "github-actions",
@@ -464,6 +481,8 @@ def build_manifest(
         "integrity": integrity,
         "workflow": workflow,
     }
+    if installer is not None:
+        manifest["installer"] = installer
 
     return manifest
 

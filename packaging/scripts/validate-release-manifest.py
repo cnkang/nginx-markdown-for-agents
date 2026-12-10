@@ -113,6 +113,11 @@ def _source_bundle_name(tag: str) -> str:
     return f"nginx-markdown-for-agents-source-{tag}.tar.gz"
 
 
+def _installer_name(tag: str) -> str:
+    """Name of the installer script a tag release publishes."""
+    return f"nginx-markdown-for-agents-installer-{tag}.sh"
+
+
 def _check_source_bundle(
     source,
     bundle_name: str,
@@ -182,6 +187,65 @@ def _check_source_bundle(
         errors.append(
             f"source.sha256 does not match the published bundle: "
             f"manifest={recorded}, actual={actual}"
+        )
+
+
+def _check_installer(
+    installer,
+    expected_name: str,
+    artifact_dir: Path,
+    sha256_entries: dict[str, str],
+    errors: list[str],
+) -> None:
+    """Require the tag installer identity to match the published script."""
+    if not isinstance(installer, dict):
+        errors.append(
+            "installer is required for tag releases and must record filename "
+            "and sha256"
+        )
+        return
+    filename = installer.get("filename")
+    digest = installer.get("sha256")
+    if filename != expected_name or Path(str(filename)).name != filename:
+        errors.append(
+            "installer.filename must be the published installer script "
+            f"{expected_name}"
+        )
+        return
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        errors.append("installer.sha256 is not a 64-char hex string")
+        return
+    installer_path = artifact_dir / filename
+    try:
+        root = artifact_dir.resolve()
+        resolved = installer_path.resolve()
+    except (OSError, RuntimeError) as exc:
+        errors.append(f"{filename} cannot be resolved ({exc})")
+        return
+    if not resolved.is_relative_to(root):
+        errors.append(
+            f"{filename} resolves outside the artifact directory and is not "
+            "inspected"
+        )
+        return
+    if not installer_path.is_file():
+        errors.append(f"{filename} is missing from the artifact directory")
+        return
+    try:
+        actual = sha256_no_follow(installer_path)
+    except OSError as exc:
+        errors.append(f"{filename} cannot be read safely ({exc})")
+        return
+    if digest != actual:
+        errors.append(
+            f"installer.sha256 does not match the published script: "
+            f"manifest={digest}, actual={actual}"
+        )
+    recorded = sha256_entries.get(filename)
+    if recorded is not None and recorded != actual:
+        errors.append(
+            f"SHA256SUMS digest mismatch for {filename}: "
+            f"sha256sums={recorded}, actual={actual}"
         )
 
 
@@ -497,6 +561,15 @@ def validate_manifest(
                 sha256_entries,
                 errors,
             )
+            _check_installer(
+                manifest.get("installer"),
+                _installer_name(release_tag),
+                artifact_dir,
+                sha256_entries,
+                errors,
+            )
+    elif "installer" in manifest:
+        errors.append("installer is recorded only for tag releases")
 
     if sha256sums_path and sha256sums_path.exists():
         if "release-manifest.json" not in sha256_entries:

@@ -51,6 +51,14 @@ class TestGenerateManifest(unittest.TestCase):
         return sha256_bytes(content)
 
     def _run_generate(self, extra_args: list[str]) -> subprocess.CompletedProcess:
+        if "--tag" in extra_args:
+            tag = extra_args[extra_args.index("--tag") + 1]
+            if tag:
+                installer = self.artifact_dir / (
+                    f"nginx-markdown-for-agents-installer-{tag}.sh"
+                )
+                if not installer.exists():
+                    installer.write_bytes(b"installer-bytes")
         args = [
             sys.executable, str(GENERATE_SCRIPT),
             "-d", str(self.artifact_dir),
@@ -83,6 +91,41 @@ class TestGenerateManifest(unittest.TestCase):
         self.assertEqual(manifest["integrity"]["checksums"], "SHA256SUMS")
         self.assertEqual(manifest["integrity"]["signature"], "SHA256SUMS.asc")
         self.assertTrue(manifest["integrity"]["signature_available"])
+        self.assertEqual(
+            manifest["installer"]["filename"],
+            "nginx-markdown-for-agents-installer-v0.8.3.sh",
+        )
+        self.assertEqual(
+            manifest["installer"]["sha256"], sha256_bytes(b"installer-bytes")
+        )
+
+    def test_tag_release_requires_the_installer_file(self):
+        self._write_package(
+            "nginx-module-markdown-for-agents_0.8.3_nginx-1.28.0_amd64.deb"
+        )
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(GENERATE_SCRIPT),
+                "-d",
+                str(self.artifact_dir),
+                "--version",
+                "0.8.3",
+                "--tag",
+                "v0.8.3",
+                "--repo",
+                "cnkang/nginx-markdown-for-agents",
+                "--source-sha",
+                "a" * 64,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing the installer", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
 
     def test_deb_and_rpm(self):
         self._write_package(
@@ -287,6 +330,8 @@ class TestGenerateManifest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         manifest = json.loads(result.stdout)
         self.assertFalse(manifest["source"]["available"])
+        self.assertNotIn("installer", manifest)
+        self.assertIsNone(manifest["git"]["tag"])
 
     def test_deterministic_output(self):
         self._write_package(
@@ -413,6 +458,8 @@ class TestValidateManifest(unittest.TestCase):
         # commit, so a valid tag fixture carries that artifact and its digest.
         bundle_name = "nginx-markdown-for-agents-source-v0.8.3.tar.gz"
         (self.artifact_dir / bundle_name).write_bytes(b"fake-bundle")
+        installer_name = "nginx-markdown-for-agents-installer-v0.8.3.sh"
+        (self.artifact_dir / installer_name).write_bytes(b"installer-bytes")
         manifest = {
             "schema_version": 1,
             "project": "nginx-markdown-for-agents",
@@ -429,6 +476,10 @@ class TestValidateManifest(unittest.TestCase):
                 ),
                 "sha256": sha256_bytes(b"fake-bundle"),
                 "available": True,
+            },
+            "installer": {
+                "filename": installer_name,
+                "sha256": sha256_bytes(b"installer-bytes"),
             },
             "packages": packages,
             "integrity": {
@@ -558,10 +609,16 @@ class TestValidateManifest(unittest.TestCase):
             "https://github.com/cnkang/nginx-markdown-for-agents/releases/"
             f"download/{tag}/{bundle_name}"
         )
-        self.manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
-
         installer = f"nginx-markdown-for-agents-installer-{tag}.sh"
         (self.artifact_dir / installer).write_bytes(b"installer")
+        (
+            self.artifact_dir / "nginx-markdown-for-agents-installer-v0.8.3.sh"
+        ).unlink()
+        manifest["installer"] = {
+            "filename": installer,
+            "sha256": sha256_bytes(b"installer"),
+        }
+        self.manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
         (self.artifact_dir / "nginx-markdown-for-agents-release.asc").write_bytes(
             b"signature"
         )
@@ -952,6 +1009,9 @@ class TestValidateManifest(unittest.TestCase):
         (self.artifact_dir / "nginx-markdown-for-agents-source-v0.8.3.tar.gz").write_bytes(
             b"fake-bundle"
         )
+        (self.artifact_dir / "nginx-markdown-for-agents-installer-v0.8.3.sh").write_bytes(
+            b"installer-bytes"
+        )
         manifest = {
             "schema_version": 1,
             "project": "nginx-markdown-for-agents",
@@ -968,6 +1028,10 @@ class TestValidateManifest(unittest.TestCase):
                     "download/v0.8.3/nginx-markdown-for-agents-source-v0.8.3.tar.gz"
                 ),
                 "sha256": sha256_bytes(b"fake-bundle"),
+            },
+            "installer": {
+                "filename": "nginx-markdown-for-agents-installer-v0.8.3.sh",
+                "sha256": sha256_bytes(b"installer-bytes"),
             },
             "packages": [
                 {
@@ -1136,6 +1200,8 @@ class TestValidateManifest(unittest.TestCase):
         (self.artifact_dir / fname).write_bytes(b"fake-content")
         bundle = "nginx-markdown-for-agents-source-v0.9.2.tar.gz"
         (self.artifact_dir / bundle).write_bytes(b"fake-bundle")
+        installer = "nginx-markdown-for-agents-installer-v0.9.2.sh"
+        (self.artifact_dir / installer).write_bytes(b"installer-bytes")
         manifest = {
             "schema_version": 1,
             "project": "nginx-markdown-for-agents",
@@ -1152,6 +1218,10 @@ class TestValidateManifest(unittest.TestCase):
                     "download/v0.9.2/nginx-markdown-for-agents-source-v0.9.2.tar.gz"
                 ),
                 "sha256": sha256_bytes(b"fake-bundle"),
+            },
+            "installer": {
+                "filename": installer,
+                "sha256": sha256_bytes(b"installer-bytes"),
             },
             "packages": [
                 {
