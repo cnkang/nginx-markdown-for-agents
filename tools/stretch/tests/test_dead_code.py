@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import pytest
 import subprocess
 import sys
 from pathlib import Path
@@ -208,3 +209,48 @@ def test_schema_field_name_does_not_exclude_symbol() -> None:
         {"fields": [{"name": "build"}], "declared_names": ["markdown_x"]}
     )
     assert names == {"markdown_x"}
+
+
+def _dead(root: Path) -> set[str]:
+    return {row["symbol"] for row in dead_code.dead_rows(root, set())}
+
+
+def test_standalone_test_fn_is_not_a_caller(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/rust-converter/src/lib.rs",
+        "fn only_tests() {\n}\n\n#[test]\nfn checks() {\n    only_tests();\n}\n",
+    )
+    assert "only_tests" in _dead(tmp_path)
+
+
+def test_bodyless_test_mod_does_not_hide_next_fn(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/rust-converter/src/lib.rs",
+        "fn helper() {\n}\n\n#[cfg(test)]\nmod tests;\n\n"
+        "pub fn caller() {\n    helper();\n}\n",
+    )
+    assert "helper" not in _dead(tmp_path)
+
+
+def test_raw_string_with_quote_does_not_hide_call(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/rust-converter/src/lib.rs",
+        "fn helper() {\n}\n\npub fn caller() {\n"
+        '    let s = r#""//"#; helper();\n}\n',
+    )
+    assert "helper" not in _dead(tmp_path)
+
+
+def test_malformed_contract_is_a_dead_code_error(tmp_path: Path) -> None:
+    _write(tmp_path, "tools/compatibility/contracts/bad.json", "{not json")
+    with pytest.raises(dead_code.DeadCodeError, match="bad.json"):
+        dead_code.dead_rows(tmp_path)
+
+
+def test_report_has_no_half_deletion_refutation() -> None:
+    report = dead_code.build_report(Path("."), 100, [])
+    assert "refutes_half" not in report
+    assert report["lower_bound_share"] == 0

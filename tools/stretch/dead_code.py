@@ -2,7 +2,8 @@
 """List production C and Rust symbols with no production caller.
 This is a name-based heuristic, not a call graph. Any non-literal mention
 of a name in another production line counts as a caller, and a caller does
-not have to be reachable itself, so the share is a lower bound on dead code.
+not have to be reachable itself, so the share is only a lower bound on
+dead code. It does not refute any larger deletion.
 The symbol scan reads the working tree and the denominator comes from
 census.py at HEAD, so run it on a clean tree.
 
@@ -26,7 +27,6 @@ KNOWN_LIVE = "ngx_http_markdown_streaming_header_filter"
 C_SRC = "components/nginx-module/src"
 RUST_SRC = "components/rust-converter/src"
 CONTRACT_DIR = "tools/compatibility/contracts"
-HALF_SHARE = 0.05
 
 _ID = r"[A-Za-z_]\w*"
 _NAME_LINE = re.compile(r"^(" + _ID + r")\s*\(", re.ASCII)
@@ -58,6 +58,7 @@ _PROTO_LINE = re.compile(
     re.ASCII,
 )
 _CHAR_LITERAL = re.compile(r"'(?:\\.[^']{0,8}|[^\\'\n])'")
+_RAW_OPEN = re.compile(r'b?r(#{0,255})"', re.ASCII)
 _IDENT = re.compile(_ID, re.ASCII)
 _DIRECTIVE = re.compile(r'"(markdown_[a-z0-9_]+)"')
 _EXTERN = re.compile(r'extern\s+"C"\s+fn\s+(' + _ID + r')', re.ASCII)
@@ -94,7 +95,7 @@ def dead_rows(root: Path, exclusions: set[str] | None = None) -> list[dict]:
 
 
 def build_report(root: Path, production_lines: int, rows: list[dict] | None = None) -> dict:
-    """Attach the S0 denominator and the half-deletion comparison."""
+    """Attach the S0 denominator and the lower-bound share."""
     found = dead_rows(root) if rows is None else rows
     unreachable = sum(row["lines"] for row in found)
     if production_lines <= 0:
@@ -103,8 +104,7 @@ def build_report(root: Path, production_lines: int, rows: list[dict] | None = No
     return {
         "production_lines": production_lines,
         "unreachable_lines": unreachable,
-        "share": share,
-        "refutes_half": share < HALF_SHARE,
+        "lower_bound_share": share,
         "known_live_absent": all(row["symbol"] != KNOWN_LIVE for row in found),
         "rows": found,
     }
@@ -136,9 +136,7 @@ def main(argv: list[str] | None = None) -> int:
 def _print_report(report: dict) -> None:
     print(f"production_lines {report['production_lines']}")
     print(f"unreachable_lines {report['unreachable_lines']}")
-    print(f"share {report['share']:.6f}")
-    if report["refutes_half"]:
-        print("refutation: share under 0.05 refutes a 50% production deletion")
+    print(f"lower_bound_share {report['lower_bound_share']:.6f}")
     print(
         f"{KNOWN_LIVE} "
         + ("absent" if report["known_live_absent"] else "present")
@@ -245,6 +243,7 @@ def _collect_uses(
     # Uses inside a definition are filtered per symbol. A call in another
     # function in this file has to stay visible, or every helper looks dead.
     test_lines = _test_regions(code) if rel.endswith(".rs") else set()
+    test_lines |= _test_fn_regions(code) if rel.endswith(".rs") else set()
     for index, line in enumerate(code):
         stripped = line.strip()
         if stripped == "" or index in test_lines or _is_prototype(stripped):
@@ -286,6 +285,11 @@ def _test_regions(code: list[str]) -> set[int]:
     return _braced_regions(code, lambda line: "#[cfg(test)]" in line)
 
 
+def _test_fn_regions(code: list[str]) -> set[int]:
+    """Line indexes of standalone #[test] fn bodies, built only by --test."""
+    return _braced_regions(code, lambda line: "#[test]" in line)
+
+
 def _braced_regions(code: list[str], start_line) -> set[int]:
     pending = False
     stack: list[int] = []
@@ -298,6 +302,13 @@ def _braced_regions(code: list[str], start_line) -> set[int]:
         depth += line.count("{") - line.count("}")
         if pending and depth > start_depth:
             stack.append(start_depth)
+            pending = False
+        elif pending and "{" in line:
+            # Braces balance on this line, so the item ends here.
+            covered.add(index)
+            pending = False
+        elif pending and line.rstrip().endswith(";"):
+            # A bodyless item such as `mod tests;` ends the attribute.
             pending = False
         if stack:
             covered.add(index)
@@ -340,6 +351,9 @@ def _lex_step(text: str, pos: int, out: list[str]) -> int:
         end = len(text) if end < 0 else end + 2
         out.append("\n" * text.count("\n", pos, end))
         return end
+    raw = _RAW_OPEN.match(text, pos)
+    if raw is not None and (pos == 0 or not _is_ident_char(text[pos - 1])):
+        return _skip_raw(text, raw, out)
     if text[pos] == '"':
         return _skip_literal(text, pos, '"', out)
     match = _CHAR_LITERAL.match(text, pos) if text[pos] == "'" else None
@@ -348,6 +362,18 @@ def _lex_step(text: str, pos: int, out: list[str]) -> int:
         return match.end()
     out.append(text[pos])
     return pos + 1
+
+
+def _is_ident_char(char: str) -> bool:
+    return char == "_" or char.isalnum()
+
+
+def _skip_raw(text: str, opening: re.Match, out: list[str]) -> int:
+    closer = '"' + opening.group(1)
+    end = text.find(closer, opening.end())
+    end = len(text) if end < 0 else end + len(closer)
+    out.append('""' + "\n" * text.count("\n", opening.start(), end))
+    return end
 
 
 def _skip_literal(text: str, pos: int, quote: str, out: list[str]) -> int:
@@ -394,8 +420,15 @@ def _exclusions(root: Path) -> set[str]:
     contract_dir = root / CONTRACT_DIR
     if contract_dir.is_dir():
         for path in sorted(contract_dir.glob("*.json")):
-            names.update(_contract_names(json.loads(path.read_text(encoding="utf-8"))))
+            names.update(_contract_names(_read_contract(path)))
     return names
+
+
+def _read_contract(path: Path) -> object:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise DeadCodeError(f"cannot read contract {path}: {exc}") from exc
 
 
 def _contract_names(node: object) -> set[str]:
