@@ -2172,5 +2172,13 @@ help:
 	@echo "  coverage-gate            - Generate coverage and enforce min thresholds (default 80%%)"
 	@echo "  clean                    - Clean build artifacts"
 
-# Stretch targets. Later PRs add fragments under tools/stretch/targets.d.
-include tools/stretch/targets.mk
+# Stretch census. The harness makefile parser reads only this file.
+
+.PHONY: stretch-census test-stretch-census
+
+stretch-census:
+	python3 tools/stretch/census.py --check
+	python3 tools/stretch/census.py
+
+test-stretch-census:
+	python3 -m pytest tools/stretch/tests/test_census.py -q --tb=short
