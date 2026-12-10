@@ -91,8 +91,8 @@ def test_git_timeout_reports_census_error(monkeypatch, tmp_path):
         raise subprocess.TimeoutExpired(command, kwargs["timeout"])
 
     monkeypatch.setattr(census.subprocess, "run", timeout)
-    with pytest.raises(census.CensusError, match="git cat-file --batch timed out"):
-        with (tmp_path / "batch").open("w+b") as batch:
+    with (tmp_path / "batch").open("w+b") as batch:
+        with pytest.raises(census.CensusError, match="git cat-file --batch timed out"):
             census._index_blobs(tmp_path, ["blob"], batch)
 
 
