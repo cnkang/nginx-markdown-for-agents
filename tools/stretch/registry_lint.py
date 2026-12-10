@@ -70,7 +70,11 @@ def main(argv: list[str] | None = None) -> int:
     if not args.check:
         print("registry_lint: pass --check", file=sys.stderr)
         return 2
-    seed = json.loads(_seed_path().read_text(encoding="utf-8"))
+    try:
+        seed = json.loads(_seed_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"registry_lint: cannot read seed: {exc}", file=sys.stderr)
+        return 1
     reasons = problems(seed)
     reasons.extend(_extracted_problems(seed))
     if reasons:

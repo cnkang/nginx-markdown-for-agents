@@ -95,3 +95,11 @@ def test_seed_that_drops_an_extracted_row_fails() -> None:
     shortened["rows"] = seed["rows"][:-1]
     reasons = registry_lint.corpus_problems(shortened, extracted)
     assert any("bounded extract" in reason for reason in reasons)
+
+
+def test_malformed_seed_is_reported(tmp_path: Path, monkeypatch, capsys) -> None:
+    seed = tmp_path / "registry_seed.json"
+    seed.write_text("{not json", encoding="utf-8")
+    monkeypatch.setattr(registry_lint, "_seed_path", lambda: seed)
+    assert registry_lint.main(["--check"]) == 1
+    assert "cannot read seed" in capsys.readouterr().err
