@@ -22,11 +22,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+import census
 
-KNOWN_LIVE = "ngx_http_markdown_streaming_header_filter"
+
+KNOWN_LIVE = "ngx_http_markdown_header_filter"
 C_SRC = "components/nginx-module/src"
 RUST_SRC = "components/rust-converter/src"
 CONTRACT_DIR = "tools/compatibility/contracts"
+CENSUS_TIMEOUT_SECONDS = 120
 
 _ID = r"[A-Za-z_]\w*"
 _NAME_LINE = re.compile(r"^(" + _ID + r")\s*\(", re.ASCII)
@@ -110,6 +113,18 @@ def build_report(root: Path, production_lines: int, rows: list[dict] | None = No
     }
 
 
+def _printable(text: str) -> str:
+    """Escape control characters so a path cannot drive the terminal."""
+    parts = []
+    for char in text:
+        if char.isprintable():
+            parts.append(char)
+            continue
+        code = ord(char)
+        parts.append(f"\\x{code:02x}" if code <= 0xFF else f"\\u{code:04x}")
+    return "".join(parts)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Print the census. --check fails when the known-live symbol is listed."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -124,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         production = _census_production(root)
         report = build_report(root, production)
     except DeadCodeError as exc:
-        print(f"dead_code: {exc}", file=sys.stderr)
+        print(f"dead_code: {_printable(str(exc))}", file=sys.stderr)
         return 1
     if args.check and not report["known_live_absent"]:
         print(f"dead_code: {KNOWN_LIVE} is on the dead list", file=sys.stderr)
@@ -143,7 +158,10 @@ def _print_report(report: dict) -> None:
     )
     print(f"rows {len(report['rows'])}")
     for row in report["rows"]:
-        print(f"{row['lines']}\t{row['symbol']}\t{row['path']}:{row['line']}")
+        print(
+            f"{row['lines']}\t{_printable(row['symbol'])}\t"
+            f"{_printable(row['path'])}:{row['line']}"
+        )
 
 
 def _scan(root: Path) -> tuple[list[dict], dict[str, list[tuple[str, int]]]]:
@@ -294,12 +312,15 @@ def _braced_regions(code: list[str], start_line) -> set[int]:
     pending = False
     stack: list[int] = []
     depth = 0
+    parens = 0
     covered: set[int] = set()
     for index, line in enumerate(code):
         if start_line(line):
             pending = True
         start_depth = depth
         depth += line.count("{") - line.count("}")
+        start_parens = parens
+        parens += line.count("(") - line.count(")")
         if pending and depth > start_depth:
             stack.append(start_depth)
             pending = False
@@ -309,6 +330,10 @@ def _braced_regions(code: list[str], start_line) -> set[int]:
             pending = False
         elif pending and line.rstrip().endswith(";"):
             # A bodyless item such as `mod tests;` ends the attribute.
+            pending = False
+        elif pending and start_parens == 0 and line.rstrip().endswith(","):
+            # A field or variant ends the attribute without a body. A comma
+            # inside a multi-line signature has start_parens > 0 and keeps it.
             pending = False
         if stack:
             covered.add(index)
@@ -393,13 +418,27 @@ def _production_files(root: Path) -> list[Path]:
     found = []
     for base, suffix in ((C_SRC, ".c"), (C_SRC, ".h"), (RUST_SRC, ".rs")):
         directory = root / base
-        if not directory.is_dir():
+        if directory.is_symlink() or not directory.is_dir():
             continue
         for path in directory.rglob(f"*{suffix}"):
-            if not path.is_file() or _is_test_path(path.relative_to(root).as_posix()):
+            if path.is_symlink() or not path.is_file():
+                continue
+            rel = path.relative_to(root).as_posix()
+            if _is_test_path(rel):
+                continue
+            if not _contained(path, root):
                 continue
             found.append(path)
     return sorted(found)
+
+
+def _contained(path: Path, root: Path) -> bool:
+    """True when path resolves inside the repository root."""
+    try:
+        path.resolve().relative_to(root.resolve())
+    except (OSError, ValueError):
+        return False
+    return True
 
 
 def _is_test_path(rel: str) -> bool:
@@ -461,13 +500,19 @@ def _add_contract_value(value: object, found: set[str]) -> None:
 
 def _census_production(root: Path) -> int:
     script = root / "tools" / "stretch" / "census.py"
-    result = subprocess.run(
-        [sys.executable, str(script)],
-        cwd=root,
-        capture_output=True,
-        check=False,
-        text=True,
-    )
+    try:
+        result = subprocess.run(
+            [sys.executable, str(script)],
+            cwd=root,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=CENSUS_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise DeadCodeError(
+            f"census.py timed out after {CENSUS_TIMEOUT_SECONDS}s"
+        ) from exc
     if result.returncode != 0:
         raise DeadCodeError(result.stderr.strip() or "census.py failed")
     try:
@@ -480,15 +525,22 @@ def _census_production(root: Path) -> int:
 
 def _repo_root() -> Path:
     start = Path(__file__).resolve().parent
-    result = subprocess.run(
-        ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-        capture_output=True,
-        check=False,
-        text=True,
-    )
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            check=False,
+            text=True,
+            env=census.git_env(),
+            timeout=census.GIT_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise DeadCodeError(
+            f"git rev-parse timed out after {census.GIT_TIMEOUT_SECONDS}s"
+        ) from exc
     if result.returncode != 0:
         raise DeadCodeError(result.stderr.strip() or "git rev-parse failed")
-    return Path(result.stdout.strip())
+    return Path(result.stdout.removesuffix("\n"))
 
 
 if __name__ == "__main__":

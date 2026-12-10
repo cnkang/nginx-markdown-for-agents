@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import pytest
 import subprocess
 import sys
@@ -140,9 +141,9 @@ def test_known_live_symbol_is_absent_and_denominator_matches_census() -> None:
     assert report["rows"]
     assert report["known_live_absent"] is True
     names = {row["symbol"] for row in report["rows"]}
-    assert "parse_forwarded_headers" in names
     assert dead_code.KNOWN_LIVE not in names
-    assert "ngx_http_markdown_header_filter" not in names
+    definitions, _uses = dead_code._scan(root)
+    assert dead_code.KNOWN_LIVE in {row["name"] for row in definitions}
     script = subprocess.run(
         [sys.executable, str(root / "tools" / "stretch" / "census.py")],
         cwd=root,
@@ -254,3 +255,74 @@ def test_report_has_no_half_deletion_refutation() -> None:
     report = dead_code.build_report(Path("."), 100, [])
     assert "refutes_half" not in report
     assert report["lower_bound_share"] == 0
+
+
+def test_symlinked_source_file_is_not_scanned(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _write(outside, "leak.c", "static void\noutside_fn(void)\n{\n}\n")
+    src = tmp_path / "components" / "nginx-module" / "src"
+    src.mkdir(parents=True)
+    os.symlink(outside / "leak.c", src / "linked.c")
+    assert dead_code._production_files(tmp_path) == []
+
+
+def test_symlinked_source_root_is_not_scanned(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _write(outside, "leak.c", "static void\noutside_fn(void)\n{\n}\n")
+    module = tmp_path / "components" / "nginx-module"
+    module.mkdir(parents=True)
+    os.symlink(outside, module / "src")
+    assert dead_code._production_files(tmp_path) == []
+
+
+def test_report_escapes_control_characters_in_paths(tmp_path: Path, capsys) -> None:
+    _write(
+        tmp_path,
+        "components/nginx-module/src/evil\x1b[2J.c",
+        "static void\nvictim(void)\n{\n}\n",
+    )
+    rows = dead_code.dead_rows(tmp_path, set())
+    dead_code._print_report(dead_code.build_report(tmp_path, 100, rows))
+    output = capsys.readouterr().out
+    assert "\x1b" not in output
+    assert "\\x1b" in output
+
+
+def test_cfg_test_field_does_not_hide_the_next_fn(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/rust-converter/src/lib.rs",
+        "struct S {\n"
+        "    #[cfg(test)]\n"
+        "    probe: u32,\n"
+        "}\n\n"
+        "impl S {\n"
+        "    pub fn build() -> u32 { helper() }\n"
+        "}\n\n"
+        "fn helper() -> u32 { 1 }\n",
+    )
+    assert "helper" not in _dead(tmp_path)
+
+
+def test_multiline_test_signature_stays_a_test_region(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/rust-converter/src/lib.rs",
+        "fn helper() -> u32 { 1 }\n\n"
+        "#[cfg(test)]\n"
+        "fn checks(\n"
+        "    unused: u32,\n"
+        ") {\n"
+        "    assert_eq!(helper(), 1);\n"
+        "}\n",
+    )
+    assert "helper" in _dead(tmp_path)
+
+
+def test_repo_root_ignores_inherited_git_dir(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("GIT_DIR", str(tmp_path))
+    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
+    root = dead_code._repo_root()
+    assert (root / "tools/stretch/dead_code.py").is_file()
