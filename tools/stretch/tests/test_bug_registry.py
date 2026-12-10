@@ -136,3 +136,11 @@ def test_load_seed_wraps_invalid_json(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(bug_registry, "SEED_NAME", str(seed))
     with pytest.raises(bug_registry.RegistryError, match="cannot read seed"):
         bug_registry._load_seed()
+
+
+def test_largest_open_class_has_no_input_so_p1_stays_inconclusive() -> None:
+    seed = bug_registry._load_seed()
+    assert bug_registry.p1_result(seed["rows"]) == "INCONCLUSIVE"
+    assert seed["p1"] == "INCONCLUSIVE"
+    assert all(row["input"] is None for row in seed["rows"])
+    assert set(seed["class_status"].values()) == {"open"}

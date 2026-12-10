@@ -79,6 +79,20 @@ def histogram(rows: list[dict]) -> dict[str, int]:
     return dict(sorted(counts.items()))
 
 
+def p1_result(rows: list[dict]) -> str:
+    """The property step. INCONCLUSIVE when the largest open class has no input."""
+    open_rows = [row for row in rows if row.get("disposition") == "unclassified"]
+    if not open_rows:
+        return "INCONCLUSIVE"
+    counts = Counter(row["class"] for row in open_rows)
+    top = sorted(counts, key=lambda name: (-counts[name], name))[0]
+    chosen = [row for row in open_rows if row["class"] == top]
+    missing = any(row.get("input") is None or row.get("observable") is None for row in chosen)
+    if missing:
+        return "INCONCLUSIVE"
+    return top
+
+
 def seed_problems(seed: dict) -> list[str]:
     """Return why the seed shape is wrong. Empty means the keys are present."""
     reasons = []
@@ -159,8 +173,11 @@ def main(argv: list[str] | None = None) -> int:
         if not _lts_paths_exist(root, rows):
             print("bug_registry: an LTS-R018 test path is missing", file=sys.stderr)
             return 1
+        if seed.get("p1") != p1_result(seed["rows"]):
+            print("bug_registry: p1 result does not match the rows", file=sys.stderr)
+            return 1
         rows = _with_seed_dispositions(rows, seed["rows"])
-    _print_report(rows)
+    _print_report(rows, p1_result(rows))
     return 0
 
 
@@ -310,8 +327,9 @@ def _inside_repo(root: Path, raw: object) -> bool:
     return candidate.is_file()
 
 
-def _print_report(rows: list[dict]) -> None:
+def _print_report(rows: list[dict], result: str) -> None:
     print(f"scope {SCOPE}")
+    print(f"p1 {result}")
     print(f"rows {len(rows)}")
     for name, count in histogram(rows).items():
         print(f"class {name} {count}")
