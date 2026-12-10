@@ -2197,3 +2197,13 @@ stretch-invariants:
 
 test-stretch-invariants:
 	python3 -m pytest tools/stretch/tests/test_invariants.py -q --tb=short
+
+# Stretch bug registry.
+
+.PHONY: stretch-registry test-stretch-registry
+
+stretch-registry:
+	python3 tools/stretch/bug_registry.py --check
+
+test-stretch-registry:
+	python3 -m pytest tools/stretch/tests/test_bug_registry.py -q --tb=short
