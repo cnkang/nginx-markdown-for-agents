@@ -60,7 +60,10 @@ GIT_LOCATION_VARS = (
     "GIT_COMMON_DIR",
     "GIT_INDEX_FILE",
     "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     "GIT_NAMESPACE",
+    "GIT_PREFIX",
+    "GIT_CEILING_DIRECTORIES",
 )
 
 
@@ -83,7 +86,7 @@ def problems(seed: dict, present: set[str]) -> list[str]:
                 reasons.append(f"claim mismatch for {row.get('id')}")
             if path != expected[1]:
                 reasons.append(f"test path mismatch for {row.get('id')}")
-        if path not in present:
+        if not isinstance(path, str) or path not in present:
             reasons.append(f"missing test path {path}")
     return reasons
 
@@ -141,6 +144,7 @@ def _repo_root() -> Path:
         for key, value in os.environ.items()
         if key not in GIT_LOCATION_VARS
     }
+    env["GIT_NO_REPLACE_OBJECTS"] = "1"
     result = subprocess.run(
         ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
         capture_output=True,

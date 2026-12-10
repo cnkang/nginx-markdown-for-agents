@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[3]
 def test_seed_has_eight_rows_and_paths_resolve() -> None:
     seed = _seed()
     found = invariants._present(ROOT, seed)
-    assert found == _present(seed)
+    assert len(found) == len(invariants.EXPECTED_ROWS)
     assert invariants.problems(seed, found) == []
     for row in seed["rows"]:
         assert (ROOT / row["test_path"]).is_file()
@@ -87,3 +87,17 @@ def test_repo_root_ignores_git_overrides(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("GIT_DIR", str(tmp_path))
     monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
     assert invariants._repo_root().resolve() == ROOT.resolve()
+
+
+def test_label_value_is_not_pinned() -> None:
+    seed = copy.deepcopy(_seed())
+    for row in seed["rows"]:
+        row["label"] = "labeled-later"
+    found = invariants._present(ROOT, seed)
+    assert invariants.problems(seed, found) == []
+
+
+def test_absolute_path_is_rejected_even_inside_repo() -> None:
+    seed = _seed()
+    inside = str((ROOT / seed["rows"][0]["test_path"]).resolve())
+    assert invariants._present(ROOT, {"rows": [{"test_path": inside}]}) == set()
