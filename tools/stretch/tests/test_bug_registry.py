@@ -84,6 +84,19 @@ def test_repo_seed_matches_extract_and_test_paths_exist() -> None:
     assert bug_registry._lts_paths_exist(root, rows)
 
 
+def test_check_reads_the_seed_once(monkeypatch) -> None:
+    calls = {"n": 0}
+    real = bug_registry._load_seed
+
+    def once() -> dict:
+        calls["n"] += 1
+        return real()
+
+    monkeypatch.setattr(bug_registry, "_load_seed", once)
+    assert bug_registry.main(["--check"]) == 0
+    assert calls["n"] == 1
+
+
 def test_duplicate_lts_id_is_rejected() -> None:
     link = "../../components/nginx-module/tests/unit/stream_commit_test.c"
     lines = [
