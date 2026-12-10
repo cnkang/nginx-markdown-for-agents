@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[3]
 def test_seed_has_eight_rows_and_paths_resolve() -> None:
     seed = _seed()
     found = invariants._present(ROOT, seed)
-    assert len(found) == len(invariants.EXPECTED_ROWS)
+    assert found == {path for _, path in invariants.EXPECTED_ROWS.values()}
     assert invariants.problems(seed, found) == []
     for row in seed["rows"]:
         assert (ROOT / row["test_path"]).is_file()
