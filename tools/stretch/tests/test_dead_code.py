@@ -151,3 +151,60 @@ def test_known_live_symbol_is_absent_and_denominator_matches_census() -> None:
     )
     printed = json.loads(script.stdout)["production_lines"]
     assert report["production_lines"] == printed
+
+
+def test_call_after_slash_slash_in_string_keeps_callee(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/nginx-module/src/a.c",
+        "static void\n"
+        "helper_one(void)\n"
+        "{\n"
+        "}\n"
+        "static void\n"
+        "caller_one(void)\n"
+        "{\n"
+        '    log("http://x"); helper_one();\n'
+        "}\n",
+    )
+    names = {row["symbol"] for row in dead_code.dead_rows(tmp_path, set())}
+    assert "helper_one" not in names
+
+
+def test_name_in_string_literal_is_not_a_caller(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/nginx-module/src/b.c",
+        "static void\n"
+        "helper_two(void)\n"
+        "{\n"
+        "}\n"
+        "static void\n"
+        "other_two(void)\n"
+        "{\n"
+        '    log("helper_two");\n'
+        "}\n",
+    )
+    names = {row["symbol"] for row in dead_code.dead_rows(tmp_path, set())}
+    assert "helper_two" in names
+
+
+def test_ngx_inline_pointer_return_is_scanned(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/nginx-module/src/c.c",
+        "static ngx_inline const char *\n"
+        "name_three(void)\n"
+        "{\n"
+        '    return "x";\n'
+        "}\n",
+    )
+    names = {row["symbol"] for row in dead_code.dead_rows(tmp_path, set())}
+    assert "name_three" in names
+
+
+def test_schema_field_name_does_not_exclude_symbol() -> None:
+    names = dead_code._contract_names(
+        {"fields": [{"name": "build"}], "declared_names": ["markdown_x"]}
+    )
+    assert names == {"markdown_x"}

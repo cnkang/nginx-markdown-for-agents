@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """List production C and Rust symbols with no production caller.
+This is a name-based heuristic, not a call graph. Any non-literal mention
+of a name in another production line counts as a caller, and a caller does
+not have to be reachable itself, so the share is a lower bound on dead code.
+The symbol scan reads the working tree and the denominator comes from
+census.py at HEAD, so run it on a clean tree.
 
 A same-file caller outside the definition keeps the symbol. A test
 file, a #[cfg(test)] region, a prototype, the compatibility contract,
@@ -25,7 +30,7 @@ HALF_SHARE = 0.05
 
 _NAME_LINE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 _TYPE_LINE = re.compile(
-    r"^(?:static\s+|extern\s+|inline\s+){0,3}"
+    r"^(?:static\s+|extern\s+|inline\s+|ngx_inline\s+){0,3}"
     r"(?:unsigned\s+|signed\s+|struct\s+|enum\s+|const\s+){0,4}"
     r"[A-Za-z_][A-Za-z0-9_]{0,64}"
     r"(?:\s+\*?\s*[A-Za-z_][A-Za-z0-9_]{0,64})?\s*\**\s*$"
@@ -47,6 +52,7 @@ _PROTO_LINE = re.compile(
     r"u_char|u_int|[A-Za-z_][A-Za-z0-9_]*_t|ngx_[A-Za-z0-9_]+)"
     r"\s+\**\s*[A-Za-z_][A-Za-z0-9_]*\s*\("
 )
+_CHAR_LITERAL = re.compile(r"'(?:\\.[^']{0,8}|[^\\'\n])'")
 _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _DIRECTIVE = re.compile(r'"(markdown_[a-z0-9_]+)"')
 _EXTERN = re.compile(r'extern\s+"C"\s+fn\s+([A-Za-z_][A-Za-z0-9_]*)')
@@ -100,12 +106,12 @@ def build_report(root: Path, production_lines: int, rows: list[dict] | None = No
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the census. --check fails when the denominator or known symbol drifts."""
+    """Print the census. --check fails when the known-live symbol is listed."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--check",
         action="store_true",
-        help="fail if production_lines disagrees with census.py or the known-live symbol is listed",
+        help="fail if the known-live symbol is listed as dead",
     )
     args = parser.parse_args(argv)
     try:
@@ -311,27 +317,45 @@ def _near_marker(raw_lines: list[str], index: int, markers: tuple[str, ...]) -> 
 
 
 def _code_lines(text: str) -> list[str]:
-    lines = []
-    block = False
-    for raw in text.splitlines():
-        line = raw
-        if block:
-            if "*/" not in line:
-                lines.append("")
-                continue
-            line = line.split("*/", 1)[1]
-            block = False
-        while "/*" in line:
-            before, _, after = line.partition("/*")
-            if "*/" not in after:
-                line = before
-                block = True
-                break
-            line = before + after.split("*/", 1)[1]
-        if "//" in line:
-            line = line.split("//", 1)[0]
-        lines.append(line.rstrip())
-    return lines
+    """Blank comments and string or char literal contents, keep line count."""
+    out: list[str] = []
+    pos = 0
+    while pos < len(text):
+        pos = _lex_step(text, pos, out)
+    return [line.rstrip() for line in "".join(out).split("\n")]
+
+
+def _lex_step(text: str, pos: int, out: list[str]) -> int:
+    two = text[pos:pos + 2]
+    if two == "//":
+        end = text.find("\n", pos)
+        return len(text) if end < 0 else end
+    if two == "/*":
+        end = text.find("*/", pos + 2)
+        end = len(text) if end < 0 else end + 2
+        out.append("\n" * text.count("\n", pos, end))
+        return end
+    if text[pos] == '"':
+        return _skip_literal(text, pos, '"', out)
+    match = _CHAR_LITERAL.match(text, pos) if text[pos] == "'" else None
+    if match is not None:
+        out.append("''")
+        return match.end()
+    out.append(text[pos])
+    return pos + 1
+
+
+def _skip_literal(text: str, pos: int, quote: str, out: list[str]) -> int:
+    cursor = pos + 1
+    newlines = ""
+    while cursor < len(text) and text[cursor] != quote:
+        if text[cursor] == "\\":
+            cursor += 1
+        if cursor < len(text) and text[cursor] == "\n":
+            newlines += "\n"
+        cursor += 1
+    out.append(quote + quote + newlines)
+    return cursor + 1
 
 
 def _production_files(root: Path) -> list[Path]:
@@ -381,7 +405,7 @@ def _contract_names(node: object) -> set[str]:
 
 def _contract_dict(node: dict, found: set[str]) -> None:
     for key, value in node.items():
-        if key in {"name", "declared_names", "handshake_symbols"}:
+        if key in {"declared_names", "handshake_symbols"}:
             _add_contract_value(value, found)
         found.update(_contract_names(value))
 
