@@ -1,0 +1,52 @@
+{
+  "rows": [
+    {
+      "id": "lts-r018:1",
+      "claim": "Headers precede body bytes.",
+      "test_path": "components/nginx-module/tests/unit/stream_commit_test.c",
+      "label": "unlabeled"
+    },
+    {
+      "id": "lts-r018:2",
+      "claim": "NGX_AGAIN suspends and resumes without duplicate or overwritten data.",
+      "test_path": "components/nginx-module/tests/unit/stream_postcommit_test.c",
+      "label": "unlabeled"
+    },
+    {
+      "id": "lts-r018:3",
+      "claim": "NGX_DONE is terminal.",
+      "test_path": "components/nginx-module/tests/unit/stream_postcommit_test.c",
+      "label": "unlabeled"
+    },
+    {
+      "id": "lts-r018:4",
+      "claim": "Commit and delivery latches are set only after successful downstream delivery.",
+      "test_path": "components/nginx-module/tests/unit/stream_postcommit_test.c",
+      "label": "unlabeled"
+    },
+    {
+      "id": "lts-r018:5",
+      "claim": "Disconnect, backpressure, subrequest, and cleanup release request-lifetime buffers.",
+      "test_path": "components/nginx-module/tests/unit/stream_replay_test.c",
+      "label": "unlabeled"
+    },
+    {
+      "id": "lts-r018:6",
+      "claim": "Allocation, free, NULL, bounds, and overflow stay inside their checks.",
+      "test_path": "components/nginx-module/tests/unit/streaming_replay_overflow_security_test.c",
+      "label": "unlabeled"
+    },
+    {
+      "id": "lts-r018:7",
+      "claim": "FFI NULL and empty inputs, panic containment, ownership, and ABI match.",
+      "test_path": "components/rust-converter/tests/ffi_test.rs",
+      "label": "unlabeled"
+    },
+    {
+      "id": "lts-r018:8",
+      "claim": "Event-site metrics keep decision and delivery counters separate.",
+      "test_path": "components/nginx-module/tests/unit/metrics_v1_renderer_test.c",
+      "label": "unlabeled"
+    }
+  ]
+}
