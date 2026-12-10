@@ -18,6 +18,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import census
+
 
 VERSIONS = ("1.0.0-rc.1", "0.9.4")
 CHANGELOG = "CHANGELOG.md"
@@ -77,6 +79,51 @@ def histogram(rows: list[dict]) -> dict[str, int]:
     return dict(sorted(counts.items()))
 
 
+def seed_problems(seed: dict) -> list[str]:
+    """Return why the seed shape is wrong. Empty means the keys are present."""
+    reasons = []
+    if seed.get("scope") != SCOPE:
+        reasons.append("scope is not bounded")
+    rows = seed.get("rows")
+    if not isinstance(rows, list):
+        return reasons + ["seed rows are missing"]
+    seen: set[str] = set()
+    for row in rows:
+        reasons.extend(_seed_row_problems(row, seen))
+    return reasons
+
+
+def _seed_row_problems(row: object, seen: set[str]) -> list[str]:
+    if not isinstance(row, dict):
+        return ["seed row is not an object"]
+    reasons = []
+    missing = [key for key in _ROW_KEYS if key not in row]
+    if missing:
+        reasons.append(f"{row.get('id')} missing {', '.join(missing)}")
+    row_id = row.get("id")
+    if isinstance(row_id, str) and row_id in seen:
+        reasons.append(f"duplicate row id {row_id}")
+    if isinstance(row_id, str):
+        seen.add(row_id)
+    return reasons
+
+
+def _with_seed_dispositions(rows: list[dict], seed_rows: list[dict]) -> list[dict]:
+    """Show the disposition saved in the seed, not the extract default."""
+    saved = {
+        row.get("id"): row.get("disposition")
+        for row in seed_rows
+        if isinstance(row, dict)
+    }
+    merged = []
+    for row in rows:
+        copy = dict(row)
+        if copy["id"] in saved:
+            copy["disposition"] = saved[copy["id"]]
+        merged.append(copy)
+    return merged
+
+
 def main(argv: list[str] | None = None) -> int:
     """Print the registry. --check compares extracted ids with the seed."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -96,12 +143,19 @@ def main(argv: list[str] | None = None) -> int:
     if identity(rows) != identity(again):
         print("bug_registry: a second extract changed row ids", file=sys.stderr)
         return 1
-    if args.check and identity(rows) != identity(_load_seed()["rows"]):
-        print("bug_registry: seed ids differ from the extract", file=sys.stderr)
-        return 1
-    if args.check and not _lts_paths_exist(root, rows):
-        print("bug_registry: an LTS-R018 test path is missing", file=sys.stderr)
-        return 1
+    seed = _load_seed() if args.check else None
+    if seed is not None:
+        shape = seed_problems(seed)
+        if shape:
+            print("\n".join(shape), file=sys.stderr)
+            return 1
+        if identity(rows) != identity(seed["rows"]):
+            print("bug_registry: seed ids differ from the extract", file=sys.stderr)
+            return 1
+        if not _lts_paths_exist(root, rows):
+            print("bug_registry: an LTS-R018 test path is missing", file=sys.stderr)
+            return 1
+        rows = _with_seed_dispositions(rows, seed["rows"])
     _print_report(rows)
     return 0
 
@@ -182,14 +236,19 @@ def _lts_rows(mapping: str, mapping_dir: str) -> list[dict]:
         ))
     if len(rows) != 8:
         raise RegistryError(f"expected 8 LTS-R018 rows, found {len(rows)}")
+    ids = [row["id"] for row in rows]
+    if len(ids) != len(set(ids)):
+        raise RegistryError("duplicate LTS-R018 row id")
     return rows
 
 
 def _first_test_path(line: str, mapping_dir: str) -> str | None:
     for link in _LINK.findall(line):
-        if "://" in link:
+        if "://" in link or link.startswith("/"):
             continue
         path = posixpath.normpath(posixpath.join(mapping_dir, link))
+        if path.startswith("/") or path.startswith(".."):
+            continue
         if "/tests/" in f"/{path}/" or path.endswith(("_test.c", "_test.rs")):
             return path
     return None
@@ -220,9 +279,25 @@ def _lts_paths_exist(root: Path, rows: list[dict]) -> bool:
         return False
     for row in lts:
         path = row.get("test_path")
-        if not path or not (root / path).is_file():
+        if not _inside_repo(root, path):
             return False
     return True
+
+
+def _inside_repo(root: Path, raw: object) -> bool:
+    """True when raw is a file whose resolved path stays inside root."""
+    if not isinstance(raw, str) or "\0" in raw:
+        return False
+    text = raw.strip()
+    if not text or text.startswith("/") or text.startswith(".."):
+        return False
+    root_real = root.resolve()
+    try:
+        candidate = (root_real / text).resolve()
+        candidate.relative_to(root_real)
+    except (OSError, ValueError):
+        return False
+    return candidate.is_file()
 
 
 def _print_report(rows: list[dict]) -> None:
@@ -241,6 +316,7 @@ def _repo_root() -> Path:
         capture_output=True,
         check=False,
         text=True,
+        env=census.git_env(),
     )
     if result.returncode != 0:
         raise RegistryError(result.stderr.strip() or "git rev-parse failed")

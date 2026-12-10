@@ -78,4 +78,46 @@ def test_repo_seed_matches_extract_and_test_paths_exist() -> None:
     seed = bug_registry._load_seed()
     assert bug_registry.identity(rows) == bug_registry.identity(seed["rows"])
     assert seed["scope"] == "bounded"
+    assert bug_registry.seed_problems(seed) == []
     assert bug_registry._lts_paths_exist(root, rows)
+
+
+def test_duplicate_lts_id_is_rejected() -> None:
+    link = "../../components/nginx-module/tests/unit/stream_commit_test.c"
+    lines = [
+        f"| {number}. item | [`t.c`]({link}) |"
+        for number in (1, 1, 2, 3, 4, 5, 6, 7)
+    ]
+    try:
+        bug_registry._lts_rows("\n".join(lines), "docs/architecture")
+    except bug_registry.RegistryError as exc:
+        assert "duplicate" in str(exc)
+    else:
+        raise AssertionError("duplicate id was accepted")
+
+
+def test_escaped_lts_link_is_not_a_test_path() -> None:
+    line = "| 1. item | [`t.c`](../../../../../../../../etc/passwd) |"
+    assert bug_registry._first_test_path(line, "docs/architecture") is None
+    root = Path(__file__).resolve().parents[3]
+    assert not bug_registry._inside_repo(root, "/etc/passwd")
+
+
+def test_seed_shape_requires_scope_and_row_keys() -> None:
+    reasons = bug_registry.seed_problems({"scope": "all-commits", "rows": [{"id": "x"}]})
+    assert any("bounded" in reason for reason in reasons)
+    assert any("missing" in reason for reason in reasons)
+
+
+def test_saved_disposition_replaces_the_extract_default() -> None:
+    rows = [{"id": "a", "disposition": "unclassified"}]
+    saved = [{"id": "a", "disposition": "existing_test"}]
+    merged = bug_registry._with_seed_dispositions(rows, saved)
+    assert merged[0]["disposition"] == "existing_test"
+
+
+def test_repo_root_ignores_inherited_git_dir(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("GIT_DIR", str(tmp_path))
+    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
+    root = bug_registry._repo_root()
+    assert (root / "tools/stretch/bug_registry.py").is_file()
