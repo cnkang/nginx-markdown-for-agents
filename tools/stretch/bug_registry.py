@@ -66,10 +66,16 @@ def extract(changelog: str, mapping: str, mapping_dir: str) -> list[dict]:
 
 
 def identity(rows: list[dict]) -> list[dict]:
-    """Fields a later disposition edit must not change."""
+    """Fields a later evidence or disposition edit must not change."""
     kept = []
     for row in rows:
-        kept.append({key: row.get(key) for key in _ROW_KEYS if key != "disposition"})
+        kept.append(
+            {
+                key: row.get(key)
+                for key in _ROW_KEYS
+                if key not in ("disposition", "input", "observable")
+            }
+        )
     return kept
 
 
@@ -122,18 +128,21 @@ def _seed_row_problems(row: object, seen: set[str]) -> list[str]:
     return reasons
 
 
-def _with_seed_dispositions(rows: list[dict], seed_rows: list[dict]) -> list[dict]:
-    """Show the disposition saved in the seed, not the extract default."""
+def _with_seed_state(rows: list[dict], seed_rows: list[dict]) -> list[dict]:
+    """Show the disposition and evidence saved in the seed."""
     saved = {
-        row.get("id"): row.get("disposition")
+        row.get("id"): row
         for row in seed_rows
         if isinstance(row, dict)
     }
     merged = []
     for row in rows:
         copy = dict(row)
-        if copy["id"] in saved:
-            copy["disposition"] = saved[copy["id"]]
+        seed = saved.get(copy["id"])
+        if seed is not None:
+            for key in ("disposition", "input", "observable"):
+                if key in seed:
+                    copy[key] = seed[key]
         merged.append(copy)
     return merged
 
@@ -176,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
         if seed.get("p1") != p1_result(seed["rows"]):
             print("bug_registry: p1 result does not match the rows", file=sys.stderr)
             return 1
-        rows = _with_seed_dispositions(rows, seed["rows"])
+        rows = _with_seed_state(rows, seed["rows"])
     _print_report(rows, p1_result(rows))
     return 0
 

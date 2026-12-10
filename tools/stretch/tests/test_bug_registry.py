@@ -124,11 +124,60 @@ def test_seed_shape_requires_scope_and_row_keys() -> None:
     assert any("missing" in reason for reason in reasons)
 
 
-def test_saved_disposition_replaces_the_extract_default() -> None:
-    rows = [{"id": "a", "disposition": "unclassified"}]
-    saved = [{"id": "a", "disposition": "existing_test"}]
-    merged = bug_registry._with_seed_dispositions(rows, saved)
-    assert merged[0]["disposition"] == "existing_test"
+def test_saved_state_replaces_the_extract_defaults() -> None:
+    rows = [
+        {
+            "id": "a",
+            "disposition": "unclassified",
+            "input": None,
+            "observable": None,
+        }
+    ]
+    saved = [
+        {
+            "id": "a",
+            "disposition": "property",
+            "input": "NUL byte",
+            "observable": "request rejected",
+        }
+    ]
+    merged = bug_registry._with_seed_state(rows, saved)
+    assert merged[0]["disposition"] == "property"
+    assert merged[0]["input"] == "NUL byte"
+    assert merged[0]["observable"] == "request rejected"
+
+
+def test_identity_ignores_evidence_and_disposition() -> None:
+    defined = {
+        "id": "a",
+        "source": "CHANGELOG.md",
+        "class": "behavior",
+        "input": "NUL byte",
+        "observable": "request rejected",
+        "disposition": "property",
+        "test_path": None,
+    }
+    edited = {
+        **defined,
+        "input": None,
+        "observable": None,
+        "disposition": "unclassified",
+    }
+    assert bug_registry.identity([defined]) == bug_registry.identity([edited])
+    assert "input" not in bug_registry.identity([defined])[0]
+
+
+def test_p1_can_leave_inconclusive_once_evidence_is_complete() -> None:
+    rows = [
+        {
+            "id": "a",
+            "class": "behavior",
+            "disposition": "unclassified",
+            "input": "NUL byte",
+            "observable": "request rejected",
+        }
+    ]
+    assert bug_registry.p1_result(rows) == "behavior"
 
 
 def test_repo_root_ignores_inherited_git_dir(monkeypatch, tmp_path: Path) -> None:
