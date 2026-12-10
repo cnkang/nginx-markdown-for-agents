@@ -155,9 +155,17 @@ def test_repo_root_ignores_git_overrides(monkeypatch, tmp_path: Path) -> None:
 def test_label_value_is_not_pinned() -> None:
     seed = copy.deepcopy(_seed())
     for row in seed["rows"]:
-        row["label"] = "labeled-later"
+        row["label"] = "proof-feasible"
+        row["function_path"] = row["test_path"]
     found = invariants._present(ROOT, seed)
     assert invariants.problems(seed, found) == []
+
+
+def test_unknown_label_is_rejected() -> None:
+    seed = copy.deepcopy(_seed())
+    seed["rows"][0]["label"] = "labeled-later"
+    found = invariants._present(ROOT, seed)
+    assert any("label" in r for r in invariants.problems(seed, found))
 
 
 def test_absolute_path_is_rejected_even_inside_repo() -> None:

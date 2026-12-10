@@ -173,7 +173,7 @@ def _contained_file(root: Path, raw: object) -> bool:
     if not isinstance(raw, str) or "\0" in raw:
         return False
     text = raw.strip()
-    if not text:
+    if not text or Path(text).is_absolute():
         return False
     root_real = root.resolve()
     try:
