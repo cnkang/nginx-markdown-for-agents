@@ -2,7 +2,9 @@
 """Lint the bounded bug registry.
 
 A closed class may not keep an unclassified row or a gap. An open class
-may stay unclassified. The scope stays bounded. all-commits fails.
+may stay unclassified, including when no class is closed. A row whose
+class is missing from class_status fails. The seed rows must match the
+bounded extract. all-commits fails.
 """
 
 from __future__ import annotations
@@ -11,6 +13,8 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+import bug_registry
 
 
 SEED_NAME = "registry_seed.json"
@@ -28,6 +32,10 @@ def problems(seed: dict) -> list[str]:
         reasons.append("class_status is missing")
         return reasons
     rows = seed.get("rows") or []
+    if not isinstance(rows, list):
+        reasons.append("seed rows are missing")
+        return reasons
+    reasons.extend(_undeclared(rows, set(status)))
     for name, state in status.items():
         if state == "open":
             continue
@@ -44,6 +52,16 @@ def closed_classes(seed: dict) -> list[str]:
     return sorted(name for name, state in status.items() if state == "closed")
 
 
+def corpus_problems(seed: dict, extracted: list[dict]) -> list[str]:
+    """Fail when the seed rows are not the bounded extract."""
+    rows = seed.get("rows")
+    if not isinstance(rows, list):
+        return ["seed rows are missing"]
+    if bug_registry.identity(rows) != bug_registry.identity(extracted):
+        return ["seed rows differ from the bounded extract"]
+    return []
+
+
 def main(argv: list[str] | None = None) -> int:
     """Check the registry seed."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -54,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     seed = json.loads(_seed_path().read_text(encoding="utf-8"))
     reasons = problems(seed)
+    reasons.extend(_extracted_problems(seed))
     if reasons:
         print("\n".join(reasons), file=sys.stderr)
         return 1
@@ -65,8 +84,27 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _undeclared(rows: list, declared: set[str]) -> list[str]:
+    reasons = []
+    for row in rows:
+        if isinstance(row, dict) and row.get("class") in declared:
+            continue
+        row_id = row.get("id") if isinstance(row, dict) else "row"
+        klass = row.get("class") if isinstance(row, dict) else None
+        reasons.append(f"{row_id} class {klass} is not in class_status")
+    return reasons
+
+
+def _extracted_problems(seed: dict) -> list[str]:
+    try:
+        extracted = bug_registry._extract_repo(bug_registry._repo_root())
+    except bug_registry.RegistryError as exc:
+        return [str(exc)]
+    return corpus_problems(seed, extracted)
+
+
 def _closed_problems(name: str, rows: list[dict]) -> list[str]:
-    group = [row for row in rows if row.get("class") == name]
+    group = [row for row in rows if isinstance(row, dict) and row.get("class") == name]
     if not group:
         return [f"closed class {name} has a gap"]
     reasons = []

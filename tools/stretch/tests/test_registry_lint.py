@@ -11,6 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import bug_registry
 import registry_lint
 
 
@@ -69,3 +70,28 @@ def test_repo_seed_passes_with_no_closed_class() -> None:
     seed = json.loads(registry_lint._seed_path().read_text(encoding="utf-8"))
     assert registry_lint.problems(seed) == []
     assert registry_lint.closed_classes(seed) == []
+    assert registry_lint.main(["--check"]) == 0
+
+
+def test_row_class_missing_from_status_fails() -> None:
+    seed = _seed({"behavior": "open"}, [_row("lifecycle", "unclassified", "extra")])
+    reasons = registry_lint.problems(seed)
+    assert any("extra" in reason and "class_status" in reason for reason in reasons)
+
+
+def test_closed_classes_reports_a_closed_class() -> None:
+    seed = _seed(
+        {"behavior": "closed", "lifecycle": "open"},
+        [_row("behavior", "property")],
+    )
+    assert registry_lint.closed_classes(seed) == ["behavior"]
+
+
+def test_seed_that_drops_an_extracted_row_fails() -> None:
+    seed = json.loads(registry_lint._seed_path().read_text(encoding="utf-8"))
+    extracted = bug_registry._extract_repo(bug_registry._repo_root())
+    assert registry_lint.corpus_problems(seed, extracted) == []
+    shortened = dict(seed)
+    shortened["rows"] = seed["rows"][:-1]
+    reasons = registry_lint.corpus_problems(shortened, extracted)
+    assert any("bounded extract" in reason for reason in reasons)
