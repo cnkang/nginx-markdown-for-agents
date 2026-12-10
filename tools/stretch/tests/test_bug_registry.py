@@ -5,6 +5,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -121,3 +123,16 @@ def test_repo_root_ignores_inherited_git_dir(monkeypatch, tmp_path: Path) -> Non
     monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
     root = bug_registry._repo_root()
     assert (root / "tools/stretch/bug_registry.py").is_file()
+
+
+def test_extract_repo_wraps_missing_sources(tmp_path: Path) -> None:
+    with pytest.raises(bug_registry.RegistryError, match="cannot read registry sources"):
+        bug_registry._extract_repo(tmp_path)
+
+
+def test_load_seed_wraps_invalid_json(tmp_path: Path, monkeypatch) -> None:
+    seed = tmp_path / "seed.json"
+    seed.write_text("{not json", encoding="utf-8")
+    monkeypatch.setattr(bug_registry, "SEED_NAME", str(seed))
+    with pytest.raises(bug_registry.RegistryError, match="cannot read seed"):
+        bug_registry._load_seed()

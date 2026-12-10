@@ -143,7 +143,11 @@ def main(argv: list[str] | None = None) -> int:
     if identity(rows) != identity(again):
         print("bug_registry: a second extract changed row ids", file=sys.stderr)
         return 1
-    seed = _load_seed() if args.check else None
+    try:
+        seed = _load_seed() if args.check else None
+    except RegistryError as exc:
+        print(f"bug_registry: {exc}", file=sys.stderr)
+        return 1
     if seed is not None:
         shape = seed_problems(seed)
         if shape:
@@ -161,10 +165,13 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _extract_repo(root: Path) -> list[dict]:
-    changelog = (root / CHANGELOG).read_text(encoding="utf-8")
-    mapping_path = root / MAPPING
-    mapping = mapping_path.read_text(encoding="utf-8")
-    mapping_dir = mapping_path.parent.relative_to(root).as_posix()
+    try:
+        changelog = (root / CHANGELOG).read_text(encoding="utf-8")
+        mapping_path = root / MAPPING
+        mapping = mapping_path.read_text(encoding="utf-8")
+        mapping_dir = mapping_path.parent.relative_to(root).as_posix()
+    except (OSError, ValueError) as exc:
+        raise RegistryError(f"cannot read registry sources: {exc}") from exc
     return extract(changelog, mapping, mapping_dir)
 
 
@@ -270,7 +277,10 @@ def _load_seed() -> dict:
     path = Path(__file__).resolve().parent / SEED_NAME
     if not path.is_file():
         raise RegistryError(f"missing seed {path}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise RegistryError(f"cannot read seed {path}: {exc}") from exc
 
 
 def _lts_paths_exist(root: Path, rows: list[dict]) -> bool:
@@ -311,16 +321,22 @@ def _print_report(rows: list[dict]) -> None:
 
 def _repo_root() -> Path:
     start = Path(__file__).resolve().parent
-    result = subprocess.run(
-        ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-        capture_output=True,
-        check=False,
-        text=True,
-        env=census.git_env(),
-    )
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            check=False,
+            text=True,
+            env=census.git_env(),
+            timeout=census.GIT_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RegistryError(
+            f"git rev-parse timed out after {census.GIT_TIMEOUT_SECONDS}s"
+        ) from exc
     if result.returncode != 0:
         raise RegistryError(result.stderr.strip() or "git rev-parse failed")
-    return Path(result.stdout.strip())
+    return Path(result.stdout.removesuffix("\n"))
 
 
 if __name__ == "__main__":
