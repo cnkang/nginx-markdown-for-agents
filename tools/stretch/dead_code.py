@@ -28,34 +28,39 @@ RUST_SRC = "components/rust-converter/src"
 CONTRACT_DIR = "tools/compatibility/contracts"
 HALF_SHARE = 0.05
 
-_NAME_LINE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+_ID = r"[A-Za-z_]\w*"
+_NAME_LINE = re.compile(r"^(" + _ID + r")\s*\(", re.ASCII)
 _TYPE_LINE = re.compile(
     r"^(?:static\s+|extern\s+|inline\s+|ngx_inline\s+){0,3}"
     r"(?:unsigned\s+|signed\s+|struct\s+|enum\s+|const\s+){0,4}"
-    r"[A-Za-z_][A-Za-z0-9_]{0,64}"
-    r"(?:\s+\*?\s*[A-Za-z_][A-Za-z0-9_]{0,64})?\s*\**\s*$"
+    r"[A-Za-z_]\w{0,64}"
+    r"(?:\s+\*?\s*[A-Za-z_]\w{0,64})?\s*\**\s*$",
+    re.ASCII,
 )
 _ONE_LINE = re.compile(
     r"^(?:static\s+|extern\s+|inline\s+)?"
     r"(?:const\s+|unsigned\s+|struct\s+|enum\s+)?"
-    r"(?:[A-Za-z_][A-Za-z0-9_]{0,64}\s+){1,6}"
-    r"\*?\s*([A-Za-z_][A-Za-z0-9_]{0,64})\s*\([^;]{0,400}\)\s*\{"
+    r"(?:[A-Za-z_]\w{0,64}\s+){1,6}"
+    r"\*?\s*([A-Za-z_]\w{0,64})\s*\([^;]{0,400}\)\s*\{",
+    re.ASCII,
 )
 _RUST_FN = re.compile(
     r"^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+"
-    r"([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(|<)"
+    r"(" + _ID + r")\s*(?:\(|<)",
+    re.ASCII,
 )
 _PROTO_LINE = re.compile(
     r"^(?:static\s+|extern\s+|inline\s+|const\s+)*"
     r"(?:struct\s+|enum\s+|unsigned\s+|signed\s+)?"
     r"(?:void|int|char|long|short|float|double|size_t|ssize_t|"
-    r"u_char|u_int|[A-Za-z_][A-Za-z0-9_]*_t|ngx_[A-Za-z0-9_]+)"
-    r"\s+\**\s*[A-Za-z_][A-Za-z0-9_]*\s*\("
+    r"u_char|u_int|[A-Za-z_]\w*_t|ngx_\w+)"
+    r"\s+\**\s*" + _ID + r"\s*\(",
+    re.ASCII,
 )
 _CHAR_LITERAL = re.compile(r"'(?:\\.[^']{0,8}|[^\\'\n])'")
-_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_IDENT = re.compile(_ID, re.ASCII)
 _DIRECTIVE = re.compile(r'"(markdown_[a-z0-9_]+)"')
-_EXTERN = re.compile(r'extern\s+"C"\s+fn\s+([A-Za-z_][A-Za-z0-9_]*)')
+_EXTERN = re.compile(r'extern\s+"C"\s+fn\s+(' + _ID + r')', re.ASCII)
 _SKIP_NAMES = frozenset(
     {"if", "for", "while", "switch", "return", "sizeof", "defined"}
 )
@@ -411,13 +416,13 @@ def _contract_dict(node: dict, found: set[str]) -> None:
 
 
 def _add_contract_value(value: object, found: set[str]) -> None:
-    if isinstance(value, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
+    if isinstance(value, str) and _IDENT.fullmatch(value):
         found.add(value)
         return
     if not isinstance(value, list):
         return
     for item in value:
-        if isinstance(item, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", item):
+        if isinstance(item, str) and _IDENT.fullmatch(item):
             found.add(item)
 
 
@@ -435,7 +440,7 @@ def _census_production(root: Path) -> int:
     try:
         payload = json.loads(result.stdout)
         value = int(payload["production_lines"])
-    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+    except (KeyError, TypeError, ValueError) as exc:
         raise DeadCodeError("census.py did not print production_lines") from exc
     return value
 
