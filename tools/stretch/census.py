@@ -198,6 +198,10 @@ def _report(
             fuzz_targets += 1
     groups = [{"group": name, **buckets[name]} for name in GROUP_ORDER]
     by_name = {row["group"]: row["lines"] for row in groups}
+    try:
+        baseline_sha = by_path[BASELINE_PATH][1]
+    except KeyError as exc:
+        raise CensusError(f"{BASELINE_PATH} is not in the tree at {commit}") from exc
     return {
         "commit": commit,
         "groups": groups,
@@ -206,7 +210,7 @@ def _report(
         "tracked_files": sum(row["files"] for row in groups),
         "proptest_files": proptest_files,
         "fuzz_targets": fuzz_targets,
-        "baseline_092": _baseline_identity(read_blob(by_path[BASELINE_PATH][1])),
+        "baseline_092": _baseline_identity(read_blob(baseline_sha)),
     }
 
 
@@ -300,13 +304,16 @@ def _index_blobs(
 
 
 def _baseline_identity(data: bytes) -> dict:
-    block = json.loads(data)["module_benchmark"]
-    return {
-        "git_commit": block["git_commit"],
-        "nginx_version": block["nginx_version"],
-        "platform": block["platform"],
-        "timestamp": block["timestamp"],
-    }
+    try:
+        block = json.loads(data)["module_benchmark"]
+        return {
+            "git_commit": block["git_commit"],
+            "nginx_version": block["nginx_version"],
+            "platform": block["platform"],
+            "timestamp": block["timestamp"],
+        }
+    except (KeyError, TypeError, ValueError) as exc:
+        raise CensusError(f"{BASELINE_PATH} has no usable benchmark identity") from exc
 
 
 def _is_fuzz_target(path: str) -> bool:
@@ -345,7 +352,8 @@ def _group_reasons(measured: dict, expected: dict) -> list[str]:
     return reasons
 
 
-# These variables override `git -C` and can point the census at another repo.
+# These variables override `git -C` or inject configuration that can
+# point the census at another repository.
 _GIT_LOCATION_VARS = (
     "GIT_DIR",
     "GIT_WORK_TREE",
@@ -356,6 +364,10 @@ _GIT_LOCATION_VARS = (
     "GIT_NAMESPACE",
     "GIT_PREFIX",
     "GIT_CEILING_DIRECTORIES",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_SYSTEM",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_COUNT",
 )
 
 

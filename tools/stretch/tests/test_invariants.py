@@ -152,6 +152,18 @@ def test_repo_root_ignores_git_overrides(monkeypatch, tmp_path: Path) -> None:
     assert invariants._repo_root().resolve() == ROOT.resolve()
 
 
+def test_repo_root_preserves_a_trailing_space(monkeypatch) -> None:
+    class Result:
+        returncode = 0
+        stdout = "/checkout \n"
+        stderr = ""
+
+    monkeypatch.setattr(
+        invariants.subprocess, "run", lambda *_args, **_kwargs: Result()
+    )
+    assert invariants._repo_root() == Path("/checkout ")
+
+
 def test_label_value_is_not_pinned() -> None:
     seed = copy.deepcopy(_seed())
     for row in seed["rows"]:

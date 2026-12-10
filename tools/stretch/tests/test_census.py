@@ -47,10 +47,14 @@ def test_git_env_drops_location_overrides(monkeypatch):
     monkeypatch.setenv("GIT_DIR", "/tmp/not-this-repo")
     monkeypatch.setenv("GIT_WORK_TREE", "/tmp/not-this-repo")
     monkeypatch.setenv("GIT_OBJECT_DIRECTORY", "/tmp/not-this-repo/objects")
+    monkeypatch.setenv("GIT_CONFIG_PARAMETERS", "'core.bare=true'")
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
     env = census.git_env()
     assert "GIT_DIR" not in env
     assert "GIT_WORK_TREE" not in env
     assert "GIT_OBJECT_DIRECTORY" not in env
+    assert "GIT_CONFIG_PARAMETERS" not in env
+    assert "GIT_CONFIG_COUNT" not in env
     assert env["GIT_NO_REPLACE_OBJECTS"] == "1"
 
 
@@ -127,3 +131,21 @@ def test_rejects_production_lines_off_by_one():
         "production_lines measured %s fixture %s"
         % (measured["production_lines"], broken["production_lines"])
     ]
+
+
+def test_join_link_rejects_absolute_and_escaping_targets():
+    assert census._join_link("docs/setup", "../intro.md") == "intro.md"
+    with pytest.raises(census.CensusError, match="absolute symlink target"):
+        census._join_link("docs/setup", "/etc/passwd")
+    with pytest.raises(census.CensusError, match="symlink escapes the repo"):
+        census._join_link("docs", "../../etc/passwd")
+
+
+def test_report_rejects_a_tree_without_the_baseline():
+    with pytest.raises(census.CensusError, match=census.BASELINE_PATH):
+        census._report("HEAD", [], lambda _sha: b"")
+
+
+def test_baseline_identity_rejects_a_missing_block():
+    with pytest.raises(census.CensusError, match="benchmark identity"):
+        census._baseline_identity(b"{}")

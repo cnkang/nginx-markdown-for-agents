@@ -21,6 +21,7 @@ SEED_NAME = "invariant_seed.json"
 FEASIBLE = "proof-feasible"
 SEARCH = "counterexample-search"
 LABELS = {FEASIBLE, SEARCH}
+GIT_TIMEOUT_SECONDS = 60
 STREAM_POSTCOMMIT_TEST = "components/nginx-module/tests/unit/stream_postcommit_test.c"
 # Mapping of each invariant to its claim and the test that covers it.
 EXPECTED_ROWS = {
@@ -69,6 +70,10 @@ GIT_LOCATION_VARS = (
     "GIT_NAMESPACE",
     "GIT_PREFIX",
     "GIT_CEILING_DIRECTORIES",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_SYSTEM",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_COUNT",
 )
 
 
@@ -189,7 +194,10 @@ def _load_seed() -> dict:
     path = Path(__file__).resolve().parent / SEED_NAME
     if not path.is_file():
         raise InventoryError(f"missing seed {path}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise InventoryError(f"cannot read seed {path}: {exc}") from exc
 
 
 def _repo_root() -> Path:
@@ -200,16 +208,22 @@ def _repo_root() -> Path:
         if key not in GIT_LOCATION_VARS
     }
     env["GIT_NO_REPLACE_OBJECTS"] = "1"
-    result = subprocess.run(
-        ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-        capture_output=True,
-        env=env,
-        check=False,
-        text=True,
-    )
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            env=env,
+            check=False,
+            text=True,
+            timeout=GIT_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise InventoryError(
+            f"git rev-parse timed out after {GIT_TIMEOUT_SECONDS}s"
+        ) from exc
     if result.returncode != 0:
         raise InventoryError(result.stderr.strip() or "git rev-parse failed")
-    return Path(result.stdout.strip())
+    return Path(result.stdout.removesuffix("\n"))
 
 
 if __name__ == "__main__":
