@@ -1,0 +1,225 @@
+{
+  "scope": "bounded",
+  "rows": [
+    {
+      "id": "changelog:1.0.0-rc.1:001",
+      "source": "CHANGELOG.md",
+      "source_commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "source_sha256": "aaecf7f9763f67c04d96b5d3562f7d36e977180d05c04d339636a20509103fae",
+      "class": "compatibility",
+      "input": "A missing compatibility anchor, a mismatched digest, or an unparseable source.",
+      "observable": "The gate fails and identifies the incompatible or invalid evidence.",
+      "disposition": "unclassified",
+      "test_path": "tools/compatibility/tests/test_contract_negative.py"
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:002",
+      "source": "CHANGELOG.md",
+      "source_commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "source_sha256": "75cdf7d000a6799de39cf3f3514a81adfe1137bcbcccae2c4b0ab0faf7a02001",
+      "class": "compatibility",
+      "input": "A coordinated edit to the implementation and its current compatibility inventory.",
+      "observable": "The independent frozen comparison rejects the change.",
+      "disposition": "unclassified",
+      "test_path": "tools/compatibility/tests/test_contract_negative.py"
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:003",
+      "source": "CHANGELOG.md",
+      "source_commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "source_sha256": "4e589ccf60794bf92d1bfb0af42f1e8077fac226303e0d727b0d1e0c93172860",
+      "class": "compatibility",
+      "input": "Matching SemVer prerelease and final release identities.",
+      "observable": "The mapped Debian and RPM prerelease versions sort before their final versions.",
+      "disposition": "unclassified",
+      "test_path": "packaging/tests/test-version-ordering.sh"
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:004",
+      "source": "CHANGELOG.md",
+      "source_commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "source_sha256": "1d01a521765a40f83249580c0daee4346902826f583c0fb231c460944d032af0",
+      "class": "release_tooling",
+      "input": "Release identity 1.0.0-rc.1.",
+      "observable": "Package manifest, Helm chart, build defaults, and release workflow agree on the candidate version.",
+      "disposition": "unclassified",
+      "test_path": "tools/harness/tests/test_detect_version_consistency.sh"
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:005",
+      "source": "CHANGELOG.md",
+      "source_commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "source_sha256": "57659915524d177a3859ed856249078168ac865fd1315a76aa6ad456a8bb465f",
+      "class": "behavior",
+      "input": "A module built for 1.0.0-rc.1.",
+      "observable": "Diagnostics product_version and nginx_markdown_build_info report 1.0.0-rc.1.",
+      "disposition": "unclassified",
+      "test_path": "tools/harness/tests/test_detect_version_consistency.sh"
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:006",
+      "source": "CHANGELOG.md",
+      "source_commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "source_sha256": "1a4227f73c2296dcff3f5493f36903377eaa912aba0aeaf146c0d09a6b1f4dca",
+      "class": "release_tooling",
+      "input": "A SemVer prerelease version supplied to release-time and schema validators.",
+      "observable": "Release-time validation accepts the candidate identity. Schema tooling requires a numeric version.",
+      "disposition": "unclassified",
+      "test_path": "tools/release/gates/tests/test_schema_version_regression.py"
+    },
+    {
+      "id": "changelog:1.0.0-rc.1:007",
+      "source": "CHANGELOG.md",
+      "source_commit": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+      "source_sha256": "a90ac9305fa327da16f7526b2cb9dc9154b336d46f16f4dd6441a326ba5a0446",
+      "class": "compatibility",
+      "input": "A prerelease version supplied to Ubuntu-native package metadata generation.",
+      "observable": "The resulting Debian version sorts below the final release version.",
+      "disposition": "unclassified",
+      "test_path": "packaging/tests/test-version-ordering.sh"
+    },
+    {
+      "id": "changelog:0.9.4:001",
+      "source": "CHANGELOG.md",
+      "source_commit": "3df390f831e94719a5f0399e0bd486c6489f5ec4",
+      "source_sha256": "f2ebdf3ad1924a194b0ca1e1889ba183e367614fefa954c405a28d3daaca6796",
+      "class": "compatibility",
+      "input": "The v0.9.4 nginx.org and Ubuntu-native target matrix.",
+      "observable": "Published platform rows include the named stable, mainline, and Ubuntu-native versions for both architectures.",
+      "disposition": "unclassified",
+      "test_path": "tools/release/matrix/tests/test_validate_release_matrix.py"
+    },
+    {
+      "id": "changelog:0.9.4:002",
+      "source": "CHANGELOG.md",
+      "source_commit": "3df390f831e94719a5f0399e0bd486c6489f5ec4",
+      "source_sha256": "37f313e6fbe2bf6574513b0bd008ba549c602bdf13372f2cdebef8b5bc4fc087",
+      "class": "release_tooling",
+      "input": "NGINX 1.31.9 and 1.30.7 source archives and NGINX developer-key signatures.",
+      "observable": "The source verification records the new SHA-256 and re-verifies the existing entry.",
+      "disposition": "unclassified",
+      "test_path": null
+    },
+    {
+      "id": "changelog:0.9.4:003",
+      "source": "CHANGELOG.md",
+      "source_commit": "3df390f831e94719a5f0399e0bd486c6489f5ec4",
+      "source_sha256": "1aa5c2a377b66f1d00093bd8c7dd1d1269248035b58f3fb0aad72e2351b2c5fb",
+      "class": "release_tooling",
+      "input": "The eight error-handling requests defined by the Rust E2E scenario.",
+      "observable": "The existing shell entry point delegates to the scenario, which asserts the response for all eight cases.",
+      "disposition": "unclassified",
+      "test_path": "tools/e2e-harness/src/scenarios/error_handling.rs"
+    },
+    {
+      "id": "changelog:0.9.4:004",
+      "source": "CHANGELOG.md",
+      "source_commit": "3df390f831e94719a5f0399e0bd486c6489f5ec4",
+      "source_sha256": "cd84c80bcc6c38eb74ce36be3d7b580a6d5738abb70bd0b7cad325c48fe607fa",
+      "class": "release_tooling",
+      "input": "The Rust E2E fixtures for configuration inheritance, large responses, streaming failures, and cache policy.",
+      "observable": "The scenarios emit case reports after checking the configured responses, streaming behavior, and cache policy.",
+      "disposition": "unclassified",
+      "test_path": "tools/e2e-harness/src/scenarios/streaming_failure_cache.rs"
+    },
+    {
+      "id": "changelog:0.9.4:005",
+      "source": "CHANGELOG.md",
+      "source_commit": "3df390f831e94719a5f0399e0bd486c6489f5ec4",
+      "source_sha256": "2e2e1fd7c9529e131176e1dc9307723cd07a835925a06d67e347440e7683d9c3",
+      "class": "release_tooling",
+      "input": "The benchmark's current metrics, baseline, and acceptance thresholds.",
+      "observable": "The Rust threshold engine returns the verdict through the existing Python reporting interface.",
+      "disposition": "unclassified",
+      "test_path": "tools/perf/tests/test_threshold_engine_unit.py"
+    },
+    {
+      "id": "lts-r018:1",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "source_commit": "4d9f023897c464cbfc6959f875e6fdfff4a67a45",
+      "source_sha256": "aae3ac8f450642adcd0eadeb57d7bb63d402ee7cfcec8c55bbc97ad9b92ac789",
+      "class": "lifecycle",
+      "input": "A converted response whose header commit either succeeds or encounters a Vary update failure.",
+      "observable": "Successful header commit precedes body delivery, and a failed update rolls metadata back.",
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/stream_commit_test.c"
+    },
+    {
+      "id": "lts-r018:2",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "source_commit": "4d9f023897c464cbfc6959f875e6fdfff4a67a45",
+      "source_sha256": "440faec35026503a333828955d70cafa4480ae8207a7675cc13519d49fabac74",
+      "class": "lifecycle",
+      "input": "An output chain retained when downstream delivery returns NGX_AGAIN.",
+      "observable": "Resumption preserves chain ownership and delivers pending bytes once.",
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/stream_postcommit_test.c"
+    },
+    {
+      "id": "lts-r018:3",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "source_commit": "4d9f023897c464cbfc6959f875e6fdfff4a67a45",
+      "source_sha256": "94bb14b517a6ae39e9442d083cb0d4e54c2afb26aa9ca70a92cbf0033e402d31",
+      "class": "lifecycle",
+      "input": "A request or subrequest after downstream terminal completion.",
+      "observable": "The filter sends the terminal buffer once and performs no repeat terminal processing.",
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/stream_postcommit_test.c"
+    },
+    {
+      "id": "lts-r018:4",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "source_commit": "4d9f023897c464cbfc6959f875e6fdfff4a67a45",
+      "source_sha256": "3af941090091d5a452aeea1c147bf33f0e417d11bd5b672bbf2051bdda58e1a7",
+      "class": "lifecycle",
+      "input": "A downstream return of NGX_AGAIN followed by NGX_OK or NGX_DONE.",
+      "observable": "The terminal latch remains clear while pending and publishes only on successful delivery.",
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/stream_postcommit_test.c"
+    },
+    {
+      "id": "lts-r018:5",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "source_commit": "4d9f023897c464cbfc6959f875e6fdfff4a67a45",
+      "source_sha256": "3a53a9d82e982c120771abcf1aa8e956c70ab10423bd42f3933e6a4296d3f293",
+      "class": "lifecycle",
+      "input": "Replay cleanup registration failure, replay overflow, or failed terminal send.",
+      "observable": "The cleanup path releases request-owned replay and output state.",
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/stream_replay_test.c"
+    },
+    {
+      "id": "lts-r018:6",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "source_commit": "4d9f023897c464cbfc6959f875e6fdfff4a67a45",
+      "source_sha256": "b9fe9d7cbe414fefb7872c19610407e882d6c99acdfb8b233a4ccc12651f7e87",
+      "class": "lifecycle",
+      "input": "A replay append whose length would overflow the bounded allocation.",
+      "observable": "The append fails without corrupting the existing replay buffer.",
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/streaming_replay_overflow_security_test.c"
+    },
+    {
+      "id": "lts-r018:7",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "source_commit": "4d9f023897c464cbfc6959f875e6fdfff4a67a45",
+      "source_sha256": "153e806ab67f76b4f33a19ed6f95f62cbb80c9572c7d6272447e4b383773c3b3",
+      "class": "lifecycle",
+      "input": "FFI calls with NULL or empty arguments and C ownership of returned results.",
+      "observable": "The FFI returns its documented error results and accepts the paired output-free operation.",
+      "disposition": "unclassified",
+      "test_path": "components/rust-converter/tests/ffi_test.rs"
+    },
+    {
+      "id": "lts-r018:8",
+      "source": "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md",
+      "source_commit": "4d9f023897c464cbfc6959f875e6fdfff4a67a45",
+      "source_sha256": "d4fd755f0c7918893b2817b73e174af940377da5cf8302514ec7cca3f70c004d",
+      "class": "lifecycle",
+      "input": "An attempted delivery which either remains pending or succeeds downstream.",
+      "observable": "Delivery counters advance only on successful deliveries and the v1 outcome families remain disjoint.",
+      "disposition": "unclassified",
+      "test_path": "components/nginx-module/tests/unit/metrics_v1_renderer_test.c"
+    }
+  ]
+}
