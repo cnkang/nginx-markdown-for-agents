@@ -26,11 +26,17 @@ from lib.path_validation import (  # noqa: E402
 MODULE = "/etc/nginx/modules/ngx_http_markdown_filter_module.so"
 HTML_TYPE = "text/html"
 MARKDOWN_TYPE = "text/markdown"
+PARAGRAPH_COUNT = 100
 HTML = (
     b"<!doctype html><html><head><title>Benchmark</title></head><body>"
     b"<h1>Benchmark fixture</h1>"
-    + b"<p>A typical paragraph with <strong>formatted text</strong>.</p>" * 100
+    + b"<p>A typical paragraph with <strong>formatted text</strong>.</p>"
+    * PARAGRAPH_COUNT
     + b"</body></html>"
+)
+MARKDOWN = (
+    b"# Benchmark fixture"
+    + b"\n\nA typical paragraph with **formatted text**." * PARAGRAPH_COUNT
 )
 CONFIG = """{load_module}
 worker_processes 1;
@@ -101,7 +107,8 @@ def matches_local_image(reference, row):
     if tag == "latest" and reference == repository:
         return True
     return digest != "<none>" and reference in (
-        f"{repository}@{digest}", f"{tagged}@{digest}"
+        f"{repository}@{digest}",
+        f"{tagged}@{digest}",
     )
 
 
@@ -114,7 +121,9 @@ def resolve_local_image(reference):
     rows = map(json.loads, inventory.splitlines())
     matches = {row["ID"] for row in rows if matches_local_image(reference, row)}
     if len(matches) != 1:
-        raise ValueError("expected an unambiguous reference to an existing local Docker image")
+        raise ValueError(
+            "expected an unambiguous reference to an existing local Docker image"
+        )
     return matches.pop()
 
 
@@ -129,8 +138,11 @@ def request(port, accept, expected):
         body = first + response.read()
         elapsed = time.perf_counter() - started
         content_type = response.getheader("Content-Type", "").split(";", 1)[0]
+        # Some supported renderers preserve the page title ahead of the body.
         correct_body = (
-            body == HTML if expected == HTML_TYPE else b"# Benchmark fixture" in body
+            body == HTML
+            if expected == HTML_TYPE
+            else body.strip().removeprefix(b"Benchmark\n\n") == MARKDOWN
         )
         if response.status == 200 and content_type == expected and correct_body:
             return ttfb, elapsed
@@ -203,7 +215,10 @@ def scenario(image_id, root, enabled, accept, requests, concurrency):
         filter_directive="markdown_filter on;" if enabled else "",
         html_type=HTML_TYPE,
     )
-    (root / "nginx.conf").write_text(config, encoding="utf-8")
+    config_path = root / "nginx.conf"
+    config_path.write_text(config, encoding="utf-8")
+    # The container's unprivileged user must read this generated configuration.
+    config_path.chmod(0o644)
     container = docker(
         "run",
         "--detach",
@@ -289,7 +304,9 @@ def main():
     with TemporaryDirectory(prefix="nginx-module-benchmark-") as temporary:
         root = Path(temporary).resolve()
         root.chmod(0o755)
-        (root / "fixture.html").write_bytes(HTML)
+        fixture_path = root / "fixture.html"
+        fixture_path.write_bytes(HTML)
+        fixture_path.chmod(0o644)
         for accept in (HTML_TYPE, MARKDOWN_TYPE):
             for enabled in (False, True):
                 label = f"{accept.removeprefix('text/')}_{'on' if enabled else 'off'}"

@@ -1,6 +1,7 @@
 """Regression checks for the Docker benchmark CLI and report handling."""
 
 import json
+import os
 import stat
 import sys
 from unittest.mock import Mock
@@ -23,7 +24,9 @@ def docker_stub(monkeypatch, tmp_path):
         "Architecture": "arm64",
         "Config": {"Labels": {}},
     }
-    stub = Mock(side_effect=[json.dumps(IMAGE_ROW), json.dumps([image]), "a" * 64, "{}"])
+    stub = Mock(
+        side_effect=[json.dumps(IMAGE_ROW), json.dumps([image]), "a" * 64, "{}"]
+    )
     monkeypatch.setattr(benchmark, "docker", stub)
     monkeypatch.setattr(benchmark, "scenario", Mock(return_value={"error_rate": 0.0}))
     monkeypatch.setattr(benchmark, "REPO_ROOT", tmp_path)
@@ -42,7 +45,13 @@ def test_new_report_and_image_operand(monkeypatch, tmp_path, docker_stub):
 
     assert benchmark.main() == 0
     assert docker_stub.call_args_list[0].args == (
-        "image", "ls", "--all", "--digests", "--no-trunc", "--format", "{{json .}}"
+        "image",
+        "ls",
+        "--all",
+        "--digests",
+        "--no-trunc",
+        "--format",
+        "{{json .}}",
     )
     assert docker_stub.call_args_list[1].args == ("image", "inspect", "--", IMAGE_ID)
     assert stat.S_IMODE(output.stat().st_mode) == 0o600
@@ -51,7 +60,13 @@ def test_new_report_and_image_operand(monkeypatch, tmp_path, docker_stub):
 
 @pytest.mark.parametrize(
     "reference",
-    ["nginx:local", "docker.io/library/nginx:local", f"nginx@{DIGEST}", IMAGE_ID, "a" * 12],
+    [
+        "nginx:local",
+        "docker.io/library/nginx:local",
+        f"nginx@{DIGEST}",
+        IMAGE_ID,
+        "a" * 12,
+    ],
 )
 def test_resolves_existing_local_references(monkeypatch, reference):
     monkeypatch.setattr(benchmark, "docker", Mock(return_value=json.dumps(IMAGE_ROW)))
@@ -170,3 +185,67 @@ def test_failed_http_request_closes_connection(monkeypatch):
 
     assert benchmark.request(8080, benchmark.HTML_TYPE, benchmark.HTML_TYPE) is None
     connection.close.assert_called_once()
+
+
+@pytest.mark.parametrize("paragraphs", [0, 99, 100])
+@pytest.mark.parametrize("title", [b"", b"Benchmark\n\n"])
+def test_markdown_request_requires_complete_fixture(monkeypatch, paragraphs, title):
+    body = (
+        title
+        + b"# Benchmark fixture\n\n"
+        + (b"A typical paragraph with **formatted text**.\n\n" * paragraphs)
+    )
+    response = Mock(status=200)
+    response.getheader.return_value = benchmark.MARKDOWN_TYPE
+    response.read.side_effect = [body[:1], body[1:]]
+    connection = Mock()
+    connection.getresponse.return_value = response
+    monkeypatch.setattr(
+        benchmark.http.client, "HTTPConnection", Mock(return_value=connection)
+    )
+
+    result = benchmark.request(8080, benchmark.MARKDOWN_TYPE, benchmark.MARKDOWN_TYPE)
+
+    assert (result is not None) == (paragraphs == 100)
+
+
+@pytest.fixture
+def restrictive_umask():
+    original_mask = os.umask(0o077)
+    try:
+        yield
+    finally:
+        os.umask(original_mask)
+
+
+def test_mounted_fixture_is_readable(
+    monkeypatch, tmp_path, docker_stub, restrictive_umask
+):
+    output = tmp_path / "report.json"
+    set_options(monkeypatch, output)
+    mounted_modes = []
+
+    def check_fixture(_image_id, root, *_arguments):
+        mounted_modes.append(stat.S_IMODE((root / "fixture.html").stat().st_mode))
+        return {"error_rate": 0.0}
+
+    monkeypatch.setattr(benchmark, "scenario", check_fixture)
+    assert benchmark.main() == 0
+    assert mounted_modes == [0o644] * 4
+    assert stat.S_IMODE(output.stat().st_mode) == 0o600
+
+
+def test_mounted_config_is_readable(monkeypatch, tmp_path, restrictive_umask):
+    def check_container_start(command, *_arguments):
+        if command == "run":
+            assert stat.S_IMODE((tmp_path / "nginx.conf").stat().st_mode) == 0o644
+            return "test-container"
+        if command == "port":
+            return "127.0.0.1:8080"
+        return ""
+
+    monkeypatch.setattr(benchmark, "docker", check_container_start)
+    monkeypatch.setattr(benchmark, "measure", Mock(return_value={"error_rate": 0.0}))
+    assert benchmark.scenario(IMAGE_ID, tmp_path, False, benchmark.HTML_TYPE, 1, 1) == {
+        "error_rate": 0.0
+    }
