@@ -26,7 +26,7 @@ def test_fixture_matches_a5dd3584_recount():
     assert fixture["production_lines"] == 44835 + 47600
     assert fixture["tracked_lines"] == 1231207
     assert fixture["proptest_files"] == 28
-    assert fixture["fuzz_targets"] == 15
+    assert fixture["fuzz_targets"] == 14
     assert fixture["baseline_092"]["platform"] == "linux-x86_64"
     assert (
         fixture["baseline_092"]["git_commit"]
@@ -34,13 +34,28 @@ def test_fixture_matches_a5dd3584_recount():
     )
 
 
-def test_text_lines_counts_a_bare_cr_final_line():
+def test_text_lines_counts_lf_delimited_lines():
     assert census.text_lines(b"") == 0
     assert census.text_lines(b"abc") == 1
     assert census.text_lines(b"abc\n") == 1
     assert census.text_lines(b"abc\r\n") == 1
     assert census.text_lines(b"abc\r") == 1
+    assert census.text_lines(b"abc\rdef\r") == 1
     assert census.text_lines(b"abc\ndef\r") == 2
+
+
+@pytest.mark.parametrize(
+    "path,group",
+    [
+        ("perf/baselines/module-baseline-092-raw-probes/summary.json", "perf_probe_payloads"),
+        ("perf/baselines/raw-probes/nested/summary.json", "perf_probe_payloads"),
+        ("perf/baselines/not-raw-probes-backup/summary.json", "perf_meta"),
+        ("perf/baselines/raw-probes", "perf_meta"),
+        ("perf/baselines/probe.headers", "perf_probe_payloads"),
+    ],
+)
+def test_directory_group_distinguishes_probe_payloads(path, group):
+    assert census.directory_group(path) == group
 
 
 def test_git_env_drops_location_overrides(monkeypatch):
@@ -103,6 +118,9 @@ def test_git_timeout_reports_census_error(monkeypatch, tmp_path):
 def test_report_counts_a_directory_symlink_without_counting_children_twice():
     entries = [
         ("100644", "baseline", census.BASELINE_PATH),
+        ("100644", "fuzz", census.FUZZ_MANIFEST),
+        ("100644", "rust", "components/rust-converter/fuzz/fuzz_targets/entry.rs"),
+        ("100644", "rust", "components/rust-converter/fuzz/fuzz_targets/helper.rs"),
         (census.TREE_MODE, "tree", "docs"),
         ("100644", "content", "docs/file.md"),
         ("120000", "link", "docs-link"),
@@ -110,15 +128,25 @@ def test_report_counts_a_directory_symlink_without_counting_children_twice():
     baseline = census.load_fixture()["baseline_092"]
     blobs = {
         "baseline": json.dumps({"module_benchmark": baseline}).encode(),
+        "fuzz": b'[[bin]]\nname = "entry"\npath = "fuzz_targets/entry.rs"\n',
+        "rust": b"// Rust\n",
         "content": b"text\n",
         "link": b"docs",
     }
     report = census._report("HEAD", entries, blobs.__getitem__)
 
-    assert report["tracked_files"] == 3
-    assert report["tracked_lines"] == 2
+    assert report["tracked_files"] == 6
+    assert report["tracked_lines"] == 7
+    assert report["fuzz_targets"] == 1
     other = next(row for row in report["groups"] if row["group"] == "other")
     assert other == {"group": "other", "files": 1, "lines": 0, "bytes": 0}
+
+
+@pytest.mark.parametrize("data", [b"[broken", b"bin = 14", b"\xff"])
+def test_invalid_fuzz_manifest_fails_recount(data):
+    by_path = {census.FUZZ_MANIFEST: ("100644", "fuzz")}
+    with pytest.raises(census.CensusError, match="fuzz/Cargo.toml"):
+        census._count_fuzz_targets(by_path, lambda _sha: data)
 
 
 def test_rejects_production_lines_off_by_one():
