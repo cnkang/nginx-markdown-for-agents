@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import sys
 from pathlib import Path
@@ -15,30 +16,41 @@ import bug_registry
 import registry_lint
 
 
-def _row(klass: str, disposition: str | None, row_id: str = "row") -> dict:
+def _row(klass: str, disposition: str, row_id: str = "row") -> dict:
     return {
         "id": row_id,
+        "source": "CHANGELOG.md",
+        "source_commit": "a" * 40,
+        "source_sha256": "b" * 64,
         "class": klass,
         "disposition": disposition,
         "input": None,
         "observable": None,
+        "test_path": None,
     }
 
 
-def _seed(status: dict, rows: list[dict], scope: str = "bounded") -> dict:
-    return {"scope": scope, "class_status": status, "rows": rows}
+def _seed(status: dict, rows: list[dict], **overrides: object) -> dict:
+    return {
+        "scope": "bounded",
+        "class_status": status,
+        "p1": "INCONCLUSIVE",
+        "rows": rows,
+        **overrides,
+    }
 
 
 @pytest.mark.parametrize(
-    "disposition",
-    ["property", "existing_test", "not_a_behavior", "counterexample"],
+    "disposition", ["property", "existing_test", "not_a_behavior", "counterexample"],
 )
-def test_allowed_disposition_on_a_closed_class_passes(disposition: str) -> None:
+def test_renaming_status_and_disposition_cannot_fake_closure(
+    tmp_path: Path, disposition: str
+) -> None:
     seed = _seed({"behavior": "closed"}, [_row("behavior", disposition)])
-    assert registry_lint.problems(seed) == []
+    assert "requires" in registry_lint.problems(seed, tmp_path)[0]
 
 
-def test_closed_class_with_unclassified_row_fails() -> None:
+def test_closed_class_with_unclassified_row_fails(tmp_path: Path) -> None:
     seed = _seed(
         {"behavior": "closed"},
         [
@@ -46,60 +58,186 @@ def test_closed_class_with_unclassified_row_fails() -> None:
             _row("behavior", "unclassified", "open-row"),
         ],
     )
-    reasons = registry_lint.problems(seed)
+    reasons = registry_lint.problems(seed, tmp_path)
     assert any("open-row" in reason and "unclassified" in reason for reason in reasons)
 
 
-def test_closed_class_with_gap_fails() -> None:
+def test_closed_class_with_gap_fails(tmp_path: Path) -> None:
     seed = _seed({"behavior": "closed"}, [_row("behavior", "gap", "gapped")])
-    reasons = registry_lint.problems(seed)
+    reasons = registry_lint.problems(seed, tmp_path)
     assert any("gapped" in reason for reason in reasons)
 
 
-def test_open_class_may_stay_unclassified() -> None:
+def test_open_class_may_stay_unclassified(tmp_path: Path) -> None:
     seed = _seed({"behavior": "open"}, [_row("behavior", "unclassified")])
-    assert registry_lint.problems(seed) == []
+    assert registry_lint.problems(seed, tmp_path) == []
+    seed["p1"] = "COMPLETE"
+    assert registry_lint.problems(seed, tmp_path) == ["p1 COMPLETE requires exactly one closed class"]
 
 
-def test_all_commits_scope_fails() -> None:
+def test_all_commits_scope_fails(tmp_path: Path) -> None:
     seed = _seed({"behavior": "open"}, [_row("behavior", "unclassified")], scope="all-commits")
-    assert any("bounded" in reason for reason in registry_lint.problems(seed))
+    assert any("bounded" in reason for reason in registry_lint.problems(seed, tmp_path))
 
 
-def test_repo_seed_passes_with_no_closed_class() -> None:
-    seed = json.loads(registry_lint._seed_path().read_text(encoding="utf-8"))
-    assert registry_lint.problems(seed) == []
+def test_repo_seed_passes_with_no_closed_class(capsys) -> None:
+    seed = bug_registry._load_seed()
+    assert registry_lint.problems(seed, bug_registry._repo_root()) == []
     assert registry_lint.closed_classes(seed) == []
     assert registry_lint.main(["--check"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "registry_integrity PASS" in lines
+    assert "stretch_completion INCONCLUSIVE" in lines
+    assert "closed 0" in lines
 
 
-def test_row_class_missing_from_status_fails() -> None:
+def test_row_class_missing_from_status_fails(tmp_path: Path) -> None:
     seed = _seed({"behavior": "open"}, [_row("lifecycle", "unclassified", "extra")])
-    reasons = registry_lint.problems(seed)
+    reasons = registry_lint.problems(seed, tmp_path)
     assert any("extra" in reason and "class_status" in reason for reason in reasons)
 
 
-def test_closed_classes_reports_a_closed_class() -> None:
-    seed = _seed(
-        {"behavior": "closed", "lifecycle": "open"},
-        [_row("behavior", "property")],
+@pytest.mark.parametrize("state", ["pending", [], {}])
+def test_invalid_class_status_fails(tmp_path: Path, state: object) -> None:
+    seed = _seed({"behavior": state}, [_row("behavior", "unclassified")])
+    assert registry_lint.problems(seed, tmp_path) == ["class behavior status must be open or closed"]
+
+
+@pytest.mark.parametrize("disposition", ["supported", [], {}])
+def test_unknown_disposition_fails_in_an_open_class(
+    tmp_path: Path, disposition: object
+) -> None:
+    seed = _seed({"behavior": "open"}, [_row("behavior", disposition)])
+    assert registry_lint.problems(seed, tmp_path) == ["row has unknown disposition"]
+
+
+@pytest.mark.parametrize("mutation", ["missing row", "unexpected row", "duplicate row", "source identity differs"])
+def test_cli_rejects_corpus_identity_changes(monkeypatch, capsys, mutation: str) -> None:
+    seed = copy.deepcopy(bug_registry._load_seed())
+    rows = seed["rows"]
+    if mutation == "missing row":
+        rows.pop()
+    elif mutation == "unexpected row":
+        rows.append({**rows[0], "id": "extra"})
+    elif mutation == "duplicate row":
+        rows.append(rows[0])
+    else:
+        rows[0]["source_sha256"] = "f" * 64
+    monkeypatch.setattr(bug_registry, "_load_seed", lambda: seed)
+    assert registry_lint.main(["--check"]) == 1
+    assert mutation in capsys.readouterr().err
+
+
+def _test_evidence_row(tmp_path: Path, disposition: str = "existing_test") -> dict:
+    (tmp_path / "test_behavior.py").write_text(
+        "def test_behavior():\n    assert True\n", encoding="utf-8",
     )
+    return {
+        **_row("behavior", disposition),
+        "input": "The generated input.",
+        "observable": "The verified result.",
+        "test_path": "test_behavior.py",
+        "evidence": {
+            "kind": disposition,
+            "rationale": "The assertion verifies the described result for the row input.",
+            "test_selector": "test_behavior",
+        },
+    }
+
+
+def test_complete_with_one_valid_class_and_open_remainder(tmp_path: Path) -> None:
+    row = _test_evidence_row(tmp_path)
+    other = _row("lifecycle", "unclassified", "other")
+    seed = _seed({"behavior": "closed", "lifecycle": "open"}, [row, other], p1="COMPLETE")
+    assert registry_lint.problems(seed, tmp_path) == []
     assert registry_lint.closed_classes(seed) == ["behavior"]
+    other.update({**row, "id": "other", "class": "lifecycle"})
+    seed["class_status"]["lifecycle"] = "closed"
+    assert registry_lint.problems(seed, tmp_path) == ["p1 COMPLETE requires exactly one closed class"]
 
 
-def test_seed_that_drops_an_extracted_row_fails() -> None:
-    seed = json.loads(registry_lint._seed_path().read_text(encoding="utf-8"))
-    extracted = bug_registry._extract_repo(bug_registry._repo_root())
-    assert registry_lint.corpus_problems(seed, extracted) == []
-    shortened = dict(seed)
-    shortened["rows"] = seed["rows"][:-1]
-    reasons = registry_lint.corpus_problems(shortened, extracted)
-    assert any("bounded extract" in reason for reason in reasons)
+@pytest.mark.parametrize("path", ["../escape.py", "/outside.py"])
+def test_invalid_test_evidence_path(tmp_path: Path, path: str) -> None:
+    row = _test_evidence_row(tmp_path)
+    row["test_path"] = path
+    seed = _seed({"behavior": "closed"}, [row])
+    assert "valid local test path" in registry_lint.problems(seed, tmp_path)[0]
+
+
+def test_valid_path_requires_a_real_test_selector(tmp_path: Path) -> None:
+    row = _test_evidence_row(tmp_path)
+    row["evidence"]["test_selector"] = "test_absent"
+    seed = _seed({"behavior": "closed"}, [row])
+    assert "existing test selector" in registry_lint.problems(seed, tmp_path)[0]
+
+
+def test_symlinked_test_evidence_cannot_leave_the_repo(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    row = _test_evidence_row(tmp_path)
+    (root / row["test_path"]).symlink_to(tmp_path / row["test_path"])
+    seed = _seed({"behavior": "closed"}, [row])
+    assert "valid local test path" in registry_lint.problems(seed, root)[0]
+
+
+def test_existing_test_cannot_be_relabelled_property(tmp_path: Path) -> None:
+    row = _test_evidence_row(tmp_path, "property")
+    seed = _seed({"behavior": "closed"}, [row])
+    assert "existing test selector" in registry_lint.problems(seed, tmp_path)[0]
+    (tmp_path / row["test_path"]).write_text(
+        "@given(integers())\ndef test_behavior(value):\n    assert value == value\n",
+        encoding="utf-8",
+    )
+    assert registry_lint.problems(seed, tmp_path) == []
+
+
+def test_actual_rust_property_selector_is_recognized() -> None:
+    assert registry_lint._has_test(
+        bug_registry._repo_root(), "components/rust-converter/tests/ffi_test.rs",
+        "prop_header_plan_content_type_and_release", "property",
+    )
+
+
+def test_counterexample_requires_bound_observation(tmp_path: Path) -> None:
+    row = {
+        **_row("behavior", "counterexample"),
+        "input": "The input.",
+        "observable": "The expected result.",
+        "evidence": {
+            "kind": "counterexample",
+            "rationale": "The recorded result differs from the expected result.",
+            "artifact_path": "counterexample.json",
+        },
+    }
+    seed = _seed({"behavior": "closed"}, [row])
+    artifact = tmp_path / "counterexample.json"
+    payload = {
+        "row_id": "another-row", "source_sha256": row["source_sha256"],
+        "input": "The input.", "observation": "The observed result.",
+    }
+    artifact.write_text(json.dumps(payload), encoding="utf-8")
+    assert "bound to the source row" in registry_lint.problems(seed, tmp_path)[0]
+    payload["row_id"] = row["id"]
+    artifact.write_text(json.dumps(payload), encoding="utf-8")
+    assert registry_lint.problems(seed, tmp_path) == []
+    row["evidence"]["artifact_path"] = "../counterexample.json"
+    assert "valid local counterexample artifact" in registry_lint.problems(seed, tmp_path)[0]
+
+
+def test_behavior_row_cannot_be_closed_as_non_behavior(tmp_path: Path) -> None:
+    row = _row("behavior", "not_a_behavior")
+    row["evidence"] = {"kind": "not_a_behavior", "rationale": "Claim about the source."}
+    seed = _seed({"behavior": "closed"}, [row])
+    assert "requires a non-behavioral source classification" in registry_lint.problems(seed, tmp_path)[0]
 
 
 def test_malformed_seed_is_reported(tmp_path: Path, monkeypatch, capsys) -> None:
     seed = tmp_path / "registry_seed.json"
     seed.write_text("{not json", encoding="utf-8")
-    monkeypatch.setattr(registry_lint, "_seed_path", lambda: seed)
+    monkeypatch.setattr(bug_registry, "SEED_NAME", str(seed))
     assert registry_lint.main(["--check"]) == 1
     assert "cannot read seed" in capsys.readouterr().err
+
+
+def test_seed_must_be_an_object(tmp_path: Path) -> None:
+    assert registry_lint.problems([], tmp_path) == ["seed is not an object"]

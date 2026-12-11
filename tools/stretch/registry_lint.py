@@ -1,48 +1,57 @@
 #!/usr/bin/env python3
-"""Lint the bounded bug registry.
+"""Verify bounded registry integrity and report Stretch completion.
 
-A closed class may not keep an unclassified row or a gap. An open class
-may stay unclassified, including when no class is closed. A row whose
-class is missing from class_status fails. The seed rows must match the
-bounded extract. all-commits fails.
+The seed must match the immutable source corpus. An open class can have
+unclassified rows or gaps. Every closed disposition requires evidence.
+A COMPLETE property-step claim requires exactly one closed class.
+
+Closure evidence carries the disposition as its kind and a rationale that
+connects it to the row. A test selector names the relevant function in the
+row's test_path. A counterexample artifact is JSON with the row ID, source
+SHA-256, input, and actual observation. Selector checks recognize the
+repository's common test forms. Reviewers must assess the claimed coverage.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import json
+import re
 import sys
 from pathlib import Path
 
 import bug_registry
 
 
-SEED_NAME = "registry_seed.json"
-CLOSED = {"property", "existing_test", "not_a_behavior", "counterexample"}
-OPEN_ROW = {None, "", "unclassified", "gap"}
+CLOSED = {
+    "property": {"test_selector"},
+    "existing_test": {"test_selector"},
+    "not_a_behavior": set(),
+    "counterexample": {"artifact_path"},
+}
+OPEN_ROW = {"unclassified", "gap"}
+P1_STATUSES = {"INCONCLUSIVE", "PARTIAL", "COMPLETE"}
+_SELECTOR = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
-def problems(seed: dict) -> list[str]:
-    """Return lint failures. Empty means the seed is acceptable."""
-    reasons = []
-    if seed.get("scope") != "bounded":
-        reasons.append("scope is not bounded")
+def problems(seed: object, root: Path) -> list[str]:
+    """Check class declarations, row dispositions, and evidence."""
+    reasons = bug_registry.seed_problems(seed)
+    if reasons:
+        return reasons
     status = seed.get("class_status")
     if not isinstance(status, dict):
-        reasons.append("class_status is missing")
-        return reasons
-    rows = seed.get("rows") or []
-    if not isinstance(rows, list):
-        reasons.append("seed rows are missing")
-        return reasons
-    reasons.extend(_undeclared(rows, set(status)))
-    for name, state in status.items():
-        if state == "open":
-            continue
-        if state != "closed":
-            reasons.append(f"{name} status {state} is not open or closed")
-            continue
-        reasons.extend(_closed_problems(name, rows))
+        return ["class_status is missing or is not an object"]
+    rows = seed["rows"]
+    reasons.extend(_class_problems(status, rows))
+    for row in rows:
+        reasons.extend(_row_problems(row, status, root))
+    p1 = seed.get("p1")
+    if not isinstance(p1, str) or p1 not in P1_STATUSES:
+        reasons.append("p1 status is missing or invalid")
+    elif p1 == "COMPLETE" and len(closed_classes(seed)) != 1:
+        reasons.append("p1 COMPLETE requires exactly one closed class")
     return reasons
 
 
@@ -50,16 +59,6 @@ def closed_classes(seed: dict) -> list[str]:
     """Class names the seed marks closed, in sorted order."""
     status = seed.get("class_status") or {}
     return sorted(name for name, state in status.items() if state == "closed")
-
-
-def corpus_problems(seed: dict, extracted: list[dict]) -> list[str]:
-    """Fail when the seed rows are not the bounded extract."""
-    rows = seed.get("rows")
-    if not isinstance(rows, list):
-        return ["seed rows are missing"]
-    if bug_registry.identity(rows) != bug_registry.identity(extracted):
-        return ["seed rows differ from the bounded extract"]
-    return []
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -71,58 +70,147 @@ def main(argv: list[str] | None = None) -> int:
         print("registry_lint: pass --check", file=sys.stderr)
         return 2
     try:
-        seed = json.loads(_seed_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        print(f"registry_lint: cannot read seed: {exc}", file=sys.stderr)
+        seed = bug_registry._load_seed()
+        root = bug_registry._repo_root()
+        reasons = problems(seed, root)
+        if not reasons:
+            extracted = bug_registry._extract_repo(root)
+            reasons = bug_registry.corpus_problems(seed, extracted, root)
+    except bug_registry.RegistryError as exc:
+        print(f"registry_lint: {exc}", file=sys.stderr)
         return 1
-    reasons = problems(seed)
-    reasons.extend(_extracted_problems(seed))
     if reasons:
         print("\n".join(reasons), file=sys.stderr)
         return 1
     closed = closed_classes(seed)
-    print(f"scope {seed.get('scope')}")
+    print(f"scope {seed['scope']}")
+    print("registry_integrity PASS")
+    print(f"stretch_completion {seed['p1']}")
     print(f"closed {len(closed)}")
     for name in closed:
         print(f"class {name} closed")
     return 0
 
 
-def _undeclared(rows: list, declared: set[str]) -> list[str]:
+def _class_problems(status: dict, rows: list[dict]) -> list[str]:
     reasons = []
-    for row in rows:
-        if isinstance(row, dict) and row.get("class") in declared:
-            continue
-        row_id = row.get("id") if isinstance(row, dict) else "row"
-        klass = row.get("class") if isinstance(row, dict) else None
-        reasons.append(f"{row_id} class {klass} is not in class_status")
+    classes = {row["class"] for row in rows}
+    for name, state in status.items():
+        if name not in classes:
+            reasons.append(f"class_status contains unknown class {name}")
+        if state not in ("open", "closed"):
+            reasons.append(f"class {name} status must be open or closed")
     return reasons
 
 
-def _extracted_problems(seed: dict) -> list[str]:
+def _row_problems(row: dict, status: dict, root: Path) -> list[str]:
+    row_id = row["id"]
+    klass = row["class"]
+    if klass not in status:
+        return [f"{row_id} class {klass} is not in class_status"]
+    disposition = row["disposition"]
+    if disposition in OPEN_ROW:
+        if status[klass] == "closed":
+            return [f"{row_id} is {disposition} in closed class {klass}"]
+        if "evidence" in row:
+            return [f"{row_id} has closure evidence with disposition {disposition}"]
+        return []
+    reason = _evidence_problem(row, root)
+    return [f"{row_id} {reason}"] if reason else []
+
+
+def _evidence_problem(row: dict, root: Path) -> str | None:
+    disposition = row["disposition"]
+    evidence = row.get("evidence")
+    if disposition not in CLOSED:
+        return "has an unsupported closure disposition"
+    required = CLOSED[disposition] | {"kind", "rationale"}
+    if not isinstance(evidence, dict) or set(evidence) != required:
+        return f"requires {disposition} evidence with {', '.join(sorted(required))}"
+    if evidence["kind"] != disposition or not bug_registry._nonempty_text(evidence["rationale"]):
+        return f"requires a matching evidence kind and a rationale for {disposition}"
+    if disposition == "not_a_behavior":
+        if row["class"] != "not_a_behavior":
+            return "not_a_behavior requires a non-behavioral source classification"
+        return None
+    if not row["input"] or not row["observable"]:
+        return "requires a reproducible input and observable"
+    if disposition == "counterexample":
+        if not _has_counterexample(root, row, evidence["artifact_path"]):
+            return "requires a valid local counterexample artifact bound to the source row"
+    elif not _has_test(root, row["test_path"], evidence["test_selector"], disposition):
+        return "requires a valid local test path and an existing test selector"
+    return None
+
+
+def _has_counterexample(root: Path, row: dict, raw: object) -> bool:
+    if not bug_registry._inside_repo(root, raw):
+        return False
     try:
-        extracted = bug_registry._extract_repo(bug_registry._repo_root())
-    except bug_registry.RegistryError as exc:
-        return [str(exc)]
-    return corpus_problems(seed, extracted)
+        artifact = json.loads((root / raw).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (
+        isinstance(artifact, dict)
+        and artifact.get("row_id") == row["id"]
+        and artifact.get("source_sha256") == row["source_sha256"]
+        and bug_registry._nonempty_text(artifact.get("input"))
+        and bug_registry._nonempty_text(artifact.get("observation"))
+    )
 
 
-def _closed_problems(name: str, rows: list[dict]) -> list[str]:
-    group = [row for row in rows if isinstance(row, dict) and row.get("class") == name]
-    if not group:
-        return [f"closed class {name} has a gap"]
-    reasons = []
-    for row in group:
-        disposition = row.get("disposition")
-        if disposition in OPEN_ROW:
-            reasons.append(f"{row.get('id')} is unclassified in closed class {name}")
-        elif disposition not in CLOSED:
-            reasons.append(f"{row.get('id')} disposition {disposition} is not a closed disposition")
-    return reasons
+def _has_test(root: Path, raw: object, selector: object, disposition: str) -> bool:
+    if not bug_registry._inside_repo(root, raw):
+        return False
+    if not isinstance(selector, str) or _SELECTOR.fullmatch(selector) is None:
+        return False
+    path = root / raw
+    try:
+        source = path.read_text(encoding="utf-8")
+        if path.suffix == ".py":
+            return _has_python_test(source, selector, disposition)
+    except (OSError, ValueError, SyntaxError):
+        return False
+    return _has_source_test(path.suffix, source, selector, disposition)
 
 
-def _seed_path() -> Path:
-    return Path(__file__).resolve().parent / SEED_NAME
+def _has_python_test(source: str, selector: str, disposition: str) -> bool:
+    if not selector.startswith("test_"):
+        return False
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name != selector:
+            continue
+        if disposition == "existing_test":
+            return True
+        if any(_is_given(decorator) for decorator in node.decorator_list):
+            return True
+    return False
+
+
+def _is_given(decorator: ast.expr) -> bool:
+    callee = decorator.func if isinstance(decorator, ast.Call) else decorator
+    if isinstance(callee, ast.Name):
+        return callee.id == "given"
+    return isinstance(callee, ast.Attribute) and callee.attr == "given"
+
+
+def _has_source_test(suffix: str, source: str, selector: str, disposition: str) -> bool:
+    name = re.escape(selector)
+    if disposition == "property":
+        # Proptest function signatures start with a parameter and its strategy.
+        return (
+            suffix == ".rs"
+            and re.search(r"\bproptest!\s*\{", source) is not None
+            and re.search(
+                rf"(?m)^[ \t]*fn {name}\s*\(\s*[A-Za-z_]\w*\s+in\b", source,
+            ) is not None
+        )
+    patterns = {
+        ".rs": rf"(?m)^[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn {name}\s*\(",
+        ".c": rf"(?m)^[ \t]*(?:[A-Za-z_]\w*[ \t]+)*{name}\s*\([^;)]{{0,400}}\)\s*\{{",
+        ".sh": rf"(?m)^[ \t]*(?:function[ \t]+)?{name}[ \t]*\(\s*\)\s*\{{",
+    }
+    return suffix in patterns and re.search(patterns[suffix], source) is not None
 
 
 if __name__ == "__main__":
