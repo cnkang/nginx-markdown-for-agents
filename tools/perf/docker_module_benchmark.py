@@ -1,0 +1,238 @@
+"""Compare HTML and Markdown requests on an official NGINX module image."""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+import hashlib
+import http.client
+import json
+import math
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import time
+
+
+MODULE = "/etc/nginx/modules/ngx_http_markdown_filter_module.so"
+HTML = (
+    b"<!doctype html><html><head><title>Benchmark</title></head><body>"
+    b"<h1>Benchmark fixture</h1>"
+    + b"<p>A typical paragraph with <strong>formatted text</strong>.</p>" * 100
+    + b"</body></html>"
+)
+CONFIG = """{load_module}
+worker_processes 1;
+pid /tmp/nginx.pid;
+error_log stderr;
+events {{ worker_connections 1024; }}
+http {{
+    access_log off;
+    default_type text/html;
+    client_body_temp_path /tmp/client_temp;
+    proxy_temp_path /tmp/proxy_temp;
+    fastcgi_temp_path /tmp/fastcgi_temp;
+    uwsgi_temp_path /tmp/uwsgi_temp;
+    scgi_temp_path /tmp/scgi_temp;
+    server {{
+        listen 8080;
+        root /benchmark;
+        {filter_directive}
+    }}
+}}
+"""
+WORKER_RESOURCES = """
+set -eu
+read -r worker < /proc/1/task/1/children || test -n "$worker"
+awk '/^VmRSS:/ { rss=$2 } /^VmHWM:/ { peak=$2 }
+    END { if (rss == "" || peak == "") exit 1; print rss, peak }' "/proc/$worker/status"
+awk '$1 == "usage_usec" { print $2; found=1 } END { if (!found) exit 1 }' /sys/fs/cgroup/cpu.stat
+cat /sys/fs/cgroup/memory.peak
+"""
+
+
+def docker(*args):
+    return subprocess.check_output(
+        ["docker", *args], text=True, timeout=30, stderr=subprocess.STDOUT
+    ).strip()
+
+
+def request(port, accept, expected):
+    started = time.perf_counter()
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    try:
+        connection.request("GET", "/fixture.html", headers={"Accept": accept})
+        response = connection.getresponse()
+        first = response.read(1)
+        ttfb = time.perf_counter() - started
+        body = first + response.read()
+        elapsed = time.perf_counter() - started
+        content_type = response.getheader("Content-Type", "").split(";", 1)[0]
+        correct_body = (
+            body == HTML if expected == "text/html" else b"# Benchmark fixture" in body
+        )
+        if response.status == 200 and content_type == expected and correct_body:
+            return ttfb, elapsed
+    except (OSError, http.client.HTTPException):
+        pass
+    finally:
+        connection.close()
+    return None
+
+
+def wait_until_ready(port, accept, expected):
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        if request(port, accept, expected):
+            return
+        time.sleep(0.1)
+    raise RuntimeError(f"NGINX did not serve the expected {expected} response")
+
+
+def resources(container):
+    rss_kib, peak_kib, cpu_usec, memory_peak = map(
+        int, docker("exec", container, "sh", "-c", WORKER_RESOURCES).split()
+    )
+    return {
+        "worker_rss_kib": rss_kib,
+        "worker_peak_rss_kib": peak_kib,
+        "container_cpu_usec": cpu_usec,
+        "container_peak_memory_bytes": memory_peak,
+    }
+
+
+def percentiles(seconds):
+    durations = sorted(seconds)
+    if not durations:
+        return {}
+    return {
+        f"p{p}_ms": durations[math.ceil(len(durations) * p / 100) - 1] * 1000
+        for p in (50, 95, 99)
+    }
+
+
+def measure(container, port, accept, expected, requests, concurrency):
+    wait_until_ready(port, accept, expected)
+    before = resources(container)
+    started = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        samples = list(
+            pool.map(lambda _: request(port, accept, expected), range(requests))
+        )
+    wall = time.perf_counter() - started
+    after = resources(container)
+    successful = [sample for sample in samples if sample is not None]
+    return {
+        "expected_content_type": expected,
+        "requests_per_second": len(successful) / wall,
+        "error_rate": (requests - len(successful)) / requests,
+        "ttfb": percentiles(sample[0] for sample in successful),
+        "latency": percentiles(sample[1] for sample in successful),
+        "cpu_usec_delta": after.pop("container_cpu_usec")
+        - before["container_cpu_usec"],
+        "worker_rss_before_kib": before["worker_rss_kib"],
+        **after,
+    }
+
+
+def scenario(image_id, root, enabled, accept, requests, concurrency):
+    expected = "text/markdown" if enabled and accept == "text/markdown" else "text/html"
+    config = CONFIG.format(
+        load_module=f"load_module {MODULE};" if enabled else "",
+        filter_directive="markdown_filter on;" if enabled else "",
+    )
+    (root / "nginx.conf").write_text(config, encoding="utf-8")
+    container = docker(
+        "run",
+        "--detach",
+        "--pull",
+        "never",
+        "--publish",
+        "127.0.0.1::8080",
+        "--cpus",
+        "1",
+        "--memory",
+        "256m",
+        "--entrypoint",
+        "nginx",
+        "--volume",
+        f"{root}:/benchmark:ro",
+        image_id,
+        "-c",
+        "/benchmark/nginx.conf",
+        "-g",
+        "daemon off;",
+    )
+    try:
+        port = int(docker("port", container, "8080/tcp").rsplit(":", 1)[1])
+        return measure(container, port, accept, expected, requests, concurrency)
+    except (subprocess.CalledProcessError, RuntimeError) as error:
+        raise RuntimeError(
+            f"NGINX benchmark failed: {docker('logs', container)}"
+        ) from error
+    finally:
+        docker("rm", "--force", container)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--image", required=True, help="Local official NGINX module image"
+    )
+    parser.add_argument("--requests", type=int, default=1000)
+    parser.add_argument("--concurrency", type=int, default=8)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    if (
+        not 1 <= args.concurrency <= 64
+        or not args.concurrency <= args.requests <= 100_000
+    ):
+        parser.error("require 1–64 concurrent clients and concurrency–100000 requests")
+
+    image = json.loads(docker("image", "inspect", args.image))[0]
+    image_id = image["Id"]
+    module_digest = docker(
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--pull",
+        "never",
+        "--entrypoint",
+        "sha256sum",
+        image_id,
+        MODULE,
+    ).split()[0]
+    results = {}
+    with TemporaryDirectory(prefix="nginx-module-benchmark-") as temporary:
+        root = Path(temporary).resolve()
+        root.chmod(0o755)
+        (root / "fixture.html").write_bytes(HTML)
+        for accept in ("text/html", "text/markdown"):
+            for enabled in (False, True):
+                label = f"{accept.removeprefix('text/')}_{'on' if enabled else 'off'}"
+                results[label] = scenario(
+                    image_id, root, enabled, accept, args.requests, args.concurrency
+                )
+    report = {
+        "measured_utc": datetime.now(timezone.utc).isoformat(),
+        "image_id": image_id,
+        "image_repo_digests": image["RepoDigests"],
+        "architecture": image["Architecture"],
+        "image_revision": (image["Config"]["Labels"] or {}).get(
+            "org.opencontainers.image.revision"
+        ),
+        "module_sha256": module_digest,
+        "fixture_sha256": hashlib.sha256(HTML).hexdigest(),
+        "docker_server": json.loads(docker("version", "--format", "{{json .Server}}")),
+        "cpu_limit": 1,
+        "memory_limit_bytes": 256 * 1024 * 1024,
+        "requests_per_scenario": args.requests,
+        "concurrency": args.concurrency,
+        "scenarios": results,
+    }
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return int(any(result["error_rate"] for result in results.values()))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
