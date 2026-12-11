@@ -77,6 +77,47 @@ def validate_image_reference(value):
     return match.group()
 
 
+def image_reference_alias(reference):
+    for prefix in ("index.docker.io/", "docker.io/"):
+        reference = reference.removeprefix(prefix)
+    if reference.count("/") == 1:
+        reference = reference.removeprefix("library/")
+    return reference
+
+
+def matches_local_image(reference, row):
+    image_id = row["ID"]
+    if not re.fullmatch(r"sha256:[a-f0-9]{64}", image_id):
+        return False
+    hex_id = reference.removeprefix("sha256:")
+    if re.fullmatch(r"[a-f0-9]{1,64}", hex_id) and image_id[7:].startswith(hex_id):
+        return True
+
+    repository = image_reference_alias(row["Repository"])
+    tag, digest = row["Tag"], row["Digest"]
+    tagged = f"{repository}:{tag}"
+    if tag != "<none>" and reference == tagged:
+        return True
+    if tag == "latest" and reference == repository:
+        return True
+    return digest != "<none>" and reference in (
+        f"{repository}@{digest}", f"{tagged}@{digest}"
+    )
+
+
+def resolve_local_image(reference):
+    # The CLI input only selects a row in Python. Docker receives its own ID.
+    inventory = docker(
+        "image", "ls", "--all", "--digests", "--no-trunc", "--format", "{{json .}}"
+    )
+    reference = image_reference_alias(reference)
+    rows = map(json.loads, inventory.splitlines())
+    matches = {row["ID"] for row in rows if matches_local_image(reference, row)}
+    if len(matches) != 1:
+        raise ValueError("expected an unambiguous reference to an existing local Docker image")
+    return matches.pop()
+
+
 def request(port, accept, expected):
     started = time.perf_counter()
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
@@ -226,12 +267,11 @@ def main():
         output_directory = validate_write_path_within_root(
             args.output.parent, REPO_ROOT, purpose="benchmark report directory"
         )
+        image_id = resolve_local_image(args.image)
     except ValueError as error:
         print(f"{parser.prog}: error: {error}", file=sys.stderr)
         raise SystemExit(2) from error
-
-    image = json.loads(docker("image", "inspect", "--", args.image))[0]
-    image_id = image["Id"]
+    image = json.loads(docker("image", "inspect", "--", image_id))[0]
     module_digest = docker(
         "run",
         "--rm",

@@ -10,15 +10,20 @@ import pytest
 from tools.perf import docker_module_benchmark as benchmark
 
 
+IMAGE_ID = "sha256:" + "a" * 64
+DIGEST = "sha256:" + "b" * 64
+IMAGE_ROW = {"ID": IMAGE_ID, "Repository": "nginx", "Tag": "local", "Digest": DIGEST}
+
+
 @pytest.fixture
 def docker_stub(monkeypatch, tmp_path):
     image = {
-        "Id": "sha256:" + "a" * 64,
+        "Id": IMAGE_ID,
         "RepoDigests": [],
         "Architecture": "arm64",
         "Config": {"Labels": {}},
     }
-    stub = Mock(side_effect=[json.dumps([image]), "a" * 64, "{}"])
+    stub = Mock(side_effect=[json.dumps(IMAGE_ROW), json.dumps([image]), "a" * 64, "{}"])
     monkeypatch.setattr(benchmark, "docker", stub)
     monkeypatch.setattr(benchmark, "scenario", Mock(return_value={"error_rate": 0.0}))
     monkeypatch.setattr(benchmark, "REPO_ROOT", tmp_path)
@@ -37,13 +42,37 @@ def test_new_report_and_image_operand(monkeypatch, tmp_path, docker_stub):
 
     assert benchmark.main() == 0
     assert docker_stub.call_args_list[0].args == (
-        "image",
-        "inspect",
-        "--",
-        "nginx:local",
+        "image", "ls", "--all", "--digests", "--no-trunc", "--format", "{{json .}}"
     )
+    assert docker_stub.call_args_list[1].args == ("image", "inspect", "--", IMAGE_ID)
     assert stat.S_IMODE(output.stat().st_mode) == 0o600
     assert len(json.loads(output.read_text())["scenarios"]) == 4
+
+
+@pytest.mark.parametrize(
+    "reference",
+    ["nginx:local", "docker.io/library/nginx:local", f"nginx@{DIGEST}", IMAGE_ID, "a" * 12],
+)
+def test_resolves_existing_local_references(monkeypatch, reference):
+    monkeypatch.setattr(benchmark, "docker", Mock(return_value=json.dumps(IMAGE_ROW)))
+    assert benchmark.resolve_local_image(reference) == IMAGE_ID
+
+
+def test_resolves_only_latest_for_untagged_references(monkeypatch):
+    other_id = "sha256:" + "c" * 64
+    latest = dict(IMAGE_ROW, Tag="latest", ID=other_id)
+    inventory = "\n".join(map(json.dumps, (IMAGE_ROW, latest)))
+    monkeypatch.setattr(benchmark, "docker", Mock(return_value=inventory))
+    assert benchmark.resolve_local_image("nginx") == other_id
+
+
+@pytest.mark.parametrize("reference", ["nginx:missing", "a" * 12])
+def test_rejects_unknown_or_ambiguous_local_reference(monkeypatch, reference):
+    alternate = dict(IMAGE_ROW, ID=IMAGE_ID[:-1] + "b", Tag="other")
+    inventory = "\n".join(map(json.dumps, (IMAGE_ROW, alternate)))
+    monkeypatch.setattr(benchmark, "docker", Mock(return_value=inventory))
+    with pytest.raises(ValueError, match="unambiguous reference"):
+        benchmark.resolve_local_image(reference)
 
 
 def test_rejects_option_like_image(monkeypatch, tmp_path, docker_stub):
