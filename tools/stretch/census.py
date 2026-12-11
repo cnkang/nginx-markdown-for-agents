@@ -3,8 +3,9 @@
 
 Directory groups match the 1.0 stretch decision-log recount.
 production_lines is c_module_src lines plus rust_src lines.
-A trailing partial line counts, because those files are in the
-log's line totals. A symlink counts its target blob, because that
+A line ends at LF (including the LF in CRLF). A bare CR stays within
+the line. A nonempty final segment counts without an ending LF.
+A symlink counts its target blob, because that
 recount read the worktree and followed links. A directory symlink
 counts as one entry with zero bytes and lines.
 """
@@ -18,6 +19,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import BinaryIO
@@ -26,7 +28,7 @@ from typing import BinaryIO
 FIXTURE_COMMIT = "a5dd35842014759a9a776c9b3f84c3ae7df521fb"
 BASELINE_PATH = "perf/baselines/module-baseline-092.json"
 PRODUCTION_GROUPS = ("c_module_src", "rust_src")
-FUZZ_DIR = "components/rust-converter/fuzz/fuzz_targets/"
+FUZZ_MANIFEST = "components/rust-converter/fuzz/Cargo.toml"
 PROPTEST_MARK = b"proptest!"
 GIT_TIMEOUT_SECONDS = 60
 TREE_MODE = "040000"
@@ -72,8 +74,10 @@ def fixture_path() -> Path:
 
 def directory_group(path: str) -> str:
     """Return the decision-log directory group for one tracked path."""
-    name = path[path.rfind("/") + 1 :]
-    if "/raw-probes/" in f"/{path}" or name.endswith((".body", ".headers")):
+    *directories, name = path.split("/")
+    if name.endswith((".body", ".headers")) or any(
+        part == "raw-probes" or part.endswith("-raw-probes") for part in directories
+    ):
         return "perf_probe_payloads"
     for prefix, group in _PREFIXES:
         if path.startswith(prefix):
@@ -181,10 +185,9 @@ def _scan_entries(
     entries: list[tuple[str, str, str]],
     by_path: dict,
     read_blob: Callable[[str], bytes],
-) -> tuple[dict, int, int]:
+) -> tuple[dict, int]:
     buckets = {group: {"files": 0, "lines": 0, "bytes": 0} for group in GROUP_ORDER}
     proptest_files = 0
-    fuzz_targets = 0
     for mode, _sha, path in entries:
         if mode == TREE_MODE:
             continue
@@ -192,9 +195,7 @@ def _scan_entries(
         _add_file(buckets, path, data)
         if path.endswith(".rs") and PROPTEST_MARK in data and b"\0" not in data:
             proptest_files += 1
-        if _is_fuzz_target(path):
-            fuzz_targets += 1
-    return buckets, proptest_files, fuzz_targets
+    return buckets, proptest_files
 
 
 def _baseline_sha(by_path: dict, commit: str) -> str:
@@ -211,7 +212,7 @@ def _report(
 ) -> dict:
     by_path = {path: (mode, sha) for mode, sha, path in entries}
     by_path[""] = (TREE_MODE, "")
-    buckets, proptest_files, fuzz_targets = _scan_entries(entries, by_path, read_blob)
+    buckets, proptest_files = _scan_entries(entries, by_path, read_blob)
     groups = [{"group": name, **buckets[name]} for name in GROUP_ORDER]
     by_name = {row["group"]: row["lines"] for row in groups}
     baseline_sha = _baseline_sha(by_path, commit)
@@ -222,7 +223,7 @@ def _report(
         "tracked_lines": sum(row["lines"] for row in groups),
         "tracked_files": sum(row["files"] for row in groups),
         "proptest_files": proptest_files,
-        "fuzz_targets": fuzz_targets,
+        "fuzz_targets": _count_fuzz_targets(by_path, read_blob),
         "baseline_092": _baseline_identity(read_blob(baseline_sha)),
     }
 
@@ -329,10 +330,21 @@ def _baseline_identity(data: bytes) -> dict:
         raise CensusError(f"{BASELINE_PATH} has no usable benchmark identity") from exc
 
 
-def _is_fuzz_target(path: str) -> bool:
-    if not path.startswith(FUZZ_DIR) or not path.endswith(".rs"):
-        return False
-    return "/" not in path[len(FUZZ_DIR) :]
+def _count_fuzz_targets(
+    by_path: dict, read_blob: Callable[[str], bytes]
+) -> int:
+    if FUZZ_MANIFEST not in by_path:
+        return 0
+    try:
+        data = _file_bytes(FUZZ_MANIFEST, by_path, read_blob)
+        targets = tomllib.loads(data.decode("utf-8")).get("bin", [])
+    except (UnicodeError, tomllib.TOMLDecodeError) as exc:
+        raise CensusError(f"invalid fuzz manifest: {FUZZ_MANIFEST}") from exc
+    if not isinstance(targets, list) or any(
+        not isinstance(target, dict) for target in targets
+    ):
+        raise CensusError(f"invalid binary target declarations: {FUZZ_MANIFEST}")
+    return len(targets)
 
 
 def _field_reasons(measured: dict, expected: dict) -> list[str]:
