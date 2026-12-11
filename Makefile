@@ -832,6 +832,7 @@ test-harness:
 	PYTHONPATH=. python3 -m pytest tools/harness/tests/test_release_build_context.py -q --tb=short
 	PYTHONPATH=. python3 -m pytest tools/docs/tests/ -q --tb=short $(PYTEST_JOBS)
 	PYTHONPATH=. python3 -m pytest tools/sonar/tests/ -q --tb=short $(PYTEST_JOBS)
+	PYTHONPATH=. python3 -m pytest tools/stretch/tests/ -q --tb=short $(PYTEST_JOBS)
 	bash tools/harness/tests/test_detect_ffi_struct_init.sh
 	bash tools/harness/tests/test_detect_c_pure_logic.sh
 	bash tools/harness/tests/test_detect_volatile_atomic.sh
@@ -2171,3 +2172,28 @@ help:
 	@echo "  coverage-all             - Generate all coverage reports"
 	@echo "  coverage-gate            - Generate coverage and enforce min thresholds (default 80%%)"
 	@echo "  clean                    - Clean build artifacts"
+
+# Stretch census. The harness makefile parser reads only this file.
+
+.PHONY: stretch-census stretch-census-head test-stretch-census
+
+# The historical fixture check requires commit a5dd3584.
+stretch-census:
+	python3 tools/stretch/census.py --check
+	python3 tools/stretch/census.py
+
+stretch-census-head:
+	python3 tools/stretch/census.py
+
+test-stretch-census:
+	python3 -m pytest tools/stretch/tests/test_census.py -q --tb=short
+
+# Stretch invariant inventory.
+
+.PHONY: stretch-invariants test-stretch-invariants
+
+stretch-invariants:
+	python3 tools/stretch/invariants.py --check
+
+test-stretch-invariants:
+	python3 -m pytest tools/stretch/tests/test_invariants.py -q --tb=short

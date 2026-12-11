@@ -1,0 +1,35 @@
+name: Stretch Tooling
+
+on:
+  pull_request:
+    paths:
+      - "tools/stretch/**"
+      - "Makefile"
+      - ".github/workflows/stretch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Stretch Tooling Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.6"
+
+      - name: Install test dependencies
+        run: python3 -m pip install pytest==9.1.1
+
+      - name: Run stretch tooling tests
+        run: python3 -m pytest tools/stretch/tests/ -q --tb=short
