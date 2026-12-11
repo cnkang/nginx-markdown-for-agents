@@ -2197,3 +2197,13 @@ stretch-invariants:
 
 test-stretch-invariants:
 	python3 -m pytest tools/stretch/tests/test_invariants.py -q --tb=short
+
+# Stretch dead-code census.
+
+.PHONY: stretch-dead test-stretch-dead
+
+stretch-dead:
+	python3 tools/stretch/dead_code.py --check
+
+test-stretch-dead:
+	python3 -m pytest tools/stretch/tests/test_dead_code.py -q --tb=short
