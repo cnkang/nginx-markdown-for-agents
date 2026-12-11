@@ -1,6 +1,7 @@
 """Regression checks for the Docker benchmark CLI and report handling."""
 
 import json
+import stat
 import sys
 from unittest.mock import Mock
 
@@ -26,7 +27,7 @@ def docker_stub(monkeypatch, tmp_path):
 
 def set_options(monkeypatch, output):
     monkeypatch.setattr(
-        sys, "argv", ["benchmark", "--image=--format", "--output", str(output)]
+        sys, "argv", ["benchmark", "--image=nginx:local", "--output", str(output)]
     )
 
 
@@ -35,8 +36,40 @@ def test_new_report_and_image_operand(monkeypatch, tmp_path, docker_stub):
     set_options(monkeypatch, output)
 
     assert benchmark.main() == 0
-    assert docker_stub.call_args_list[0].args == ("image", "inspect", "--", "--format")
+    assert docker_stub.call_args_list[0].args == (
+        "image",
+        "inspect",
+        "--",
+        "nginx:local",
+    )
+    assert stat.S_IMODE(output.stat().st_mode) == 0o600
     assert len(json.loads(output.read_text())["scenarios"]) == 4
+
+
+def test_rejects_option_like_image(monkeypatch, tmp_path, docker_stub):
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(
+        sys, "argv", ["benchmark", "--image=--format", "--output", str(output)]
+    )
+
+    with pytest.raises(SystemExit) as result:
+        benchmark.main()
+
+    assert result.value.code == 2
+    docker_stub.assert_not_called()
+    assert not output.exists()
+
+
+def test_rejects_invalid_report_filename(monkeypatch, tmp_path, docker_stub):
+    output = tmp_path / "report name.json"
+    set_options(monkeypatch, output)
+
+    with pytest.raises(SystemExit) as result:
+        benchmark.main()
+
+    assert result.value.code == 2
+    docker_stub.assert_not_called()
+    assert not output.exists()
 
 
 @pytest.mark.parametrize("use_symlink", [False, True])

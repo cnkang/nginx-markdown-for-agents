@@ -9,6 +9,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -16,7 +17,10 @@ import time
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
-from lib.path_validation import validate_write_path_within_root  # noqa: E402
+from lib.path_validation import (  # noqa: E402
+    validate_filename_strict,
+    validate_write_path_within_root,
+)
 
 
 MODULE = "/etc/nginx/modules/ngx_http_markdown_filter_module.so"
@@ -62,6 +66,15 @@ def docker(*args):
     return subprocess.check_output(
         ["docker", *args], text=True, timeout=30, stderr=subprocess.STDOUT
     ).strip()
+
+
+def validate_image_reference(value):
+    match = re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:@/-]*", value)
+    if match is None:
+        raise argparse.ArgumentTypeError(
+            "expected a Docker image reference or image ID"
+        )
+    return match.group()
 
 
 def request(port, accept, expected):
@@ -186,7 +199,10 @@ def scenario(image_id, root, enabled, accept, requests, concurrency):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--image", required=True, help="Local official NGINX module image"
+        "--image",
+        required=True,
+        type=validate_image_reference,
+        help="Local official NGINX module image",
     )
     parser.add_argument("--requests", type=int, default=1000)
     parser.add_argument("--concurrency", type=int, default=8)
@@ -203,14 +219,16 @@ def main():
     ):
         parser.error("require 1–64 concurrent clients and concurrency–100000 requests")
 
-    if args.output.name in {"", ".."}:
-        parser.error("report path must name a file")
     try:
+        report_name = validate_filename_strict(
+            args.output.name, purpose="benchmark report filename"
+        )
         output_directory = validate_write_path_within_root(
             args.output.parent, REPO_ROOT, purpose="benchmark report directory"
         )
     except ValueError as error:
-        parser.error(str(error))
+        print(f"{parser.prog}: error: {error}", file=sys.stderr)
+        raise SystemExit(2) from error
 
     image = json.loads(docker("image", "inspect", "--", args.image))[0]
     image_id = image["Id"]
@@ -262,9 +280,9 @@ def main():
     try:
         # Keep the leaf unresolved so exclusive creation rejects dangling symlinks.
         report_fd = os.open(
-            args.output.name,
+            report_name,
             os.O_WRONLY | os.O_CREAT | os.O_EXCL,
-            0o666,
+            0o600,
             dir_fd=directory_fd,
         )
         with os.fdopen(report_fd, "w", encoding="utf-8") as output:
