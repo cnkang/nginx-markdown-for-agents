@@ -246,7 +246,55 @@ fn test_reuse_result_releases_previous_buffers() {
     ffi_markdown_converter_free(converter);
 }
 
+fn take_planned_content_type(plan: &mut FFIHeaderPlan) -> Option<Vec<u8>> {
+    let content_type = if plan.count == 0 || plan.entries.is_null() {
+        None
+    } else {
+        // SAFETY: A populated plan owns its entries and their buffers until free.
+        unsafe { slice::from_raw_parts(plan.entries, plan.count) }
+            .iter()
+            .find(|entry| {
+                entry.op_type == 0
+                    && !entry.key.is_null()
+                    && entry.key_len == "Content-Type".len()
+                    && unsafe { slice::from_raw_parts(entry.key, entry.key_len) }
+                        == "Content-Type".as_bytes()
+            })
+            .filter(|entry| !entry.value.is_null())
+            .map(|entry| unsafe { slice::from_raw_parts(entry.value, entry.value_len).to_vec() })
+    };
+    unsafe { markdown_header_plan_free(plan) };
+    content_type
+}
+
 proptest! {
+    /// LTS-R018: Header-plan FFI owns its output and defaults absent content types.
+    #[test]
+    fn prop_header_plan_content_type_and_release(
+        subtype in "[a-z0-9]{1,32}",
+        has_etag in any::<bool>(),
+    ) {
+        let content_type = format!("text/x-{subtype}");
+        let default = "text/markdown; charset=utf-8".as_bytes();
+        let cases = [
+            (ptr::null(), 0, default),
+            (content_type.as_ptr(), 0, default),
+            (content_type.as_ptr(), content_type.len(), content_type.as_bytes()),
+        ];
+        for (input, len, expected) in cases {
+            let mut plan = std::mem::MaybeUninit::<FFIHeaderPlan>::uninit();
+            let mut plan = unsafe {
+                markdown_build_header_plan(input, len, u8::from(has_etag), plan.as_mut_ptr());
+                plan.assume_init()
+            };
+            let value = take_planned_content_type(&mut plan);
+            prop_assert_eq!(value.as_deref(), Some(expected));
+            prop_assert!(plan.handle.is_null());
+            prop_assert!(plan.entries.is_null());
+            prop_assert_eq!(plan.count, 0);
+        }
+    }
+
     /// Property 25: Token Estimate Header (FFI token_estimate field source)
     /// Validates: FR-15.1, FR-15.2
     #[test]
