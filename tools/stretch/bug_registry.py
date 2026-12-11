@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Extract a bounded bug registry from two changelog sections and LTS-R018.
 
-Each row has an id, a source, a class, an optional input, an optional
-observable, and a disposition. The seed dispositions are unclassified.
-This extractor does not invent an input the bullet does not state.
-Scope stays the two changelog sections plus the eight lifecycle rows.
+The row ID helps readers find the source. The full SHA-256 of the normalized
+changelog bullet or the exact mapping line binds evidence to that source.
+The seed adds reviewed evidence for the two sections and eight lifecycle rows.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import posixpath
 import re
@@ -22,32 +22,35 @@ import census
 
 
 VERSIONS = ("1.0.0-rc.1", "0.9.4")
+SOURCE_COMMITS = {
+    "1.0.0-rc.1": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+    "0.9.4": "3df390f831e94719a5f0399e0bd486c6489f5ec4",
+    "lts-r018": "4d9f023897c464cbfc6959f875e6fdfff4a67a45",
+}
 CHANGELOG = "CHANGELOG.md"
 MAPPING = "docs/architecture/pre-lts-lifecycle-ffi-invariant-mapping.md"
 SEED_NAME = "registry_seed.json"
 SCOPE = "bounded"
-_NOT_BEHAVIOR = (
-    "docs",
-    "documentation",
-    "changelog",
-    "release",
-    "packaging",
-    "package",
-    "harness",
-    "workflow",
-    "schema",
-    "checksum",
-    "sha-256",
-    "validator",
-    "benchmark",
-    "nginx.org",
-    "ubuntu",
-    "semver",
-    "fixture",
-    "debian",
-    "rpm",
-)
-_ROW_KEYS = ("id", "source", "class", "input", "observable", "disposition", "test_path")
+# Reviewed in source order. The digest check catches changes at these positions.
+_CHANGELOG_CLASSES = {
+    "1.0.0-rc.1": (
+        "compatibility", "compatibility", "compatibility", "release_tooling",
+        "behavior", "release_tooling", "compatibility",
+    ),
+    "0.9.4": (
+        "compatibility", "release_tooling", "release_tooling", "release_tooling",
+        "release_tooling",
+    ),
+}
+_IDENTITY_KEYS = ("id", "source", "source_commit", "source_sha256", "class")
+_EVIDENCE_KEYS = ("input", "observable", "disposition", "test_path")
+_ROW_KEYS = _IDENTITY_KEYS + _EVIDENCE_KEYS
+_DISPOSITIONS = {
+    "unclassified", "gap", "existing_test", "property", "counterexample",
+    "not_a_behavior",
+}
+_DIGEST = re.compile(r"[0-9a-f]{64}")
+_COMMIT = re.compile(r"[0-9a-f]{40}")
 _LTS_LINE = re.compile(r"^\| (\d+)\. ")
 _LINK = re.compile(r"\]\(([^)]+)\)")
 
@@ -57,7 +60,7 @@ class RegistryError(Exception):
 
 
 def extract(changelog: str, mapping: str, mapping_dir: str) -> list[dict]:
-    """Return registry rows for the bounded corpus. Input stays null."""
+    """Return source identities and the test paths from the lifecycle mapping."""
     rows = []
     for version in VERSIONS:
         rows.extend(_changelog_rows(changelog, version))
@@ -66,11 +69,8 @@ def extract(changelog: str, mapping: str, mapping_dir: str) -> list[dict]:
 
 
 def identity(rows: list[dict]) -> list[dict]:
-    """Fields a later disposition edit must not change."""
-    kept = []
-    for row in rows:
-        kept.append({key: row.get(key) for key in _ROW_KEYS if key != "disposition"})
-    return kept
+    """Return the fields that must stay the same when reviewing evidence."""
+    return [{key: row.get(key) for key in _IDENTITY_KEYS} for row in rows]
 
 
 def histogram(rows: list[dict]) -> dict[str, int]:
@@ -79,8 +79,10 @@ def histogram(rows: list[dict]) -> dict[str, int]:
     return dict(sorted(counts.items()))
 
 
-def seed_problems(seed: dict) -> list[str]:
-    """Return why the seed shape is wrong. Empty means the keys are present."""
+def seed_problems(seed: object) -> list[str]:
+    """Check field types and ensure row IDs are unique."""
+    if not isinstance(seed, dict):
+        return ["seed is not an object"]
     reasons = []
     if seed.get("scope") != SCOPE:
         reasons.append("scope is not bounded")
@@ -101,65 +103,108 @@ def _seed_row_problems(row: object, seen: set[str]) -> list[str]:
     if missing:
         reasons.append(f"{row.get('id')} missing {', '.join(missing)}")
     row_id = row.get("id")
-    if isinstance(row_id, str) and row_id in seen:
-        reasons.append(f"duplicate row id {row_id}")
-    if isinstance(row_id, str):
+    if _nonempty_text(row_id):
+        if row_id in seen:
+            reasons.append(f"duplicate row id {row_id}")
         seen.add(row_id)
+    else:
+        reasons.append("row id is missing or invalid")
+    reasons.extend(_row_value_problems(row, row_id))
     return reasons
 
 
-def _with_seed_dispositions(rows: list[dict], seed_rows: list[dict]) -> list[dict]:
-    """Show the disposition saved in the seed, not the extract default."""
-    saved = {
-        row.get("id"): row.get("disposition")
-        for row in seed_rows
-        if isinstance(row, dict)
-    }
-    merged = []
+def _row_value_problems(row: dict, row_id: object) -> list[str]:
+    reasons = []
+    for key in ("source", "class"):
+        if not _nonempty_text(row.get(key)):
+            reasons.append(f"{row_id} has invalid {key}")
+    for key, pattern in (("source_sha256", _DIGEST), ("source_commit", _COMMIT)):
+        value = row.get(key)
+        if not isinstance(value, str) or pattern.fullmatch(value) is None:
+            reasons.append(f"{row_id} has invalid {key}")
+    for key in ("input", "observable", "test_path"):
+        value = row.get(key)
+        if value is not None and not _nonempty_text(value):
+            reasons.append(f"{row_id} has invalid {key}")
+    disposition = row.get("disposition")
+    if not isinstance(disposition, str) or disposition not in _DISPOSITIONS:
+        reasons.append(f"{row_id} has unknown disposition")
+    return reasons
+
+
+def _nonempty_text(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip()) and "\0" not in value
+
+
+def corpus_problems(seed: object, extracted: list[dict], root: Path) -> list[str]:
+    """Validate the reviewed rows against the current source and local paths."""
+    reasons = seed_problems(seed)
+    if reasons:
+        return reasons
+    rows = seed["rows"]
+    reasons.extend(_identity_problems(rows, extracted))
+    if not reasons:
+        reasons.extend(_anchor_problems(root, extracted))
     for row in rows:
-        copy = dict(row)
-        if copy["id"] in saved:
-            copy["disposition"] = saved[copy["id"]]
-        merged.append(copy)
-    return merged
+        path = row["test_path"]
+        if path is not None and not _inside_repo(root, path):
+            reasons.append(f"{row['id']} has invalid test_path")
+    if not _lts_paths_exist(root, extracted):
+        reasons.append("an LTS-R018 mapping test path is missing or invalid")
+    return reasons
+
+
+def _anchor_problems(root: Path, extracted: list[dict]) -> list[str]:
+    anchors = []
+    mapping_commit = SOURCE_COMMITS["lts-r018"]
+    try:
+        for version in VERSIONS:
+            text = census._git(root, "show", f"{SOURCE_COMMITS[version]}:{CHANGELOG}")
+            anchors.extend(_changelog_rows(text.decode("utf-8"), version))
+        text = census._git(root, "show", f"{mapping_commit}:{MAPPING}")
+        anchors.extend(_lts_rows(text.decode("utf-8"), posixpath.dirname(MAPPING)))
+    except (OSError, ValueError, census.CensusError, RegistryError) as exc:
+        return [f"cannot verify immutable registry sources: {exc}"]
+    if identity(extracted) != identity(anchors):
+        return ["current source identities differ from the immutable registry sources"]
+    return []
+
+
+def _identity_problems(rows: list[dict], extracted: list[dict]) -> list[str]:
+    saved = {row["id"]: row for row in identity(rows)}
+    current = {row["id"]: row for row in identity(extracted)}
+    reasons = [f"missing row {row_id}" for row_id in sorted(current.keys() - saved.keys())]
+    reasons.extend(f"unexpected row {row_id}" for row_id in sorted(saved.keys() - current.keys()))
+    for row_id in sorted(current.keys() & saved.keys()):
+        if current[row_id] != saved[row_id]:
+            reasons.append(f"{row_id} source identity differs from the extract")
+    if not reasons and list(current) != list(saved):
+        reasons.append("seed rows are out of source order")
+    return reasons
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the registry. --check compares extracted ids with the seed."""
+    """Print the registry. --check compares source identities with the seed."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--check",
         action="store_true",
-        help="fail if a second extract changes ids or the seed disagrees",
+        help="validate source identities and reviewed evidence against the bounded seed",
     )
     args = parser.parse_args(argv)
     try:
         root = _repo_root()
         rows = _extract_repo(root)
-        again = _extract_repo(root)
-    except RegistryError as exc:
-        print(f"bug_registry: {exc}", file=sys.stderr)
-        return 1
-    if identity(rows) != identity(again):
-        print("bug_registry: a second extract changed row ids", file=sys.stderr)
-        return 1
-    try:
         seed = _load_seed() if args.check else None
     except RegistryError as exc:
         print(f"bug_registry: {exc}", file=sys.stderr)
         return 1
-    if seed is not None:
-        shape = seed_problems(seed)
-        if shape:
-            print("\n".join(shape), file=sys.stderr)
+    if args.check:
+        problems = corpus_problems(seed, rows, root)
+        if problems:
+            print("\n".join(problems), file=sys.stderr)
             return 1
-        if identity(rows) != identity(seed["rows"]):
-            print("bug_registry: seed ids differ from the extract", file=sys.stderr)
-            return 1
-        if not _lts_paths_exist(root, rows):
-            print("bug_registry: an LTS-R018 test path is missing", file=sys.stderr)
-            return 1
-        rows = _with_seed_dispositions(rows, seed["rows"])
+        rows = seed["rows"]
     _print_report(rows)
     return 0
 
@@ -182,7 +227,9 @@ def _changelog_rows(changelog: str, version: str) -> list[dict]:
         rows.append(_row(
             row_id=f"changelog:{version}:{index:03d}",
             source=CHANGELOG,
-            klass=_classify(text),
+            klass=_changelog_class(version, index),
+            source_text=text,
+            commit=SOURCE_COMMITS[version],
         ))
     return rows
 
@@ -220,12 +267,9 @@ def _flush(items: list[str], current: list[str]) -> None:
         items.append(" ".join(current))
 
 
-def _classify(text: str) -> str:
-    lowered = text.lower()
-    for token in _NOT_BEHAVIOR:
-        if token in lowered:
-            return "not_a_behavior"
-    return "behavior"
+def _changelog_class(version: str, index: int) -> str:
+    classes = _CHANGELOG_CLASSES[version]
+    return classes[index - 1] if index <= len(classes) else "unclassified"
 
 
 def _lts_rows(mapping: str, mapping_dir: str) -> list[dict]:
@@ -239,6 +283,8 @@ def _lts_rows(mapping: str, mapping_dir: str) -> list[dict]:
             row_id=f"lts-r018:{number}",
             source=MAPPING,
             klass="lifecycle",
+            source_text=line,
+            commit=SOURCE_COMMITS["lts-r018"],
             test_path=_first_test_path(line, mapping_dir),
         ))
     if len(rows) != 8:
@@ -246,6 +292,8 @@ def _lts_rows(mapping: str, mapping_dir: str) -> list[dict]:
     ids = [row["id"] for row in rows]
     if len(ids) != len(set(ids)):
         raise RegistryError("duplicate LTS-R018 row id")
+    if set(ids) != {f"lts-r018:{number}" for number in range(1, 9)}:
+        raise RegistryError("expected LTS-R018 row ids 1 through 8")
     return rows
 
 
@@ -261,10 +309,15 @@ def _first_test_path(line: str, mapping_dir: str) -> str | None:
     return None
 
 
-def _row(row_id: str, source: str, klass: str, test_path: str | None = None) -> dict:
+def _row(
+    row_id: str, source: str, klass: str, source_text: str, commit: str,
+    test_path: str | None = None,
+) -> dict:
     return {
         "id": row_id,
         "source": source,
+        "source_commit": commit,
+        "source_sha256": hashlib.sha256(source_text.encode("utf-8")).hexdigest(),
         "class": klass,
         "input": None,
         "observable": None,
@@ -273,7 +326,7 @@ def _row(row_id: str, source: str, klass: str, test_path: str | None = None) -> 
     }
 
 
-def _load_seed() -> dict:
+def _load_seed() -> object:
     path = Path(__file__).resolve().parent / SEED_NAME
     if not path.is_file():
         raise RegistryError(f"missing seed {path}")
@@ -296,16 +349,16 @@ def _lts_paths_exist(root: Path, rows: list[dict]) -> bool:
 
 def _inside_repo(root: Path, raw: object) -> bool:
     """True when raw is a file whose resolved path stays inside root."""
-    if not isinstance(raw, str) or "\0" in raw:
+    if not _nonempty_text(raw):
         return False
-    text = raw.strip()
-    if not text or text.startswith("/") or text.startswith(".."):
+    path = Path(raw)
+    if path.is_absolute() or ".." in path.parts or raw != path.as_posix():
         return False
     root_real = root.resolve()
     try:
-        candidate = (root_real / text).resolve()
+        candidate = (root_real / path).resolve()
         candidate.relative_to(root_real)
-    except (OSError, ValueError):
+    except (OSError, RuntimeError, ValueError):
         return False
     return candidate.is_file()
 
@@ -317,6 +370,9 @@ def _print_report(rows: list[dict]) -> None:
         print(f"class {name} {count}")
     for row in rows:
         print(f"{row['id']}\t{row['class']}\t{row['disposition']}")
+        for key in ("input", "observable", "test_path"):
+            if row[key] is not None:
+                print(f"  {key}: {row[key]}")
 
 
 def _repo_root() -> Path:

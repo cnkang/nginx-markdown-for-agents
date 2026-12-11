@@ -1,4 +1,4 @@
-"""Bounded registry rows keep their ids and do not invent inputs."""
+"""Validate the bounded registry's source identities and evidence."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ _MAPPING = """
 """
 
 
-def test_fixture_bullet_becomes_one_row_and_docs_are_not_behavior() -> None:
+def test_fixture_bullets_become_rows_in_source_order() -> None:
     rows = bug_registry.extract(_CHANGELOG, _MAPPING, "docs/architecture")
     changelog_rows = [row for row in rows if row["source"] == "CHANGELOG.md"]
     assert [row["id"] for row in changelog_rows] == [
@@ -51,13 +51,8 @@ def test_fixture_bullet_becomes_one_row_and_docs_are_not_behavior() -> None:
         "changelog:1.0.0-rc.1:002",
         "changelog:0.9.4:001",
     ]
-    docs = changelog_rows[0]
-    assert docs["class"] == "not_a_behavior"
-    assert docs["input"] is None
-    assert docs["disposition"] == "unclassified"
-    behavior = changelog_rows[1]
-    assert behavior["class"] == "behavior"
-    assert behavior["input"] is None
+    assert all(row["input"] is None for row in changelog_rows)
+    assert all(row["disposition"] == "unclassified" for row in changelog_rows)
     assert "outside" not in {row["id"] for row in rows}
 
 
@@ -82,6 +77,21 @@ def test_repo_seed_matches_extract_and_test_paths_exist() -> None:
     assert seed["scope"] == "bounded"
     assert bug_registry.seed_problems(seed) == []
     assert bug_registry._lts_paths_exist(root, rows)
+    assert bug_registry.corpus_problems(seed, rows, root) == []
+    assert bug_registry.histogram(rows) == {
+        "behavior": 1, "compatibility": 5, "lifecycle": 8, "release_tooling": 6,
+    }
+
+
+def test_matching_seed_edits_cannot_override_the_immutable_source() -> None:
+    root = Path(__file__).resolve().parents[3]
+    seed = bug_registry._load_seed()
+    extracted = bug_registry._extract_repo(root)
+    extracted[0]["source_sha256"] = "1" * 64
+    seed["rows"][0]["source_sha256"] = "1" * 64
+    assert bug_registry.corpus_problems(seed, extracted, root) == [
+        "current source identities differ from the immutable registry sources"
+    ]
 
 
 def test_duplicate_lts_id_is_rejected() -> None:
@@ -105,17 +115,99 @@ def test_escaped_lts_link_is_not_a_test_path() -> None:
     assert not bug_registry._inside_repo(root, "/etc/passwd")
 
 
+@pytest.mark.parametrize("bullets", [
+    "- The parser rejects a NUL byte.\n- The docs now list the gate.",
+    "- The docs now list a different gate.\n- The parser rejects a NUL byte.",
+])
+def test_same_class_source_edits_invalidate_saved_dispositions(bullets: str) -> None:
+    original = "- The docs now list the gate.\n- The parser rejects a NUL byte."
+    old = bug_registry._changelog_rows(_CHANGELOG, "1.0.0-rc.1")
+    updated = bug_registry._changelog_rows(
+        _CHANGELOG.replace(original, bullets), "1.0.0-rc.1",
+    )
+    old[0]["disposition"] = "existing_test"
+    assert [row["id"] for row in old] == [row["id"] for row in updated]
+    assert [row["class"] for row in old] == [row["class"] for row in updated]
+    assert "changelog:1.0.0-rc.1:001 source identity differs from the extract" in (
+        bug_registry._identity_problems(old, updated)
+    )
+
+
+@pytest.mark.parametrize(("edit", "message"), [
+    ("duplicate", "duplicate row id"),
+    ("missing", "missing row"),
+    ("unexpected", "unexpected row"),
+    ("absolute", "invalid test_path"),
+    ("parent", "invalid test_path"),
+    ("missing-file", "invalid test_path"),
+    ("path-type", "invalid test_path"),
+    ("observation-type", "invalid observable"),
+    ("invalid-digest", "invalid source_sha256"),
+    ("unknown-disposition", "unknown disposition"),
+])
+def test_corpus_rejects_invalid_seed(
+    edit: str, message: str, tmp_path: Path,
+) -> None:
+    root = Path(__file__).resolve().parents[3]
+    extracted = bug_registry._extract_repo(root)
+    seed = bug_registry._load_seed()
+    rows = seed["rows"]
+    if edit == "duplicate":
+        rows.append(rows[0])
+    elif edit == "missing":
+        rows.pop()
+    elif edit == "unexpected":
+        rows.append({**rows[0], "id": "changelog:outside-scope:001"})
+    else:
+        _change_evidence(rows[0], edit, tmp_path)
+    assert any(message in reason for reason in bug_registry.corpus_problems(seed, extracted, root))
+
+
+def _change_evidence(row: dict, edit: str, tmp_path: Path) -> None:
+    key, value = {
+        "absolute": ("test_path", str(tmp_path / "outside")),
+        "parent": ("test_path", "tools/stretch/../../AGENTS.md"),
+        "missing-file": ("test_path", "tools/stretch/no-such-test.py"),
+        "path-type": ("test_path", []),
+        "observation-type": ("observable", {"unexpected": "record"}),
+        "invalid-digest": ("source_sha256", "broken"),
+        "unknown-disposition": ("disposition", ["property"]),
+    }[edit]
+    row[key] = value
+
+
+def test_test_path_rejects_a_symlink_outside_the_repo(tmp_path: Path) -> None:
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    outside = tmp_path / "outside.py"
+    outside.touch()
+    (checkout / "link.py").symlink_to(outside)
+    assert not bug_registry._inside_repo(checkout, "link.py")
+
+
 def test_seed_shape_requires_scope_and_row_keys() -> None:
     reasons = bug_registry.seed_problems({"scope": "all-commits", "rows": [{"id": "x"}]})
     assert any("bounded" in reason for reason in reasons)
     assert any("missing" in reason for reason in reasons)
 
 
-def test_saved_disposition_replaces_the_extract_default() -> None:
-    rows = [{"id": "a", "disposition": "unclassified"}]
-    saved = [{"id": "a", "disposition": "existing_test"}]
-    merged = bug_registry._with_seed_dispositions(rows, saved)
-    assert merged[0]["disposition"] == "existing_test"
+def test_check_rejects_a_null_seed(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(bug_registry, "_load_seed", lambda: None)
+    assert bug_registry.main(["--check"]) == 1
+    assert "seed is not an object" in capsys.readouterr().err
+
+
+def test_report_uses_reviewed_disposition(monkeypatch, capsys) -> None:
+    seed = bug_registry._load_seed()
+    first = seed["rows"][0]
+    first["disposition"] = "existing_test"
+    monkeypatch.setattr(bug_registry, "_load_seed", lambda: seed)
+    assert bug_registry.main(["--check"]) == 0
+    report = capsys.readouterr().out
+    assert f"{first['id']}\t{first['class']}\texisting_test" in report
+    assert first["input"] in report
+    assert first["observable"] in report
+    assert first["test_path"] in report
 
 
 def test_repo_root_ignores_inherited_git_dir(monkeypatch, tmp_path: Path) -> None:
