@@ -180,6 +180,15 @@ def test_symlinked_test_evidence_cannot_leave_the_repo(tmp_path: Path) -> None:
     assert "valid local test path" in registry_lint.problems(seed, root)[0]
 
 
+def test_rust_function_requires_test_attribute(tmp_path: Path) -> None:
+    path = tmp_path / "tests.rs"
+    path.write_text("fn test_behavior() {}\n", encoding="utf-8")
+    assert not registry_lint._has_test(tmp_path, path.name, "test_behavior", "existing_test")
+
+    path.write_text('#[test]\n#[ignore = "fixture"]\nfn test_behavior() {}\n', encoding="utf-8")
+    assert registry_lint._has_test(tmp_path, path.name, "test_behavior", "existing_test")
+
+
 def test_existing_test_cannot_be_relabelled_property(tmp_path: Path) -> None:
     row = _test_evidence_row(tmp_path, "property")
     seed = _seed({"behavior": "closed"}, [row])

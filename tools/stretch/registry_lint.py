@@ -206,7 +206,11 @@ def _has_source_test(suffix: str, source: str, selector: str, disposition: str) 
             ) is not None
         )
     patterns = {
-        ".rs": rf"(?m)^[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn {name}\s*\(",
+        ".rs": (
+            rf"(?m)^[ \t]*#\[test\][ \t]*\n"
+            rf"(?:^[ \t]*#\[[^\n]+\][ \t]*\n)*"
+            rf"^[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn {name}\s*\("
+        ),
         ".c": rf"(?m)^[ \t]*(?:[A-Za-z_]\w*[ \t]+)*{name}\s*\([^;)]{{0,400}}\)\s*\{{",
         ".sh": rf"(?m)^[ \t]*(?:function[ \t]+)?{name}[ \t]*\(\s*\)\s*\{{",
     }
