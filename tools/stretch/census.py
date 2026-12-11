@@ -177,13 +177,11 @@ def _build(commit: str) -> dict:
         return _report(commit, entries, read_blob)
 
 
-def _report(
-    commit: str,
+def _scan_entries(
     entries: list[tuple[str, str, str]],
+    by_path: dict,
     read_blob: Callable[[str], bytes],
-) -> dict:
-    by_path = {path: (mode, sha) for mode, sha, path in entries}
-    by_path[""] = (TREE_MODE, "")
+) -> tuple[dict, int, int]:
     buckets = {group: {"files": 0, "lines": 0, "bytes": 0} for group in GROUP_ORDER}
     proptest_files = 0
     fuzz_targets = 0
@@ -196,12 +194,27 @@ def _report(
             proptest_files += 1
         if _is_fuzz_target(path):
             fuzz_targets += 1
-    groups = [{"group": name, **buckets[name]} for name in GROUP_ORDER]
-    by_name = {row["group"]: row["lines"] for row in groups}
+    return buckets, proptest_files, fuzz_targets
+
+
+def _baseline_sha(by_path: dict, commit: str) -> str:
     try:
-        baseline_sha = by_path[BASELINE_PATH][1]
+        return by_path[BASELINE_PATH][1]
     except KeyError as exc:
         raise CensusError(f"{BASELINE_PATH} is not in the tree at {commit}") from exc
+
+
+def _report(
+    commit: str,
+    entries: list[tuple[str, str, str]],
+    read_blob: Callable[[str], bytes],
+) -> dict:
+    by_path = {path: (mode, sha) for mode, sha, path in entries}
+    by_path[""] = (TREE_MODE, "")
+    buckets, proptest_files, fuzz_targets = _scan_entries(entries, by_path, read_blob)
+    groups = [{"group": name, **buckets[name]} for name in GROUP_ORDER]
+    by_name = {row["group"]: row["lines"] for row in groups}
+    baseline_sha = _baseline_sha(by_path, commit)
     return {
         "commit": commit,
         "groups": groups,
