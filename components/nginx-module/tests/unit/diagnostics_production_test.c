@@ -7,6 +7,7 @@
  */
 
 #include "../include/test_common.h"
+#include "../src/ngx_http_markdown_product_version.h"
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -412,9 +413,6 @@ ngx_http_markdown_peer_is_loopback(ngx_http_request_t *r)
 /* Constants needed by diagnostics.c streaming_config formatter */
 #ifndef NGX_HTTP_MARKDOWN_STREAM_FLUSH_MIN_FIXED
 #define NGX_HTTP_MARKDOWN_STREAM_FLUSH_MIN_FIXED  16384
-#endif
-#ifndef NGX_HTTP_MARKDOWN_PRODUCT_VERSION
-#define NGX_HTTP_MARKDOWN_PRODUCT_VERSION "1.0.0-rc.1"
 #endif
 
 #ifndef MARKDOWN_PRUNE_NOISE_ENABLED

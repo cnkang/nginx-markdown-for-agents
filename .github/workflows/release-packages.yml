@@ -132,7 +132,7 @@ env:
   # Projection of components/rust-converter/Cargo.toml.  The version
   # consistency gate and the 0.8.x release gate both fail when this value and
   # the manifest disagree, so a candidate commit bumps them together.
-  RELEASE_VERSION: "1.0.0-rc.1"
+  RELEASE_VERSION: "1.0.0-rc.2"
   # Numeric schema artifact line; shared by the candidate and the final release.
   SCHEMA_RELEASE_VERSION: "1.0.0"
   RUST_TOOLCHAIN: 1.98.1

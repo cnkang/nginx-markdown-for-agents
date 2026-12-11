@@ -2,6 +2,7 @@
 
 > v0.9.4 was published on 2026-11-22. Use release-tag downloads.
 > The project publishes the 1.0.0-rc.1 release candidate as a prerelease.
+> The 1.0.0-rc.2 artifacts will become available after publication.
 > v0.9.3 was the previous release (2026-11-02).
 
 Use the v0.9.4 GitHub Release DEB artifacts as the source for this

@@ -14,6 +14,7 @@ English | [Simplified Chinese](README_zh-CN.md)
 > final planned breaking release before v1.0. Use release-tag downloads.
 
 > The project publishes the 1.0.0-rc.1 release candidate as a prerelease.
+> The 1.0.0-rc.2 artifacts will become available after publication.
 
 > Release publication requires CI build, load, and request evidence for each
 > `verified` compatibility row, bound to the approved release commit and its

@@ -637,8 +637,8 @@ jobs:
         env:
           # The gate name is part of the protected branch required checks.
           # The active release line comes from the caller (AGENTS Rule 13).
-          RELEASE_GATE_EXPECTED_VERSION: "1.0.0-rc.1"
-          RELEASE_LINE: "1.0.0-rc.1"
+          RELEASE_GATE_EXPECTED_VERSION: "1.0.0-rc.2"
+          RELEASE_LINE: "1.0.0-rc.2"
           SCHEMA_RELEASE_VERSION: "1.0.0"
         run: |
           make public-surface-drift-check

@@ -49,7 +49,16 @@ verdict is in
 [1.0.0-rc1-readiness.md](../development/1.0.0-rc1-readiness.md). The 1.0.0
 stable release remains open.
 
-### Current Release Line 1.0.0-rc.1
+### Current Release Line 1.0.0-rc.2
+
+**Status:** Release candidate. Publication pending.
+
+The 1.0.0-rc.2 artifacts will become available after publication.
+The second candidate carries installer and dependency fixes and updated
+release evidence checks. See the
+[RC.2 release notes](../releases/1.0.0-rc.2-release-notes.md).
+
+### Published Release Line 1.0.0-rc.1
 
 **Status:** Release candidate. Published on 2026-12-04. Not a stable release.
 
