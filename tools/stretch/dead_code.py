@@ -317,29 +317,65 @@ def _braced_regions(code: list[str], start_line) -> set[int]:
     for index, line in enumerate(code):
         if start_line(line):
             pending = True
-        start_depth = depth
-        depth += line.count("{") - line.count("}")
-        start_parens = parens
-        parens += line.count("(") - line.count(")")
-        if pending and depth > start_depth:
-            stack.append(start_depth)
-            pending = False
-        elif pending and "{" in line:
-            # Braces balance on this line, so the item ends here.
-            covered.add(index)
-            pending = False
-        elif pending and line.rstrip().endswith(";"):
-            # A bodyless item such as `mod tests;` ends the attribute.
-            pending = False
-        elif pending and start_parens == 0 and line.rstrip().endswith(","):
-            # A field or variant ends the attribute without a body. A comma
-            # inside a multi-line signature has start_parens > 0 and keeps it.
-            pending = False
-        if stack:
-            covered.add(index)
-        while stack and depth <= stack[-1]:
-            stack.pop()
+        depth, parens, pending = _region_step(
+            index, line, depth, parens, pending, stack, covered
+        )
     return covered
+
+
+def _region_step(
+    index: int,
+    line: str,
+    depth: int,
+    parens: int,
+    pending: bool,
+    stack: list[int],
+    covered: set[int],
+) -> tuple[int, int, bool]:
+    start_depth = depth
+    depth += line.count("{") - line.count("}")
+    start_parens = parens
+    parens += line.count("(") - line.count(")")
+    if pending:
+        pending = _keep_pending(
+            index, line, start_depth, depth, start_parens, stack, covered
+        )
+    if stack:
+        covered.add(index)
+    while stack and depth <= stack[-1]:
+        stack.pop()
+    return depth, parens, pending
+
+
+def _keep_pending(
+    index: int,
+    line: str,
+    start_depth: int,
+    depth: int,
+    start_parens: int,
+    stack: list[int],
+    covered: set[int],
+) -> bool:
+    if depth > start_depth:
+        stack.append(start_depth)
+        return False
+    if "{" in line:
+        # Braces balance on this line, so the item ends here.
+        covered.add(index)
+        return False
+    if _attribute_ends(line, start_parens):
+        return False
+    return True
+
+
+def _attribute_ends(line: str, start_parens: int) -> bool:
+    stripped = line.rstrip()
+    if stripped.endswith(";"):
+        # A bodyless item such as `mod tests;` ends the attribute.
+        return True
+    # A field or variant ends the attribute without a body. A comma inside a
+    # multi-line signature has start_parens > 0 and keeps it.
+    return start_parens == 0 and stripped.endswith(",")
 
 
 def _near_marker(raw_lines: list[str], index: int, markers: tuple[str, ...]) -> bool:
@@ -417,19 +453,28 @@ def _skip_literal(text: str, pos: int, quote: str, out: list[str]) -> int:
 def _production_files(root: Path) -> list[Path]:
     found = []
     for base, suffix in ((C_SRC, ".c"), (C_SRC, ".h"), (RUST_SRC, ".rs")):
-        directory = root / base
-        if directory.is_symlink() or not directory.is_dir():
-            continue
-        for path in directory.rglob(f"*{suffix}"):
-            if path.is_symlink() or not path.is_file():
-                continue
-            rel = path.relative_to(root).as_posix()
-            if _is_test_path(rel):
-                continue
-            if not _contained(path, root):
-                continue
-            found.append(path)
+        found.extend(_source_paths(root, base, suffix))
     return sorted(found)
+
+
+def _source_paths(root: Path, base: str, suffix: str) -> list[Path]:
+    directory = root / base
+    if directory.is_symlink() or not directory.is_dir():
+        return []
+    return [
+        path
+        for path in directory.rglob(f"*{suffix}")
+        if _is_source_file(path, root)
+    ]
+
+
+def _is_source_file(path: Path, root: Path) -> bool:
+    if path.is_symlink() or not path.is_file():
+        return False
+    rel = path.relative_to(root).as_posix()
+    if _is_test_path(rel):
+        return False
+    return _contained(path, root)
 
 
 def _contained(path: Path, root: Path) -> bool:
