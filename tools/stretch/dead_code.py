@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""List production C and Rust symbols with no production caller.
-This is a name-based heuristic, not a call graph. Any non-literal mention
-of a name in another production line counts as a caller, and a caller does
-not have to be reachable itself, so the share is only a lower bound on
-dead code. It does not refute any larger deletion.
-The symbol scan reads the working tree and the denominator comes from
-census.py at HEAD, so run it on a clean tree.
+"""List C and Rust symbols with no detected production reference.
 
-A same-file caller outside the definition keeps the symbol. A test
-file, a #[cfg(test)] region, a prototype, the compatibility contract,
-the directive table, and an FFI export do not count as a caller.
-production_lines comes from tools/stretch/census.py.
+This name-based heuristic can miss references and conflate unrelated
+same-name symbols. Candidate lines require semantic review before deletion.
+The CLI checks that the source and contract paths match HEAD before and
+after the working-tree scan. Run it in an idle checkout.
+
+A same-file reference outside the definition keeps the symbol. The scan
+skips test regions and recognized C prototypes when collecting references.
+It excludes unrestricted Rust public functions, recognized FFI exports,
+and designated compatibility and directive names from candidacy.
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -29,7 +27,6 @@ KNOWN_LIVE = "ngx_http_markdown_header_filter"
 C_SRC = "components/nginx-module/src"
 RUST_SRC = "components/rust-converter/src"
 CONTRACT_DIR = "tools/compatibility/contracts"
-CENSUS_TIMEOUT_SECONDS = 120
 
 _ID = r"[A-Za-z_]\w*"
 _NAME_LINE = re.compile(r"^(" + _ID + r")\s*\(", re.ASCII)
@@ -48,8 +45,8 @@ _ONE_LINE = re.compile(
     re.ASCII,
 )
 _RUST_FN = re.compile(
-    r"^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+"
-    r"(" + _ID + r")\s*(?:\(|<)",
+    r"^(?:(?P<public>pub)\s+|pub\([^)]*\)\s+)?"
+    r"(?:async\s+)?(?:unsafe\s+)?fn\s+(?P<name>" + _ID + r")\s*(?:\(|<)",
     re.ASCII,
 )
 _PROTO_LINE = re.compile(
@@ -62,6 +59,7 @@ _PROTO_LINE = re.compile(
 )
 _CHAR_LITERAL = re.compile(r"'(?:\\.[^']{0,8}|[^\\'\n])'")
 _RAW_OPEN = re.compile(r'b?r(#{0,255})"', re.ASCII)
+_BLOCK_DELIMITER = re.compile(r"/\*|\*/")
 _IDENT = re.compile(_ID, re.ASCII)
 _DIRECTIVE = re.compile(r'"(markdown_[a-z0-9_]+)"')
 _EXTERN = re.compile(r'extern\s+"C"\s+fn\s+(' + _ID + r')', re.ASCII)
@@ -75,7 +73,7 @@ class DeadCodeError(Exception):
 
 
 def dead_rows(root: Path, exclusions: set[str] | None = None) -> list[dict]:
-    """Return dead production symbols. Each row has symbol, path, line, lines."""
+    """Return heuristic candidates with symbol, path, line, and line count."""
     root = root.resolve()
     names = exclusions if exclusions is not None else _exclusions(root)
     symbols, uses = _scan(root)
@@ -98,16 +96,15 @@ def dead_rows(root: Path, exclusions: set[str] | None = None) -> list[dict]:
 
 
 def build_report(root: Path, production_lines: int, rows: list[dict] | None = None) -> dict:
-    """Attach the S0 denominator and the lower-bound share."""
+    """Attach the S0 denominator and the candidate line share."""
     found = dead_rows(root) if rows is None else rows
-    unreachable = sum(row["lines"] for row in found)
+    candidate_lines = sum(row["lines"] for row in found)
     if production_lines <= 0:
         raise DeadCodeError("production_lines must be positive")
-    share = unreachable / production_lines
     return {
         "production_lines": production_lines,
-        "unreachable_lines": unreachable,
-        "lower_bound_share": share,
+        "candidate_lines": candidate_lines,
+        "candidate_line_share": candidate_lines / production_lines,
         "known_live_absent": all(row["symbol"] != KNOWN_LIVE for row in found),
         "rows": found,
     }
@@ -126,23 +123,26 @@ def _printable(text: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the census. --check fails when the known-live symbol is listed."""
+    """Print the census and optionally check the known-live symbol."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--check",
         action="store_true",
-        help="fail if the known-live symbol is listed as dead",
+        help="fail if the known-live symbol appears among the candidates",
     )
     args = parser.parse_args(argv)
     try:
-        root = _repo_root()
-        production = _census_production(root)
+        root = census.repo_root()
+        commit = census.head_commit(root)
+        _check_source_snapshot(root, commit)
+        production = census.census_dict(commit)["production_lines"]
         report = build_report(root, production)
-    except DeadCodeError as exc:
+        _check_source_snapshot(root, commit)
+    except (census.CensusError, DeadCodeError, OSError) as exc:
         print(f"dead_code: {_printable(str(exc))}", file=sys.stderr)
         return 1
     if args.check and not report["known_live_absent"]:
-        print(f"dead_code: {KNOWN_LIVE} is on the dead list", file=sys.stderr)
+        print(f"dead_code: {KNOWN_LIVE} is listed as a candidate", file=sys.stderr)
         return 1
     _print_report(report)
     return 0
@@ -150,8 +150,8 @@ def main(argv: list[str] | None = None) -> int:
 
 def _print_report(report: dict) -> None:
     print(f"production_lines {report['production_lines']}")
-    print(f"unreachable_lines {report['unreachable_lines']}")
-    print(f"lower_bound_share {report['lower_bound_share']:.6f}")
+    print(f"candidate_lines {report['candidate_lines']}")
+    print(f"candidate_line_share {report['candidate_line_share']:.6f}")
     print(
         f"{KNOWN_LIVE} "
         + ("absent" if report["known_live_absent"] else "present")
@@ -170,7 +170,7 @@ def _scan(root: Path) -> tuple[list[dict], dict[str, list[tuple[str, int]]]]:
     for path in _production_files(root):
         text = path.read_text(encoding="utf-8", errors="replace")
         rel = path.relative_to(root).as_posix()
-        code = _code_lines(text)
+        code = _code_lines(text, rust=path.suffix == ".rs")
         symbols.extend(_definitions(rel, code, text.splitlines()))
         _collect_uses(rel, code, uses)
     return symbols, uses
@@ -212,9 +212,9 @@ def _definition_at(rel: str, code: list[str], index: int) -> tuple[str | None, i
         if line.endswith(";"):
             return None, 0
         match = _RUST_FN.match(line)
-        if match is None:
+        if match is None or match.group("public") is not None:
             return None, 0
-        return match.group(1), index
+        return match.group("name"), index
     one = _ONE_LINE.match(line)
     if one is not None and not line.endswith(";"):
         return one.group(1), index
@@ -304,7 +304,7 @@ def _test_regions(code: list[str]) -> set[int]:
 
 
 def _test_fn_regions(code: list[str]) -> set[int]:
-    """Line indexes of standalone #[test] fn bodies, built only by --test."""
+    """Line indexes of standalone #[test] function bodies."""
     return _braced_regions(code, lambda line: "#[test]" in line)
 
 
@@ -356,6 +356,9 @@ def _keep_pending(
     stack: list[int],
     covered: set[int],
 ) -> bool:
+    if depth < start_depth:
+        # The attribute belongs to an item in the scope that just closed.
+        return False
     if depth > start_depth:
         stack.append(start_depth)
         return False
@@ -393,26 +396,25 @@ def _near_marker(raw_lines: list[str], index: int, markers: tuple[str, ...]) -> 
     return any(marker in window for marker in markers)
 
 
-def _code_lines(text: str) -> list[str]:
+def _code_lines(text: str, *, rust: bool) -> list[str]:
     """Blank comments and string or char literal contents, keep line count."""
     out: list[str] = []
     pos = 0
     while pos < len(text):
-        pos = _lex_step(text, pos, out)
+        pos = _lex_step(text, pos, out, rust)
     return [line.rstrip() for line in "".join(out).split("\n")]
 
 
-def _lex_step(text: str, pos: int, out: list[str]) -> int:
+def _lex_step(text: str, pos: int, out: list[str], rust: bool) -> int:
     two = text[pos:pos + 2]
     if two == "//":
         end = text.find("\n", pos)
         return len(text) if end < 0 else end
     if two == "/*":
-        end = text.find("*/", pos + 2)
-        end = len(text) if end < 0 else end + 2
-        out.append("\n" * text.count("\n", pos, end))
+        end = _block_comment_end(text, pos + 2, rust)
+        out.append(" " + "\n" * text.count("\n", pos, end))
         return end
-    raw = _RAW_OPEN.match(text, pos)
+    raw = _RAW_OPEN.match(text, pos) if rust else None
     if raw is not None and (pos == 0 or not _is_ident_char(text[pos - 1])):
         return _skip_raw(text, raw, out)
     if text[pos] == '"':
@@ -423,6 +425,18 @@ def _lex_step(text: str, pos: int, out: list[str]) -> int:
         return match.end()
     out.append(text[pos])
     return pos + 1
+
+
+def _block_comment_end(text: str, start: int, rust: bool) -> int:
+    if not rust:
+        end = text.find("*/", start)
+        return len(text) if end < 0 else end + 2
+    depth = 1
+    for delimiter in _BLOCK_DELIMITER.finditer(text, start):
+        depth += 1 if delimiter.group() == "/*" else -1
+        if depth == 0:
+            return delimiter.end()
+    return len(text)
 
 
 def _is_ident_char(char: str) -> bool:
@@ -543,49 +557,15 @@ def _add_contract_value(value: object, found: set[str]) -> None:
             found.add(item)
 
 
-def _census_production(root: Path) -> int:
-    script = root / "tools" / "stretch" / "census.py"
-    try:
-        result = subprocess.run(
-            [sys.executable, str(script)],
-            cwd=root,
-            capture_output=True,
-            check=False,
-            text=True,
-            timeout=CENSUS_TIMEOUT_SECONDS,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise DeadCodeError(
-            f"census.py timed out after {CENSUS_TIMEOUT_SECONDS}s"
-        ) from exc
-    if result.returncode != 0:
-        raise DeadCodeError(result.stderr.strip() or "census.py failed")
-    try:
-        payload = json.loads(result.stdout)
-        value = int(payload["production_lines"])
-    except (KeyError, TypeError, ValueError) as exc:
-        raise DeadCodeError("census.py did not print production_lines") from exc
-    return value
-
-
-def _repo_root() -> Path:
-    start = Path(__file__).resolve().parent
-    try:
-        result = subprocess.run(
-            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-            capture_output=True,
-            check=False,
-            text=True,
-            env=census.git_env(),
-            timeout=census.GIT_TIMEOUT_SECONDS,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise DeadCodeError(
-            f"git rev-parse timed out after {census.GIT_TIMEOUT_SECONDS}s"
-        ) from exc
-    if result.returncode != 0:
-        raise DeadCodeError(result.stderr.strip() or "git rev-parse failed")
-    return Path(result.stdout.removesuffix("\n"))
+def _check_source_snapshot(root: Path, commit: str) -> None:
+    if census.head_commit(root) != commit:
+        raise DeadCodeError("HEAD changed during the census")
+    changes = census._git(
+        root, "status", "--porcelain=v1", "--untracked-files=all",
+        "--ignored=matching", "--", C_SRC, RUST_SRC, CONTRACT_DIR,
+    )
+    if changes:
+        raise DeadCodeError("source and contract paths must match HEAD")
 
 
 if __name__ == "__main__":

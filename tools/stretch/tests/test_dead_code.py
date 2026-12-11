@@ -251,10 +251,12 @@ def test_malformed_contract_is_a_dead_code_error(tmp_path: Path) -> None:
         dead_code.dead_rows(tmp_path)
 
 
-def test_report_has_no_half_deletion_refutation() -> None:
-    report = dead_code.build_report(Path("."), 100, [])
-    assert "refutes_half" not in report
-    assert report["lower_bound_share"] == 0
+def test_report_describes_candidate_line_share() -> None:
+    report = dead_code.build_report(
+        Path("."), 100, [{"symbol": "unused", "lines": 3}]
+    )
+    assert report["candidate_lines"] == 3
+    assert report["candidate_line_share"] == 0.03
 
 
 def test_symlinked_source_file_is_not_scanned(tmp_path: Path) -> None:
@@ -290,13 +292,16 @@ def test_report_escapes_control_characters_in_paths(tmp_path: Path, capsys) -> N
     assert "\\x1b" in output
 
 
-def test_cfg_test_field_does_not_hide_the_next_fn(tmp_path: Path) -> None:
+@pytest.mark.parametrize("comma", ["", ","])
+def test_cfg_test_field_does_not_hide_the_next_fn(
+    tmp_path: Path, comma: str
+) -> None:
     _write(
         tmp_path,
         "components/rust-converter/src/lib.rs",
         "struct S {\n"
         "    #[cfg(test)]\n"
-        "    probe: u32,\n"
+        f"    probe: u32{comma}\n"
         "}\n\n"
         "impl S {\n"
         "    pub fn build() -> u32 { helper() }\n"
@@ -304,6 +309,73 @@ def test_cfg_test_field_does_not_hide_the_next_fn(tmp_path: Path) -> None:
         "fn helper() -> u32 { 1 }\n",
     )
     assert "helper" not in _dead(tmp_path)
+
+
+@pytest.mark.parametrize("separator", [" ", "/* separator */", "/*\nseparator\n*/"])
+def test_c_return_preserves_token_separation(
+    tmp_path: Path, separator: str
+) -> None:
+    _write(
+        tmp_path,
+        "components/nginx-module/src/live.c",
+        "static int helper(void) { return 1; }\n"
+        "static int caller(void) {\n"
+        f"    return{separator}helper();\n"
+        "}\n",
+    )
+    assert "helper" not in _dead(tmp_path)
+
+
+def test_nested_rust_comments_do_not_supply_candidate_references(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/rust-converter/src/lib.rs",
+        "fn only_mentioned_in_comment() {}\n"
+        "fn caller() {\n"
+        "    /* outer /* inner */ only_mentioned_in_comment(); */\n"
+        "}\n",
+    )
+    assert "only_mentioned_in_comment" in _dead(tmp_path)
+
+
+def test_unrestricted_public_rust_fn_is_not_a_candidate(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/rust-converter/src/lib.rs",
+        "pub fn external_api() {}\n"
+        "pub(crate) fn internal_helper() {}\n",
+    )
+    assert _dead(tmp_path) == {"internal_helper"}
+
+
+def test_c_callback_table_keeps_function_but_prototype_does_not(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/nginx-module/src/callback.c",
+        "static void unused(void);\n"
+        "static void unused(void) {}\n"
+        "static void handler(void) {}\n"
+        "static void (*const handlers[])(void) = { handler };\n",
+    )
+    assert _dead(tmp_path) == {"unused"}
+
+
+def test_rust_char_literal_and_macro_reference(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "components/rust-converter/src/lib.rs",
+        "fn helper() {}\n"
+        "fn only_in_tests() {}\n"
+        "#[cfg(test)]\n"
+        "fn tests() {\n"
+        "    let brace = '}';\n"
+        "    only_in_tests();\n"
+        "}\n"
+        "pub fn caller() {\n"
+        "    invoke!(helper);\n"
+        "}\n",
+    )
+    assert _dead(tmp_path) == {"only_in_tests"}
 
 
 def test_multiline_test_signature_stays_a_test_region(tmp_path: Path) -> None:
@@ -321,8 +393,25 @@ def test_multiline_test_signature_stays_a_test_region(tmp_path: Path) -> None:
     assert "helper" in _dead(tmp_path)
 
 
-def test_repo_root_ignores_inherited_git_dir(monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("GIT_DIR", str(tmp_path))
-    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
-    root = dead_code._repo_root()
-    assert (root / "tools/stretch/dead_code.py").is_file()
+@pytest.mark.parametrize(
+    "path",
+    [
+        "components/nginx-module/src/probe.c",
+        "components/rust-converter/src/probe.rs",
+        "tools/compatibility/contracts/probe.json",
+    ],
+)
+def test_source_snapshot_rejects_untracked_scan_inputs(
+    tmp_path: Path, path: str
+) -> None:
+    census._git(tmp_path, "init", "--quiet")
+    census._git(
+        tmp_path, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
+        "commit", "--quiet", "--allow-empty", "--no-gpg-sign", "-m", "Initial commit",
+    )
+    commit = census.head_commit(tmp_path)
+    _write(tmp_path, "unrelated.txt", "ignored by the scan\n")
+    dead_code._check_source_snapshot(tmp_path, commit)
+    _write(tmp_path, path, "untracked scan input\n")
+    with pytest.raises(dead_code.DeadCodeError, match="must match HEAD"):
+        dead_code._check_source_snapshot(tmp_path, commit)
