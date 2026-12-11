@@ -10,7 +10,7 @@ from tools.perf import docker_module_benchmark as benchmark
 
 
 @pytest.fixture
-def docker_stub(monkeypatch):
+def docker_stub(monkeypatch, tmp_path):
     image = {
         "Id": "sha256:" + "a" * 64,
         "RepoDigests": [],
@@ -20,6 +20,7 @@ def docker_stub(monkeypatch):
     stub = Mock(side_effect=[json.dumps([image]), "a" * 64, "{}"])
     monkeypatch.setattr(benchmark, "docker", stub)
     monkeypatch.setattr(benchmark, "scenario", Mock(return_value={"error_rate": 0.0}))
+    monkeypatch.setattr(benchmark, "REPO_ROOT", tmp_path)
     return stub
 
 
@@ -55,6 +56,47 @@ def test_report_preserves_existing_files(
 
     assert result.value.code == 2
     assert existing.read_text(encoding="utf-8") == "keep me"
+
+
+@pytest.mark.parametrize("symlink_parent", [False, True])
+def test_report_stays_inside_checkout(
+    monkeypatch, tmp_path, docker_stub, symlink_parent
+):
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    monkeypatch.setattr(benchmark, "REPO_ROOT", checkout)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    parent = outside
+    if symlink_parent:
+        parent = checkout / "alias"
+        parent.symlink_to(outside, target_is_directory=True)
+    set_options(monkeypatch, parent / "report.json")
+
+    with pytest.raises(SystemExit) as result:
+        benchmark.main()
+
+    assert result.value.code == 2
+    assert not (outside / "report.json").exists()
+    docker_stub.assert_not_called()
+
+
+@pytest.mark.parametrize("outside", [False, True])
+def test_report_refuses_dangling_link(monkeypatch, tmp_path, docker_stub, outside):
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    monkeypatch.setattr(benchmark, "REPO_ROOT", checkout)
+    target = (tmp_path if outside else checkout) / "missing.json"
+    output = checkout / "report.json"
+    output.symlink_to(target)
+    set_options(monkeypatch, output)
+
+    with pytest.raises(SystemExit) as result:
+        benchmark.main()
+
+    assert result.value.code == 2
+    assert output.is_symlink()
+    assert not target.exists()
 
 
 def test_failed_http_request_closes_connection(monkeypatch):

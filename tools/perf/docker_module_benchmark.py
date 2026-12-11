@@ -7,10 +7,16 @@ import hashlib
 import http.client
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import time
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "tools"))
+from lib.path_validation import validate_write_path_within_root  # noqa: E402
 
 
 MODULE = "/etc/nginx/modules/ngx_http_markdown_filter_module.so"
@@ -185,7 +191,10 @@ def main():
     parser.add_argument("--requests", type=int, default=1000)
     parser.add_argument("--concurrency", type=int, default=8)
     parser.add_argument(
-        "--output", required=True, type=Path, help="New JSON report path"
+        "--output",
+        required=True,
+        type=Path,
+        help="New JSON report path within the checkout",
     )
     args = parser.parse_args()
     if (
@@ -193,6 +202,15 @@ def main():
         or not args.concurrency <= args.requests <= 100_000
     ):
         parser.error("require 1–64 concurrent clients and concurrency–100000 requests")
+
+    if args.output.name in {"", ".."}:
+        parser.error("report path must name a file")
+    try:
+        output_directory = validate_write_path_within_root(
+            args.output.parent, REPO_ROOT, purpose="benchmark report directory"
+        )
+    except ValueError as error:
+        parser.error(str(error))
 
     image = json.loads(docker("image", "inspect", "--", args.image))[0]
     image_id = image["Id"]
@@ -238,11 +256,23 @@ def main():
         "scenarios": results,
     }
     serialized = json.dumps(report, indent=2) + "\n"
+    directory_fd = os.open(
+        output_directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    )
     try:
-        with args.output.open("x", encoding="utf-8") as output:
+        # Keep the leaf unresolved so exclusive creation rejects dangling symlinks.
+        report_fd = os.open(
+            args.output.name,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+            0o666,
+            dir_fd=directory_fd,
+        )
+        with os.fdopen(report_fd, "w", encoding="utf-8") as output:
             output.write(serialized)
     except FileExistsError:
         parser.error(f"report path already exists: {args.output}")
+    finally:
+        os.close(directory_fd)
     return int(any(result["error_rate"] for result in results.values()))
 
 
