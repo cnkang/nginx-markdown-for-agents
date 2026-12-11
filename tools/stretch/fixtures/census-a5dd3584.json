@@ -51,15 +51,15 @@
     },
     {
       "group": "perf_meta",
-      "files": 28,
-      "lines": 4662,
-      "bytes": 178261
+      "files": 12,
+      "lines": 4646,
+      "bytes": 168211
     },
     {
       "group": "perf_probe_payloads",
-      "files": 48,
-      "lines": 642369,
-      "bytes": 11326029
+      "files": 64,
+      "lines": 642385,
+      "bytes": 11336079
     },
     {
       "group": "github",
@@ -84,7 +84,7 @@
   "tracked_lines": 1231207,
   "tracked_files": 1738,
   "proptest_files": 28,
-  "fuzz_targets": 15,
+  "fuzz_targets": 14,
   "baseline_092": {
     "git_commit": "712c5300228373677c367e6c0d83ac9d729ff63b",
     "nginx_version": "nginx version: nginx/1.30.4",
