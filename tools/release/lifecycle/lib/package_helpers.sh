@@ -39,13 +39,9 @@ verify_artifact_sha256() {
 # Install tools without forcing the full curl package on AlmaLinux/RHEL images
 # that already ship curl-minimal. Prefer curl-minimal when present.
 install_http_client_rpm() {
-    if rpm -q curl-minimal >/dev/null 2>&1; then
+    if rpm -q curl-minimal >/dev/null 2>&1 || rpm -q curl >/dev/null 2>&1; then
         dnf install -y ca-certificates gnupg2 >/dev/null
-        return 0
-    fi
-    if rpm -q curl >/dev/null 2>&1; then
-        dnf install -y ca-certificates gnupg2 >/dev/null
-        return 0
+        return $?
     fi
     # Prefer curl-minimal on EL9 images to avoid curl/curl-minimal conflicts.
     if dnf install -y curl-minimal ca-certificates gnupg2 >/dev/null 2>&1; then

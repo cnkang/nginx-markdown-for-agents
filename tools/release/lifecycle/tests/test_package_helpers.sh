@@ -146,6 +146,7 @@ fi
 # rpm/dnf so the curl-minimal conflict handling is exercised without an EL host.
 make_fake_rpm_tools() {
     local mode="$1"
+    local dnf_status="${2:-0}"
     mkdir -p "${TMP}/bin"
     cat >"${TMP}/bin/rpm" <<EOF
 #!/usr/bin/env bash
@@ -156,7 +157,7 @@ EOF
 #!/usr/bin/env bash
 printf '%s\n' "\$*" >>"${TMP}/dnf.log"
 if [[ "\$*" == *curl-minimal* && "${mode}" == "none" ]]; then exit 1; fi
-exit 0
+exit ${dnf_status}
 EOF
     chmod +x "${TMP}/bin/rpm" "${TMP}/bin/dnf"
     : >"${TMP}/dnf.log"
@@ -180,6 +181,17 @@ elif ! grep -q "curl-minimal" "${TMP}/dnf.log"; then
 else
     echo "PASS: EL9 host falls back to curl when curl-minimal is unavailable"
 fi
+
+for client in curl-minimal curl; do
+    make_fake_rpm_tools "${client}" 42
+    if PATH="${TMP}/bin:${PATH}" install_http_client_rpm; then
+        fail "install_http_client_rpm hid dnf failure with ${client} present"
+    elif [[ "$?" -ne 42 ]]; then
+        fail "install_http_client_rpm changed the dnf exit status with ${client} present"
+    else
+        echo "PASS: ${client} host reports dependency installation failure"
+    fi
+done
 
 if [[ "${failures}" -ne 0 ]]; then
     echo "test_package_helpers: ${failures} failure(s)" >&2
