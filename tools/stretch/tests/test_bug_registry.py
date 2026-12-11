@@ -119,11 +119,11 @@ def test_escaped_lts_link_is_not_a_test_path() -> None:
     "- The parser rejects a NUL byte.\n- The docs now list the gate.",
     "- The docs now list a different gate.\n- The parser rejects a NUL byte.",
     "- The docs now list the gate.\nThis line adds a detail.\n"
-    "- The parser rejects a NUL byte.",
+    + "- The parser rejects a NUL byte.",
     "- The docs now list the gate.\n  This line adds a detail.\n"
-    "- The parser rejects a NUL byte.",
+    + "- The parser rejects a NUL byte.",
     "- The docs now list the gate.\n\n  This paragraph adds a detail.\n"
-    "- The parser rejects a NUL byte.",
+    + "- The parser rejects a NUL byte.",
 ])
 def test_same_class_source_edits_invalidate_saved_dispositions(bullets: str) -> None:
     original = "- The docs now list the gate.\n- The parser rejects a NUL byte."
