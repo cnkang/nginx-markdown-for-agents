@@ -14,6 +14,8 @@ import time
 
 
 MODULE = "/etc/nginx/modules/ngx_http_markdown_filter_module.so"
+HTML_TYPE = "text/html"
+MARKDOWN_TYPE = "text/markdown"
 HTML = (
     b"<!doctype html><html><head><title>Benchmark</title></head><body>"
     b"<h1>Benchmark fixture</h1>"
@@ -27,7 +29,7 @@ error_log stderr;
 events {{ worker_connections 1024; }}
 http {{
     access_log off;
-    default_type text/html;
+    default_type {html_type};
     client_body_temp_path /tmp/client_temp;
     proxy_temp_path /tmp/proxy_temp;
     fastcgi_temp_path /tmp/fastcgi_temp;
@@ -68,12 +70,12 @@ def request(port, accept, expected):
         elapsed = time.perf_counter() - started
         content_type = response.getheader("Content-Type", "").split(";", 1)[0]
         correct_body = (
-            body == HTML if expected == "text/html" else b"# Benchmark fixture" in body
+            body == HTML if expected == HTML_TYPE else b"# Benchmark fixture" in body
         )
         if response.status == 200 and content_type == expected and correct_body:
             return ttfb, elapsed
     except (OSError, http.client.HTTPException):
-        pass
+        return None
     finally:
         connection.close()
     return None
@@ -90,7 +92,7 @@ def wait_until_ready(port, accept, expected):
 
 def resources(container):
     rss_kib, peak_kib, cpu_usec, memory_peak = map(
-        int, docker("exec", container, "sh", "-c", WORKER_RESOURCES).split()
+        int, docker("exec", "--", container, "sh", "-c", WORKER_RESOURCES).split()
     )
     return {
         "worker_rss_kib": rss_kib,
@@ -135,10 +137,11 @@ def measure(container, port, accept, expected, requests, concurrency):
 
 
 def scenario(image_id, root, enabled, accept, requests, concurrency):
-    expected = "text/markdown" if enabled and accept == "text/markdown" else "text/html"
+    expected = MARKDOWN_TYPE if enabled and accept == MARKDOWN_TYPE else HTML_TYPE
     config = CONFIG.format(
         load_module=f"load_module {MODULE};" if enabled else "",
         filter_directive="markdown_filter on;" if enabled else "",
+        html_type=HTML_TYPE,
     )
     (root / "nginx.conf").write_text(config, encoding="utf-8")
     container = docker(
@@ -156,6 +159,7 @@ def scenario(image_id, root, enabled, accept, requests, concurrency):
         "nginx",
         "--volume",
         f"{root}:/benchmark:ro",
+        "--",
         image_id,
         "-c",
         "/benchmark/nginx.conf",
@@ -163,14 +167,14 @@ def scenario(image_id, root, enabled, accept, requests, concurrency):
         "daemon off;",
     )
     try:
-        port = int(docker("port", container, "8080/tcp").rsplit(":", 1)[1])
+        port = int(docker("port", "--", container, "8080/tcp").rsplit(":", 1)[1])
         return measure(container, port, accept, expected, requests, concurrency)
     except (subprocess.CalledProcessError, RuntimeError) as error:
         raise RuntimeError(
-            f"NGINX benchmark failed: {docker('logs', container)}"
+            f"NGINX benchmark failed: {docker('logs', '--', container)}"
         ) from error
     finally:
-        docker("rm", "--force", container)
+        docker("rm", "--force", "--", container)
 
 
 def main():
@@ -180,7 +184,9 @@ def main():
     )
     parser.add_argument("--requests", type=int, default=1000)
     parser.add_argument("--concurrency", type=int, default=8)
-    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--output", required=True, type=Path, help="New JSON report path"
+    )
     args = parser.parse_args()
     if (
         not 1 <= args.concurrency <= 64
@@ -188,7 +194,7 @@ def main():
     ):
         parser.error("require 1–64 concurrent clients and concurrency–100000 requests")
 
-    image = json.loads(docker("image", "inspect", args.image))[0]
+    image = json.loads(docker("image", "inspect", "--", args.image))[0]
     image_id = image["Id"]
     module_digest = docker(
         "run",
@@ -199,6 +205,7 @@ def main():
         "never",
         "--entrypoint",
         "sha256sum",
+        "--",
         image_id,
         MODULE,
     ).split()[0]
@@ -207,7 +214,7 @@ def main():
         root = Path(temporary).resolve()
         root.chmod(0o755)
         (root / "fixture.html").write_bytes(HTML)
-        for accept in ("text/html", "text/markdown"):
+        for accept in (HTML_TYPE, MARKDOWN_TYPE):
             for enabled in (False, True):
                 label = f"{accept.removeprefix('text/')}_{'on' if enabled else 'off'}"
                 results[label] = scenario(
@@ -230,7 +237,12 @@ def main():
         "concurrency": args.concurrency,
         "scenarios": results,
     }
-    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    serialized = json.dumps(report, indent=2) + "\n"
+    try:
+        with args.output.open("x", encoding="utf-8") as output:
+            output.write(serialized)
+    except FileExistsError:
+        parser.error(f"report path already exists: {args.output}")
     return int(any(result["error_rate"] for result in results.values()))
 
 
