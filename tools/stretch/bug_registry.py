@@ -247,17 +247,28 @@ def _section(changelog: str, version: str) -> str:
 def _bullets(body: str) -> list[str]:
     items: list[str] = []
     current: list[str] = []
+    after_blank = False
     for line in body.splitlines():
         if line.startswith("- "):
             _flush(items, current)
             current = [line[2:].strip()]
+            after_blank = False
             continue
-        if current and line.startswith((" ", "\t")) and line.strip():
-            current.append(line.strip())
+        if not current:
             continue
-        if current and line.strip() == "":
+        text = line.strip()
+        if not text:
+            after_blank = True
+            continue
+        if after_blank and not line.startswith((" ", "\t")):
             _flush(items, current)
             current = []
+            continue
+        if after_blank:
+            current.append("")
+        # Include lazy paragraph continuations that have no leading spaces.
+        current.append(text)
+        after_blank = False
     _flush(items, current)
     return items
 
