@@ -311,6 +311,7 @@ Applies-to codes: **C** = nginx-module/src, **T** = tests/unit, **R** = rust-con
 **Naming and documentation** (C, T, R, S, P)
 - Apply [Rule 26](naming-docs.md) to public contracts and non-obvious logic.
   Check all shared fields and variants, including those crossing the FFI.
+  Check shell argument, output and exit conventions that callers rely on.
   Preserve framework names, units and test divergence notes.
 
 **Repository Hygiene** (all surfaces)
