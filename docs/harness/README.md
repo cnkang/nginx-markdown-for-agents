@@ -14,6 +14,8 @@ Start here, then branch out:
 | Need | Read |
 |------|------|
 | Overall workflow, conflict policy, and escalation rules | [core.md](core.md) |
+| Domain checklists and required verification commands | [checklist.md](rules/checklist.md) |
+| Historical changes to the agent rules | [agent-history.md](agent-history.md) |
 | Canonical machine-readable routing source | [routing-manifest.json](routing-manifest.json) |
 | Human-readable routing summary | [routing-manifest.md](routing-manifest.md) |
 | Risk-pack index | [risk-packs/README.md](risk-packs/README.md) |
@@ -29,7 +31,7 @@ Start here, then branch out:
 ```mermaid
 flowchart TD
     A["Task or spec"] --> B["Spec resolver"]
-    B --> C["Short risk card"]
+    B --> C["Assess risk and define the outcome"]
     C --> D["Routing manifest"]
     D --> E["Primary pack + supporting packs"]
     E --> F["Verification matrix"]

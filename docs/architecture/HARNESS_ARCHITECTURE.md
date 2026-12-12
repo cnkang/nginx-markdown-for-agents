@@ -53,7 +53,7 @@ contract. The project needed a repo-owned harness that could:
 ```mermaid
 flowchart TD
     U["User task or bound spec"] --> R["Spec resolver"]
-    R --> C["Short risk card"]
+    R --> C["Assess risk and define the outcome"]
     C --> M["Routing manifest"]
     M --> P["Primary pack + supporting packs"]
     P --> V["Verification matrix"]

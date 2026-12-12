@@ -28,6 +28,9 @@ Tracked files own the repository contract, not local adapters.
 - `.kiro/steering/*.md`
 
 Missing optional inputs must degrade as `SKIP_NOT_PRESENT`.
+For `WARN_NEEDS_AUTHOR_REVIEW`, record the resolution from the request and
+current evidence. Ask only when missing information affects correctness
+or authorized scope. Pause only dependent work.
 
 ## Maintenance Rules
 
@@ -36,6 +39,11 @@ Missing optional inputs must degrade as `SKIP_NOT_PRESENT`.
 3. Do not duplicate runtime semantics already documented in architecture docs.
 4. Run `make harness-check` for normal harness maintenance.
 5. Run `make harness-check-full` when broader docs/release wiring changes.
+
+For behavior changes, check the affected rules, tools, Make targets and CI
+consumers together. Update only the affected files. Follow
+`docs/harness/core.md` for drift recovery. Include redacted evidence and
+the affected surfaces if escalation is necessary.
 
 
 ## Document Updates

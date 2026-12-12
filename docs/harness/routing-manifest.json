@@ -694,6 +694,9 @@
       "paths": [
         "AGENTS.md",
         "docs/harness/**",
+        "skills/nginx-markdown-harness-maintenance/SKILL.md",
+        "skills/nginx-markdown-harness-maintenance/references/**",
+        "skills/nginx-markdown-harness-maintenance/agents/**",
         ".kiro/steering/**",
         "tools/harness/**",
         "docs/project/recent-git-harness-steering-analysis-*.md",
@@ -922,7 +925,7 @@
         "commit"
       ],
       "blocking": true,
-      "test": null,
+      "test": "tools/harness/tests/test_detect_orphan_comment_close.sh",
       "not_covered": "a closer built by a macro expansion is not judged; the check reads the source text"
     },
     {
@@ -967,7 +970,7 @@
         "ci"
       ],
       "blocking": true,
-      "test": null,
+      "test": "tools/harness/tests/test_detect_ngx_again_call_sites.sh",
       "not_covered": "branches are judged by text; whether a resume restores the right chain is a state-transition question"
     },
     {

@@ -997,6 +997,31 @@ def test_a_check_only_passed_as_an_argument_is_not_invoked() -> None:
     assert sync._is_invoked("tools/harness/detect_pool_free.sh", wiring) is False
 
 
+def test_agent_entrypoint_fits_default_project_instruction_limit() -> None:
+    """Keep the complete repository contract entrypoint available at startup."""
+    assert sync.AGENTS_PATH.stat().st_size <= 32 * 1024
+    checklist = "docs/harness/rules/checklist.md"
+    assert checklist in sync.AGENTS_PATH.read_text(encoding="utf-8")
+    assert (sync.REPO_ROOT / checklist).is_file()
+
+
+def test_skill_changes_reach_router_tests_in_ci() -> None:
+    """Both workflow events and the filtered Make job must cover the skill."""
+    skill = "skills/nginx-markdown-harness-maintenance"
+    workflow = sync._read_workflow_document(sync.GITHUB_WORKFLOWS_DIR / "ci.yml")
+    assert workflow is not None
+    # PyYAML also recognizes an unquoted 'on' as the boolean True.
+    triggers = workflow.get("on", workflow.get(True))
+    assert isinstance(triggers, dict)
+    for event in ("push", "pull_request"):
+        assert f"{skill}/**" in triggers[event]["paths"]
+
+    commands = sync._ci_entry_points([f"{skill}/**"])
+    assert sync._is_invoked(
+        f"{skill}/scripts/test_harness_route.py", sync._ci_lane_wiring(commands)
+    )
+
+
 def test_every_declared_stage_in_the_manifest_is_reachable() -> None:
     """The mapping the repository ships reaches its checks, stage by stage."""
     manifest = json.loads(

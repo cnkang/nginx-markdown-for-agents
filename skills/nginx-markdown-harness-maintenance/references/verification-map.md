@@ -6,7 +6,7 @@ Source of truth:
 Use this map as a fast lookup, then trust the manifest for final values.
 If this file and the manifest disagree, the manifest wins.
 
-## Families
+## Common families
 
 - `harness-sync` (`cheap-blocker`)
   - `make harness-check`
@@ -33,6 +33,15 @@ If this file and the manifest disagree, the manifest wins.
 1. `cheap-blocker`
 2. `focused-semantic`
 3. `umbrella` (only when required by touched surfaces)
+
+For routing changes, run the router tests against the current manifest:
+
+```sh
+python3 -m pytest skills/nginx-markdown-harness-maintenance/scripts/test_harness_route.py
+```
+
+Run `make harness-check` before a broad retry. Repeat checks only for
+new edits, failures or unresolved risks.
 
 ## Sync Note
 

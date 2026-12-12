@@ -7,12 +7,12 @@ semantics. Those stay in canonical docs and in `AGENTS.md`.
 ## Core Loop
 
 1. Bind the current task to a concrete spec when possible.
-2. Emit a short risk card before editing.
+2. Identify risks and define a checkable outcome before editing.
 3. Route through the canonical manifest.
 4. Pick one primary risk pack and any supporting packs.
 5. Build a phased verification matrix before broad edits.
-6. Execute and adapt to new evidence. Retry a stalled approach once, then
-   change the approach or escalate if it still yields no progress.
+6. Verify the result. Change approach when further attempts yield no new
+   evidence. Continue independent work while resolving blockers.
 7. Record bounded reflection and promotion evidence in the user-local state
    carrier, not in repo truth files.
 
@@ -38,7 +38,10 @@ and never required for public repository validation.
 
 ## Preflight Risk Card
 
-The default card stays short:
+Share a risk card for cross-subsystem changes, sensitive behavior or unresolved
+trade-offs. For routine edits, apply the relevant checks without a separate card.
+
+Keep the card short:
 
 - touched area
 - likely primary pack
@@ -46,6 +49,10 @@ The default card stays short:
 - minimum cheap blockers
 - checkable outcome
 - one-sentence risk note
+
+For longer tasks, share progress when a finding changes the plan or the
+user can still influence a decision. Respect any exact output format.
+Tailor shared reports to their audience and omit unrelated internal notes.
 
 Expand to a detailed card only when:
 
@@ -166,7 +173,7 @@ On the first drift trigger:
 
 1. shrink the diff
 2. recompute route and verification
-3. retry once
+3. retry when new evidence supports it, otherwise change approach
 
 If the same approach repeats without new evidence or progress, change approach
 or ask for outside voice. New evidence that supports a different next step is

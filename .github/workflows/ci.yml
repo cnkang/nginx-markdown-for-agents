@@ -6,6 +6,7 @@ on:
     branches: [main, master]
     paths:
       - "AGENTS.md"
+      - "skills/nginx-markdown-harness-maintenance/**"
       - "CHANGELOG.md"
       - "build.sh"
       - "components/**"
@@ -40,6 +41,7 @@ on:
     branches: [main, master]
     paths:
       - "AGENTS.md"
+      - "skills/nginx-markdown-harness-maintenance/**"
       - "CHANGELOG.md"
       - "build.sh"
       - "components/**"
@@ -203,6 +205,7 @@ jobs:
               - 'tools/corpus/**'
             harness_tooling:
               - 'AGENTS.md'
+              - 'skills/nginx-markdown-harness-maintenance/**'
               - 'Makefile'
               - '.gitattributes'
               - 'tools/harness/**'
