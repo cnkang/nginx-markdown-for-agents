@@ -1,5 +1,12 @@
 {
   "scope": "bounded",
+  "p1": "INCONCLUSIVE",
+  "class_status": {
+    "behavior": "open",
+    "compatibility": "open",
+    "lifecycle": "open",
+    "release_tooling": "open"
+  },
   "rows": [
     {
       "id": "changelog:1.0.0-rc.1:001",

@@ -205,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
             print("\n".join(problems), file=sys.stderr)
             return 1
         rows = seed["rows"]
+        if seed.get("p1") == "INCONCLUSIVE":
+            print("p1 INCONCLUSIVE")
     _print_report(rows)
     return 0
 
