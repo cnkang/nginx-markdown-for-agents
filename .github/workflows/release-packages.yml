@@ -2939,6 +2939,7 @@ jobs:
             --env MODULE_SO=/workspace/module-runtime/ngx_http_markdown_filter_module.so \
             --env BENCHMARK_NGINX_VERSION \
             --env RUST_TOOLCHAIN \
+            --env "PERF_EVIDENCE_OWNER=$(id -u):$(id -g)" \
             almalinux@sha256:d2515c769e7b73f95c4fde38c0a505336ff38f14990c0b7253b77060a049a743 \
             bash -se <<'CONTAINER_SCRIPT'
           set -euo pipefail
@@ -3010,7 +3011,11 @@ jobs:
           test -f perf/baselines/module-baseline-092-raw.json
           test -f perf/baselines/module-baseline-092.json
           test -d perf/baselines/module-baseline-092-raw-probes
+          # The atomic finalizer creates a private file under the container UID.
+          # Transfer only that file to the runner without widening its mode.
+          chown --no-dereference -- "${PERF_EVIDENCE_OWNER}" perf/baselines/module-baseline-092.json
           CONTAINER_SCRIPT
+          test -r perf/baselines/module-baseline-092.json
           # Recheck the uploaded short-soak evidence without remeasuring it.
           # Use the runner Python because EL9 system Python lacks tomllib.
           python3 tools/release/gates/validate_soak_qualification.py \
