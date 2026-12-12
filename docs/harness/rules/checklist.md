@@ -308,6 +308,10 @@ Applies-to codes: **C** = nginx-module/src, **T** = tests/unit, **R** = rust-con
   committing docs (`python3 tools/docs/check_writing_style.py --changed`,
   wired as `docs-style-changed` pre-commit hook); do not defer to review [63]
 
+**Naming and documentation** (C, T, R, S, P)
+- Apply [Rule 26](naming-docs.md) to public contracts and non-obvious logic.
+  Preserve framework names, units and test divergence notes.
+
 **Repository Hygiene** (all surfaces)
 - No scratch/temporary files in commits: one-off analysis scripts, PR
   drafts, editor/system junk are forbidden; root-level `*.py`/`*.sh`

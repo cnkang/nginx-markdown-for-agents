@@ -268,7 +268,8 @@ Reassess when the change crosses a new boundary or introduces a new risk.
 20. Coverage: if the change adds or modifies production paths, verify that
     aggregate e2e or unit test coverage does not regress below 80%. The
     threshold for critical paths is 90%. (Rule 25)
-21. Naming and documentation: every new or modified function has a block comment (purpose, parameters, return values). Variables and types use descriptive names. Complex logic has inline comments explaining *why*. (Rule 26)
+21. Use descriptive names. Document public functions and non-obvious helper
+    contracts with C block comments. Explain complex logic inline. (Rule 26)
 22. Markdown output escaping: every new emission site for links, images, or URLs must call the shared escaping helper. No raw string interpolation in Markdown link labels `[...]` or destinations `(...)` / `<...>`. URL values must reject percent-encoded control characters before scheme validation. The module must validate forwarded header values (first-hop extraction, control char rejection, IPv6 bracket validation, fallback to server name). (Rule 27)
 23. Full `ngx_list_part_t` chain iteration: any function iterating `ngx_list_t` must traverse the full `part → part->next` chain, not only the first part. When aggregating flags from multiple headers of the same name, check the aggregated result before branching on per-header flags. (Rule 28)
 24. Flag clearing ordering: flags gating operations must clear **after** the gated operation succeeds, not before. Pattern: `if (flag) { rc = op(); if (rc == NGX_OK) flag = 0; }`. Doc comments must state the clearing contract. (Rule 29)
@@ -355,7 +356,9 @@ Reassess when the change crosses a new boundary or introduces a new risk.
     to borrow without moving. Before writing `if let Some(ref x) = expr`,
     check whether `expr` is a reference — if so, drop the `ref`.
 19. Coverage: if this change adds or modifies production code, verify that `cargo llvm-cov` aggregate coverage does not regress below 80% (90% for critical paths). (Rule 25)
-20. Naming and documentation: every new or modified public function has `///` doc comments (purpose, arguments, returns, safety for unsafe). Internal helpers have `//` comments. Document types and fields. (Rule 26)
+20. Document public functions with `///` comments covering purpose, arguments,
+    returns and safety for unsafe functions. Explain non-obvious helper
+    behavior with `//` comments. Document types and fields. (Rule 26)
 21. Markdown output escaping: every new emission site for links, images, or URLs must call the shared escaping helper. No raw `write!`/`format!` that interpolates unescaped text in Markdown link labels `[...]` or destinations `(...)` / `<...>`. Use `chars()` not `bytes()` for escaping. URL values must reject percent-encoded control characters before scheme validation. (Rule 27)
 22. Residual code integrity: after merge or >500-line change in a single file, verify compilation with `cargo check`, `git diff --check`, and no duplicate adjacent blocks. For >30-line changes, verify the file is not truncated. (Rule 31)
 

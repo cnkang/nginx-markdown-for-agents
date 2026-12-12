@@ -21,11 +21,12 @@ Required:
   `ngx_log_debug8`) follow framework conventions. Do not rename them. For
   `ngx_log_debug0` through `ngx_log_debug8`, the trailing digit indicates the
   argument count, not a version or sequence.
-- Every non-trivial function must have a block comment immediately before its
-  definition describing purpose, parameters, return values, and side effects.
-  For C code use `/* */` block comments per NGINX style.  For Rust use `///`
-  doc comments.  For Python use docstrings.  For shell functions use `#`
-  comment blocks.
+- Document public functions, including parameters, return values, side effects
+  and safety requirements. For internal helpers, document non-obvious contracts,
+  ownership, failure modes or side effects. Omit comments that only restate
+  the signature.
+  Use `/* */` in C, docstrings in Python and `#` blocks in shell.
+  Use `///` for Rust API documentation and `//` for internal notes.
 - Complex or non-obvious logic must have inline comments explaining the
   reasoning. Not restating what the code does, but why it does it and what
   invariants it relies on.

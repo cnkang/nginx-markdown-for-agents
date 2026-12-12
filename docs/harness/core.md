@@ -269,10 +269,8 @@ these naming and documentation principles:
 - **Meaningful names**: functions, variables, types, and constants use descriptive
   names that convey intent. Avoid single-letter names outside of short loop
   counters and well-established NGINX conventions (`r`, `cf`, `ctx`, `cl`).
-- **Function documentation**: every non-trivial function has a block comment
-  describing purpose, parameters, return values, and side effects. Use the
-  language-appropriate format: `/* */` for C (NGINX style), `///` for Rust,
-  docstrings for Python, `#` blocks for shell.
+- **Function documentation**: document public contracts and non-obvious
+  helper behavior. Follow [Rule 26](rules/naming-docs.md) for each language.
 - **Inline comments**: complex or non-obvious logic has comments explaining
   *why*, not *what*. Invariants, trade-offs, and edge-case reasoning get
   documented at the point of use.
