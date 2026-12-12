@@ -1,6 +1,6 @@
 # Roll Back from 1.0.0-rc.2
 
-The 1.0.0-rc.2 artifacts will become available after publication.
+The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
 
 1. Select the saved package for the previous module and matching NGINX ABI.
 2. To downgrade from 1.0.0-rc.2 to 0.9.4, first check the NGINX package

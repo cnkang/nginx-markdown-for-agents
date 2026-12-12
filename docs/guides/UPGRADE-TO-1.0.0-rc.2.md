@@ -1,6 +1,6 @@
 # Upgrade to 1.0.0-rc.2
 
-The 1.0.0-rc.2 artifacts will become available after publication.
+The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
 
 1. Save the current package and back up the NGINX configuration and module
    enablement.

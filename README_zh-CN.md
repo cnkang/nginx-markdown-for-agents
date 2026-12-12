@@ -8,8 +8,7 @@
 > 客户端请求时返回，或者由你决定何时提供。
 
 > 当前版本线：v0.9.4 已于 2026-11-22 正式发布，是最新公开稳定版本。
-> 1.0.0-rc.1 候选版本已作为预发布版本公开。v0.9.4 仍是最新稳定版本。
-> 1.0.0-rc.2 候选版本尚未发布。
+> 项目于 2026-12-14 发布了 1.0.0-rc.2 预发布版本。v0.9.4 仍是最新稳定版本。
 > v0.9.4 是兼容性维护版本，保持 20 个活动指令及其默认值、HTTP 表示、指标、诊断、原因码与 FFI ABI v3 不变。
 > v0.9.2 仍是 v1.0 前最后一次计划内的破坏性版本。安装包可通过 release 标签下载。
 
@@ -273,7 +272,7 @@ curl -sS -D - -o /dev/null \
 | 配置指令 | [配置参考](docs/guides/CONFIGURATION.md) |
 | 部署与运维 | [部署示例](docs/guides/DEPLOYMENT_EXAMPLES.md)、[运维指南](docs/guides/OPERATIONS.md) |
 | 升级或回滚 | [0.9.4 升级](docs/guides/UPGRADE-TO-0.9.4.md)、[0.9.4 回滚](docs/guides/VERSION_ROLLBACK-0.9.4.md)、[0.9.2 迁移](docs/guides/MIGRATION-0.9.2.md) |
-| 准备 1.0.0-rc.1（候选） | [升级](docs/guides/UPGRADE-TO-1.0.0-rc.1.md)、[迁移](docs/guides/MIGRATION-1.0.0-rc.1.md)、[回滚](docs/guides/VERSION_ROLLBACK-1.0.0-rc.1.md) |
+| 准备 1.0.0-rc.2（候选） | [升级](docs/guides/UPGRADE-TO-1.0.0-rc.2.md)、[迁移](docs/guides/MIGRATION-1.0.0-rc.2.md)、[回滚](docs/guides/VERSION_ROLLBACK-1.0.0-rc.2.md) |
 | 了解功能 | [功能索引](docs/features/README.md)、[解压缩](docs/features/DECOMPRESSION.md)、[流式转换](docs/features/STREAMING_COMPATIBILITY.md) |
 | 了解架构 | [架构索引](docs/architecture/README.md)、[系统架构](docs/architecture/SYSTEM_ARCHITECTURE.md) |
 | 验证或贡献 | [测试索引](docs/testing/README.md)、[Harness 索引](docs/harness/README.md) |
