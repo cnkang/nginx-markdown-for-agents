@@ -7,6 +7,7 @@ The current stable compatibility maintenance release is v0.9.4, published
 2026-11-22. Use its signed release assets and checksums for stable installs.
 The project publishes the 1.0.0-rc.1 release candidate as a prerelease.
 Select it only when you explicitly test the prerelease.
+The 1.0.0-rc.2 artifacts will become available after publication.
 
 The compatibility matrix in this guide describes current RC.1 qualification
 and the published v0.9.4 asset inventory. Use only packages present in the

@@ -1312,6 +1312,22 @@ def test_release_gate_runs_candidate_bound_short_soak_before_validation() -> Non
     assert "--env RELEASE_VERSION" in gates["run"]
 
 
+def test_release_gate_uploads_validated_canonical_performance_evidence() -> None:
+    steps = _job_steps(_workflow_data("release-packages.yml"), "release-gate")
+    upload = _step_by_name(steps, "Upload canonical performance evidence")
+    assert steps.index(_step_by_name(steps, "Run release gates")) < steps.index(upload)
+    assert "if" not in upload  # Default to success so stale files are never uploaded.
+    assert upload["with"]["name"] == (
+        "release-performance-${{ github.sha }}-${{ github.run_attempt }}"
+    )
+    assert upload["with"]["path"].splitlines() == [
+        "perf/baselines/module-baseline-092-raw.json",
+        "perf/baselines/module-baseline-092-raw-probes/",
+        "perf/baselines/module-baseline-092.json",
+    ]
+    assert upload["with"]["if-no-files-found"] == "error"
+
+
 def test_release_qualification_reuse_is_sha_bound_and_fails_back_to_long_checks() -> None:
     workflow = _workflow_data("release-packages.yml")
     jobs = workflow["jobs"]

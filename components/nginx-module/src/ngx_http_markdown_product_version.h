@@ -11,7 +11,7 @@
  * legacy value out of the build.
  */
 #ifndef NGX_HTTP_MARKDOWN_PRODUCT_VERSION
-#define NGX_HTTP_MARKDOWN_PRODUCT_VERSION "1.0.0-rc.1"
+#define NGX_HTTP_MARKDOWN_PRODUCT_VERSION "1.0.0-rc.2"
 #endif
 
 #endif /* NGX_HTTP_MARKDOWN_PRODUCT_VERSION_H */

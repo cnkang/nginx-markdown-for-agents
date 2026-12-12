@@ -77,7 +77,7 @@ STYLE_BASE ?= $(shell git merge-base HEAD origin/main 2>/dev/null || git merge-b
 # share one schema snapshot, so this stays on MAJOR.MINOR.PATCH.
 SCHEMA_RELEASE_VERSION ?= 1.0.0
 # Current release line for generated artifacts and evidence paths.
-RELEASE_LINE ?= 1.0.0-rc.1
+RELEASE_LINE ?= 1.0.0-rc.2
 # Directory the local gate reads compatibility records from.  A rehearsal can
 # download its records outside the repository and pass that path here, so the
 # approved candidate commit never changes to carry evidence.
