@@ -205,13 +205,7 @@ def _imports_given(source: str, module: ast.Module, before: int) -> bool:
     symbols = symtable.symtable(source, "<test evidence>", "exec")
     if "given" not in symbols.get_identifiers() or symbols.lookup("given").is_assigned():
         return False
-    imports = [
-        node for node in ast.walk(module) if isinstance(node, (ast.Import, ast.ImportFrom))
-        and any(
-            (alias.asname or alias.name.partition(".")[0]) in {"given", "*"}
-            for alias in node.names
-        )
-    ]
+    imports = [node for node in ast.walk(module) if _may_import_given(node)]
     if len(imports) != 1:
         return False
     entry = imports[0]
@@ -219,6 +213,13 @@ def _imports_given(source: str, module: ast.Module, before: int) -> bool:
         entry in module.body and isinstance(entry, ast.ImportFrom) and entry.level == 0
         and entry.module == "hypothesis" and entry.lineno < before
         and any(alias.name == "given" and alias.asname is None for alias in entry.names)
+    )
+
+
+def _may_import_given(node: ast.AST) -> bool:
+    return isinstance(node, (ast.Import, ast.ImportFrom)) and any(
+        (alias.asname or alias.name.partition(".")[0]) in {"given", "*"}
+        for alias in node.names
     )
 
 
@@ -244,20 +245,20 @@ def _has_proptest(source: str, name: str) -> bool:
     signature = re.compile(
         rf"(?m)^[ \t]*#\[test\]\s*\n[ \t]*fn {name}\s*\(\s*[A-Za-z_]\w*\s+in\b"
     )
-    braces = re.compile(r"[{}]")
-    for macro in re.finditer(r"(?m)^[ \t]*proptest!\s*\{", source):
-        depth = 1
-        found = False
-        start = macro.end()
-        for token in braces.finditer(source, start):
-            if depth == 1 and signature.search(source, start, token.start()):
-                found = True
-            depth += 1 if token.group() == "{" else -1
-            if depth == 0:
-                if found:
-                    return True
-                break
-            start = token.end()
+    macros = re.finditer(r"(?m)^[ \t]*proptest!\s*\{", source)
+    return any(_proptest_contains(source, macro.end(), signature) for macro in macros)
+
+
+def _proptest_contains(source: str, start: int, signature: re.Pattern[str]) -> bool:
+    depth = 1
+    found = False
+    for token in re.compile(r"[{}]").finditer(source, start):
+        if depth == 1 and signature.search(source, start, token.start()):
+            found = True
+        depth += 1 if token.group() == "{" else -1
+        if depth == 0:
+            return found
+        start = token.end()
     return False
 
 
