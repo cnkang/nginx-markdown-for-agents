@@ -42,7 +42,7 @@ _SELECTOR = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _FUNCTION_DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _SHELL_TOKEN = re.compile(
     r"""(?P<heredoc>(?<!<)<<(?P<tabs>-)?[ \t]*(?P<quote>['"]?)"""
-    r"""(?P<delimiter>[\w.-]+)(?P=quote)(?=$|[ \t\n;|&<>]))"""
+    r"""(?P<delimiter>[\w.-]+)(?P=quote)(?=[ \t\n;|&<>]))"""
     r"""|\$'(?:[^'\\]|\\[\s\S])*'|'[^']*'|"(?:[^"\\]|\\[\s\S])*"|`(?:[^`\\]|\\[\s\S])*`"""
     r"""|(?P<invalid>(?<!<)<<(?!<)|['"`])"""
     r"""|\\[\s\S]|(?<![^ \t\n;|&()<>])\#[^\n]*|\n""",
@@ -294,10 +294,16 @@ def _invalid_shell_token(token: re.Match[str], heredoc: re.Match[str] | None) ->
 
 
 def _shell_heredoc_end(source: str, start: int, opener: re.Match[str]) -> int | None:
-    margin = r"\t*" if opener.group("tabs") else ""
-    delimiter = re.escape(opener.group("delimiter"))
-    close = re.compile(rf"(?m)^{margin}{delimiter}$").search(source, start)
-    return close.end() if close else None
+    delimiter = opener.group("delimiter")
+    strip_tabs = bool(opener.group("tabs"))
+    while start <= len(source):
+        newline = source.find("\n", start)
+        end = len(source) if newline < 0 else newline
+        line = source[start:end]
+        if (line.lstrip("\t") if strip_tabs else line) == delimiter:
+            return end
+        start = end + 1
+    return None
 
 
 def _has_proptest(source: str, name: str) -> bool:

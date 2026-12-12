@@ -248,6 +248,11 @@ def test_existing_test_selector_requires_live_source(suffix: str, inert: str, li
     assert registry_lint._has_source_test(suffix, inert + live, "test_behavior", "existing_test")
 
 
+def test_shell_selector_rejects_incomplete_heredoc() -> None:
+    source = "test_behavior() { :; }\ncat <<FIXTURE"
+    assert not registry_lint._has_source_test(".sh", source, "test_behavior", "existing_test")
+
+
 @pytest.mark.parametrize("template", [
     "/* proptest! {{\n{signature}\n}} */",
     "proptest! {{\n}}\n{signature}",
