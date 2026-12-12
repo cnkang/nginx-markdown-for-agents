@@ -1315,7 +1315,17 @@ def test_release_gate_runs_candidate_bound_short_soak_before_validation() -> Non
 def test_release_gate_uploads_validated_canonical_performance_evidence() -> None:
     steps = _job_steps(_workflow_data("release-packages.yml"), "release-gate")
     upload = _step_by_name(steps, "Upload canonical performance evidence")
-    assert steps.index(_step_by_name(steps, "Run release gates")) < steps.index(upload)
+    gates = _step_by_name(steps, "Run release gates")
+    assert steps.index(gates) < steps.index(upload)
+    container, boundary, host = gates["run"].partition("\nCONTAINER_SCRIPT\n")
+    assert boundary
+    assert '--env "PERF_EVIDENCE_OWNER=$(id -u):$(id -g)"' in container
+    handoff = (
+        'chown --no-dereference -- "${PERF_EVIDENCE_OWNER}" '
+        'perf/baselines/module-baseline-092.json'
+    )
+    assert container.index("make release-perf-evidence-blocking") < container.index(handoff)
+    assert "test -r perf/baselines/module-baseline-092.json" in host
     assert "if" not in upload  # Default to success so stale files are never uploaded.
     assert upload["with"]["name"] == (
         "release-performance-${{ github.sha }}-${{ github.run_attempt }}"
