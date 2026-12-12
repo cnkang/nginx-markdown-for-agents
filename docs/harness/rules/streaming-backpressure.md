@@ -209,14 +209,10 @@ Verification:
   and `statuses=OPEN,CONFIRMED`. Do not rely solely on dashboard "top issues"
   summaries, which may include already-closed items.
 
-### Before writing or modifying any code (mandatory pre-output checklist)
+### Before changing code
 
-**Do NOT write code first and fix later. Validate BEFORE every file write/edit.**
-
-For each code change you are about to produce, walk through the applicable
-rules from the checklist above. Do this mentally or explicitly in a thinking
-step, and confirm the output will not violate them. The checklist organizes
-items by file type:
+Apply the [domain checklists](checklist.md) and the relevant checks below.
+Reassess when the change crosses a new boundary or introduces a new risk.
 
 #### C module code (`components/nginx-module/src/`)
 1. No dead stores — every assignment is read before the next write to the same variable. (Rule 16)
@@ -415,7 +411,7 @@ items by file type:
    forms. Never show raw interpolation of untrusted text in link labels or
    destinations. (Rule 27)
 
-**If the change would violate any item, redesign it before writing.** Do not emit code that you know will need a follow-up fix — that wastes time, wastes tokens and review cycles. Redesign keeps the output clean.
+Resolve conflicts with these requirements before implementing the change.
 
 ### During coding
 - Preserve NGINX event-driven semantics, no hidden blocking calls.
@@ -459,7 +455,7 @@ If full suite is too heavy for current scope, run the narrowest relevant target 
   is incomplete.
 
 ## Definition of Done for Agent Changes
-- Apply the pre-output checklist to every file written or modified (no write-first-fix-later).
+- Verify each affected domain against its applicable checklist.
 - Behavior is correct for nominal and edge-case paths.
 - Added/updated regression tests cover the fixed failure mode.
 - Related docs/validators/CI triggers stay consistent.

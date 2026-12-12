@@ -7,6 +7,8 @@ or steering adapter changes are meant to prevent repeated agent mistakes.
 
 - touched files under `AGENTS.md`, `docs/harness/**`, `tools/harness/**`, or
   local Kiro steering adapter files
+- changes to `SKILL.md`, `agents/**` or `references/**` under
+  `skills/nginx-markdown-harness-maintenance/`
 - generated or updated recent-change analysis reports under `docs/project/`
 - keywords like `recent git`, `remediation`, `finding`, `risk pack`,
   `steering`, or `harness rule`
@@ -40,6 +42,7 @@ If routing, report structure, or docs-tooling behavior changed, also run:
 ```bash
 make docs-check
 python3 -m pytest tools/harness/tests/test_check_harness_sync.py
+python3 -m pytest skills/nginx-markdown-harness-maintenance/scripts/test_harness_route.py
 ```
 
 ## Canonical References

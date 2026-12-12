@@ -817,6 +817,7 @@ complexity-check:
 
 test-harness:
 	@echo "=== Harness Detector Unit Tests ==="
+	python3 -m pytest skills/nginx-markdown-harness-maintenance/scripts/test_harness_route.py -q --tb=short
 	PYTHONPATH=tools/ci python3 -m pytest tools/ci/test_validate_required_workflow_contexts.py -q --tb=short
 	PYTHONPATH=tools/ci python3 -m pytest tools/ci/test_pre_push_profile.py -q --tb=short
 	PYTHONPATH=tools/ci python3 -m pytest tools/ci/test_pre_commit_cargo_fmt.py -q --tb=short

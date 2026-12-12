@@ -22,6 +22,7 @@ from harness_route import (
     _parse_status_output,
     _validate_git_ref,
     _verification_plan,
+    main,
     subprocess as _hr_subprocess,
 )
 
@@ -409,6 +410,27 @@ def test_normalize_files_splits_commas_and_normalizes_backslashes() -> None:
     """Verify _normalize_files splits comma-separated entries and converts backslashes to forward slashes."""
     raw = ["a/b.py, c\\d.py", "  e/f.py  "]
     assert _normalize_files(raw) == ["a/b.py", "c/d.py", "e/f.py"]
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    [
+        "SKILL.md",
+        "agents/openai.yaml",
+        "references/truth-surfaces.md",
+        "references/verification-map.md",
+    ],
+)
+def test_skill_guidance_routes_without_hints(relative_path, monkeypatch, capsys):
+    """A change to any skill instruction must produce executable checks."""
+    path = f"skills/nginx-markdown-harness-maintenance/{relative_path}"
+    monkeypatch.setattr(sys, "argv", ["harness_route.py", "--file", path, "--json"])
+
+    assert main() == 0
+    route = json.loads(capsys.readouterr().out)
+    assert "harness-remediation" in {pack["id"] for pack in route["matched_risk_packs"]}
+    commands = {cmd for item in route["verification_plan"] for cmd in item["commands"]}
+    assert {"make harness-check", "make docs-check"} <= commands
 
 
 def test_pack_matches_scores_path_hits_higher_than_keywords() -> None:

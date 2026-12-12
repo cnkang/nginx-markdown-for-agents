@@ -53,7 +53,8 @@ tracked contract instead of inventing one.
 make harness-check
 ```
 
-5. If docs, release-gate wiring, or broader validation changed, run:
+5. Run the full check for broad documentation changes, release-gate wiring
+   or changes to the validation process:
 
 ```bash
 make harness-check-full
@@ -65,6 +66,10 @@ make harness-check-full
 The cheap path is intentional. Do not automatically widen every maintenance
 change into replay scans, history analysis, or release-level checks unless the
 change actually touches those surfaces.
+
+For changes to agent guidance, compare the same tasks at the same reasoning
+effort. Vary one style rule at a time. Check the resulting behavior against
+the task requirements, project conventions and required output format.
 
 ## Adding or Changing a Risk Pack
 
