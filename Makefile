@@ -2218,3 +2218,13 @@ stretch-registry:
 
 test-stretch-registry:
 	python3 -m pytest tools/stretch/tests/test_bug_registry.py -q --tb=short
+
+# Stretch registry lint.
+
+.PHONY: stretch-registry-lint test-stretch-registry-lint
+
+stretch-registry-lint:
+	python3 tools/stretch/registry_lint.py --check
+
+test-stretch-registry-lint:
+	python3 -m pytest tools/stretch/tests/test_registry_lint.py -q --tb=short
