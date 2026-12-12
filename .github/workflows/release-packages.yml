@@ -3024,6 +3024,17 @@ jobs:
           python3 tools/release/gates/validate_release_evidence_manifest.py --mode real
         shell: bash
 
+      - name: Upload canonical performance evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-performance-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            perf/baselines/module-baseline-092-raw.json
+            perf/baselines/module-baseline-092-raw-probes/
+            perf/baselines/module-baseline-092.json
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Create reusable release qualification bundle
         if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && inputs.require_blocking && inputs.final_metadata && inputs.qualification_versions == ''
         env:
