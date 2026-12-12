@@ -13,8 +13,7 @@ English | [Simplified Chinese](README_zh-CN.md)
 > diagnostics, reason codes, and FFI ABI version 3 unchanged. v0.9.2 is the
 > final planned breaking release before v1.0. Use release-tag downloads.
 
-> The project publishes the 1.0.0-rc.1 release candidate as a prerelease.
-> The 1.0.0-rc.2 artifacts will become available after publication.
+> The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
 
 > Release publication requires CI build, load, and request evidence for each
 > `verified` compatibility row, bound to the approved release commit and its
@@ -314,7 +313,7 @@ Use only assets present in a release.
 | Configure directives | [Configuration Reference](docs/guides/CONFIGURATION.md) |
 | Deploy and operate | [Deployment Examples](docs/guides/DEPLOYMENT_EXAMPLES.md), [Operations](docs/guides/OPERATIONS.md) |
 | Upgrade or roll back | [0.9.4 upgrade](docs/guides/UPGRADE-TO-0.9.4.md), [0.9.4 rollback](docs/guides/VERSION_ROLLBACK-0.9.4.md), [0.9.2 migration](docs/guides/MIGRATION-0.9.2.md) |
-| Prepare 1.0.0-rc.1 (candidate) | [Upgrade](docs/guides/UPGRADE-TO-1.0.0-rc.1.md), [Migration](docs/guides/MIGRATION-1.0.0-rc.1.md), [Rollback](docs/guides/VERSION_ROLLBACK-1.0.0-rc.1.md) |
+| Prepare 1.0.0-rc.2 (candidate) | [Upgrade](docs/guides/UPGRADE-TO-1.0.0-rc.2.md), [Migration](docs/guides/MIGRATION-1.0.0-rc.2.md), [Rollback](docs/guides/VERSION_ROLLBACK-1.0.0-rc.2.md) |
 | Understand features | [Features index](docs/features/README.md), [Decompression](docs/features/DECOMPRESSION.md), [Streaming](docs/features/STREAMING_COMPATIBILITY.md) |
 | Understand architecture | [Architecture index](docs/architecture/README.md), [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) |
 | Validate or contribute | [Testing index](docs/testing/README.md), [Harness index](docs/harness/README.md) |

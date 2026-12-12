@@ -33,7 +33,7 @@ harness maintenance.
 
 ### 1.0 Preparation
 
-**Status:** release candidate published. The `1.0.0-rc.1` identity is public
+**Status:** release candidate published. The `1.0.0-rc.2` identity is public
 as a prerelease. Two capabilities landed for the 1.0 line.
 
 - `make compatibility-contract-check` compares a candidate against frozen
@@ -51,9 +51,9 @@ stable release remains open.
 
 ### Current Release Line 1.0.0-rc.2
 
-**Status:** Release candidate. Publication pending.
+**Status:** Release candidate. Published on 2026-12-14. Not a stable release.
 
-The 1.0.0-rc.2 artifacts will become available after publication.
+See the [RC.2 artifacts](https://github.com/cnkang/nginx-markdown-for-agents/releases/tag/v1.0.0-rc.2).
 The second candidate carries installer and dependency fixes and updated
 release evidence checks. See the
 [RC.2 release notes](../releases/1.0.0-rc.2-release-notes.md).
@@ -293,7 +293,7 @@ See [DEPLOYMENT_EXAMPLES.md](../guides/DEPLOYMENT_EXAMPLES.md) for configuration
 The 0.9.x line is the latest stable line. The current stable release is 0.9.4,
 dated 2026-11-22. It is a compatibility maintenance release. It keeps the
 0.9.2 contracts. 0.9.3 was the previous release (2026-11-02). The project
-released v0.9.2 on 2026-10-08. The latest published release is the 1.0.0-rc.1
+released v0.9.2 on 2026-10-08. The latest published release is the 1.0.0-rc.2
 prerelease.
 
 0.9.2 is a breaking surface-freeze release built on the 0.9.1

@@ -5,11 +5,10 @@
 
 The current stable compatibility maintenance release is v0.9.4, published
 2026-11-22. Use its signed release assets and checksums for stable installs.
-The project publishes the 1.0.0-rc.1 release candidate as a prerelease.
+The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
 Select it only when you explicitly test the prerelease.
-The 1.0.0-rc.2 artifacts will become available after publication.
 
-The compatibility matrix in this guide describes current RC.1 qualification
+The compatibility matrix in this guide describes RC.2 qualification
 and the published v0.9.4 asset inventory. Use only packages present in the
 v0.9.4 release for a stable install. The 1.30.8 and 1.31.10 packages are not
 in v0.9.4.
@@ -107,15 +106,13 @@ commands before it performs any privileged operation.
 
 ---
 
-## 2.1 Prerelease candidate: 1.0.0-rc.1
+## 2.1 Prerelease candidate: 1.0.0-rc.2
 
-`v1.0.0-rc.1` is a published prerelease for staging and compatibility testing.
+`v1.0.0-rc.2` is a published prerelease for staging and compatibility testing.
 It is not the production recommendation. `v0.9.4` remains that.
 
-The published RC.1 installer asset cannot select a prerelease tag: it carries
-the stable-only tag check and stops with a version error. Use the package path
-below, which this cycle verified on Debian 12 with nginx.org NGINX 1.30.7 on
-arm64.
+The RC.1 installer rejected prerelease tags. For RC.2, the example below
+uses the Debian 12 arm64 package for nginx.org NGINX 1.30.7.
 
 ```bash
 set -euo pipefail
@@ -124,8 +121,8 @@ set -euo pipefail
 nginx -v
 
 # 2. Download the module package for exactly that NGINX version, plus the
-#    signed checksums, from the v1.0.0-rc.1 release.
-VERSION=1.0.0-rc.1
+#    signed checksums, from the v1.0.0-rc.2 release.
+VERSION=1.0.0-rc.2
 NGINX_VERSION=1.30.7
 ARCH=arm64            # use amd64 on x86_64
 PKG="nginx-module-markdown-for-agents_${VERSION}_nginx-${NGINX_VERSION}_${ARCH}.deb"
@@ -180,13 +177,9 @@ install the `0.9.4` package for the same NGINX version and restart NGINX.
 A reload keeps the module binary that the master already loaded, so it does
 not restore the earlier module.
 
-Do not use the published RC.1 installer for this release, and do not build
-one from a branch that carries only the prerelease-tag fix. Two defects block
-the normal path: the tag validation rejects prerelease tags, and asset
-matching fails with an argument-list error on the RC.1 payload. Both need
-fixes and a verified end-to-end run before the project recommends the
-installer.
-Until then, use the package path above.
+Use the package path above for RC.2 staging. The RC.1 installer rejected
+prerelease tags, and its asset lookup could exceed the argument size limit.
+RC.2 fixes both issues. Verify the signed release checksums before installation.
 
 ---
 
