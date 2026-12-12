@@ -345,7 +345,7 @@ def _load_seed() -> object:
         raise RegistryError(f"missing seed {path}")
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         raise RegistryError(f"cannot read seed {path}: {exc}") from exc
 
 

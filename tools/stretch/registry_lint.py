@@ -9,7 +9,11 @@ Closure evidence carries the disposition as its kind and a rationale that
 connects it to the row. A test selector names the relevant function in the
 row's test_path. A counterexample artifact is JSON with the row ID, source
 SHA-256, input, and actual observation. Selector checks recognize the
-repository's common test forms. Reviewers must assess the claimed coverage.
+repository's common unit-test forms, including module-level Python tests.
+Rust E2E scenario callbacks require a runner-aware selector and are outside
+this check. A non-behavior disposition
+requires a matching classification in the immutable source corpus.
+Reviewers must assess the claimed coverage.
 """
 
 from __future__ import annotations
@@ -18,10 +22,12 @@ import argparse
 import ast
 import json
 import re
+import symtable
 import sys
 from pathlib import Path
 
 import bug_registry
+import dead_code
 
 
 CLOSED = {
@@ -148,7 +154,7 @@ def _has_counterexample(root: Path, row: dict, raw: object) -> bool:
         return False
     try:
         artifact = json.loads((root / raw).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return False
     return (
         isinstance(artifact, dict)
@@ -169,7 +175,7 @@ def _has_test(root: Path, raw: object, selector: object, disposition: str) -> bo
         source = path.read_text(encoding="utf-8")
         if path.suffix == ".py":
             return _has_python_test(source, selector, disposition)
-    except (OSError, ValueError, SyntaxError):
+    except (OSError, ValueError, SyntaxError, RecursionError):
         return False
     return _has_source_test(path.suffix, source, selector, disposition)
 
@@ -177,34 +183,51 @@ def _has_test(root: Path, raw: object, selector: object, disposition: str) -> bo
 def _has_python_test(source: str, selector: str, disposition: str) -> bool:
     if not selector.startswith("test_"):
         return False
-    for node in ast.walk(ast.parse(source)):
+    module = ast.parse(source)
+    for node in module.body:
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name != selector:
             continue
         if disposition == "existing_test":
             return True
-        if any(_is_given(decorator) for decorator in node.decorator_list):
+        given = any(_is_given(decorator) for decorator in node.decorator_list)
+        if given and _imports_given(source, module, node.lineno):
             return True
     return False
 
 
 def _is_given(decorator: ast.expr) -> bool:
     callee = decorator.func if isinstance(decorator, ast.Call) else decorator
-    if isinstance(callee, ast.Name):
-        return callee.id == "given"
-    return isinstance(callee, ast.Attribute) and callee.attr == "given"
+    return isinstance(callee, ast.Name) and callee.id == "given"
+
+
+def _imports_given(source: str, module: ast.Module, before: int) -> bool:
+    """Recognize an unaliased, unshadowed module-level Hypothesis import."""
+    symbols = symtable.symtable(source, "<test evidence>", "exec")
+    if "given" not in symbols.get_identifiers() or symbols.lookup("given").is_assigned():
+        return False
+    imports = [
+        node for node in ast.walk(module) if isinstance(node, (ast.Import, ast.ImportFrom))
+        and any(
+            (alias.asname or alias.name.partition(".")[0]) in {"given", "*"}
+            for alias in node.names
+        )
+    ]
+    if len(imports) != 1:
+        return False
+    entry = imports[0]
+    return (
+        entry in module.body and isinstance(entry, ast.ImportFrom) and entry.level == 0
+        and entry.module == "hypothesis" and entry.lineno < before
+        and any(alias.name == "given" and alias.asname is None for alias in entry.names)
+    )
 
 
 def _has_source_test(suffix: str, source: str, selector: str, disposition: str) -> bool:
     name = re.escape(selector)
+    if suffix == ".rs":
+        source = "\n".join(dead_code._code_lines(source, rust=True))
     if disposition == "property":
-        # Proptest function signatures start with a parameter and its strategy.
-        return (
-            suffix == ".rs"
-            and re.search(r"\bproptest!\s*\{", source) is not None
-            and re.search(
-                rf"(?m)^[ \t]*fn {name}\s*\(\s*[A-Za-z_]\w*\s+in\b", source,
-            ) is not None
-        )
+        return suffix == ".rs" and _has_proptest(source, name)
     patterns = {
         ".rs": (
             rf"(?m)^[ \t]*#\[test\][ \t]*\n"
@@ -215,6 +238,27 @@ def _has_source_test(suffix: str, source: str, selector: str, disposition: str) 
         ".sh": rf"(?m)^[ \t]*(?:function[ \t]+)?{name}[ \t]*\(\s*\)\s*\{{",
     }
     return suffix in patterns and re.search(patterns[suffix], source) is not None
+
+
+def _has_proptest(source: str, name: str) -> bool:
+    signature = re.compile(
+        rf"(?m)^[ \t]*#\[test\]\s*\n[ \t]*fn {name}\s*\(\s*[A-Za-z_]\w*\s+in\b"
+    )
+    braces = re.compile(r"[{}]")
+    for macro in re.finditer(r"(?m)^[ \t]*proptest!\s*\{", source):
+        depth = 1
+        found = False
+        start = macro.end()
+        for token in braces.finditer(source, start):
+            if depth == 1 and signature.search(source, start, token.start()):
+                found = True
+            depth += 1 if token.group() == "{" else -1
+            if depth == 0:
+                if found:
+                    return True
+                break
+            start = token.end()
+    return False
 
 
 if __name__ == "__main__":

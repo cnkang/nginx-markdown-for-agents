@@ -80,15 +80,18 @@ def test_all_commits_scope_fails(tmp_path: Path) -> None:
     assert any("bounded" in reason for reason in registry_lint.problems(seed, tmp_path))
 
 
-def test_repo_seed_passes_with_no_closed_class(capsys) -> None:
+def test_repo_seed_reports_its_recorded_status(capsys) -> None:
     seed = bug_registry._load_seed()
     assert registry_lint.problems(seed, bug_registry._repo_root()) == []
-    assert registry_lint.closed_classes(seed) == []
     assert registry_lint.main(["--check"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert "registry_integrity PASS" in lines
-    assert "stretch_completion INCONCLUSIVE" in lines
-    assert "closed 0" in lines
+    assert f"stretch_completion {seed['p1']}" in lines
+    closed = sorted(name for name, state in seed["class_status"].items() if state == "closed")
+    assert f"closed {len(closed)}" in lines
+    assert [line for line in lines if line.startswith("class ")] == [
+        f"class {name} closed" for name in closed
+    ]
 
 
 def test_row_class_missing_from_status_fails(tmp_path: Path) -> None:
@@ -118,7 +121,11 @@ def test_cli_rejects_corpus_identity_changes(monkeypatch, capsys, mutation: str)
     if mutation == "missing row":
         rows.pop()
     elif mutation == "unexpected row":
-        rows.append({**rows[0], "id": "extra"})
+        extra = {**rows[0], "id": "extra", "disposition": "unclassified"}
+        extra.pop("evidence", None)
+        rows.append(extra)
+        seed["class_status"][extra["class"]] = "open"
+        seed["p1"] = "PARTIAL"
     elif mutation == "duplicate row":
         rows.append(rows[0])
     else:
@@ -194,10 +201,37 @@ def test_existing_test_cannot_be_relabelled_property(tmp_path: Path) -> None:
     seed = _seed({"behavior": "closed"}, [row])
     assert "existing test selector" in registry_lint.problems(seed, tmp_path)[0]
     (tmp_path / row["test_path"]).write_text(
+        "from hypothesis import given\nfrom hypothesis.strategies import integers\n"
         "@given(integers())\ndef test_behavior(value):\n    assert value == value\n",
         encoding="utf-8",
     )
     assert registry_lint.problems(seed, tmp_path) == []
+
+
+def test_nested_python_helper_is_not_a_test() -> None:
+    source = "def helper():\n    def test_behavior():\n        pass\n"
+    assert not registry_lint._has_python_test(source, "test_behavior", "existing_test")
+
+
+@pytest.mark.parametrize("prelude", [
+    "from elsewhere import given",
+    "from hypothesis import given\ngiven = helper",
+    "from hypothesis import given\nif enabled:\n    from elsewhere import given",
+])
+def test_unrelated_or_shadowed_given_is_not_property_evidence(prelude: str) -> None:
+    source = f"{prelude}\n@given(integers())\ndef test_behavior(value):\n    pass\n"
+    assert not registry_lint._has_python_test(source, "test_behavior", "property")
+
+
+@pytest.mark.parametrize("template", [
+    "/* proptest! {{\n{signature}\n}} */",
+    "proptest! {{\n}}\n{signature}",
+    "proptest! {{\n{{\n{signature}\n}}\n}}",
+    "proptest! {{\n{signature}",
+])
+def test_rust_property_requires_live_signature_in_macro(template: str) -> None:
+    source = template.format(signature="#[test]\nfn prop_behavior(value in any::<bool>()) {}")
+    assert not registry_lint._has_source_test(".rs", source, "prop_behavior", "property")
 
 
 def test_actual_rust_property_selector_is_recognized() -> None:
@@ -246,6 +280,24 @@ def test_malformed_seed_is_reported(tmp_path: Path, monkeypatch, capsys) -> None
     monkeypatch.setattr(bug_registry, "SEED_NAME", str(seed))
     assert registry_lint.main(["--check"]) == 1
     assert "cannot read seed" in capsys.readouterr().err
+
+
+def test_recursion_errors_at_parsing_boundaries(tmp_path: Path, monkeypatch, capsys) -> None:
+    seed = tmp_path / "registry_seed.json"
+    seed.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(bug_registry, "SEED_NAME", str(seed))
+
+    def exceeds_nesting(*args, **kwargs):
+        raise RecursionError("parser nesting limit")
+
+    monkeypatch.setattr(registry_lint.json, "loads", exceeds_nesting)
+    assert registry_lint.main(["--check"]) == 1
+    assert "cannot read seed" in capsys.readouterr().err
+    assert not registry_lint._has_counterexample(tmp_path, {}, seed.name)
+    path = tmp_path / "test_behavior.py"
+    path.write_text("def test_behavior(): pass\n", encoding="utf-8")
+    monkeypatch.setattr(registry_lint.ast, "parse", exceeds_nesting)
+    assert not registry_lint._has_test(tmp_path, path.name, "test_behavior", "existing_test")
 
 
 def test_seed_must_be_an_object(tmp_path: Path) -> None:
