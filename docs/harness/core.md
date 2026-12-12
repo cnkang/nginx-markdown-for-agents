@@ -274,8 +274,8 @@ these naming and documentation principles:
 - **Inline comments**: complex or non-obvious logic has comments explaining
   *why*, not *what*. Invariants, trade-offs, and edge-case reasoning get
   documented at the point of use.
-- **Type documentation**: struct and enum definitions include comments describing
-  the purpose of the type and the meaning of each field or variant.
+- **Type documentation**: document shared and FFI types in full. Explain
+  private type invariants and any fields or variants with unclear semantics.
 - **Framework conventions preserved**: NGINX numbered macros (`ngx_log_debug0`
   through `ngx_log_debug8`) are framework conventions where the trailing digit
   indicates argument count. These must stay unrenamed.

@@ -358,7 +358,8 @@ Reassess when the change crosses a new boundary or introduces a new risk.
 19. Coverage: if this change adds or modifies production code, verify that `cargo llvm-cov` aggregate coverage does not regress below 80% (90% for critical paths). (Rule 25)
 20. Document public functions with `///` comments covering purpose, arguments,
     returns and safety for unsafe functions. Explain non-obvious helper
-    behavior with `//` comments. Document types and fields. (Rule 26)
+    behavior with `//` comments. Document shared types and fields in full
+    and explain private type invariants. (Rule 26)
 21. Markdown output escaping: every new emission site for links, images, or URLs must call the shared escaping helper. No raw `write!`/`format!` that interpolates unescaped text in Markdown link labels `[...]` or destinations `(...)` / `<...>`. Use `chars()` not `bytes()` for escaping. URL values must reject percent-encoded control characters before scheme validation. (Rule 27)
 22. Residual code integrity: after merge or >500-line change in a single file, verify compilation with `cargo check`, `git diff --check`, and no duplicate adjacent blocks. For >30-line changes, verify the file is not truncated. (Rule 31)
 

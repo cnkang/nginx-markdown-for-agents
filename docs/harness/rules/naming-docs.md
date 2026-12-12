@@ -33,9 +33,9 @@ Required:
 - When a test reimplements production logic (because the production function
   cannot link), the test must document the divergence risk and the
   semantic contract it mirrors.
-- Struct and enum type definitions must have a comment describing the purpose
-  of the type and the meaning of each field/variant, especially for types
-  that cross language or module boundaries (FFI structs, shared config types).
+- Document the purpose of shared and FFI types and the meaning of every
+  field or variant. For private types, explain invariants and any unclear
+  units, ownership or valid states.
 - Shell scripts must document each function with a comment block stating
   purpose, arguments, output, and exit behavior. The script must extract
   repeated string constants into `readonly` variables with descriptive names.
