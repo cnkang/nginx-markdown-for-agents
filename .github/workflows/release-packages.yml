@@ -3005,20 +3005,19 @@ jobs:
           # evidence when it is present.
           EVIDENCE_GATE_BENCHMARK_REPORT=perf/baselines/module-baseline-092-raw.json \
             make release-perf-evidence-blocking BASELINE_VERSION=092
-          # Recheck the candidate-bound evidence already measured and uploaded
-          # by the short-soak step. Do not run another 30-minute measurement
-          # or replace the record used by the uploaded evidence artifact.
-          python3 tools/release/gates/validate_soak_qualification.py \
-            --mode verify \
-            --candidate-sha "${CANDIDATE_SHA}" \
-            --manifest "artifacts/release/${RELEASE_VERSION}/short-soak-scenario-manifest.json" \
-            --record-input "artifacts/release/${RELEASE_VERSION}/soak-qualification-record.json"
           # Fail loudly if any candidate artifact did not materialize: the
           # blocking gates above consume these files downstream.
           test -f perf/baselines/module-baseline-092-raw.json
           test -f perf/baselines/module-baseline-092.json
           test -d perf/baselines/module-baseline-092-raw-probes
           CONTAINER_SCRIPT
+          # Recheck the uploaded short-soak evidence without remeasuring it.
+          # Use the runner Python because EL9 system Python lacks tomllib.
+          python3 tools/release/gates/validate_soak_qualification.py \
+            --mode verify \
+            --git-head \
+            --manifest "artifacts/release/${RELEASE_VERSION}/short-soak-scenario-manifest.json" \
+            --record-input "artifacts/release/${RELEASE_VERSION}/soak-qualification-record.json"
           python3 tools/release/gates/generate_release_gate_manifests.py \
             --phase final \
             --candidate-sha "$(git -c safe.directory="${GITHUB_WORKSPACE}" rev-parse HEAD)"

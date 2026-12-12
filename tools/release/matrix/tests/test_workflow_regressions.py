@@ -1288,11 +1288,18 @@ def test_release_gate_runs_candidate_bound_short_soak_before_validation() -> Non
         "build/soak-runtime",
     ):
         assert path in upload["with"]["path"]
-    assert "validate_soak_qualification.py" in gates["run"]
-    soak_command = gates["run"].split("validate_soak_qualification.py", 1)[1]
-    soak_command = soak_command.split("CONTAINER_SCRIPT", 1)[0]
+    container_checks, container_end, host_checks = gates["run"].partition(
+        "\nCONTAINER_SCRIPT\n"
+    )
+    assert container_end
+    assert "validate_soak_qualification.py" not in container_checks
+    _, validator, soak_command = host_checks.partition(
+        "python3 tools/release/gates/validate_soak_qualification.py"
+    )
+    assert validator
+    soak_command = soak_command.split("\npython3 ", 1)[0]
     assert "--mode verify" in soak_command
-    assert '--candidate-sha "${CANDIDATE_SHA}"' in soak_command
+    assert "--git-head" in soak_command
     assert "--mode real" not in soak_command
     assert (
         '--manifest "artifacts/release/${RELEASE_VERSION}/'
