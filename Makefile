@@ -1813,12 +1813,13 @@ test-rust-fuzz-qualification:
 # FIXTURE mode: make test-e2e-rust-soak FIXTURE=path/to/fixture.json
 # Real mode defaults to the converter package version. SOAK_MANIFEST and
 # SOAK_RECORD override those paths when the caller just generated them.
+test-e2e-rust-soak: SOAK_PYTHON ?= python3
 test-e2e-rust-soak:
 	@echo "=== Soak Qualification Check ==="
 	@if [ -n "$(FIXTURE)" ]; then \
-		python3 tools/release/gates/validate_soak_qualification.py --mode fixture --manifest tests/fixtures/release/soak-qualification-manifest.json --record-input "$(FIXTURE)"; \
+		"$(SOAK_PYTHON)" tools/release/gates/validate_soak_qualification.py --mode fixture --manifest tests/fixtures/release/soak-qualification-manifest.json --record-input "$(FIXTURE)"; \
 	else \
-		python3 tools/release/gates/validate_soak_qualification.py --mode real \
+		"$(SOAK_PYTHON)" tools/release/gates/validate_soak_qualification.py --mode real \
 			$(if $(SOAK_MANIFEST),--manifest "$(SOAK_MANIFEST)") \
 			$(if $(SOAK_RECORD),--record "$(SOAK_RECORD)"); \
 	fi
