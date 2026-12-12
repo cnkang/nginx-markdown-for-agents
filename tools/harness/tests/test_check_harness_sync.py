@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from tools.harness import check_harness_sync as sync
+from tools.lib.path_validation import validate_read_path
 
 
 def test_collect_results_skips_missing_kiro(tmp_path, monkeypatch):
@@ -999,9 +1000,10 @@ def test_a_check_only_passed_as_an_argument_is_not_invoked() -> None:
 
 def test_agent_entrypoint_fits_default_project_instruction_limit() -> None:
     """Keep the complete repository contract entrypoint available at startup."""
-    assert sync.AGENTS_PATH.stat().st_size <= 32 * 1024
+    guide = validate_read_path(sync.AGENTS_PATH, purpose="agent instructions")
+    assert guide.stat().st_size <= 32 * 1024
     checklist = "docs/harness/rules/checklist.md"
-    assert checklist in sync.AGENTS_PATH.read_text(encoding="utf-8")
+    assert checklist in guide.read_text(encoding="utf-8")
     assert (sync.REPO_ROOT / checklist).is_file()
 
 
