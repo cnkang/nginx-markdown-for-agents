@@ -223,6 +223,31 @@ def test_unrelated_or_shadowed_given_is_not_property_evidence(prelude: str) -> N
     assert not registry_lint._has_python_test(source, "test_behavior", "property")
 
 
+@pytest.mark.parametrize("rebind", [
+    "def test_behavior(): pass",
+    "test_behavior = ordinary_test",
+    "from elsewhere import test_behavior",
+])
+def test_property_selector_rejects_replaced_definition(rebind: str) -> None:
+    source = (
+        "from hypothesis import given\n"
+        "@given(integers())\ndef test_behavior(value): pass\n"
+        f"{rebind}\n"
+    )
+    assert not registry_lint._has_python_test(source, "test_behavior", "property")
+
+
+@pytest.mark.parametrize(("suffix", "inert", "live"), [
+    (".c", "/*\nvoid test_behavior(void) {}\n*/\n", "void test_behavior(void) {}\n"),
+    (".sh", "cat <<'FIXTURE'\ntest_behavior() { :; }\nFIXTURE\n", "test_behavior() { :; }\n"),
+    (".sh", "text='\ntest_behavior() { :; }\n'\n", "test_behavior() { :; }\n"),
+    (".sh", "cat <<-FIXTURE\n\ttest_behavior() { :; }\n\tFIXTURE\n", "test_behavior() { :; }\n"),
+])
+def test_existing_test_selector_requires_live_source(suffix: str, inert: str, live: str) -> None:
+    assert not registry_lint._has_source_test(suffix, inert, "test_behavior", "existing_test")
+    assert registry_lint._has_source_test(suffix, inert + live, "test_behavior", "existing_test")
+
+
 @pytest.mark.parametrize("template", [
     "/* proptest! {{\n{signature}\n}} */",
     "proptest! {{\n}}\n{signature}",

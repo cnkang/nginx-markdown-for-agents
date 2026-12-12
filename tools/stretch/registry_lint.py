@@ -39,6 +39,14 @@ CLOSED = {
 OPEN_ROW = {"unclassified", "gap"}
 P1_STATUSES = {"INCONCLUSIVE", "PARTIAL", "COMPLETE"}
 _SELECTOR = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_FUNCTION_DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
+_SHELL_TOKEN = re.compile(
+    r"""(?P<heredoc>(?<!<)<<(?P<tabs>-)?[ \t]*(?P<quote>['"]?)"""
+    r"""(?P<delimiter>[\w.-]+)(?P=quote)(?=$|[ \t\n;|&<>]))"""
+    r"""|\$'(?:[^'\\]|\\[\s\S])*'|'[^']*'|"(?:[^"\\]|\\[\s\S])*"|`(?:[^`\\]|\\[\s\S])*`"""
+    r"""|(?P<invalid>(?<!<)<<(?!<)|['"`])"""
+    r"""|\\[\s\S]|(?<![^ \t\n;|&()<>])\#[^\n]*|\n""",
+)
 
 
 def problems(seed: object, root: Path) -> list[str]:
@@ -184,15 +192,26 @@ def _has_python_test(source: str, selector: str, disposition: str) -> bool:
     if not selector.startswith("test_"):
         return False
     module = ast.parse(source)
-    for node in module.body:
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name != selector:
-            continue
-        if disposition == "existing_test":
-            return True
-        given = any(_is_given(decorator) for decorator in node.decorator_list)
-        if given and _imports_given(source, module, node.lineno):
-            return True
-    return False
+    bindings = [node for node in ast.walk(module) if _binds_python_name(node, selector)]
+    if len(bindings) != 1:
+        return False
+    node = bindings[0]
+    if node not in module.body or not isinstance(node, _FUNCTION_DEFS):
+        return False
+    if disposition == "existing_test":
+        return True
+    given = any(_is_given(decorator) for decorator in node.decorator_list)
+    return given and _imports_given(source, module, node.lineno)
+
+
+def _binds_python_name(node: ast.AST, name: str) -> bool:
+    if isinstance(node, (*_FUNCTION_DEFS, ast.ClassDef, ast.ExceptHandler, ast.MatchAs, ast.MatchStar)):
+        return node.name == name
+    if isinstance(node, ast.MatchMapping):
+        return node.rest == name
+    if isinstance(node, ast.Name):
+        return node.id == name and isinstance(node.ctx, (ast.Store, ast.Del))
+    return _may_import_name(node, name)
 
 
 def _is_given(decorator: ast.expr) -> bool:
@@ -205,7 +224,7 @@ def _imports_given(source: str, module: ast.Module, before: int) -> bool:
     symbols = symtable.symtable(source, "<test evidence>", "exec")
     if "given" not in symbols.get_identifiers() or symbols.lookup("given").is_assigned():
         return False
-    imports = [node for node in ast.walk(module) if _may_import_given(node)]
+    imports = [node for node in ast.walk(module) if _may_import_name(node, "given")]
     if len(imports) != 1:
         return False
     entry = imports[0]
@@ -216,19 +235,23 @@ def _imports_given(source: str, module: ast.Module, before: int) -> bool:
     )
 
 
-def _may_import_given(node: ast.AST) -> bool:
+def _may_import_name(node: ast.AST, name: str) -> bool:
     return isinstance(node, (ast.Import, ast.ImportFrom)) and any(
-        (alias.asname or alias.name.partition(".")[0]) in {"given", "*"}
+        (alias.asname or alias.name.partition(".")[0]) in {name, "*"}
         for alias in node.names
     )
 
 
 def _has_source_test(suffix: str, source: str, selector: str, disposition: str) -> bool:
     name = re.escape(selector)
-    if suffix == ".rs":
-        source = "\n".join(dead_code._code_lines(source, rust=True))
+    if suffix == ".c":
+        source = source.replace("\\\n", "")
+    if suffix in {".c", ".rs"}:
+        source = "\n".join(dead_code._code_lines(source, rust=suffix == ".rs"))
     if disposition == "property":
         return suffix == ".rs" and _has_proptest(source, name)
+    if suffix == ".sh":
+        source = _shell_code(source)
     patterns = {
         ".rs": (
             rf"(?m)^[ \t]*#\[test\][ \t]*\n"
@@ -239,6 +262,42 @@ def _has_source_test(suffix: str, source: str, selector: str, disposition: str) 
         ".sh": rf"(?m)^[ \t]*(?:function[ \t]+)?{name}[ \t]*\(\s*\)\s*\{{",
     }
     return suffix in patterns and re.search(patterns[suffix], source) is not None
+
+
+def _shell_code(source: str) -> str:
+    """Keep shell code and reject ambiguous redirections.
+
+    Evidence accepts one standard heredoc delimiter per command line.
+    """
+    result = []
+    offset = 0
+    heredoc = None
+    while offset is not None and (token := _SHELL_TOKEN.search(source, offset)):
+        result.append(source[offset:token.start()])
+        offset = token.end()
+        if _invalid_shell_token(token, heredoc):
+            return ""
+        if token.group("heredoc"):
+            heredoc = token
+        if token[0] == "\n" and heredoc is not None:
+            offset = _shell_heredoc_end(source, offset, heredoc)
+            heredoc = None
+        result.append("\n" if token[0] == "\n" else " ")
+    if offset is None or heredoc is not None:
+        return ""
+    result.append(source[offset:])
+    return "".join(result)
+
+
+def _invalid_shell_token(token: re.Match[str], heredoc: re.Match[str] | None) -> bool:
+    return bool(token.group("invalid") or (token.group("heredoc") and heredoc is not None))
+
+
+def _shell_heredoc_end(source: str, start: int, opener: re.Match[str]) -> int | None:
+    margin = r"\t*" if opener.group("tabs") else ""
+    delimiter = re.escape(opener.group("delimiter"))
+    close = re.compile(rf"(?m)^{margin}{delimiter}$").search(source, start)
+    return close.end() if close else None
 
 
 def _has_proptest(source: str, name: str) -> bool:
