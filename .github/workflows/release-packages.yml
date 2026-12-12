@@ -2718,7 +2718,7 @@ jobs:
               install_status=0
               while [[ "${attempt}" -le 3 ]]; do
                 dnf clean all
-                if install_output="$(dnf install -y git make httpd-tools procps-ng 2>&1)"; then
+                if install_output="$(dnf install -y git make httpd-tools procps-ng python3.11 2>&1)"; then
                   printf "%s\\n" "${install_output}"
                   break
                 else
@@ -2737,11 +2737,13 @@ jobs:
                 attempt=$((attempt + 1))
                 delay=$((delay * 2))
               done
-              rpm -q httpd-tools procps-ng
+              rpm -q httpd-tools procps-ng python3.11
               command -v ab
               command -v ps
+              # The soak validator imports tomllib, which EL9 system Python lacks.
+              python3.11 -c "import tomllib"
               git config --global --add safe.directory "${GITHUB_WORKSPACE}"
-              make test-e2e-rust-soak
+              make test-e2e-rust-soak SOAK_PYTHON=python3.11
             '
         shell: bash
 

@@ -1163,6 +1163,20 @@ def test_release_gate_validates_only_this_runs_staged_ci_records() -> None:
     assert gates["env"]["RUN_URL"].endswith("/actions/runs/${{ github.run_id }}")
 
 
+def test_short_soak_make_target_uses_selected_interpreter() -> None:
+    repo_root = Path(__file__).resolve().parents[4]
+    result = subprocess.run(
+        ["make", "-n", "test-e2e-rust-soak", "SOAK_PYTHON=python3.11"],
+        cwd=repo_root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    validator = '"python3.11" tools/release/gates/validate_soak_qualification.py'
+    assert f"{validator} --mode fixture" in result.stdout
+    assert f"{validator} --mode real" in result.stdout
+
+
 def test_release_gate_runs_candidate_bound_short_soak_before_validation() -> None:
     workflow = _workflow_data("release-packages.yml")
     steps = _job_steps(workflow, "release-gate")
@@ -1226,7 +1240,7 @@ def test_release_gate_runs_candidate_bound_short_soak_before_validation() -> Non
     assert '--candidate-sha "${GITHUB_SHA}"' in manifest["run"]
     assert '--version "${RELEASE_VERSION}"' in manifest["run"]
     assert 'git rev-parse HEAD' in manifest["run"]
-    assert "make test-e2e-rust-soak" in soak["run"]
+    assert "make test-e2e-rust-soak SOAK_PYTHON=python3.11" in soak["run"]
     assert 'test -f "${NGINX_BIN}"' in soak["run"]
     assert 'chmod +x "${NGINX_BIN}"' in soak["run"]
     assert 'test -x "${NGINX_BIN}"' in soak["run"]
@@ -1237,8 +1251,9 @@ def test_release_gate_runs_candidate_bound_short_soak_before_validation() -> Non
     assert "--env GITHUB_WORKSPACE" in soak["run"]
     assert "--env NGINX_BIN" in soak["run"]
     assert "--env MODULE_SO" in soak["run"]
-    assert "dnf install -y git make httpd-tools procps-ng" in soak["run"]
-    assert "rpm -q httpd-tools procps-ng" in soak["run"]
+    assert "dnf install -y git make httpd-tools procps-ng python3.11" in soak["run"]
+    assert "rpm -q httpd-tools procps-ng python3.11" in soak["run"]
+    assert 'python3.11 -c "import tomllib"' in soak["run"]
     assert "command -v ab" in soak["run"]
     assert "command -v ps" in soak["run"]
     assert (
