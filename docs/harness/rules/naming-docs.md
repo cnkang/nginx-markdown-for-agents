@@ -36,6 +36,6 @@ Required:
 - Document the purpose of shared and FFI types and the meaning of every
   field or variant. For private types, explain invariants and any unclear
   units, ownership or valid states.
-- Shell scripts must document each function with a comment block stating
-  purpose, arguments, output, and exit behavior. The script must extract
-  repeated string constants into `readonly` variables with descriptive names.
+- Document shell interfaces when callers rely on argument conventions,
+  output formats, side effects or exit codes. Extract repeated string
+  constants into `readonly` variables with descriptive names.

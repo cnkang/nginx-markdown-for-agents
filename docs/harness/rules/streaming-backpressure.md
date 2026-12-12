@@ -376,7 +376,8 @@ Reassess when the change crosses a new boundary or introduces a new risk.
 10. Every shell function ends with an explicit `return` statement (`return 0`
     on success, or the appropriate status on failure). This applies to all
     functions, not only those that emit no output. (Rule 18)
-11. Every function has a comment block stating purpose, arguments, output, and exit behaviour. Repeated string constants use `readonly` variables with descriptive names. (Rule 26)
+11. Document shell interfaces that callers rely on. Give repeated string
+    constants descriptive `readonly` names. (Rule 26)
 
 #### Python test/tooling scripts (`tests/e2e/`, `tools/`)
 1. Binary prerequisites validate executability (`os.access(..., os.X_OK)` or
