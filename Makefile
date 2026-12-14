@@ -1633,6 +1633,7 @@ release-matrix-check:
 	python3 tools/release/gates/validate_official_feature_manifest.py
 	git diff --exit-code -- artifacts/release/$(RELEASE_LINE)/official-build-feature-manifest.json
 	PYTHONPATH=. python3 tools/release/matrix/validate_release_matrix.py
+	python3 tools/release/matrix/validate_nginx_source_checksums.py
 	PYTHONPATH=. python3 -m pytest tools/release/matrix/tests/test_validate_release_matrix.py -q --tb=short
 	@echo "  Release Matrix Source/Projection Check: PASSED"
 
