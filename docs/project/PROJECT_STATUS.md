@@ -457,9 +457,9 @@ See `examples/docker/` for Docker build examples.
 
 | Tier | Count |
 |------|-------|
-| supported | 48 |
+| supported | 56 |
 | experimental | 1 |
-| best-effort | 10 |
+| best-effort | 2 |
 
 ### Release-Blocking Entries
 
@@ -485,6 +485,10 @@ See `examples/docker/` for Docker build examples.
 | 1.30.8 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.30.8 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.30.8 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.9 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.9 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.9 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.9 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.31.9 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.31.9 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.31.9 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
@@ -493,6 +497,10 @@ See `examples/docker/` for Docker build examples.
 | 1.31.10 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.31.10 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.31.10 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.11 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.11 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.11 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.11 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 | 1.24.0 almalinux9 glibc amd64 rpm-package | `.github/workflows/release-packages.yml` |
 | 1.24.0 almalinux9 glibc arm64 rpm-package | `.github/workflows/release-packages.yml` |
 | 1.24.0 debian12 glibc amd64 deb-package | `.github/workflows/release-packages.yml` |

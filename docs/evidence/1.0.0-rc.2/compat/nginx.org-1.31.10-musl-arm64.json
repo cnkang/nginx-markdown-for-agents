@@ -1,0 +1,63 @@
+{
+  "abi_provide": "",
+  "abi_version": 3,
+  "arch": "arm64",
+  "build_args_digest": "sha256:73004c10987195d1935273957eadc9f95017010172e046dc2d02cc44f983bfb9",
+  "commit_sha": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+  "date": "2026-12-13",
+  "distro": "linux",
+  "distro_version": "n/a",
+  "execution_environment": "native",
+  "fail": 0,
+  "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+  "features": [
+    "prune_noise_regions",
+    "streaming"
+  ],
+  "libc": "musl",
+  "module_sha256": "72bc9892f74ff67d78f65ecf55b6db5d04af555263d940239786e5269a8209ea",
+  "nginx_package_revision": "1.31.10",
+  "nginx_version": "1.31.10",
+  "pass": 6,
+  "rust_version": "1.98.1",
+  "schema_version": 1,
+  "skip": 0,
+  "source_digest": "sha256:a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3",
+  "source_kind": "nginx.org",
+  "source_reference": "https://nginx.org/download/nginx-1.31.10.tar.gz",
+  "target_identity": "nginx.org:1.31.10:linux:musl:arm64",
+  "tests": [
+    {
+      "detail": "module sha256 72bc9892f74ff67d",
+      "name": "build",
+      "status": "PASS"
+    },
+    {
+      "detail": "nginx -t",
+      "name": "load",
+      "status": "PASS"
+    },
+    {
+      "detail": "HTTP 200",
+      "name": "request_passthrough",
+      "status": "PASS"
+    },
+    {
+      "detail": "HTTP 200",
+      "name": "request_markdown",
+      "status": "PASS"
+    },
+    {
+      "detail": "HEAD 200, reload PASS",
+      "name": "lifecycle",
+      "status": "PASS"
+    },
+    {
+      "detail": "no libbrotli NEEDED entry",
+      "name": "static_brotli",
+      "status": "PASS"
+    }
+  ],
+  "verified_by": "ci:release-packages/nginx-org-evidence",
+  "workflow_run_url": "https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/49131807905"
+}

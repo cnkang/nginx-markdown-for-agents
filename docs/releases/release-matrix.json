@@ -2,7 +2,7 @@
   "schema_version": 1,
   "generated_from": {
     "path": "tools/release-matrix.json",
-    "sha256": "sha256:5bb8da6e859b1e9551d04c7164d610b9c928940a8af201f71f4553d4a079d224"
+    "sha256": "sha256:8a2334541c68f742625c96eb78829fea321419a5b9388fe7d01e29a92d439cbd"
   },
   "entries": [
     {
@@ -753,13 +753,13 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.9.tar.gz"
       }
     },
     {
@@ -770,13 +770,13 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.9.tar.gz"
       }
     },
     {
@@ -787,13 +787,13 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.9.tar.gz"
       }
     },
     {
@@ -804,13 +804,13 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.9.tar.gz"
       }
     },
     {
@@ -957,13 +957,13 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.11.tar.gz"
       }
     },
     {
@@ -974,13 +974,13 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.11.tar.gz"
       }
     },
     {
@@ -991,13 +991,13 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.11.tar.gz"
       }
     },
     {
@@ -1008,13 +1008,13 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.11.tar.gz"
       }
     }
   ],

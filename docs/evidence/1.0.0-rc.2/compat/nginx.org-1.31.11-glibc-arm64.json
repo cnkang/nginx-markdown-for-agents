@@ -1,0 +1,63 @@
+{
+  "abi_provide": "",
+  "abi_version": 3,
+  "arch": "arm64",
+  "build_args_digest": "sha256:3e0dc86ec1240f7d7ec8b9b553761c1032910655a0acabd8332ca4e12e71d784",
+  "commit_sha": "945802a64dc9a2c5b0950e720921837f75c6b1ab",
+  "date": "2026-12-14",
+  "distro": "linux",
+  "distro_version": "n/a",
+  "execution_environment": "native",
+  "fail": 0,
+  "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+  "features": [
+    "prune_noise_regions",
+    "streaming"
+  ],
+  "libc": "glibc",
+  "module_sha256": "ddc2f7b4b8c4f171267b2bdcdd1ed7d3982b28b4e44edd861d44a85e1c9c82f6",
+  "nginx_package_revision": "1.31.11",
+  "nginx_version": "1.31.11",
+  "pass": 6,
+  "rust_version": "1.98.1",
+  "schema_version": 1,
+  "skip": 0,
+  "source_digest": "sha256:70a9423c0adb82c6092ce2aed7b724c0fb5a50ca15749b1be36f5d76eb19915e",
+  "source_kind": "nginx.org",
+  "source_reference": "https://nginx.org/download/nginx-1.31.11.tar.gz",
+  "target_identity": "nginx.org:1.31.11:linux:glibc:arm64",
+  "tests": [
+    {
+      "detail": "module sha256 ddc2f7b4b8c4f171",
+      "name": "build",
+      "status": "PASS"
+    },
+    {
+      "detail": "nginx -t",
+      "name": "load",
+      "status": "PASS"
+    },
+    {
+      "detail": "HTTP 200",
+      "name": "request_passthrough",
+      "status": "PASS"
+    },
+    {
+      "detail": "HTTP 200",
+      "name": "request_markdown",
+      "status": "PASS"
+    },
+    {
+      "detail": "HEAD 200, reload PASS",
+      "name": "lifecycle",
+      "status": "PASS"
+    },
+    {
+      "detail": "no libbrotli NEEDED entry",
+      "name": "static_brotli",
+      "status": "PASS"
+    }
+  ],
+  "verified_by": "ci:release-packages/nginx-org-evidence",
+  "workflow_run_url": "https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/49260575792"
+}

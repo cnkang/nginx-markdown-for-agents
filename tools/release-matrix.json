@@ -449,18 +449,18 @@
       "arch": "arm64",
       "artifact_type": "dynamic-module",
       "test_level": "smoke-test",
-      "release_blocking": false,
+      "release_blocking": true,
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.9.tar.gz"
       }
     },
     {
@@ -471,18 +471,18 @@
       "arch": "amd64",
       "artifact_type": "dynamic-module",
       "test_level": "smoke-test",
-      "release_blocking": false,
+      "release_blocking": true,
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.9.tar.gz"
       }
     },
     {
@@ -493,18 +493,18 @@
       "arch": "arm64",
       "artifact_type": "dynamic-module",
       "test_level": "smoke-test",
-      "release_blocking": false,
+      "release_blocking": true,
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.9.tar.gz"
       }
     },
     {
@@ -515,18 +515,18 @@
       "arch": "amd64",
       "artifact_type": "dynamic-module",
       "test_level": "smoke-test",
-      "release_blocking": false,
+      "release_blocking": true,
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.30.9.tar.gz"
       }
     },
     {
@@ -713,18 +713,18 @@
       "arch": "arm64",
       "artifact_type": "dynamic-module",
       "test_level": "smoke-test",
-      "release_blocking": false,
+      "release_blocking": true,
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.11.tar.gz"
       }
     },
     {
@@ -735,18 +735,18 @@
       "arch": "amd64",
       "artifact_type": "dynamic-module",
       "test_level": "smoke-test",
-      "release_blocking": false,
+      "release_blocking": true,
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.11.tar.gz"
       }
     },
     {
@@ -757,18 +757,18 @@
       "arch": "arm64",
       "artifact_type": "dynamic-module",
       "test_level": "smoke-test",
-      "release_blocking": false,
+      "release_blocking": true,
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.11.tar.gz"
       }
     },
     {
@@ -779,18 +779,18 @@
       "arch": "amd64",
       "artifact_type": "dynamic-module",
       "test_level": "smoke-test",
-      "release_blocking": false,
+      "release_blocking": true,
       "owner_workflow": ".github/workflows/release-packages.yml",
-      "support_tier": "best-effort",
+      "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
-      "support_stage": "best-effort",
+      "verification_state": "verified",
+      "support_stage": "primary",
       "date": "2026-12-14",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
-        "reference": "https://nginx.org/en/download.html"
+        "reference": "https://nginx.org/download/nginx-1.31.11.tar.gz"
       }
     },
     {
