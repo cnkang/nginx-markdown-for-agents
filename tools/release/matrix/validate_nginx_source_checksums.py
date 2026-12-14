@@ -11,6 +11,10 @@ This check moves that failure to the matrix change itself: a matrix row whose
 SHA256 in the checksum table.  Distro and container rows are exempt, because
 they are pinned by package revision or image digest instead.
 
+The command reads the two repository files by their fixed paths.  It accepts no
+path argument, so no caller can redirect the read.  The library functions stay
+callable with a path so tests can supply their own fixtures.
+
 Usage:
     python3 tools/release/matrix/validate_nginx_source_checksums.py
 
@@ -45,9 +49,7 @@ class ChecksumTableError(RuntimeError):
 
 def load_matrix_versions(path):
     """Return the sorted set of nginx.org versions the matrix will build."""
-    # validate_read_path resolves the CLI path, rejects traversal, and confines
-    # the read to the repository tree; the flagged call reads that handle.
-    validated = validate_read_path(path, purpose="release matrix")  # NOSONAR(S8707)
+    validated = validate_read_path(path, purpose="release matrix")
     matrix = json.loads(validated.read_text(encoding="utf-8"))
     entries = matrix.get("entries")
     if not isinstance(entries, list):
@@ -67,9 +69,7 @@ def load_matrix_versions(path):
 
 def load_checksums(path):
     """Return the identifier -> digest map from the checksum table."""
-    # Same validated handle as load_matrix_versions; the table is a repository
-    # file, not operator input.
-    validated = validate_read_path(path, purpose="checksum table")  # NOSONAR(S8707)
+    validated = validate_read_path(path, purpose="checksum table")
     checksums = {}
     for number, line in enumerate(
         validated.read_text(encoding="utf-8").splitlines(), start=1
@@ -105,20 +105,23 @@ def missing_versions(versions, checksums):
     )
 
 
+def check(matrix_path=None, checksums_path=None):
+    """Return (versions, missing) for the supplied or repository-default files."""
+    versions = load_matrix_versions(matrix_path or DEFAULT_MATRIX)
+    checksums = load_checksums(checksums_path or DEFAULT_CHECKSUMS)
+    return versions, missing_versions(versions, checksums)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--matrix", type=pathlib.Path, default=DEFAULT_MATRIX)
-    parser.add_argument("--checksums", type=pathlib.Path, default=DEFAULT_CHECKSUMS)
-    args = parser.parse_args(argv)
+    parser.parse_args(argv)
 
     try:
-        versions = load_matrix_versions(args.matrix)
-        checksums = load_checksums(args.checksums)
+        versions, missing = check()
     except (OSError, ValueError, ChecksumTableError) as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
 
-    missing = missing_versions(versions, checksums)
     if missing:
         print(
             "FAIL: these nginx.org matrix versions have no pinned source "

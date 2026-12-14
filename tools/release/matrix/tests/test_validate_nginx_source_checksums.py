@@ -28,18 +28,22 @@ def test_every_nginx_org_version_must_be_pinned(tmp_path):
     checksums = tmp_path / "checksums.sha256"
     checksums.write_text("a" * 64 + "  nginx-1.30.9\n")
 
-    assert validator.main(["--matrix", str(matrix), "--checksums", str(checksums)]) == 0
+    versions, missing = validator.check(matrix, checksums)
+
+    assert versions == {"1.30.9"}
+    assert missing == []
 
 
-def test_missing_version_is_named(tmp_path, capsys):
+def test_missing_version_is_named(tmp_path):
     matrix = write_matrix(
         tmp_path / "matrix.json", [entry("1.30.9"), entry("1.31.11")]
     )
     checksums = tmp_path / "checksums.sha256"
     checksums.write_text("a" * 64 + "  nginx-1.30.9\n")
 
-    assert validator.main(["--matrix", str(matrix), "--checksums", str(checksums)]) == 1
-    assert "1.31.11" in capsys.readouterr().err
+    _, missing = validator.check(matrix, checksums)
+
+    assert missing == ["1.31.11"]
 
 
 def test_distro_and_container_rows_are_exempt(tmp_path):
@@ -53,7 +57,9 @@ def test_distro_and_container_rows_are_exempt(tmp_path):
     checksums = tmp_path / "checksums.sha256"
     checksums.write_text("# empty table\n")
 
-    assert validator.main(["--matrix", str(matrix), "--checksums", str(checksums)]) == 0
+    _, missing = validator.check(matrix, checksums)
+
+    assert missing == []
 
 
 def test_malformed_checksum_line_fails(tmp_path, capsys):
@@ -61,8 +67,8 @@ def test_malformed_checksum_line_fails(tmp_path, capsys):
     checksums = tmp_path / "checksums.sha256"
     checksums.write_text("PLACEHOLDER  nginx-1.30.9\n")
 
-    assert validator.main(["--matrix", str(matrix), "--checksums", str(checksums)]) == 1
-    assert "expected '<sha256>" in capsys.readouterr().err
+    with pytest.raises(validator.ChecksumTableError, match="expected '<sha256>"):
+        validator.check(matrix, checksums)
 
 
 def test_conflicting_duplicate_digests_fail(tmp_path, capsys):
@@ -72,8 +78,8 @@ def test_conflicting_duplicate_digests_fail(tmp_path, capsys):
         "a" * 64 + "  nginx-1.30.9\n" + "b" * 64 + "  nginx-1.30.9\n"
     )
 
-    assert validator.main(["--matrix", str(matrix), "--checksums", str(checksums)]) == 1
-    assert "conflicting digests" in capsys.readouterr().err
+    with pytest.raises(validator.ChecksumTableError, match="conflicting digests"):
+        validator.check(matrix, checksums)
 
 
 def test_comments_and_blank_lines_are_ignored(tmp_path):
@@ -83,7 +89,9 @@ def test_comments_and_blank_lines_are_ignored(tmp_path):
         "# header\n\n" + "c" * 64 + "  nginx-1.30.9\n# trailer\n"
     )
 
-    assert validator.main(["--matrix", str(matrix), "--checksums", str(checksums)]) == 0
+    _, missing = validator.check(matrix, checksums)
+
+    assert missing == []
 
 
 def test_matrix_without_entries_key_is_rejected(tmp_path, capsys):
@@ -92,8 +100,8 @@ def test_matrix_without_entries_key_is_rejected(tmp_path, capsys):
     checksums = tmp_path / "checksums.sha256"
     checksums.write_text("")
 
-    assert validator.main(["--matrix", str(matrix), "--checksums", str(checksums)]) == 1
-    assert "entries list" in capsys.readouterr().err
+    with pytest.raises(validator.ChecksumTableError, match="entries list"):
+        validator.check(matrix, checksums)
 
 
 def test_repository_matrix_is_currently_pinned():
