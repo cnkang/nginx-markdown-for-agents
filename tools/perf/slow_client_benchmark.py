@@ -528,9 +528,8 @@ def parse_args():
     return parser
 
 
-def main(argv=None):
-    parser = parse_args()
-    args = parser.parse_args(argv)
+def _validate_client_settings(parser, args):
+    """Reject invalid load settings before Docker or the output path is touched."""
     if args.concurrency < 1 or args.concurrency > 64:
         parser.error("require 1-64 concurrent clients")
     if args.requests < args.concurrency:
@@ -542,6 +541,11 @@ def main(argv=None):
     if args.slow_rate_bytes_per_second <= 0:
         parser.error("require a positive slow-client byte rate")
 
+
+def main(argv=None):
+    parser = parse_args()
+    args = parser.parse_args(argv)
+    _validate_client_settings(parser, args)
     try:
         validate_report_path(args.output)
         image_id = resolve_local_image(args.image)
