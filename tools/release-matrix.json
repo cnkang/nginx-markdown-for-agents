@@ -3,10 +3,14 @@
   "entries": [
     {
       "nginx_version": "1.24.0",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "glibc",
       "arch": "arm64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -17,18 +21,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.24.0.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.24.0",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "glibc",
       "arch": "amd64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -39,18 +43,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.24.0.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.24.0",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "musl",
       "arch": "arm64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -61,18 +65,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.24.0.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.24.0",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "musl",
       "arch": "amd64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -83,18 +87,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.24.0.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.26.3",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "glibc",
       "arch": "arm64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -105,18 +109,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.26.3.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.26.3",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "glibc",
       "arch": "amd64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -127,18 +131,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.26.3.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.26.3",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "musl",
       "arch": "arm64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -149,18 +153,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.26.3.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.26.3",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "musl",
       "arch": "amd64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -171,18 +175,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.26.3.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.28.3",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "glibc",
       "arch": "arm64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -193,18 +197,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.28.3.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.28.3",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "glibc",
       "arch": "amd64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -215,18 +219,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.28.3.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.28.3",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "musl",
       "arch": "arm64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -237,18 +241,18 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.28.3.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.28.3",
+      "nginx_channel": "stable",
       "os": "linux",
       "libc": "musl",
       "arch": "amd64",
       "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
       "support_tier": "supported",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
@@ -259,187 +263,7 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.28.3.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
-    },
-    {
-      "nginx_version": "1.30.8",
-      "os": "linux",
-      "libc": "glibc",
-      "arch": "arm64",
-      "artifact_type": "dynamic-module",
-      "support_tier": "supported",
-      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
-      "abi_version": 3,
-      "verification_state": "verified",
-      "support_stage": "primary",
-      "date": "2026-12-02",
-      "source": "nginx.org",
-      "provenance": {
-        "kind": "nginx.org",
-        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
-    },
-    {
-      "nginx_version": "1.30.8",
-      "os": "linux",
-      "libc": "glibc",
-      "arch": "amd64",
-      "artifact_type": "dynamic-module",
-      "support_tier": "supported",
-      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
-      "abi_version": 3,
-      "verification_state": "verified",
-      "support_stage": "primary",
-      "date": "2026-12-02",
-      "source": "nginx.org",
-      "provenance": {
-        "kind": "nginx.org",
-        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
-    },
-    {
-      "nginx_version": "1.30.8",
-      "os": "linux",
-      "libc": "musl",
-      "arch": "arm64",
-      "artifact_type": "dynamic-module",
-      "support_tier": "supported",
-      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
-      "abi_version": 3,
-      "verification_state": "verified",
-      "support_stage": "primary",
-      "date": "2026-12-02",
-      "source": "nginx.org",
-      "provenance": {
-        "kind": "nginx.org",
-        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
-    },
-    {
-      "nginx_version": "1.30.8",
-      "os": "linux",
-      "libc": "musl",
-      "arch": "amd64",
-      "artifact_type": "dynamic-module",
-      "support_tier": "supported",
-      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
-      "abi_version": 3,
-      "verification_state": "verified",
-      "support_stage": "primary",
-      "date": "2026-12-02",
-      "source": "nginx.org",
-      "provenance": {
-        "kind": "nginx.org",
-        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
-      },
-      "nginx_channel": "stable",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
-    },
-    {
-      "nginx_version": "1.31.10",
-      "os": "linux",
-      "libc": "glibc",
-      "arch": "arm64",
-      "artifact_type": "dynamic-module",
-      "support_tier": "supported",
-      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
-      "abi_version": 3,
-      "verification_state": "verified",
-      "support_stage": "primary",
-      "date": "2026-12-02",
-      "source": "nginx.org",
-      "provenance": {
-        "kind": "nginx.org",
-        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
-      },
-      "nginx_channel": "mainline",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
-    },
-    {
-      "nginx_version": "1.31.10",
-      "os": "linux",
-      "libc": "glibc",
-      "arch": "amd64",
-      "artifact_type": "dynamic-module",
-      "support_tier": "supported",
-      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
-      "abi_version": 3,
-      "verification_state": "verified",
-      "support_stage": "primary",
-      "date": "2026-12-02",
-      "source": "nginx.org",
-      "provenance": {
-        "kind": "nginx.org",
-        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
-      },
-      "nginx_channel": "mainline",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
-    },
-    {
-      "nginx_version": "1.31.10",
-      "os": "linux",
-      "libc": "musl",
-      "arch": "arm64",
-      "artifact_type": "dynamic-module",
-      "support_tier": "supported",
-      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
-      "abi_version": 3,
-      "verification_state": "verified",
-      "support_stage": "primary",
-      "date": "2026-12-02",
-      "source": "nginx.org",
-      "provenance": {
-        "kind": "nginx.org",
-        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
-      },
-      "nginx_channel": "mainline",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
-    },
-    {
-      "nginx_version": "1.31.10",
-      "os": "linux",
-      "libc": "musl",
-      "arch": "amd64",
-      "artifact_type": "dynamic-module",
-      "support_tier": "supported",
-      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
-      "abi_version": 3,
-      "verification_state": "verified",
-      "support_stage": "primary",
-      "date": "2026-12-02",
-      "source": "nginx.org",
-      "provenance": {
-        "kind": "nginx.org",
-        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
-      },
-      "nginx_channel": "mainline",
-      "test_level": "smoke-test",
-      "owner_workflow": ".github/workflows/release-packages.yml",
-      "release_blocking": true
+      }
     },
     {
       "nginx_version": "1.30.7",
@@ -530,6 +354,182 @@
       }
     },
     {
+      "nginx_version": "1.30.8",
+      "nginx_channel": "stable",
+      "os": "linux",
+      "libc": "glibc",
+      "arch": "arm64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "supported",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
+      }
+    },
+    {
+      "nginx_version": "1.30.8",
+      "nginx_channel": "stable",
+      "os": "linux",
+      "libc": "glibc",
+      "arch": "amd64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "supported",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
+      }
+    },
+    {
+      "nginx_version": "1.30.8",
+      "nginx_channel": "stable",
+      "os": "linux",
+      "libc": "musl",
+      "arch": "arm64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "supported",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
+      }
+    },
+    {
+      "nginx_version": "1.30.8",
+      "nginx_channel": "stable",
+      "os": "linux",
+      "libc": "musl",
+      "arch": "amd64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "supported",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/download/nginx-1.30.8.tar.gz"
+      }
+    },
+    {
+      "nginx_version": "1.30.9",
+      "nginx_channel": "stable",
+      "os": "linux",
+      "libc": "glibc",
+      "arch": "arm64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": false,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "best-effort",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "pending",
+      "support_stage": "best-effort",
+      "date": "2026-12-14",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/en/download.html"
+      }
+    },
+    {
+      "nginx_version": "1.30.9",
+      "nginx_channel": "stable",
+      "os": "linux",
+      "libc": "glibc",
+      "arch": "amd64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": false,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "best-effort",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "pending",
+      "support_stage": "best-effort",
+      "date": "2026-12-14",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/en/download.html"
+      }
+    },
+    {
+      "nginx_version": "1.30.9",
+      "nginx_channel": "stable",
+      "os": "linux",
+      "libc": "musl",
+      "arch": "arm64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": false,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "best-effort",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "pending",
+      "support_stage": "best-effort",
+      "date": "2026-12-14",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/en/download.html"
+      }
+    },
+    {
+      "nginx_version": "1.30.9",
+      "nginx_channel": "stable",
+      "os": "linux",
+      "libc": "musl",
+      "arch": "amd64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": false,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "best-effort",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "pending",
+      "support_stage": "best-effort",
+      "date": "2026-12-14",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/en/download.html"
+      }
+    },
+    {
       "nginx_version": "1.31.9",
       "nginx_channel": "mainline",
       "os": "linux",
@@ -615,6 +615,182 @@
       "provenance": {
         "kind": "nginx.org",
         "reference": "https://nginx.org/download/nginx-1.31.9.tar.gz"
+      }
+    },
+    {
+      "nginx_version": "1.31.10",
+      "nginx_channel": "mainline",
+      "os": "linux",
+      "libc": "glibc",
+      "arch": "arm64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "supported",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
+      }
+    },
+    {
+      "nginx_version": "1.31.10",
+      "nginx_channel": "mainline",
+      "os": "linux",
+      "libc": "glibc",
+      "arch": "amd64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "supported",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
+      }
+    },
+    {
+      "nginx_version": "1.31.10",
+      "nginx_channel": "mainline",
+      "os": "linux",
+      "libc": "musl",
+      "arch": "arm64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "supported",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
+      }
+    },
+    {
+      "nginx_version": "1.31.10",
+      "nginx_channel": "mainline",
+      "os": "linux",
+      "libc": "musl",
+      "arch": "amd64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": true,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "supported",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "verified",
+      "support_stage": "primary",
+      "date": "2026-12-02",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/download/nginx-1.31.10.tar.gz"
+      }
+    },
+    {
+      "nginx_version": "1.31.11",
+      "nginx_channel": "mainline",
+      "os": "linux",
+      "libc": "glibc",
+      "arch": "arm64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": false,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "best-effort",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "pending",
+      "support_stage": "best-effort",
+      "date": "2026-12-14",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/en/download.html"
+      }
+    },
+    {
+      "nginx_version": "1.31.11",
+      "nginx_channel": "mainline",
+      "os": "linux",
+      "libc": "glibc",
+      "arch": "amd64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": false,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "best-effort",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "pending",
+      "support_stage": "best-effort",
+      "date": "2026-12-14",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/en/download.html"
+      }
+    },
+    {
+      "nginx_version": "1.31.11",
+      "nginx_channel": "mainline",
+      "os": "linux",
+      "libc": "musl",
+      "arch": "arm64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": false,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "best-effort",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "pending",
+      "support_stage": "best-effort",
+      "date": "2026-12-14",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/en/download.html"
+      }
+    },
+    {
+      "nginx_version": "1.31.11",
+      "nginx_channel": "mainline",
+      "os": "linux",
+      "libc": "musl",
+      "arch": "amd64",
+      "artifact_type": "dynamic-module",
+      "test_level": "smoke-test",
+      "release_blocking": false,
+      "owner_workflow": ".github/workflows/release-packages.yml",
+      "support_tier": "best-effort",
+      "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+      "abi_version": 3,
+      "verification_state": "pending",
+      "support_stage": "best-effort",
+      "date": "2026-12-14",
+      "source": "nginx.org",
+      "provenance": {
+        "kind": "nginx.org",
+        "reference": "https://nginx.org/en/download.html"
       }
     },
     {
