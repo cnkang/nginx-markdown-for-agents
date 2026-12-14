@@ -211,6 +211,10 @@ curl -sS -D - -o /dev/null \
 
 | NGINX | Channel | OS | libc | Arch | Artifact | Tier | State | Blocking |
 |-------|---------|-----|------|------|----------|------|-------|----------|
+| 1.31.11 | mainline | linux | glibc | arm64 | dynamic-module | best-effort | pending | No |
+| 1.31.11 | mainline | linux | musl | arm64 | dynamic-module | best-effort | pending | No |
+| 1.31.11 | mainline | linux | glibc | amd64 | dynamic-module | best-effort | pending | No |
+| 1.31.11 | mainline | linux | musl | amd64 | dynamic-module | best-effort | pending | No |
 | 1.31.10 | mainline | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
 | 1.31.10 | mainline | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.31.10 | mainline | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
@@ -219,6 +223,10 @@ curl -sS -D - -o /dev/null \
 | 1.31.9 | mainline | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | musl | amd64 | dynamic-module | supported | verified | Yes |
+| 1.30.9 | stable | linux | glibc | arm64 | dynamic-module | best-effort | pending | No |
+| 1.30.9 | stable | linux | musl | arm64 | dynamic-module | best-effort | pending | No |
+| 1.30.9 | stable | linux | glibc | amd64 | dynamic-module | best-effort | pending | No |
+| 1.30.9 | stable | linux | musl | amd64 | dynamic-module | best-effort | pending | No |
 | 1.30.8 | stable | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
 | 1.30.8 | stable | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.30.8 | stable | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |

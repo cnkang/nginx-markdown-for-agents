@@ -838,6 +838,10 @@ If your NGINX version is >= 1.24.0 but not listed in the matrix below, use the [
 | 1.30.8 | glibc | x86_64 | Supported |
 | 1.30.8 | musl | aarch64 | Supported |
 | 1.30.8 | musl | x86_64 | Supported |
+| 1.30.9 | glibc | aarch64 | Best-Effort |
+| 1.30.9 | glibc | x86_64 | Best-Effort |
+| 1.30.9 | musl | aarch64 | Best-Effort |
+| 1.30.9 | musl | x86_64 | Best-Effort |
 | 1.31.9 | glibc | aarch64 | Supported |
 | 1.31.9 | glibc | x86_64 | Supported |
 | 1.31.9 | musl | aarch64 | Supported |
@@ -846,6 +850,10 @@ If your NGINX version is >= 1.24.0 but not listed in the matrix below, use the [
 | 1.31.10 | glibc | x86_64 | Supported |
 | 1.31.10 | musl | aarch64 | Supported |
 | 1.31.10 | musl | x86_64 | Supported |
+| 1.31.11 | glibc | aarch64 | Best-Effort |
+| 1.31.11 | glibc | x86_64 | Best-Effort |
+| 1.31.11 | musl | aarch64 | Best-Effort |
+| 1.31.11 | musl | x86_64 | Best-Effort |
 <!-- END AUTO-GENERATED MATRIX -->
 
 <!-- BEGIN:release-matrix:installation-matrix -->
@@ -882,6 +890,10 @@ These tables list targets from the release matrix. Check the release assets for 
 
 | NGINX | Channel | OS | libc | Arch | Tier | State |
 |-------|---------|-----|------|------|------|-------|
+| 1.31.11 | mainline | linux | glibc | arm64 | best-effort | pending |
+| 1.31.11 | mainline | linux | musl | arm64 | best-effort | pending |
+| 1.31.11 | mainline | linux | glibc | amd64 | best-effort | pending |
+| 1.31.11 | mainline | linux | musl | amd64 | best-effort | pending |
 | 1.31.10 | mainline | linux | glibc | arm64 | supported | verified |
 | 1.31.10 | mainline | linux | musl | arm64 | supported | verified |
 | 1.31.10 | mainline | linux | glibc | amd64 | supported | verified |
@@ -890,6 +902,10 @@ These tables list targets from the release matrix. Check the release assets for 
 | 1.31.9 | mainline | linux | musl | arm64 | supported | verified |
 | 1.31.9 | mainline | linux | glibc | amd64 | supported | verified |
 | 1.31.9 | mainline | linux | musl | amd64 | supported | verified |
+| 1.30.9 | stable | linux | glibc | arm64 | best-effort | pending |
+| 1.30.9 | stable | linux | musl | arm64 | best-effort | pending |
+| 1.30.9 | stable | linux | glibc | amd64 | best-effort | pending |
+| 1.30.9 | stable | linux | musl | amd64 | best-effort | pending |
 | 1.30.8 | stable | linux | glibc | arm64 | supported | verified |
 | 1.30.8 | stable | linux | musl | arm64 | supported | verified |
 | 1.30.8 | stable | linux | glibc | amd64 | supported | verified |
