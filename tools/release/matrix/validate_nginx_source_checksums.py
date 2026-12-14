@@ -45,10 +45,9 @@ class ChecksumTableError(RuntimeError):
 
 def load_matrix_versions(path):
     """Return the sorted set of nginx.org versions the matrix will build."""
-    # NOSONAR(S8707): validate_read_path resolves the CLI path, rejects
-    # traversal, and confines the read to the repository tree; the flagged
-    # argument is the already-validated handle, not the raw input.
-    validated = validate_read_path(path, purpose="release matrix")
+    # validate_read_path resolves the CLI path, rejects traversal, and confines
+    # the read to the repository tree; the flagged call reads that handle.
+    validated = validate_read_path(path, purpose="release matrix")  # NOSONAR(S8707)
     matrix = json.loads(validated.read_text(encoding="utf-8"))
     entries = matrix.get("entries")
     if not isinstance(entries, list):
@@ -68,9 +67,9 @@ def load_matrix_versions(path):
 
 def load_checksums(path):
     """Return the identifier -> digest map from the checksum table."""
-    # NOSONAR(S8707): see load_matrix_versions; the same validated handle is
-    # read here, and the table is a repository file, not operator input.
-    validated = validate_read_path(path, purpose="checksum table")
+    # Same validated handle as load_matrix_versions; the table is a repository
+    # file, not operator input.
+    validated = validate_read_path(path, purpose="checksum table")  # NOSONAR(S8707)
     checksums = {}
     for number, line in enumerate(
         validated.read_text(encoding="utf-8").splitlines(), start=1
