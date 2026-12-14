@@ -29,8 +29,9 @@ Native and emulated rows are separate evidence. The emulated rows ran under
 Docker `linux/amd64` on an Apple-silicon host. They are not native x86_64
 evidence.
 
-Per-target assertion records are in this directory. The machine-readable
-summary is `../lifecycle-ledger.jsonl`.
+Per-target assertion records are in this directory. The two Debian sampler logs
+cited by their assertions are in `logs/`. The machine-readable summary is
+`../lifecycle-ledger.jsonl`.
 
 ## Target definitions that needed correction
 

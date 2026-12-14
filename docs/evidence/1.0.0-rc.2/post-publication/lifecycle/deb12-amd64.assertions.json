@@ -123,6 +123,6 @@
   "id": "sampler_observed_baseline_payload_after_rollback",
   "description": "side-channel sampler saw the baseline version with the baseline payload digest at the end",
   "status": "PASS",
-  "evidence": "final sampled version=0.9.4-nginx1.30.7 module_sha256=7de150eed87c84f72543f2dbba88e030c0c27b79de2fcba1eb404c3eda81fe16 inode=295644 pid=8053; transcribed from the final row of logs/rc2-deb12-amd64-samples.log"
+  "evidence": "final sampled version=0.9.4-nginx1.30.7 module_sha256=7de150eed87c84f72543f2dbba88e030c0c27b79de2fcba1eb404c3eda81fe16 inode=295644 pid=8053; transcribed from docs/evidence/1.0.0-rc.2/post-publication/lifecycle/logs/rc2-deb12-amd64-samples.log"
  }
 ]
