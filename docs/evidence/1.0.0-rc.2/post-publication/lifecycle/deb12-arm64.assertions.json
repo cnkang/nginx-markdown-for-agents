@@ -1,0 +1,128 @@
+[
+ {
+  "id": "baseline_package_identity",
+  "description": "installed baseline package is the v0.9.4 nginx-1.30.7 artifact for this architecture",
+  "status": "PASS",
+  "evidence": "expected 'installed package identity: nginx-module-markdown-for-agents 0.9.4-nginx1.30.7 arm64'"
+ },
+ {
+  "id": "baseline_sha256_matches_signed_sums",
+  "description": "baseline deb sha256 equals the entry in the GPG-signed v0.9.4 SHA256SUMS",
+  "status": "PASS",
+  "evidence": "sha256=861ca57cd5e32e662767393f887a795aa507fedf76d934298f5eb67f4c3ea4f0; sums_entry=861ca57cd5e32e662767393f887a795aa507fedf76d934298f5eb67f4c3ea4f0; driver='nginx-module-markdown-for-agents_0.9.4_nginx-1.30.7_arm64.deb: OK'"
+ },
+ {
+  "id": "baseline_nginx_config_test",
+  "description": "nginx -t succeeds with the baseline module loaded",
+  "status": "PASS",
+  "evidence": "nginx: configuration file /etc/nginx/nginx.conf test is successful"
+ },
+ {
+  "id": "baseline_html_representation",
+  "description": "baseline serves HTML to Accept: text/html",
+  "status": "PASS",
+  "evidence": "assert label=baseline-html status=200 content_type=text/html"
+ },
+ {
+  "id": "baseline_markdown_representation",
+  "description": "baseline serves Markdown to Accept: text/markdown",
+  "status": "PASS",
+  "evidence": "assert label=baseline-md status=200 content_type=text/markdown"
+ },
+ {
+  "id": "candidate_upgrade_installed",
+  "description": "candidate package replaces baseline and reports the candidate version",
+  "status": "PASS",
+  "evidence": "expected 'installed package identity: nginx-module-markdown-for-agents 1.0.0~bdudfaababga-nginx1.30.7 arm64'"
+ },
+ {
+  "id": "candidate_sha256_matches_signed_sums",
+  "description": "candidate deb sha256 equals the entry in the GPG-signed v1.0.0-rc.2 SHA256SUMS",
+  "status": "PASS",
+  "evidence": "sha256=ce678998c5bb68371d200e6d16f2cfc534d6a9abcad367ed93e66b13779eb38f; sums_entry=ce678998c5bb68371d200e6d16f2cfc534d6a9abcad367ed93e66b13779eb38f; driver='nginx-module-markdown-for-agents_1.0.0-rc.2_nginx-1.30.7_arm64.deb: OK'"
+ },
+ {
+  "id": "operator_config_identity_preserved_after_upgrade",
+  "description": "operator configuration identity is unchanged by the candidate install",
+  "status": "PASS",
+  "evidence": "baseline=ae2e129be3eacfb2612e329eb92375a4bcf2c75a287074be8177be3c7c936b14; after_candidate=ae2e129be3eacfb2612e329eb92375a4bcf2c75a287074be8177be3c7c936b14"
+ },
+ {
+  "id": "full_restart_between_transitions",
+  "description": "each transition performs a full stop/start (distinct masters, no stop or pid-file failure)",
+  "status": "PASS",
+  "evidence": "distinct master pids observed=['5866', '5995', '6406', '6663']; no stop/pid-file failure lines"
+ },
+ {
+  "id": "candidate_loaded_module_equals_package_payload",
+  "description": "loaded candidate module digest equals the module payload inside the candidate deb",
+  "status": "PASS",
+  "evidence": "driver_loaded=a4ead4eddc25f6cf4f9d47aa8ab36f3899bd585149f4e0da8633b656683b39df; payload_from_deb=a4ead4eddc25f6cf4f9d47aa8ab36f3899bd585149f4e0da8633b656683b39df"
+ },
+ {
+  "id": "candidate_module_active_not_deleted",
+  "description": "running master maps the installed candidate module file (inode match)",
+  "status": "PASS",
+  "evidence": "module active: /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so inode=290051"
+ },
+ {
+  "id": "candidate_html_representation",
+  "description": "candidate serves HTML to Accept: text/html",
+  "status": "PASS",
+  "evidence": "assert label=candidate-html status=200 content_type=text/html"
+ },
+ {
+  "id": "candidate_markdown_representation",
+  "description": "candidate serves Markdown to Accept: text/markdown",
+  "status": "PASS",
+  "evidence": "assert label=candidate-md status=200 content_type=text/markdown"
+ },
+ {
+  "id": "rollback_installed",
+  "description": "rollback reinstalls the v0.9.4 baseline package",
+  "status": "PASS",
+  "evidence": "expected 'installed package identity: nginx-markdown-for-agents 0.9.4-nginx1.30.7 arm64'"
+ },
+ {
+  "id": "rollback_loaded_module_equals_baseline_payload",
+  "description": "loaded module after rollback equals the baseline package payload",
+  "status": "PASS",
+  "evidence": "driver_loaded=d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32; baseline_payload_from_deb=d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32"
+ },
+ {
+  "id": "operator_config_identity_preserved_after_rollback",
+  "description": "operator configuration identity is unchanged by the rollback",
+  "status": "PASS",
+  "evidence": "baseline=ae2e129be3eacfb2612e329eb92375a4bcf2c75a287074be8177be3c7c936b14; after_rollback=ae2e129be3eacfb2612e329eb92375a4bcf2c75a287074be8177be3c7c936b14"
+ },
+ {
+  "id": "rollback_html_representation",
+  "description": "rollback serves HTML to Accept: text/html",
+  "status": "PASS",
+  "evidence": "assert label=rollback-html status=200 content_type=text/html"
+ },
+ {
+  "id": "rollback_markdown_representation",
+  "description": "rollback serves Markdown to Accept: text/markdown",
+  "status": "PASS",
+  "evidence": "assert label=rollback-md status=200 content_type=text/markdown"
+ },
+ {
+  "id": "independent_postrun_probe",
+  "description": "post-run docker exec probe: baseline identity, nginx -t, mapped inode, payload digest, both representations",
+  "status": "PASS",
+  "evidence": "digest=d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32 baseline_payload=d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32; file_inode=290062; mapped_inode=290062; deleted_mappings=0; probe_exit=0"
+ },
+ {
+  "id": "sampler_observed_candidate_payload",
+  "description": "side-channel sampler saw the candidate package version with the candidate payload digest installed",
+  "status": "PASS",
+  "evidence": "versions/digests observed={'0.9.4-nginx1.30.7': ['d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32'], '1.0.0~bdudfaababga-nginx1.30.7': ['a4ead4eddc25f6cf4f9d47aa8ab36f3899bd585149f4e0da8633b656683b39df']}"
+ },
+ {
+  "id": "sampler_observed_baseline_payload_after_rollback",
+  "description": "side-channel sampler saw the baseline version with the baseline payload digest at the end",
+  "status": "PASS",
+  "evidence": "final sampled version=1.0.0~bdudfaababga-nginx1.30.7"
+ }
+]

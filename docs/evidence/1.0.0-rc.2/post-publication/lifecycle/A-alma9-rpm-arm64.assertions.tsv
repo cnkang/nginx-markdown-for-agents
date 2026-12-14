@@ -1,0 +1,91 @@
+deps.install_rc	0	0	PASS
+repo.almalinux_path_http_status	404	404	INFO	nginx.org dropped /packages/almalinux/; official docs route AlmaLinux to the RHEL-derivative repo
+repo.selected_repodata_http_status	200	200	PASS
+nginx.install_rc	0	0	PASS
+nginx.rpm_q_1.30.7			PASS	contains: nginx-1.30.7-1.el9.ngx
+nginx.epoch_2	2	2	PASS
+nginx.version_1.30.7			PASS	contains: nginx version: nginx/1.30.7
+baseline.SHA256SUMS_signature	0	0	PASS
+candidate.SHA256SUMS_signature	0	0	PASS
+baseline.sha256_matches_SHA256SUMS	2e5905ed1c600e6df22dc269a6439af36d313af38147abe1097639b9d1dd1de7	2e5905ed1c600e6df22dc269a6439af36d313af38147abe1097639b9d1dd1de7	PASS
+candidate.sha256_matches_SHA256SUMS	d58db658631308026ef47920bd9180955dee61bffa742fe10dfcd621b1c4d3c4	d58db658631308026ef47920bd9180955dee61bffa742fe10dfcd621b1c4d3c4	PASS
+baseline.install_rc	0	0	PASS
+baseline.installed_nvra_matches_rpm	nginx-module-markdown-for-agents-0.9.4-nginx1.30.7.aarch64	nginx-module-markdown-for-agents-0.9.4-nginx1.30.7.aarch64	PASS
+baseline.rpm_verify_clean			PASS
+baseline.payload_extracted	present	present	PASS
+baseline.installed_digest_equals_payload	d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32	d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32	PASS
+baseline.nginx_t_rc	0	0	PASS
+baseline.nginx_started	0	0	PASS
+baseline.master_maps_disk_inode	290071	290071	PASS
+baseline.html_http_rc	0	0	PASS
+baseline.html_status	200	200	PASS
+baseline.html_content_type	text/html*	text/html	PASS
+baseline.html_body_equals_fixture	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	PASS
+baseline.html_body_h1			PASS	contains: <h1>Release Notes</h1>
+baseline.html_body_strong			PASS	contains: <strong>stable</strong>
+baseline.md_http_rc	0	0	PASS
+baseline.md_status	200	200	PASS
+baseline.md_content_type	text/markdown*	text/markdown; charset=utf-8	PASS
+baseline.md_body_heading			PASS	contains: # Release Notes
+baseline.md_body_strong			PASS	contains: **stable**
+baseline.md_body_link			PASS	contains: [changelog](https://example.com/changelog)
+baseline.md_body_no_h1			PASS	absent: <h1>
+baseline.md_body_no_strong_tag			PASS	absent: <strong>
+baseline.md_vary_accept			PASS	contains: Accept
+upgrade.install_rc	0	0	PASS
+upgrade.installed_nvra_matches_rpm	nginx-module-markdown-for-agents-1.0.0~bdudfaababga-nginx1.30.7.1.aarch64	nginx-module-markdown-for-agents-1.0.0~bdudfaababga-nginx1.30.7.1.aarch64	PASS
+upgrade.version_is_1_0_0			PASS	contains: 1.0.0
+upgrade.rpm_metadata_version	1.0.0	1.0.0~bdudfaababga	INFO	filename tag is 1.0.0-rc.2; RPM metadata encodes the prerelease as 1.0.0~bdudfaababga release nginx1.30.7.1
+upgrade.version_changed	nginx-module-markdown-for-agents-0.9.4-nginx1.30.7.aarch64	nginx-module-markdown-for-agents-1.0.0~bdudfaababga-nginx1.30.7.1.aarch64	PASS	values differ
+candidate.payload_extracted	present	present	PASS
+upgrade.installed_digest_equals_payload	a4ead4eddc25f6cf4f9d47aa8ab36f3899bd585149f4e0da8633b656683b39df	a4ead4eddc25f6cf4f9d47aa8ab36f3899bd585149f4e0da8633b656683b39df	PASS
+upgrade.payload_differs_from_baseline	d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32	a4ead4eddc25f6cf4f9d47aa8ab36f3899bd585149f4e0da8633b656683b39df	PASS	values differ
+upgrade.on_disk_inode_changed	290071	290097	PASS	values differ
+upgrade.config_identity_preserved	e9886fc76d9c1d2be7b5e9130ebc686780ea5e19abc8dcfe4fa6e389d8b2f31e	e9886fc76d9c1d2be7b5e9130ebc686780ea5e19abc8dcfe4fa6e389d8b2f31e	PASS
+upgrade.running_master_still_old_inode	290071	290071	PASS
+upgrade.restart_ok	0	0	PASS
+upgrade.master_pid_changed	228	357	PASS	values differ
+upgrade.master_maps_new_inode	290097	290097	PASS
+upgrade.master_maps_module_path	/usr/lib64/nginx/modules/ngx_http_markdown_filter_module.so	/usr/lib64/nginx/modules/ngx_http_markdown_filter_module.so	PASS
+candidate.html_http_rc	0	0	PASS
+candidate.html_status	200	200	PASS
+candidate.html_content_type	text/html*	text/html	PASS
+candidate.html_body_equals_fixture	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	PASS
+candidate.html_body_h1			PASS	contains: <h1>Release Notes</h1>
+candidate.html_body_strong			PASS	contains: <strong>stable</strong>
+candidate.md_http_rc	0	0	PASS
+candidate.md_status	200	200	PASS
+candidate.md_content_type	text/markdown*	text/markdown; charset=utf-8	PASS
+candidate.md_body_heading			PASS	contains: # Release Notes
+candidate.md_body_strong			PASS	contains: **stable**
+candidate.md_body_link			PASS	contains: [changelog](https://example.com/changelog)
+candidate.md_body_no_h1			PASS	absent: <h1>
+candidate.md_body_no_strong_tag			PASS	absent: <strong>
+candidate.md_vary_accept			PASS	contains: Accept
+upgrade.config_identity_preserved_after_restart	e9886fc76d9c1d2be7b5e9130ebc686780ea5e19abc8dcfe4fa6e389d8b2f31e	e9886fc76d9c1d2be7b5e9130ebc686780ea5e19abc8dcfe4fa6e389d8b2f31e	PASS
+rollback.nginx_t_with_load_module_disabled	0	0	PASS
+rollback.installed_nvra_matches_baseline_rpm	nginx-module-markdown-for-agents-0.9.4-nginx1.30.7.aarch64	nginx-module-markdown-for-agents-0.9.4-nginx1.30.7.aarch64	PASS
+rollback.installed_digest_equals_baseline_payload	d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32	d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32	PASS
+rollback.payload_differs_from_candidate	a4ead4eddc25f6cf4f9d47aa8ab36f3899bd585149f4e0da8633b656683b39df	d94dcdc8f9b2567aaf86d859d1bde84693ab2ceebde38ba058f93165bd36ca32	PASS	values differ
+rollback.rpm_verify_clean			PASS
+rollback.config_identity_restored	e9886fc76d9c1d2be7b5e9130ebc686780ea5e19abc8dcfe4fa6e389d8b2f31e	e9886fc76d9c1d2be7b5e9130ebc686780ea5e19abc8dcfe4fa6e389d8b2f31e	PASS
+rollback.nginx_t_rc	0	0	PASS
+rollback.restart_ok	0	0	PASS
+rollback.master_pid_changed	357	482	PASS	values differ
+rollback.master_maps_rollback_inode	290085	290085	PASS
+rollback.master_maps_module_path	/usr/lib64/nginx/modules/ngx_http_markdown_filter_module.so	/usr/lib64/nginx/modules/ngx_http_markdown_filter_module.so	PASS
+rollback.html_http_rc	0	0	PASS
+rollback.html_status	200	200	PASS
+rollback.html_content_type	text/html*	text/html	PASS
+rollback.html_body_equals_fixture	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	PASS
+rollback.html_body_h1			PASS	contains: <h1>Release Notes</h1>
+rollback.html_body_strong			PASS	contains: <strong>stable</strong>
+rollback.md_http_rc	0	0	PASS
+rollback.md_status	200	200	PASS
+rollback.md_content_type	text/markdown*	text/markdown; charset=utf-8	PASS
+rollback.md_body_heading			PASS	contains: # Release Notes
+rollback.md_body_strong			PASS	contains: **stable**
+rollback.md_body_link			PASS	contains: [changelog](https://example.com/changelog)
+rollback.md_body_no_h1			PASS	absent: <h1>
+rollback.md_body_no_strong_tag			PASS	absent: <strong>
+rollback.md_vary_accept			PASS	contains: Accept

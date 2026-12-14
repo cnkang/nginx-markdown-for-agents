@@ -1,0 +1,495 @@
+{
+ "total": 61,
+ "passed": 61,
+ "failed": 0,
+ "results": [
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S0",
+   "assertion": "container uname -m",
+   "expected": "x86_64",
+   "actual": "x86_64",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S1",
+   "assertion": "distro nginx package version",
+   "expected": "1.24.0-2ubuntu7.21",
+   "actual": "1.24.0-2ubuntu7.21",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S1",
+   "assertion": "nginx -V reports expected upstream version",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S1",
+   "assertion": "nginx provides matching nginx-abi virtual package",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S2",
+   "assertion": "baseline DEB sha256 matches SHA256SUMS",
+   "expected": "OK",
+   "actual": "OK",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S3",
+   "assertion": "dpkg version after baseline install",
+   "expected": "0.9.4-1ubuntu24.04",
+   "actual": "0.9.4-1ubuntu24.04",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S3",
+   "assertion": "baseline DEB control version",
+   "expected": "0.9.4-1ubuntu24.04",
+   "actual": "0.9.4-1ubuntu24.04",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S3",
+   "assertion": "modules-enabled symlink target",
+   "expected": "/usr/share/nginx/modules-available/mod-markdown.conf",
+   "actual": "/usr/share/nginx/modules-available/mod-markdown.conf",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S3",
+   "assertion": "installed .so digest equals DEB payload",
+   "expected": "608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201",
+   "actual": "608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S3",
+   "assertion": "nginx -t with baseline module (1 = ok line)",
+   "expected": "1",
+   "actual": "1",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "nginx -t with harness config (1 = ok line)",
+   "expected": "1",
+   "actual": "1",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "effective config includes the package snippet",
+   "expected": "1",
+   "actual": "1",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "effective config loads the markdown module",
+   "expected": "1",
+   "actual": "1",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "effective config applies markdown_filter on",
+   "expected": "1",
+   "actual": "1",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "baseline nginx master running",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "baseline: text/html status",
+   "expected": "200",
+   "actual": "200",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "baseline: text/html media type",
+   "expected": "text/html",
+   "actual": "text/html",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "baseline: text/html body keeps h1 element",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "baseline: text/markdown status",
+   "expected": "200",
+   "actual": "200",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "baseline: text/markdown media type",
+   "expected": "text/markdown",
+   "actual": "text/markdown",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "baseline: markdown body first line is ATX h1",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "baseline: markdown body has list item",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S4",
+   "assertion": "baseline master maps module from disk inode",
+   "expected": "290129",
+   "actual": "290129",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S5",
+   "assertion": "candidate DEB sha256 matches SHA256SUMS",
+   "expected": "OK",
+   "actual": "OK",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S5",
+   "assertion": "dpkg version after candidate install",
+   "expected": "1.0.0~bdudfaababga-1ubuntu24.04",
+   "actual": "1.0.0~bdudfaababga-1ubuntu24.04",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S5",
+   "assertion": "candidate DEB control version",
+   "expected": "1.0.0~bdudfaababga-1ubuntu24.04",
+   "actual": "1.0.0~bdudfaababga-1ubuntu24.04",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S5",
+   "assertion": "modules-enabled symlink restored after upgrade",
+   "expected": "/usr/share/nginx/modules-available/mod-markdown.conf",
+   "actual": "/usr/share/nginx/modules-available/mod-markdown.conf",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S5",
+   "assertion": "installed .so digest equals candidate DEB payload",
+   "expected": "ec6cd4581393e83acfcba320cfd426377a06107504c1475a1bd7c10b78b342d5",
+   "actual": "ec6cd4581393e83acfcba320cfd426377a06107504c1475a1bd7c10b78b342d5",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S5",
+   "assertion": "candidate .so digest differs from baseline",
+   "expected": "!= 608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201",
+   "actual": "ec6cd4581393e83acfcba320cfd426377a06107504c1475a1bd7c10b78b342d5",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S5",
+   "assertion": "nginx -t with candidate module (1 = ok line)",
+   "expected": "1",
+   "actual": "1",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S6",
+   "assertion": "old master stopped",
+   "expected": "",
+   "actual": "",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S6",
+   "assertion": "new master pid differs from baseline master pid",
+   "expected": "!= 2255",
+   "actual": "2705",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S6",
+   "assertion": "candidate effective config loads the markdown module",
+   "expected": "1",
+   "actual": "1",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S6",
+   "assertion": "candidate master maps module from new on-disk inode",
+   "expected": "290345",
+   "actual": "290345",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S6",
+   "assertion": "candidate mapped inode differs from baseline mapped inode",
+   "expected": "!= 290129",
+   "actual": "290345",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S6",
+   "assertion": "candidate restart keeps same nginx upstream version",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S7",
+   "assertion": "candidate: text/html status",
+   "expected": "200",
+   "actual": "200",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S7",
+   "assertion": "candidate: text/html media type",
+   "expected": "text/html",
+   "actual": "text/html",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S7",
+   "assertion": "candidate: text/html body keeps h1 element",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S7",
+   "assertion": "candidate: text/markdown status",
+   "expected": "200",
+   "actual": "200",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S7",
+   "assertion": "candidate: text/markdown media type",
+   "expected": "text/markdown",
+   "actual": "text/markdown",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S7",
+   "assertion": "candidate: markdown body first line is ATX h1",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S7",
+   "assertion": "candidate: markdown body has list item",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S8",
+   "assertion": "operator config identity unchanged after upgrade",
+   "expected": "8a604f9b93410275e13e5fa5aa0067e5e8ee60c9d53e7b00ce819845bee67088",
+   "actual": "8a604f9b93410275e13e5fa5aa0067e5e8ee60c9d53e7b00ce819845bee67088",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S8",
+   "assertion": "nginx.conf bytes unchanged after upgrade",
+   "expected": "48c6a4ec1e1fd28ccf968490f07e34a1d7f755793b2108a3ed8670b1ee2a0aa2",
+   "actual": "48c6a4ec1e1fd28ccf968490f07e34a1d7f755793b2108a3ed8670b1ee2a0aa2",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "dpkg version after rollback",
+   "expected": "0.9.4-1ubuntu24.04",
+   "actual": "0.9.4-1ubuntu24.04",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rolled-back .so digest equals baseline digest",
+   "expected": "608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201",
+   "actual": "608fe2672c1e8559559ae7f1105a4252acc4a36dbc834d67b7c851b49b2d5201",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "modules-enabled symlink present after rollback",
+   "expected": "/usr/share/nginx/modules-available/mod-markdown.conf",
+   "actual": "/usr/share/nginx/modules-available/mod-markdown.conf",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "nginx -t after rollback (1 = ok line)",
+   "expected": "1",
+   "actual": "1",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "candidate master stopped before rollback start",
+   "expected": "",
+   "actual": "",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rollback master pid differs from candidate master pid",
+   "expected": "!= 2705",
+   "actual": "3156",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rollback master maps module from on-disk inode",
+   "expected": "280503",
+   "actual": "280503",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rollback mapped inode differs from candidate mapped inode",
+   "expected": "!= 290345",
+   "actual": "280503",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rollback: text/html status",
+   "expected": "200",
+   "actual": "200",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rollback: text/html media type",
+   "expected": "text/html",
+   "actual": "text/html",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rollback: text/html body keeps h1 element",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rollback: text/markdown status",
+   "expected": "200",
+   "actual": "200",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rollback: text/markdown media type",
+   "expected": "text/markdown",
+   "actual": "text/markdown",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rollback: markdown body first line is ATX h1",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "rollback: markdown body has list item",
+   "expected": "yes",
+   "actual": "yes",
+   "status": "PASS"
+  },
+  {
+   "target": "ubuntu-24.04-amd64",
+   "step": "S9",
+   "assertion": "operator config identity unchanged after rollback",
+   "expected": "8a604f9b93410275e13e5fa5aa0067e5e8ee60c9d53e7b00ce819845bee67088",
+   "actual": "8a604f9b93410275e13e5fa5aa0067e5e8ee60c9d53e7b00ce819845bee67088",
+   "status": "PASS"
+  }
+ ]
+}

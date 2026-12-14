@@ -1,0 +1,150 @@
+{
+  "schema_version": "release.asset-verification.v1",
+  "release": {
+    "tag": "v1.0.0-rc.2",
+    "tag_object": "63840e300315a007684260d389badaaeb922b527",
+    "peeled_commit": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+    "is_prerelease": true,
+    "is_draft": false,
+    "published_at": "2026-12-14T02:26:02Z",
+    "current_stable_release": "v0.9.4"
+  },
+  "asset_inventory": {
+    "published_assets": 66,
+    "sha256sums_entries": 64,
+    "unique_names": 64,
+    "unique_digests": 64,
+    "metadata_files_outside_sums": [
+      "SHA256SUMS",
+      "SHA256SUMS.asc"
+    ],
+    "recomputed_checksum_matches": 64,
+    "recomputed_checksum_mismatches": 0,
+    "api_digest_matches": 64,
+    "package_entries_in_manifest": 60,
+    "dynamic_module_assets": 28,
+    "deb_assets": 18,
+    "rpm_assets": 14
+  },
+  "signature": {
+    "detached_signature": "SHA256SUMS.asc",
+    "verification": "Good signature",
+    "trusted_fingerprint": "15C792438EAA762B421E60D21E8D41E7D19A8A75",
+    "primary_fingerprint": "7A3743687FEEE0313128355038724643EA12C02A",
+    "tampered_cases_accepted": 0
+  },
+  "embedded_package_signatures": {
+    "deb_checked": 18,
+    "deb_valid": 18,
+    "rpm_checked": 14,
+    "rpm_header_signature_valid": 14,
+    "rpm_payload_digest_valid": 14
+  },
+  "manifest": {
+    "schema_version": 1,
+    "version": "1.0.0-rc.2",
+    "git_commit": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+    "workflow_run_id": 49131807905,
+    "workflow_run_number": 219,
+    "ref": "refs/tags/v1.0.0-rc.2",
+    "validator": "packaging/scripts/validate-release-manifest.py",
+    "validator_result": "all validations passed",
+    "source_sha256": "f9a651f170f5e3e8b3d45e2ef2c1327bd65b0acc77b9ea88104d73d96e35aec8",
+    "installer_sha256": "02f7d79f6f55e89440fad219ea5a4b355913265936e8a9c39fa16a622eb705a0"
+  },
+  "source_bundle": {
+    "digest_matches_signed_sums": true,
+    "entries_compared": 1767,
+    "missing_entries": 0,
+    "unexpected_entries": 0,
+    "content_mismatches": 0,
+    "symlinks_compared": 13
+  },
+  "package_identity": {
+    "deb_version": "1.0.0~bdudfaababga-nginx<nginx_version>",
+    "deb_ubuntu_version": "1.0.0~bdudfaababga-1ubuntu<release>",
+    "rpm_version": "1.0.0~bdudfaababga-nginx<nginx_version>.1",
+    "package_names": [
+      "nginx-module-markdown-for-agents",
+      "nginx-module-markdown-for-agents-ubuntu"
+    ],
+    "package_version_ordering_check": "24 passed, 0 failed, 0 not run",
+    "prerelease_sorts_below_final": true
+  },
+  "qualification_binding": {
+    "qualification_run_id": 48992729625,
+    "qualification_event": "workflow_dispatch",
+    "qualification_head_sha": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+    "qualification_conclusion": "success",
+    "publication_run_id": 49131807905,
+    "publication_event": "push",
+    "publication_head_sha": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+    "publication_conclusion": "success",
+    "same_sha_reuse_job": {
+      "job_id": 151136392654,
+      "result": "reuse=true",
+      "note": "The tag publication consumed release-qualification-fe484b4a1ad3bf44f1c64828dc419a43a74efafd-1 from run 48992729625/attempt 1."
+    },
+    "fuzz": {
+      "record": "release.fuzz-qualification.v2",
+      "candidate_sha": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+      "targets": 14,
+      "crashes": 0,
+      "blocking_pass": true
+    },
+    "short_soak": {
+      "record": "release.soak-qualification.v1",
+      "candidate_sha": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+      "duration_seconds": 1800.7,
+      "concurrency": 16,
+      "failed_requests": 0,
+      "error_rate": 0.0,
+      "worker_rss_drain_delta_kb": 0,
+      "status": "pass"
+    }
+  },
+  "sbom": {
+    "index_artifact_run_id": 49131807905,
+    "index_artifact_attempt": 1,
+    "candidate_sha": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+    "entries": 62,
+    "artifact_identities": {
+      "dynamic-module": 28,
+      "deb": 18,
+      "rpm": 14,
+      "installer": 1,
+      "source": 1
+    },
+    "spdx_documents": 62,
+    "production_rust_inventory": {
+      "x86_64": {
+        "packages": 51,
+        "closure_sha256": "d1f7c64264a6f6b26d319b52f1892e27b299ea3a91e32550c085e3ee3e6ea430"
+      },
+      "aarch64": {
+        "packages": 49,
+        "closure_sha256": "ea7aaaa3ae42963991fd08b832b24bcd3e99b691020cd7a87b961f13245986fe"
+      }
+    },
+    "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+    "abi_version": 3,
+    "producer": {
+      "workflow": "Release Packages",
+      "run_id": 49131807905,
+      "attempt": 1
+    },
+    "validator": "tools/release/gates/validate_sbom_index.py --verify-inventory-source",
+    "validator_result": "SBOM index valid",
+    "validator_tree": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+    "negative_gate_tests": {
+      "command": "python3 -m pytest tools/release/gates/tests/test_sbom_index.py tools/release/gates/tests/test_sbom_publication_gate.py -q",
+      "result": "68 passed"
+    },
+    "scope_note": "The SPDX documents and the production Rust inventories are separate evidence objects. Their presence does not prove that every linked crate appears in an SPDX document; the inventory is the build-resolved normal dependency closure for the official feature set."
+  },
+  "discrepancies": [],
+  "notes": [
+    "The first bulk download was interrupted by a network timeout and left five RPM files truncated. A fresh per-asset download and the GitHub API asset digest both matched SHA256SUMS and the manifest; the truncated local copies were discarded and are not evidence.",
+    "The SBOM index validates only against the candidate tree. Running the same validator against current main fails because main resolves brotli 9.1.5 and brotli-decompressor 6.4.2 after PR #385, while the RC.2 inventory resolves 9.1.3 and 6.4.1."
+  ]
+}
