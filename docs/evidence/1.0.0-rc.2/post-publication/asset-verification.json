@@ -142,6 +142,18 @@
     },
     "scope_note": "The SPDX documents and the production Rust inventories are separate evidence objects. Their presence does not prove that every linked crate appears in an SPDX document; the inventory is the build-resolved normal dependency closure for the official feature set."
   },
+  "compatibility_matrix": {
+    "source": "compat-evidence artifacts from release-packages run 49131807905",
+    "rows": 48,
+    "checks_passed": 288,
+    "checks_failed": 0,
+    "every_row_six_checks": true,
+    "candidate_sha": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+    "abi_version": 3,
+    "unlabelled_execution_environment": 4,
+    "unlabelled_note": "The four Ubuntu-native rows omit execution_environment; the other 44 rows label native execution.",
+    "evidence": "docs/evidence/1.0.0-rc.2/post-publication/compatibility-matrix.json"
+  },
   "discrepancies": [],
   "notes": [
     "The first bulk download was interrupted by a network timeout and left five RPM files truncated. A fresh per-asset download and the GitHub API asset digest both matched SHA256SUMS and the manifest; the truncated local copies were discarded and are not evidence.",

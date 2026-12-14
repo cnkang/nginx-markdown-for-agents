@@ -19,8 +19,9 @@ exit. Override `DEMO_PORT` (default `18080`), `TAG`, or `IMAGE` when needed.
 
 | Claim | How |
 |-------|-----|
-| The artifact comes from the published release | `SHA256SUMS.asc` is verified with the published release key, then the tarball digest is checked against `SHA256SUMS` |
+| The artifact comes from the published release | `SHA256SUMS.asc` is verified and its `VALIDSIG` fingerprint must equal the pinned release subkey, then the tarball digest is checked against `SHA256SUMS` |
 | The same URL negotiates both representations | `Accept: text/html` and `Accept: text/markdown` are requested from one `location` |
+| The response is the claimed media type | The HTML response must be `text/html`, the Markdown response must be `text/markdown`, and the Markdown `Vary` must list `Accept` |
 | Content is preserved | The Markdown body has a level-one heading and is not the original HTML document |
 | The response is smaller | The script prints bytes and a token estimate |
 

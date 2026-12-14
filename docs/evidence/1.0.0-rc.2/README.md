@@ -12,6 +12,7 @@ The directory has two parts with different authority.
 | File | Holds |
 |------|-------|
 | `asset-verification.json` | Release identity, 66-asset inventory, 64 recomputed checksums, detached signature, embedded DEB/RPM signatures, manifest validation, source-bundle identity, package ordering, same-SHA qualification reuse, SBOM bindings, and discrepancies |
+| `compatibility-matrix.json` | 48 candidate-bound compatibility rows with six checks each |
 | `lifecycle-ledger.jsonl` | Ten operator lifecycle targets with baseline, candidate, and rollback identities, assertion counts, native or emulated execution, and evidence paths |
 | `lifecycle/` | Per-target assertion records and the target-definition notes |
 | `observation-ledger.jsonl` | Exact-SHA observation runs and the RC.2 observation clock |
