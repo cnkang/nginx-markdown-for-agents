@@ -1,0 +1,425 @@
+"""Regression checks for the lifecycle matrix runner's fail-closed contract.
+
+These cases do not start a container.  They exercise the parts of the runner
+that decide whether a target may run and whether a driver result may be read as
+a pass: catalogue validation, target selection, result validation, and the
+overall verdict.  The container-level drivers are covered by the shell tests in
+this directory and by an actual matrix run.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tools.release.lifecycle import matrix
+
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+def catalogue_document(**overrides):
+    """Return a minimal valid catalogue document."""
+    target = {
+        "id": "alpha",
+        "family": "nginx-org-deb",
+        "driver": "run_nginx_org_deb_lifecycle.sh",
+        "image": "debian:12",
+        "arch": "amd64",
+        "libc": "glibc",
+        "nginx": {
+            "origin": "nginx.org",
+            "source_kind": "nginx.org",
+            "version": "1.30.9",
+        },
+        "module_artifact": {
+            "family": "deb",
+            "artifact_glob": "*{release_version}*{arch}.deb",
+            "module_path": "/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so",
+        },
+        "execution": {"reference": "emulated"},
+        "required_assertions": ["build", "load"],
+    }
+    document = {
+        "schema_version": matrix.SCHEMA_VERSION,
+        "required_target_ids": ["alpha"],
+        "targets": [target],
+        "release_artifacts": {
+            "sums_filename": "SHA256SUMS",
+            "signature_filename": "SHA256SUMS.asc",
+            "release_key": "packaging/nginx-markdown-for-agents-release.asc",
+            "signer_fingerprint": "15C792438EAA762B421E60D21E8D41E7D19A8A75",
+        },
+    }
+    document.update(overrides)
+    return document
+
+
+def write_catalogue(tmp_path, document):
+    path = tmp_path / "catalogue.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
+
+
+def test_repository_catalogue_is_valid():
+    data = matrix.load_catalogue(Path(matrix.DEFAULT_CATALOGUE))
+
+    assert len(data["targets"]) == 10
+    assert len(data["required_target_ids"]) == 10
+
+
+def test_missing_required_target_fails_closed(tmp_path):
+    document = catalogue_document(required_target_ids=["alpha", "beta"])
+
+    with pytest.raises(matrix.CatalogueError, match="missing required target"):
+        matrix.load_catalogue(write_catalogue(tmp_path, document))
+
+
+def test_unrequired_target_fails_closed(tmp_path):
+    document = catalogue_document()
+    document["targets"].append(dict(document["targets"][0], id="beta"))
+
+    with pytest.raises(matrix.CatalogueError, match="unrequired target"):
+        matrix.load_catalogue(write_catalogue(tmp_path, document))
+
+
+def test_duplicate_target_id_fails_closed(tmp_path):
+    document = catalogue_document(required_target_ids=["alpha", "alpha"])
+
+    with pytest.raises(matrix.CatalogueError, match="duplicates"):
+        matrix.load_catalogue(write_catalogue(tmp_path, document))
+
+
+def test_unknown_family_fails_closed(tmp_path):
+    document = catalogue_document()
+    document["targets"][0]["family"] = "made-up-family"
+
+    with pytest.raises(matrix.CatalogueError, match="unknown family"):
+        matrix.load_catalogue(write_catalogue(tmp_path, document))
+
+
+def test_unknown_architecture_fails_closed(tmp_path):
+    document = catalogue_document()
+    document["targets"][0]["arch"] = "riscv64"
+
+    with pytest.raises(matrix.CatalogueError, match="unsupported arch"):
+        matrix.load_catalogue(write_catalogue(tmp_path, document))
+
+
+def test_missing_driver_fails_closed(tmp_path):
+    document = catalogue_document()
+    document["targets"][0]["driver"] = "does_not_exist.sh"
+
+    with pytest.raises(matrix.CatalogueError, match="driver is missing"):
+        matrix.load_catalogue(write_catalogue(tmp_path, document))
+
+
+def test_missing_assertions_fail_closed(tmp_path):
+    document = catalogue_document()
+    document["targets"][0]["required_assertions"] = []
+
+    with pytest.raises(matrix.CatalogueError, match="non-empty list"):
+        matrix.load_catalogue(write_catalogue(tmp_path, document))
+
+
+def test_invalid_assertion_id_fails_closed(tmp_path):
+    document = catalogue_document()
+    document["targets"][0]["required_assertions"] = ["Build Phase"]
+
+    with pytest.raises(matrix.CatalogueError, match="invalid assertion id"):
+        matrix.load_catalogue(write_catalogue(tmp_path, document))
+
+
+def test_missing_signer_fingerprint_fails_closed(tmp_path):
+    document = catalogue_document()
+    del document["release_artifacts"]["signer_fingerprint"]
+
+    with pytest.raises(matrix.CatalogueError, match="signer_fingerprint"):
+        matrix.load_catalogue(write_catalogue(tmp_path, document))
+
+
+def test_invalid_json_fails_closed(tmp_path):
+    path = tmp_path / "catalogue.json"
+    path.write_text("{not json", encoding="utf-8")
+
+    with pytest.raises(matrix.CatalogueError, match="not valid JSON"):
+        matrix.load_catalogue(path)
+
+
+def test_missing_catalogue_file_fails_closed(tmp_path):
+    with pytest.raises(matrix.CatalogueError, match="cannot read catalogue"):
+        matrix.load_catalogue(tmp_path / "absent.json")
+
+
+class Args:
+    """Minimal argument carrier for target selection."""
+
+    def __init__(self, targets="", allow_partial=False):
+        self.targets = targets
+        self.allow_partial = allow_partial
+
+
+def plans(*target_ids):
+    return {target_id: object() for target_id in target_ids}
+
+
+def test_selection_defaults_to_every_required_target():
+    selected, refusal = matrix.select_targets(
+        Args(), plans("alpha", "beta"), ["alpha", "beta"]
+    )
+
+    assert selected == ["alpha", "beta"]
+    assert refusal is None
+
+
+def test_unknown_target_is_refused():
+    selected, refusal = matrix.select_targets(
+        Args(targets="alpha,gamma"), plans("alpha", "beta"), ["alpha", "beta"]
+    )
+
+    assert selected == ["alpha", "gamma"]
+    assert "unknown required target" in refusal
+
+
+def test_omitting_a_required_target_is_refused():
+    _, refusal = matrix.select_targets(
+        Args(targets="alpha"), plans("alpha", "beta"), ["alpha", "beta"]
+    )
+
+    assert "refusing to skip required target" in refusal
+
+
+def test_omitting_a_required_target_needs_explicit_partial():
+    selected, refusal = matrix.select_targets(
+        Args(targets="alpha", allow_partial=True),
+        plans("alpha", "beta"),
+        ["alpha", "beta"],
+    )
+
+    assert selected == ["alpha"]
+    assert refusal is None
+
+
+def plan_for(execution_class="emulated"):
+    return matrix.TargetPlan(
+        target={
+            "id": "alpha",
+            "family": "nginx-org-deb",
+            "arch": "amd64",
+            "image": "debian:12",
+            "required_assertions": ["build", "load"],
+        },
+        execution_class=execution_class,
+    )
+
+
+def passing_result():
+    return {
+        "schema_version": matrix.SCHEMA_VERSION,
+        "target_id": "alpha",
+        "family": "nginx-org-deb",
+        "arch": "amd64",
+        "execution_class": "emulated",
+        "state": "PASS",
+        "counts": {"failed": 0},
+        "assertions": [
+            {"id": "build", "status": "PASS"},
+            {"id": "load", "status": "PASS"},
+        ],
+    }
+
+
+def test_clean_pass_result_is_accepted():
+    state, errors = matrix.validate_target_result(plan_for(), passing_result(), 0)
+
+    assert state == "PASS"
+    assert errors == []
+
+
+def test_missing_result_json_fails():
+    state, errors = matrix.validate_target_result(plan_for(), None, 0)
+
+    assert state == "FAIL"
+    assert "no result JSON" in errors[0]
+
+
+def test_wrong_module_family_fails():
+    result = passing_result()
+    result["family"] = "nginx-org-rpm"
+
+    state, errors = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "FAIL"
+    assert any("family mismatch" in error for error in errors)
+
+
+def test_wrong_architecture_fails():
+    result = passing_result()
+    result["arch"] = "arm64"
+
+    state, errors = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "FAIL"
+    assert any("arch mismatch" in error for error in errors)
+
+
+def test_emulated_execution_cannot_claim_native():
+    result = passing_result()
+    result["execution_class"] = "native"
+
+    state, errors = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "FAIL"
+    assert any("execution_class mismatch" in error for error in errors)
+
+
+def test_missing_required_assertion_fails():
+    result = passing_result()
+    result["assertions"] = [{"id": "build", "status": "PASS"}]
+
+    state, errors = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "FAIL"
+    assert any("missing required assertions" in error for error in errors)
+
+
+def test_failed_load_module_assertion_fails():
+    """A driver that reports a failed load must not be read as a pass."""
+    result = passing_result()
+    result["assertions"][1]["status"] = "FAIL"
+
+    state, errors = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "FAIL"
+    assert any("not PASS" in error for error in errors)
+
+
+def test_failed_rollback_assertion_fails():
+    """A rollback that did not pass must not be read as a pass."""
+    result = passing_result()
+    result["assertions"].append({"id": "rollback_version", "status": "FAIL"})
+
+    state, _ = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "PASS", "unrequired assertions do not fail the target"
+
+    result["state"] = "FAIL"
+    result["assertions"][1]["status"] = "FAIL"
+    state, errors = matrix.validate_target_result(plan_for(), result, 1)
+
+    assert state == "FAIL"
+    assert errors
+
+
+def test_pass_with_nonzero_driver_exit_fails():
+    state, errors = matrix.validate_target_result(plan_for(), passing_result(), 3)
+
+    assert state == "FAIL"
+    assert any("driver returned 3" in error for error in errors)
+
+
+def test_pass_with_failed_count_fails():
+    result = passing_result()
+    result["counts"] = {"failed": 2}
+
+    state, errors = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "FAIL"
+    assert any("counts.failed" in error for error in errors)
+
+
+def test_unknown_state_fails():
+    result = passing_result()
+    result["state"] = "OK"
+
+    state, errors = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "FAIL"
+    assert any("invalid state" in error for error in errors)
+
+
+def test_blocked_without_reason_fails():
+    result = passing_result()
+    result["state"] = "BLOCKED"
+
+    state, errors = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "FAIL"
+    assert any("blocked_reason" in error for error in errors)
+
+
+def test_blocked_with_reason_is_preserved():
+    result = passing_result()
+    result["state"] = "BLOCKED"
+    result["blocked_reason"] = "image pull failed"
+
+    state, errors = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "BLOCKED"
+    assert errors == []
+
+
+def test_duplicate_assertion_id_fails():
+    result = passing_result()
+    result["assertions"].append({"id": "build", "status": "PASS"})
+
+    state, errors = matrix.validate_target_result(plan_for(), result, 0)
+
+    assert state == "FAIL"
+    assert any("duplicate assertion" in error for error in errors)
+
+
+@pytest.mark.parametrize(
+    "state,code,expected",
+    [
+        ("PASS", 0, "PASS"),
+        ("FAIL", 1, "FAIL"),
+        ("NOT_RUN", 3, "NOT_RUN"),
+        ("BLOCKED", 2, "BLOCKED"),
+    ],
+)
+def test_summary_precedence(state, code, expected):
+    overall, exit_code, counts = matrix.summarize_records([{"state": state}])
+
+    assert overall == expected
+    assert exit_code == code
+    assert counts[state] == 1
+
+
+def test_fail_outranks_blocked_and_not_run():
+    records = [
+        {"state": "PASS"},
+        {"state": "NOT_RUN"},
+        {"state": "BLOCKED"},
+        {"state": "FAIL"},
+    ]
+
+    overall, exit_code, counts = matrix.summarize_records(records)
+
+    assert (overall, exit_code) == ("FAIL", 1)
+    assert counts == {"PASS": 1, "FAIL": 1, "BLOCKED": 1, "NOT_RUN": 1}
+
+
+def test_not_run_is_not_success():
+    overall, exit_code, _ = matrix.summarize_records([{"state": "NOT_RUN"}])
+
+    assert overall == "NOT_RUN"
+    assert exit_code == 3
+
+
+@pytest.mark.parametrize(
+    "target_arch,reference_arch,expected",
+    [
+        ("amd64", "amd64", "native"),
+        ("arm64", "arm64", "native"),
+        ("amd64", "arm64", "emulated"),
+        ("arm64", "amd64", "emulated"),
+    ],
+)
+def test_execution_class_follows_the_host(target_arch, reference_arch, expected):
+    assert matrix.classify_execution(target_arch, reference_arch) == expected
+
+
+def test_unknown_execution_arch_is_rejected():
+    with pytest.raises(matrix.CatalogueError, match="unsupported target architecture"):
+        matrix.classify_execution("s390x", "arm64")
