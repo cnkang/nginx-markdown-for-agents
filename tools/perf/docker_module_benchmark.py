@@ -321,7 +321,15 @@ def write_report_json(path, payload):
     ``O_NOFOLLOW``, so a dangling symlink at the report path fails instead of
     being followed, and an existing report is never overwritten.
     """
-    output_directory, report_name = validate_report_path(path)
+    # Validate inline rather than through the helper: the harness path detector
+    # reads the assignment that reaches os.open(), not a tuple unpacked from a
+    # function it cannot see into.
+    report_name = validate_filename_strict(
+        path.name, purpose="benchmark report filename"
+    )
+    output_directory = validate_write_path_within_root(
+        path.parent, REPO_ROOT, purpose="benchmark report directory"
+    )
     serialized = json.dumps(payload, indent=2) + "\n"
     directory_fd = os.open(
         output_directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
