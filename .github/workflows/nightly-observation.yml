@@ -9,8 +9,16 @@ on:
         description: 'Maintenance branch/ref to validate'
         required: false
         type: string
+      candidate_sha:
+        description: 'Pinned candidate commit; required for an observation dispatch'
+        required: false
+        type: string
 
 permissions: {}
+
+concurrency:
+  group: observation-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   maintenance-branch-contract:
@@ -25,6 +33,19 @@ jobs:
         with:
           ref: ${{ inputs.observation_ref || github.ref }}
           persist-credentials: false
+      - name: Assert candidate binding
+        if: ${{ inputs.candidate_sha != '' }}
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          OBSERVATION_REF: ${{ inputs.observation_ref }}
+        run: |
+          set -euo pipefail
+          candidate_commit="$(git rev-parse --verify "refs/tags/${OBSERVATION_REF}^{commit}")"
+          checked_out="$(git rev-parse HEAD)"
+          if [[ "${candidate_commit}" != "${checked_out}" || "${checked_out}" != "${CANDIDATE_SHA}" ]]; then
+            echo "ERROR: checked out ${checked_out}; tag ${OBSERVATION_REF} is ${candidate_commit}; expected ${CANDIDATE_SHA}" >&2
+            exit 1
+          fi
 
       # validate_pre_lts_status.py fails closed unless jsonschema's [format]
       # extras are registered, so the pinned requirements must be installed
@@ -59,6 +80,19 @@ jobs:
         with:
           ref: ${{ inputs.observation_ref || github.ref }}
           persist-credentials: false
+      - name: Assert candidate binding
+        if: ${{ inputs.candidate_sha != '' }}
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          OBSERVATION_REF: ${{ inputs.observation_ref }}
+        run: |
+          set -euo pipefail
+          candidate_commit="$(git rev-parse --verify "refs/tags/${OBSERVATION_REF}^{commit}")"
+          checked_out="$(git rev-parse HEAD)"
+          if [[ "${candidate_commit}" != "${checked_out}" || "${checked_out}" != "${CANDIDATE_SHA}" ]]; then
+            echo "ERROR: checked out ${checked_out}; tag ${OBSERVATION_REF} is ${candidate_commit}; expected ${CANDIDATE_SHA}" >&2
+            exit 1
+          fi
 
       - name: Set up Rust toolchain
         uses: ./.github/actions/setup-rust
@@ -123,7 +157,7 @@ jobs:
             coverage/rust-coverage.lcov
             coverage/c-coverage.lcov
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 90
 
   sanitizer:
     name: Sanitizer ${{ matrix.row_id }} — ${{ matrix.outcome }}
@@ -152,6 +186,19 @@ jobs:
         with:
           ref: ${{ inputs.observation_ref || github.ref }}
           persist-credentials: false
+      - name: Assert candidate binding
+        if: ${{ inputs.candidate_sha != '' }}
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          OBSERVATION_REF: ${{ inputs.observation_ref }}
+        run: |
+          set -euo pipefail
+          candidate_commit="$(git rev-parse --verify "refs/tags/${OBSERVATION_REF}^{commit}")"
+          checked_out="$(git rev-parse HEAD)"
+          if [[ "${candidate_commit}" != "${checked_out}" || "${checked_out}" != "${CANDIDATE_SHA}" ]]; then
+            echo "ERROR: checked out ${checked_out}; tag ${OBSERVATION_REF} is ${candidate_commit}; expected ${CANDIDATE_SHA}" >&2
+            exit 1
+          fi
 
       - name: Resolve sanitizer matrix row
         id: row
@@ -309,3 +356,29 @@ jobs:
           printf 'sanitizer row %s: %s\n' "${ROW_ID}" "${STATUS_LABEL}"
           echo "::notice title=Sanitizer ${ROW_ID} ${STATUS_LABEL}::status recorded in the job summary"
         shell: bash
+
+  observation-failure:
+    name: Observation failure notice
+    needs: [maintenance-branch-contract, full-suite, sanitizer]
+    if: failure() || cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the observation failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Observation failure: ${{ github.workflow }}"
+          existing="$(gh issue list --state open --search "${title} in:title" --json number --jq '.[0].number // empty')"
+          body="$(printf 'Run: %s\nRef: %s\nSHA: %s' "${RUN_URL}" "${GITHUB_REF}" "${GITHUB_SHA}")"
+          if [[ -n "${existing}" ]]; then
+            gh issue comment "${existing}" --body "${body}"
+          else
+            gh issue create --title "${title}" --body "${body}"
+          fi
