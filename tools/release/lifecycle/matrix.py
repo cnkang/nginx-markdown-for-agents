@@ -39,6 +39,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from tools.lib.executable_validation import (  # noqa: E402
     resolve_approved_executable,
 )
+from tools.lib.path_validation import validate_read_path  # noqa: E402
 
 LIFECYCLE_DIR = Path(__file__).resolve().parent
 DEFAULT_CATALOGUE = LIFECYCLE_DIR / "targets" / "catalogue.json"
@@ -914,8 +915,12 @@ def _write_matrix_summary(
 
 def run_matrix(args: argparse.Namespace, catalogue: dict[str, Any]) -> int:
     """Execute the matrix and write the summary JSON."""
-    baseline_dir = Path(args.baseline_dir).resolve()
-    candidate_dir = Path(args.candidate_dir).resolve()
+    baseline_dir = validate_read_path(
+        args.baseline_dir, purpose="baseline artifact directory"
+    )
+    candidate_dir = validate_read_path(
+        args.candidate_dir, purpose="candidate artifact directory"
+    )
     run_id = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     reference_arch = args.host_arch or host_arch()
     plans = build_plans(
@@ -940,7 +945,9 @@ def run_matrix(args: argparse.Namespace, catalogue: dict[str, Any]) -> int:
             print(target_id)
         return 0
 
-    output_dir = Path(args.output_dir).resolve()
+    output_dir = validate_read_path(
+        args.output_dir, must_exist=False, purpose="lifecycle result directory"
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
     if not _docker_available():
         return write_blocked_summary(
