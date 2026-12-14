@@ -25,7 +25,6 @@ import argparse
 import datetime
 import glob
 import json
-import os
 import platform
 import re
 import shlex
