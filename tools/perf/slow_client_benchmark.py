@@ -380,11 +380,16 @@ def split_outcomes(outcomes):
 def phase_checks(phases):
     """Return the assertions that read only the normal-client phases."""
     return {
-        "control_errors_zero": phases["control"]["error_rate"] == 0.0,
-        "pressured_errors_zero": phases["under_slow_clients"]["error_rate"] == 0.0,
-        "recovery_errors_zero": phases["recovery"]["error_rate"] == 0.0,
+        "control_errors_zero": _no_errors(phases["control"]),
+        "pressured_errors_zero": _no_errors(phases["under_slow_clients"]),
+        "recovery_errors_zero": _no_errors(phases["recovery"]),
         "all_readers_started_before_load": phases["all_readers_started_before_load"],
     }
+
+
+def _no_errors(phase):
+    """Return whether every request in one phase succeeded."""
+    return phase["succeeded"] == phase["requests"]
 
 
 def reader_checks(outcomes, args):
@@ -446,8 +451,8 @@ def rss_delta(series):
     return drained - baseline
 
 
-def parse_args(argv=None):
-    """Parse the command line."""
+def parse_args():
+    """Build the command-line parser."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--image",
@@ -491,7 +496,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 1 <= args.concurrency <= 64 or not args.concurrency <= args.requests:
         parser.error("require 1-64 concurrent clients and at least as many requests")
-    if not 1 <= args.slow_clients <= 32:
+    if args.slow_clients < 1 or args.slow_clients > 32:
         parser.error("require 1-32 slow clients")
     if not 0 <= args.abort_clients < args.slow_clients:
         parser.error("require 0 <= abort-clients < slow-clients")

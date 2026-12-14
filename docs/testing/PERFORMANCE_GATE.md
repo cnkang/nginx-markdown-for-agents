@@ -281,10 +281,12 @@ One run cannot separate a regression from noise on a shared machine. Run each
 experiment at least three times, then reduce the reports:
 
 ```bash
-python3 tools/perf/summarize_repeats.py \
-  --output perf/reports/<name>-summary.json \
-  perf/reports/<name>-1.json perf/reports/<name>-2.json perf/reports/<name>-3.json
+python3 tools/perf/summarize_repeats.py --output perf/reports/<name>-summary.json \
+  <name>-1.json <name>-2.json <name>-3.json
 ```
+
+The reducer reads report file names from `perf/reports/` and takes no directory
+argument, so a caller cannot aim it at a file outside that directory.
 
 The reducer reports per-metric count, median, minimum, and maximum. It refuses
 reports whose image, module digest, architecture, settings, or fixture differ,

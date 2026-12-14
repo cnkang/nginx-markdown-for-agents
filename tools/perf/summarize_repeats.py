@@ -31,11 +31,18 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # instance of the report writer.  A second copy loaded as ``perf.*`` would carry
 # its own REPO_ROOT and write outside the root a caller validated.
 sys.path.insert(0, str(REPO_ROOT))
-from tools.lib.path_validation import validate_read_path  # noqa: E402
+from tools.lib.path_validation import (  # noqa: E402
+    validate_filename_strict,
+)
 from tools.perf.docker_module_benchmark import (  # noqa: E402
     validate_report_path,
     write_report_json,
 )
+
+#: Reports are read from this one directory.  Taking a bare file name, and
+#: rebuilding the path from a constant directory, keeps a caller from pointing
+#: the reducer at an arbitrary file.
+REPORTS_DIR = REPO_ROOT / "perf" / "reports"
 
 IDENTITY_FIELDS = (
     "tool",
@@ -95,12 +102,18 @@ def identity(report):
     return {field: report.get(field) for field in IDENTITY_FIELDS if field in report}
 
 
-def load_reports(paths):
-    """Load every report and ensure they describe one measurement."""
+def report_path(name):
+    """Return the path of one report inside the reports directory."""
+    validated_name = validate_filename_strict(name, purpose="benchmark report name")
+    return REPORTS_DIR / validated_name
+
+
+def load_reports(names):
+    """Load every named report and ensure they describe one measurement."""
+    paths = [report_path(name) for name in names]
     reports = []
     for path in paths:
-        validated = validate_read_path(path, purpose="benchmark repeat report")
-        reports.append(json.loads(validated.read_text(encoding="utf-8")))
+        reports.append(json.loads(path.read_text(encoding="utf-8")))
     if len(reports) < 2:
         raise RepeatsError("at least two reports are required to distinguish noise")
     baseline = identity(reports[0])
@@ -121,7 +134,11 @@ def load_reports(paths):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("reports", nargs="+", type=Path)
+    parser.add_argument(
+        "reports",
+        nargs="+",
+        help="report file names inside perf/reports/",
+    )
     parser.add_argument(
         "--output",
         required=True,

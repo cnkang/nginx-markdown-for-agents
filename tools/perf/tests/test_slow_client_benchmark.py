@@ -149,12 +149,21 @@ def outcome(**overrides):
     return base
 
 
+def phase(succeeded=10, requests=10):
+    """Return one normal-client phase with the requested success count."""
+    return {
+        "requests": requests,
+        "succeeded": succeeded,
+        "error_rate": (requests - succeeded) / requests if requests else 0.0,
+    }
+
+
 def phases(outcomes, **overrides):
     """Return a phase mapping that satisfies every correctness check."""
     base = {
-        "control": {"error_rate": 0.0},
-        "under_slow_clients": {"error_rate": 0.0},
-        "recovery": {"error_rate": 0.0},
+        "control": phase(),
+        "under_slow_clients": phase(),
+        "recovery": phase(),
         "all_readers_started_before_load": True,
         "resource_series": {
             "baseline": {"worker_rss_kib": 1000},
@@ -187,12 +196,12 @@ def test_assess_correctness_accepts_a_clean_run():
 @pytest.mark.parametrize(
     "overrides,expected",
     [
-        ({"control": {"error_rate": 0.5}}, "control_errors_zero"),
+        ({"control": phase(succeeded=5)}, "control_errors_zero"),
         (
-            {"under_slow_clients": {"error_rate": 0.5}},
+            {"under_slow_clients": phase(succeeded=5)},
             "pressured_errors_zero",
         ),
-        ({"recovery": {"error_rate": 0.5}}, "recovery_errors_zero"),
+        ({"recovery": phase(succeeded=5)}, "recovery_errors_zero"),
         (
             {"all_readers_started_before_load": False},
             "all_readers_started_before_load",
