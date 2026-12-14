@@ -20,6 +20,29 @@ def stub_response(body, content_type, status=200):
     return connection
 
 
+@pytest.mark.parametrize(
+    "options,message",
+    [
+        (["--concurrency", "65"], "require 1-64 concurrent clients"),
+        (["--requests", "7"], "require at least as many requests"),
+        (["--slow-clients", "0"], "require 1-32 slow clients"),
+        (["--abort-clients", "4"], "require 0 <= abort-clients < slow-clients"),
+        (["--slow-rate-bytes-per-second", "0"], "require a positive slow-client byte rate"),
+    ],
+)
+def test_invalid_client_settings_stop_before_docker(options, message, tmp_path, capsys, monkeypatch):
+    """The CLI rejects invalid load settings before inspecting an image."""
+    resolve = Mock()
+    monkeypatch.setattr(slow, "resolve_local_image", resolve)
+    output = tmp_path / "report.json"
+    with pytest.raises(SystemExit) as error:
+        slow.main(["--image", "nginx:local", "--output", str(output), *options])
+    assert error.value.code == 2
+    assert message in capsys.readouterr().err
+    resolve.assert_not_called()
+    assert not output.exists()
+
+
 SMALL_FIXTURE = b"<html>fixture</html>"
 LARGE_FIXTURE = b"<html>" + b"x" * 4096 + b"</html>"
 
