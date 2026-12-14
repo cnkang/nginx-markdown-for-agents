@@ -1,0 +1,188 @@
+{
+ "schema_version": "release.performance-evidence.v1",
+ "candidate_sha": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+ "canonical": {
+  "source": "release-packages run 49131807905 artifact release-performance-fe484b4a...",
+  "runner": "ubuntu-24.04 native x86_64",
+  "platform": "linux-x86_64",
+  "load_generator": "ab",
+  "nginx_version": "nginx version: nginx/1.30.4",
+  "timestamp": "2026-12-13T16:25:47Z",
+  "git_commit": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+  "scenarios": {
+   "plain-small": {
+    "compression": "none",
+    "status": "completed",
+    "ttfb_p50_ms": 0.693,
+    "ttfb_p95_ms": 1.367,
+    "latency_p50_ms": 4.0,
+    "latency_p95_ms": 6.0,
+    "latency_p99_ms": 7.0,
+    "baseline_rss_bytes": 6578176,
+    "peak_rss_bytes": 7938048,
+    "body_bytes": 149,
+    "content_type": "text/markdown; charset=utf-8"
+   },
+   "chunked-medium": {
+    "compression": "none",
+    "status": "completed",
+    "ttfb_p50_ms": 0.793,
+    "ttfb_p95_ms": 1.028,
+    "latency_p50_ms": 4.0,
+    "latency_p95_ms": 6.0,
+    "latency_p99_ms": 7.0,
+    "baseline_rss_bytes": 6569984,
+    "peak_rss_bytes": 8126464,
+    "body_bytes": 417,
+    "content_type": "text/markdown; charset=utf-8"
+   },
+   "gzip-large": {
+    "compression": "gzip",
+    "status": "completed",
+    "ttfb_p50_ms": 1.183,
+    "ttfb_p95_ms": 1.439,
+    "latency_p50_ms": 5.0,
+    "latency_p95_ms": 7.0,
+    "latency_p99_ms": 8.0,
+    "baseline_rss_bytes": 6545408,
+    "peak_rss_bytes": 8687616,
+    "body_bytes": 2278,
+    "content_type": "text/markdown; charset=utf-8"
+   },
+   "large-body": {
+    "compression": "none",
+    "status": "completed",
+    "ttfb_p50_ms": 29.448,
+    "ttfb_p95_ms": 30.858,
+    "latency_p50_ms": 142.0,
+    "latency_p95_ms": 173.0,
+    "latency_p99_ms": 199.0,
+    "baseline_rss_bytes": 6598656,
+    "peak_rss_bytes": 26894336,
+    "body_bytes": 754219,
+    "content_type": "text/markdown; charset=utf-8"
+   },
+   "streaming-first": {
+    "compression": "none",
+    "status": "completed",
+    "ttfb_p50_ms": 2.951,
+    "ttfb_p95_ms": 3.152,
+    "latency_p50_ms": 855.0,
+    "latency_p95_ms": 863.0,
+    "latency_p99_ms": 866.0,
+    "baseline_rss_bytes": 6668288,
+    "peak_rss_bytes": 14434304,
+    "body_bytes": 754218,
+    "content_type": "text/markdown; charset=utf-8"
+   },
+   "gzip-streaming-first": {
+    "compression": "gzip",
+    "status": "completed",
+    "ttfb_p50_ms": 6.163,
+    "ttfb_p95_ms": 6.377,
+    "latency_p50_ms": 355.0,
+    "latency_p95_ms": 1440.0,
+    "latency_p99_ms": 1577.0,
+    "baseline_rss_bytes": 6582272,
+    "peak_rss_bytes": 10952704,
+    "body_bytes": 754218,
+    "content_type": "text/markdown; charset=utf-8"
+   },
+   "deflate-streaming-first": {
+    "compression": "deflate",
+    "status": "completed",
+    "ttfb_p50_ms": 5.702,
+    "ttfb_p95_ms": 5.813,
+    "latency_p50_ms": 351.0,
+    "latency_p95_ms": 1429.0,
+    "latency_p99_ms": 1555.0,
+    "baseline_rss_bytes": 6692864,
+    "peak_rss_bytes": 11055104,
+    "body_bytes": 754218,
+    "content_type": "text/markdown; charset=utf-8"
+   },
+   "brotli-streaming-first": {
+    "compression": "brotli",
+    "status": "completed",
+    "ttfb_p50_ms": 3.285,
+    "ttfb_p95_ms": 3.396,
+    "latency_p50_ms": 353.0,
+    "latency_p95_ms": 1431.0,
+    "latency_p99_ms": 1565.0,
+    "baseline_rss_bytes": 6631424,
+    "peak_rss_bytes": 14884864,
+    "body_bytes": 754218,
+    "content_type": "text/markdown; charset=utf-8"
+   }
+  },
+  "decompression_coverage": {
+   "decompression_streaming_total": 3090,
+   "decompression_fullbuffer_total": 1030
+  },
+  "baseline_policy": {
+   "type": "verbatim_run",
+   "source_git_commit": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+   "source_run": "https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/49131807905/attempts/1",
+   "source_artifact": "perf/baselines/module-baseline-092-raw.json",
+   "source_artifact_sha256": "09de4afad05c9bdfbe1fac7c431b937127216887afb57dd2ef8b3d92db479d77",
+   "measurement_timestamp": "2026-12-13T16:25:47Z",
+   "normalization": "none"
+  }
+ },
+ "local_supplemental": {
+  "source": "tools/perf/docker_module_benchmark.py",
+  "environment": "Docker Desktop 29.10.1, macOS Apple silicon, linux/arm64 native",
+  "image_id": "sha256:e2c1ae3ceb9f436a26aa1e576c741c1e5f47059b18640414c49fd6468b280470",
+  "architecture": "arm64",
+  "module_sha256": "da72f9563df088b2b18e5dcf4e4f1edf41faf43574c81990435493fcfa4dc956",
+  "requests_per_scenario": 200,
+  "concurrency": 4,
+  "scenarios": {
+   "html_off": {
+    "rps": 3844.545789750573,
+    "error_rate": 0.0,
+    "ttfb_p50_ms": 0.874832971021533,
+    "ttfb_p95_ms": 1.653041981626302,
+    "latency_p50_ms": 0.8822500240057707,
+    "latency_p95_ms": 1.6641249530948699,
+    "latency_p99_ms": 2.6720419991761446,
+    "worker_rss_kib": 3416,
+    "worker_peak_rss_kib": 3416
+   },
+   "html_on": {
+    "rps": 3635.22898584895,
+    "error_rate": 0.0,
+    "ttfb_p50_ms": 0.9383750148117542,
+    "ttfb_p95_ms": 1.7108750180341303,
+    "latency_p50_ms": 0.950500019825995,
+    "latency_p95_ms": 1.7148330225609243,
+    "latency_p99_ms": 3.025542013347149,
+    "worker_rss_kib": 4740,
+    "worker_peak_rss_kib": 4740
+   },
+   "markdown_off": {
+    "rps": 3648.1704402193195,
+    "error_rate": 0.0,
+    "ttfb_p50_ms": 0.9610000415705144,
+    "ttfb_p95_ms": 1.5290419687516987,
+    "latency_p50_ms": 0.9631250286474824,
+    "latency_p95_ms": 1.530999958049506,
+    "latency_p99_ms": 2.2180830128490925,
+    "worker_rss_kib": 3420,
+    "worker_peak_rss_kib": 3420
+   },
+   "markdown_on": {
+    "rps": 2180.806096644985,
+    "error_rate": 0.0,
+    "ttfb_p50_ms": 1.4739169855602086,
+    "ttfb_p95_ms": 3.2832500291988254,
+    "latency_p50_ms": 1.4787919935770333,
+    "latency_p95_ms": 3.2867499976418912,
+    "latency_p99_ms": 6.779542018193752,
+    "worker_rss_kib": 5320,
+    "worker_peak_rss_kib": 5320
+   }
+  },
+  "note": "Non-canonical. This supplements the canonical eight-scenario run with module-on/off and HTML-passthrough comparisons; it is not used for a release threshold verdict."
+ }
+}

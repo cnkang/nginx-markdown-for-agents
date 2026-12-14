@@ -1,0 +1,78 @@
+apk.install_rc	0	0	PASS
+nginx.version_1.26.3			PASS	contains: nginx version: nginx/1.26.3
+nginx.with_compat			PASS	contains: --with-compat
+nginx.musl_libc			PASS	contains: musl libc
+nginx.module_signature_present	present	present	PASS
+baseline.SHA256SUMS_signature	0	0	PASS
+candidate.SHA256SUMS_signature	0	0	PASS
+baseline.sha256_matches_SHA256SUMS	f3b35ad47cebec9015eb93f7c9a3766ecbd63d308061952d0bedaf3928cfe930	f3b35ad47cebec9015eb93f7c9a3766ecbd63d308061952d0bedaf3928cfe930	PASS
+candidate.sha256_matches_SHA256SUMS	3d2b81bf48f74516b87c69d68a5251b5d2935400e7f5aac44389da61b9c43f33	3d2b81bf48f74516b87c69d68a5251b5d2935400e7f5aac44389da61b9c43f33	PASS
+baseline.installed_digest_equals_payload	e9545849956d6759d4031ea3f08fe2034840658a579bd67e860520810fb7d606	e9545849956d6759d4031ea3f08fe2034840658a579bd67e860520810fb7d606	PASS
+baseline.module_signature_matches_nginx	8,4,8,0011111111010111011111111111111111	8,4,8,0011111111010111011111111111111111	PASS
+baseline.nginx_t_rc	0	0	PASS
+baseline.nginx_started	0	0	PASS
+baseline.master_maps_disk_inode	290451	290451	PASS
+baseline.html_http_rc	0	0	PASS
+baseline.html_status	200	200	PASS
+baseline.html_content_type	text/html*	text/html	PASS
+baseline.html_body_equals_fixture	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	PASS
+baseline.html_body_h1			PASS	contains: <h1>Release Notes</h1>
+baseline.html_body_strong			PASS	contains: <strong>stable</strong>
+baseline.md_http_rc	0	0	PASS
+baseline.md_status	200	200	PASS
+baseline.md_content_type	text/markdown*	text/markdown; charset=utf-8	PASS
+baseline.md_body_heading			PASS	contains: # Release Notes
+baseline.md_body_strong			PASS	contains: **stable**
+baseline.md_body_link			PASS	contains: [changelog](https://example.com/changelog)
+baseline.md_body_no_h1			PASS	absent: <h1>
+baseline.md_body_no_strong_tag			PASS	absent: <strong>
+baseline.md_vary_accept			PASS	contains: Accept
+upgrade.installed_digest_equals_payload	49d14819891ba6b767dc703179cd26eac79aa3044a0761881a3bea47e15c354c	49d14819891ba6b767dc703179cd26eac79aa3044a0761881a3bea47e15c354c	PASS
+upgrade.payload_differs_from_baseline	e9545849956d6759d4031ea3f08fe2034840658a579bd67e860520810fb7d606	49d14819891ba6b767dc703179cd26eac79aa3044a0761881a3bea47e15c354c	PASS	values differ
+upgrade.on_disk_inode_changed	290451	290473	PASS	values differ
+upgrade.config_identity_preserved	cd32f1e4af4987e33477a39010ab3c05f8ea4a76cb32d38347cdd13c14c8f90b	cd32f1e4af4987e33477a39010ab3c05f8ea4a76cb32d38347cdd13c14c8f90b	PASS
+upgrade.running_master_still_old_inode	290451	290451	PASS
+upgrade.nginx_t_rc	0	0	PASS
+upgrade.restart_ok	0	0	PASS
+upgrade.master_pid_changed	123	222	PASS	values differ
+upgrade.master_maps_new_inode	290473	290473	PASS
+upgrade.master_maps_module_path	/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so	/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so	PASS
+candidate.html_http_rc	0	0	PASS
+candidate.html_status	200	200	PASS
+candidate.html_content_type	text/html*	text/html	PASS
+candidate.html_body_equals_fixture	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	PASS
+candidate.html_body_h1			PASS	contains: <h1>Release Notes</h1>
+candidate.html_body_strong			PASS	contains: <strong>stable</strong>
+candidate.md_http_rc	0	0	PASS
+candidate.md_status	200	200	PASS
+candidate.md_content_type	text/markdown*	text/markdown; charset=utf-8	PASS
+candidate.md_body_heading			PASS	contains: # Release Notes
+candidate.md_body_strong			PASS	contains: **stable**
+candidate.md_body_link			PASS	contains: [changelog](https://example.com/changelog)
+candidate.md_body_no_h1			PASS	absent: <h1>
+candidate.md_body_no_strong_tag			PASS	absent: <strong>
+candidate.md_vary_accept			PASS	contains: Accept
+upgrade.config_identity_preserved_after_restart	cd32f1e4af4987e33477a39010ab3c05f8ea4a76cb32d38347cdd13c14c8f90b	cd32f1e4af4987e33477a39010ab3c05f8ea4a76cb32d38347cdd13c14c8f90b	PASS
+rollback.installed_digest_equals_baseline_payload	e9545849956d6759d4031ea3f08fe2034840658a579bd67e860520810fb7d606	e9545849956d6759d4031ea3f08fe2034840658a579bd67e860520810fb7d606	PASS
+rollback.payload_differs_from_candidate	49d14819891ba6b767dc703179cd26eac79aa3044a0761881a3bea47e15c354c	e9545849956d6759d4031ea3f08fe2034840658a579bd67e860520810fb7d606	PASS	values differ
+rollback.nginx_t_rc	0	0	PASS
+rollback.restart_ok	0	0	PASS
+rollback.master_pid_changed	222	300	PASS	values differ
+rollback.master_maps_rollback_inode	290459	290459	PASS
+rollback.master_maps_module_path	/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so	/usr/lib/nginx/modules/ngx_http_markdown_filter_module.so	PASS
+rollback.html_http_rc	0	0	PASS
+rollback.html_status	200	200	PASS
+rollback.html_content_type	text/html*	text/html	PASS
+rollback.html_body_equals_fixture	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	316224078e3437c77214dfb18caa5927c6836029ead61fcd7a21fffb550ffc03	PASS
+rollback.html_body_h1			PASS	contains: <h1>Release Notes</h1>
+rollback.html_body_strong			PASS	contains: <strong>stable</strong>
+rollback.md_http_rc	0	0	PASS
+rollback.md_status	200	200	PASS
+rollback.md_content_type	text/markdown*	text/markdown; charset=utf-8	PASS
+rollback.md_body_heading			PASS	contains: # Release Notes
+rollback.md_body_strong			PASS	contains: **stable**
+rollback.md_body_link			PASS	contains: [changelog](https://example.com/changelog)
+rollback.md_body_no_h1			PASS	absent: <h1>
+rollback.md_body_no_strong_tag			PASS	absent: <strong>
+rollback.md_vary_accept			PASS	contains: Accept
+rollback.config_identity_restored	cd32f1e4af4987e33477a39010ab3c05f8ea4a76cb32d38347cdd13c14c8f90b	cd32f1e4af4987e33477a39010ab3c05f8ea4a76cb32d38347cdd13c14c8f90b	PASS
