@@ -157,6 +157,6 @@
   "discrepancies": [],
   "notes": [
     "The first bulk download was interrupted by a network timeout and left five RPM files truncated. A fresh per-asset download and the GitHub API asset digest both matched SHA256SUMS and the manifest; the truncated local copies were discarded and are not evidence.",
-    "The SBOM index validates only against the candidate tree. Running the same validator against current main fails because main resolves brotli 9.1.5 and brotli-decompressor 6.4.2 after PR #385, while the RC.2 inventory resolves 9.1.3 and 6.4.1."
+    "The SBOM index validation passed at candidate fe484b4a and failed at main bb74a63c because the dependency closures differ: main resolves brotli 9.1.5 and brotli-decompressor 6.4.2 after PR #385, while the RC.2 inventory resolves 9.1.3 and 6.4.1."
   ]
 }

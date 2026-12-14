@@ -67,10 +67,21 @@ fields were wrong and were not used:
 ## Reproduction outline
 
 All artifacts come from the published releases. Each run checks the artifact
-against its release's GPG-signed `SHA256SUMS` before use.
+against its release's `SHA256SUMS`. Verify the detached signature of each sums
+file with the pinned release key before invoking the driver.
+
+The Debian driver requires root inside a disposable container. It installs
+packages, edits `/etc/nginx`, writes `/var/www/html/index.html`, and restarts
+NGINX. Do not run it directly on a host you want to keep.
 
 ```bash
-# Debian 12 (existing repository driver)
+gpg --import nginx-markdown-for-agents-release.asc
+gpg --status-fd 1 --verify SHA256SUMS-0.9.4.asc SHA256SUMS-0.9.4 2>/dev/null \
+  | grep -q 'VALIDSIG 15C792438EAA762B421E60D21E8D41E7D19A8A75'
+gpg --status-fd 1 --verify SHA256SUMS-1.0.0-rc.2.asc SHA256SUMS-1.0.0-rc.2 2>/dev/null \
+  | grep -q 'VALIDSIG 15C792438EAA762B421E60D21E8D41E7D19A8A75'
+
+# Debian 12 (existing repository driver, inside a disposable container)
 bash tools/release/lifecycle/run_nginx_org_deb_lifecycle.sh \
   --baseline-deb nginx-module-markdown-for-agents_0.9.4_nginx-1.30.7_arm64.deb \
   --baseline-sums SHA256SUMS-0.9.4 \
