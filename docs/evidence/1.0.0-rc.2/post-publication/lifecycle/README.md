@@ -59,10 +59,9 @@ fields were wrong and were not used:
   wrong release directory (24.04 versus 26.04). The install transcripts,
   `dpkg` versions, SHA-256 checks, and payload digests in the assertion records
   are correct for each target.
-- One Debian sampler label said the final sampled version was the baseline while
-  its value was the candidate version. The independent post-run probe and the
-  sampler's last rows both show the baseline restored after rollback. The
-  ledger uses the probe and the assertion set, not that label.
+- One Debian sampler label named the wrong final version. The assertion record
+  now transcribes the final sampler row from the retained log, and the
+  independent post-run probe agrees with that row.
 
 ## Reproduction outline
 

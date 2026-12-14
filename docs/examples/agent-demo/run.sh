@@ -14,6 +14,7 @@ TAG="${TAG:-v1.0.0-rc.2}"
 REPO="${REPO:-cnkang/nginx-markdown-for-agents}"
 IMAGE="${IMAGE:-nginx:1.26.3}"
 PORT="${DEMO_PORT:-18080}"
+EXPECTED_FPR="${EXPECTED_FPR:-15C792438EAA762B421E60D21E8D41E7D19A8A75}"
 CONTAINER="nginx-markdown-demo-$$"
 WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/nginx-markdown-demo.XXXXXX")"
 GNUPGHOME="${WORKDIR}/gnupg"
@@ -61,8 +62,12 @@ for name in SHA256SUMS SHA256SUMS.asc nginx-markdown-for-agents-release.asc; do
         "https://github.com/${REPO}/releases/download/${TAG}/${name}"
 done
 gpg --batch --quiet --import "${WORKDIR}/nginx-markdown-for-agents-release.asc"
-gpg --batch --quiet --verify "${WORKDIR}/SHA256SUMS.asc" "${WORKDIR}/SHA256SUMS"
-printf 'signature: valid\n'
+verify_status="$(gpg --status-fd 1 --verify \
+    "${WORKDIR}/SHA256SUMS.asc" "${WORKDIR}/SHA256SUMS" 2>/dev/null)" || \
+    die "SHA256SUMS signature verification failed"
+grep -q "^\[GNUPG:\] VALIDSIG ${EXPECTED_FPR} " <<< "${verify_status}" || \
+    die "release signature is not from the pinned fingerprint ${EXPECTED_FPR}"
+printf 'signature: valid and signed by %s\n' "${EXPECTED_FPR}"
 
 TARBALL="ngx_http_markdown_filter_module-1.26.3-glibc-${ARCH}.tar.gz"
 curl -fsSL --retry 3 -o "${WORKDIR}/${TARBALL}" \
@@ -113,11 +118,44 @@ grep -i '^vary:' "${WORKDIR}/md.headers" | tail -1
 
 HTML_BYTES="$(wc -c < "${WORKDIR}/page.html" | tr -d ' ')"
 MD_BYTES="$(wc -c < "${WORKDIR}/page.md" | tr -d ' ')"
-python3 - "${WORKDIR}/page.html" "${WORKDIR}/page.md" "${HTML_BYTES}" "${MD_BYTES}" <<'PY'
+python3 - "${WORKDIR}/page.html" "${WORKDIR}/page.md" \
+    "${WORKDIR}/html.headers" "${WORKDIR}/md.headers" \
+    "${HTML_BYTES}" "${MD_BYTES}" <<'PY'
 import pathlib
 import sys
 
-html_path, md_path, html_bytes, md_bytes = sys.argv[1:5]
+html_path, md_path, html_headers_path, md_headers_path, html_bytes, md_bytes = sys.argv[1:7]
+
+
+def read_headers(path):
+    values = {}
+    for line in pathlib.Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+        if ":" not in line or line.startswith(("HTTP/", " ", "\t")):
+            continue
+        name, value = line.split(":", 1)
+        values.setdefault(name.strip().lower(), []).append(value.strip())
+    return values
+
+
+def media_type(headers):
+    raw = headers.get("content-type", [""])[-1]
+    return raw.split(";", 1)[0].strip().lower()
+
+
+html_headers = read_headers(html_headers_path)
+md_headers = read_headers(md_headers_path)
+if media_type(html_headers) != "text/html":
+    raise SystemExit(f"HTML response media type is {media_type(html_headers)!r}")
+if media_type(md_headers) != "text/markdown":
+    raise SystemExit(f"Markdown response media type is {media_type(md_headers)!r}")
+vary_members = {
+    member.strip().lower()
+    for value in md_headers.get("vary", [])
+    for member in value.split(",")
+}
+if "accept" not in vary_members:
+    raise SystemExit("Markdown response Vary does not list Accept")
+
 html = pathlib.Path(html_path).read_text(encoding="utf-8", errors="replace")
 markdown = pathlib.Path(md_path).read_text(encoding="utf-8", errors="replace")
 if not markdown.strip():
