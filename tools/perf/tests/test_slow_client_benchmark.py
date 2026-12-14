@@ -3,9 +3,95 @@
 import socket
 import threading
 
+from unittest.mock import Mock
+
 import pytest
 
 from tools.perf import slow_client_benchmark as slow
+
+
+def stub_response(body, content_type, status=200):
+    """Return a stub HTTP response object for the fetch tests."""
+    response = Mock(status=status)
+    response.getheader.return_value = content_type
+    response.read.side_effect = [body[:1], body[1:]]
+    connection = Mock()
+    connection.getresponse.return_value = response
+    return connection
+
+
+SMALL_FIXTURE = b"<html>fixture</html>"
+LARGE_FIXTURE = b"<html>" + b"x" * 4096 + b"</html>"
+
+
+@pytest.mark.parametrize(
+    "accept,body,content_type,fixture,expected",
+    [
+        (slow.HTML_TYPE, SMALL_FIXTURE, slow.HTML_TYPE, SMALL_FIXTURE, True),
+        (slow.HTML_TYPE, b"<html>other</html>", slow.HTML_TYPE, SMALL_FIXTURE, False),
+        (
+            slow.MARKDOWN_TYPE,
+            b"# title formatted text",
+            slow.MARKDOWN_TYPE,
+            LARGE_FIXTURE,
+            True,
+        ),
+        (
+            slow.MARKDOWN_TYPE,
+            LARGE_FIXTURE,
+            slow.HTML_TYPE,
+            LARGE_FIXTURE,
+            False,
+        ),
+        (
+            slow.MARKDOWN_TYPE,
+            LARGE_FIXTURE,
+            slow.MARKDOWN_TYPE,
+            LARGE_FIXTURE,
+            False,
+        ),
+    ],
+)
+def test_fetch_accepts_only_the_expected_representation(
+    monkeypatch, accept, body, content_type, fixture, expected
+):
+    """fetch must reject a pass-through and an oversized body, not just count bytes."""
+    monkeypatch.setattr(
+        slow.http.client,
+        "HTTPConnection",
+        Mock(return_value=stub_response(body, content_type)),
+    )
+
+    outcome = slow.fetch(8080, accept, fixture)
+
+    assert (outcome is not None) is expected
+
+
+def test_fetch_returns_none_on_connection_failure(monkeypatch):
+    connection = Mock()
+    connection.request.side_effect = OSError("refused")
+    monkeypatch.setattr(
+        slow.http.client, "HTTPConnection", Mock(return_value=connection)
+    )
+
+    assert slow.fetch(8080, slow.HTML_TYPE, b"<html>fixture</html>") is None
+    connection.close.assert_called_once()
+
+
+def test_normal_batch_uses_the_representation_probe(monkeypatch):
+    """A stubbed probe proves the batch path reaches a defined function."""
+    calls = []
+
+    def probe(port, accept, fixture):
+        calls.append((port, accept))
+        return (0.001, 0.002)
+
+    monkeypatch.setattr(slow, "fetch", probe)
+
+    summary = slow.normal_batch(8080, slow.HTML_TYPE, b"fixture", 3, 2)
+
+    assert summary["succeeded"] == 3
+    assert calls == [(8080, slow.HTML_TYPE)] * 3
 
 
 def chunked_response(body):

@@ -135,6 +135,43 @@ def body_complete(headers, body):
     return length is not None and len(body) >= int(length)
 
 
+def markdown_body_ok(body, html_bytes):
+    """Return whether ``body`` is a plausible conversion of the large fixture.
+
+    Exact equality is unavailable here: the fixture is generated per run and the
+    renderer preserves the page title ahead of the body.  The assertion is still
+    strict enough to reject a pass-through: the type must be Markdown, the body
+    must be non-empty, shorter than the HTML source, and must still contain the
+    paragraph text that conversion is supposed to preserve.
+    """
+    return 0 < len(body) < html_bytes and b"formatted text" in body
+
+
+def fetch(port, accept, fixture):
+    """Fetch one representation; return (ttfb, elapsed) or None when wrong."""
+    started = time.perf_counter()
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+    try:
+        connection.request("GET", "/fixture.html", headers={"Accept": accept})
+        response = connection.getresponse()
+        first = response.read(1)
+        ttfb = time.perf_counter() - started
+        body = first + response.read()
+        elapsed = time.perf_counter() - started
+        content_type = response.getheader("Content-Type", "").split(";", 1)[0]
+        if response.status != 200:
+            return None
+        if accept == HTML_TYPE:
+            return (ttfb, elapsed) if content_type == HTML_TYPE and body == fixture else None
+        if content_type == MARKDOWN_TYPE and markdown_body_ok(body, len(fixture)):
+            return ttfb, elapsed
+        return None
+    except (OSError, http.client.HTTPException):
+        return None
+    finally:
+        connection.close()
+
+
 class _ResponseReader:
     """Accumulate one response and decide when the read must stop.
 
@@ -492,13 +529,15 @@ def parse_args():
 
 
 def main(argv=None):
-    parser = parse_args(argv)
+    parser = parse_args()
     args = parser.parse_args(argv)
-    if not 1 <= args.concurrency <= 64 or not args.concurrency <= args.requests:
-        parser.error("require 1-64 concurrent clients and at least as many requests")
+    if args.concurrency < 1 or args.concurrency > 64:
+        parser.error("require 1-64 concurrent clients")
+    if args.requests < args.concurrency:
+        parser.error("require at least as many requests as concurrent clients")
     if args.slow_clients < 1 or args.slow_clients > 32:
         parser.error("require 1-32 slow clients")
-    if not 0 <= args.abort_clients < args.slow_clients:
+    if args.abort_clients < 0 or args.abort_clients >= args.slow_clients:
         parser.error("require 0 <= abort-clients < slow-clients")
     if args.slow_rate_bytes_per_second <= 0:
         parser.error("require a positive slow-client byte rate")
