@@ -369,4 +369,7 @@ result_on_exit() {
     # The EXIT trap owns the final status; an aborted run must not leave a zero
     # status behind just because the last recorded assertion passed.
     exit "${desired}"
+    # Unreachable: exit ends the shell.  Kept so every function in this file ends
+    # with an explicit return, which the shell hygiene gate requires.
+    return "${desired}"
 }
