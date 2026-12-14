@@ -196,6 +196,102 @@ calculated from `precommit_failopen_total` and `streaming_requests_total`.
 `streaming_fallback_total` is a separate path-routing counter and does not
 enter that ratio.
 
+## Module Overhead, Mixed Traffic, and Slow-Client Scenarios
+
+The eight-scenario module baseline sends one representation at a time. Three
+further questions need their own tools. Each tool writes a JSON report, and none
+of them sets a threshold. They record measurements. A maintainer sets an
+acceptance bound with evidence when the evidence justifies one.
+
+All three run against a local image that already carries the module at
+`/etc/nginx/modules/ngx_http_markdown_filter_module.so`. They use one worker,
+one CPU, and a 256 MiB memory cap.
+
+```bash
+# Module overhead isolation (four rungs on one image and fixture)
+python3 tools/perf/docker_module_benchmark.py --image=<image> \
+  --scenario-set=overhead --requests=600 --concurrency=4 \
+  --output=perf/reports/overhead-1.json
+
+# Mixed traffic (adds a pure-HTML control arm automatically)
+python3 tools/perf/mixed_traffic_benchmark.py --image=<image> \
+  --requests=600 --concurrency=4 \
+  --output=perf/reports/mixed-1.json
+
+# Slow clients and backpressure
+python3 tools/perf/slow_client_benchmark.py --image=<image> \
+  --requests=120 --concurrency=4 --slow-clients=4 --abort-clients=1 \
+  --slow-rate-bytes-per-second=524288 \
+  --output=perf/reports/slow-1.json
+```
+
+### Module overhead isolation
+
+`--scenario-set=overhead` measures the same image and fixture at four rungs:
+
+| Arm | Module loaded | Filter | Expected representation |
+|-----|---------------|--------|-------------------------|
+| `html_unloaded` | no | — | HTML |
+| `html_loaded_filter_off` | yes | `markdown_filter off` | HTML |
+| `html_loaded_filter_on` | yes | `markdown_filter on` | HTML |
+| `markdown_loaded_filter_on` | yes | `markdown_filter on` | Markdown |
+
+The second rung is the one that matters. An unloaded module and a loaded module
+that does not convert have different costs, and only the ladder separates
+module residency from conversion. Do not read the `off` arm of the
+default scenario set as "module loaded and disabled": it unloads the module.
+
+### Mixed traffic
+
+`tools/perf/mixed_traffic_benchmark.py` sends exact HTML:Markdown ratios
+(`--mix=95:5`, `--mix=80:20`, `--mix=50:50`) from one enabled configuration and
+measures each representation separately. The tool always adds a pure-HTML
+control arm and reports `html_degradation_vs_control` ratios for HTML
+throughput, p95 and p99 latency, and p95 TTFB. That ratio is the answer to
+"does converting a minority of requests degrade the ordinary HTML traffic".
+
+The request plan carries exact proportions rather than a random draw. A
+recorded seed shuffles it, so a rerun issues the same sequence.
+
+### Slow clients and backpressure
+
+`tools/perf/slow_client_benchmark.py` runs three phases: a control batch, a
+batch while throttled readers hold the worker, and a recovery batch after half
+of those readers cancel mid-body. Cancellation is a real socket close, not a
+cancellation request that a running thread ignores.
+
+The report keeps two blocks apart:
+
+- `correctness` holds the assertions that exit non-zero: no errors in any
+  phase, every reader got a first byte, every completed reader got a terminated
+  body, every reader received Markdown over chunked framing, reader counts
+  match the request, and recovery still serves.
+- `measurements` holds the per-phase latency and TTFB distributions, the RSS
+  series, and the aggregate slow-reader byte rate.
+
+The tool records the RSS drain and bounds it only when `--max-rss-delta-kib`
+is given.
+Control and pressured batches request HTML. The recovery batch requests
+Markdown, so compare recovery against conversion runs rather than against the
+HTML control.
+
+### Repeated measurement
+
+One run cannot separate a regression from noise on a shared machine. Run each
+experiment at least three times, then reduce the reports:
+
+```bash
+python3 tools/perf/summarize_repeats.py --output perf/reports/<name>-summary.json \
+  <name>-1.json <name>-2.json <name>-3.json
+```
+
+The reducer reads report file names from `perf/reports/` and takes no directory
+argument, so a caller cannot aim it at a file outside that directory.
+
+The reducer reports per-metric count, median, minimum, and maximum. It refuses
+reports whose image, module digest, architecture, settings, or fixture differ,
+because averaging across them would invent a number that no run produced.
+
 ## Troubleshooting
 
 ### False positives / noisy failures

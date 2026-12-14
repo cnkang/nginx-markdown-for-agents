@@ -246,6 +246,90 @@ def test_mounted_config_is_readable(monkeypatch, tmp_path, restrictive_umask):
 
     monkeypatch.setattr(benchmark, "docker", check_container_start)
     monkeypatch.setattr(benchmark, "measure", Mock(return_value={"error_rate": 0.0}))
-    assert benchmark.scenario(IMAGE_ID, tmp_path, False, benchmark.HTML_TYPE, 1, 1) == {
+    mode = benchmark.ARM_UNLOADED
+    assert benchmark.scenario(IMAGE_ID, tmp_path, mode, benchmark.HTML_TYPE, 1, 1) == {
         "error_rate": 0.0
     }
+
+
+@pytest.mark.parametrize(
+    "mode,loads_module,filter_directive",
+    [
+        (benchmark.ARM_UNLOADED, False, ""),
+        (benchmark.ARM_LOADED_FILTER_OFF, True, "markdown_filter off;"),
+        (benchmark.ARM_LOADED_FILTER_ON, True, "markdown_filter on;"),
+    ],
+)
+def test_arm_configuration_separates_loading_from_enabling(
+    mode, loads_module, filter_directive
+):
+    configuration = benchmark.arm_configuration(mode)
+
+    assert bool(configuration["load_module"]) is loads_module
+    assert configuration["filter_directive"] == filter_directive
+
+
+def test_unsupported_arm_mode_is_rejected():
+    with pytest.raises(ValueError, match="unsupported arm mode"):
+        benchmark.arm_configuration("loaded")
+
+
+@pytest.mark.parametrize(
+    "mode,accept,expected",
+    [
+        (benchmark.ARM_UNLOADED, benchmark.HTML_TYPE, benchmark.HTML_TYPE),
+        (benchmark.ARM_UNLOADED, benchmark.MARKDOWN_TYPE, benchmark.HTML_TYPE),
+        (benchmark.ARM_LOADED_FILTER_OFF, benchmark.MARKDOWN_TYPE, benchmark.HTML_TYPE),
+        (benchmark.ARM_LOADED_FILTER_ON, benchmark.HTML_TYPE, benchmark.HTML_TYPE),
+        (
+            benchmark.ARM_LOADED_FILTER_ON,
+            benchmark.MARKDOWN_TYPE,
+            benchmark.MARKDOWN_TYPE,
+        ),
+    ],
+)
+def test_expected_type_follows_the_arm(mode, accept, expected):
+    assert benchmark.expected_type(mode, accept) == expected
+
+
+def test_overhead_scenario_set_measures_module_residency(
+    monkeypatch, tmp_path, docker_stub
+):
+    output = tmp_path / "overhead.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "benchmark",
+            "--image=nginx:local",
+            "--scenario-set=overhead",
+            "--output",
+            str(output),
+        ],
+    )
+    measured = []
+
+    def record(_image_id, _root, mode, accept, _requests, _concurrency):
+        measured.append((mode, accept))
+        return {"error_rate": 0.0}
+
+    monkeypatch.setattr(benchmark, "scenario", record)
+
+    assert benchmark.main() == 0
+    assert [label for label, _, _ in benchmark.OVERHEAD_ARMS] == [
+        "html_unloaded",
+        "html_loaded_filter_off",
+        "html_loaded_filter_on",
+        "markdown_loaded_filter_on",
+    ]
+    # The ladder must go unloaded -> loaded+off -> loaded+on -> conversion so a
+    # reader can subtract consecutive rungs.
+    assert measured == [
+        (benchmark.ARM_UNLOADED, benchmark.HTML_TYPE),
+        (benchmark.ARM_LOADED_FILTER_OFF, benchmark.HTML_TYPE),
+        (benchmark.ARM_LOADED_FILTER_ON, benchmark.HTML_TYPE),
+        (benchmark.ARM_LOADED_FILTER_ON, benchmark.MARKDOWN_TYPE),
+    ]
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["scenario_set"] == "overhead"
+    assert len(report["scenarios"]) == 4
