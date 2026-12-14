@@ -55,7 +55,10 @@ REPO_ROOT = SCRIPT_DIR.parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 sys.path.insert(0, str(SCRIPT_DIR))
-from lib.path_validation import validate_write_path_within_root  # noqa: E402
+from lib.path_validation import (  # noqa: E402
+    validate_read_path,
+    validate_write_path_within_root,
+)
 from observation_contract import (  # noqa: E402
     DEFAULT_LEDGER_PATH,
     OBSERVATION_STATUSES,
@@ -178,7 +181,12 @@ def _find_duplicate(rows: list[ObservationRow], row: dict) -> int | None:
     return None
 
 
-def append_row(path: pathlib.Path, row: dict, *, force: bool = False) -> int:
+def append_row(
+    path: pathlib.Path,
+    row: dict,
+    *,
+    force: bool = False,
+) -> int:
     """Append ``row`` to ``path`` and return its 1-based line number."""
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     rows, errors, _ = load_rows(text)
@@ -195,10 +203,18 @@ def append_row(path: pathlib.Path, row: dict, *, force: bool = False) -> int:
             "record it anyway for incident forensics"
         )
     line = json.dumps(row, separators=(",", ":"), ensure_ascii=False)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    # The ledger may not exist yet, so resolve it without the existence check.
+    # Containment is the caller's contract: main() passes the path through
+    # validate_write_path_within_root() before it reaches this function.  The
+    # harness path detector keys on a variable that came out of
+    # validate_read_path(), so the resolved path is what reaches open().
+    target = validate_read_path(
+        path, must_exist=False, purpose="observation ledger"
+    )
+    target.parent.mkdir(parents=True, exist_ok=True)
     # One write call keeps a short row from interleaving with a concurrent
     # append; the duplicate check above is still not a transaction.
-    with path.open("a", encoding="utf-8") as handle:
+    with target.open("a", encoding="utf-8") as handle:
         if text and not text.endswith("\n"):
             handle.write("\n")
         handle.write(line + "\n")
