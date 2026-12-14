@@ -140,3 +140,100 @@ module.
 | `make release-matrix-check` | Matrix schema, ABI binding, and projection drift |
 | `make compatibility-evidence-check` | Evidence contract and verified rows |
 | `make release-gates-check-094` | Branch-checkable release gate; candidate-bound performance, fuzz, soak, and RC evidence run separately in the release checklist |
+
+## 8. Upstream security releases
+
+An advisory in NGINX belongs to the NGINX runtime. The module links against one
+NGINX build signature. It does not contain the HTTP core, the SSL event layer,
+or the `ngx_http_*` modules that these advisories fix. Three consequences
+follow:
+
+- Rebuilding the module against the same NGINX version does not fix an upstream
+  defect. The rebuild is security-equivalent to the artifact it replaces.
+- Upgrading NGINX does require a matching new module artifact. A module built
+  for 1.30.8 does not load on 1.30.9.
+- An advisory neither implicates the module automatically nor exonerates it
+  automatically. The NGINX binary that runs under the module decides the
+  operator's exposure.
+
+### What a matrix row records
+
+A matrix row records build, load, request, and lifecycle evidence for one exact
+NGINX version or package revision. It does not record a security patch level for
+that version. Each origin carries its patch level in a different field:
+
+| Origin | Field that carries the patch level |
+|---|---|
+| nginx.org source tarball | the version itself, and each release is cumulative |
+| nginx.org package repository | the package revision, for example `1.30.9-1~bookworm` |
+| Ubuntu native | the Debian revision, for example `1.24.0-2ubuntu7.21`, not `1.24.0` |
+| Debian native | the Debian revision, for example `1.26.3-3+deb13u12`, not `1.26.3` |
+| Official Docker image | the tag digest, because a floating minor tag can be months stale |
+| Project musl artifact | the nginx.org source version the build used |
+
+A distribution can keep one upstream version string for years and still ship a
+fixed binary, or ship an unfixed binary at a newer revision. A version-string
+match proves binary compatibility only.
+
+### Required operator action
+
+1. Read the branch-scoped "Not vulnerable" line in the advisory. A statement
+   such as `1.30.9+` means the 1.30.x branch from 1.30.9, not every version
+   greater than 1.30.9.
+2. Identify the NGINX build on the host, including its origin.
+3. Install the module artifact whose compatibility identity matches that build.
+4. When the origin has no fixed build, wait for its maintainer or move to an
+   origin that has one. Do not rebuild the module and describe the host as
+   patched.
+
+The project does not state that a module rebuild fixes an upstream CVE. It does
+not state that an affected NGINX version is safe because the advisory does not
+touch the module binary. It does not state that a distribution has the fix because its
+version string looks new.
+
+### Recorded example: the 2026-12-09 advisories
+
+nginx.org published six advisories on 2026-12-09, all rated Medium, and fixed
+them in stable 1.30.9 and mainline 1.31.11:
+
+| CVE | Component | First affected | Notes |
+|---|---|---|---|
+| CVE-2026-137663 | HTTP core request-body discard with subrequests | 0.8.21 | needs a subrequest-issuing feature |
+| CVE-2026-141128 | SSL/TLS event layer | 1.13.0 | needs TLS 1.3 and a keepalive transition |
+| CVE-2026-141132 | upstream header build with `underscores_in_headers` | 1.23.0 | proxies to FastCGI, SCGI, or uwsgi |
+| CVE-2026-141133 | `root`/`alias` built from a variable | 0.7.44 | needs `$document_root` exposed to the client |
+| CVE-2026-141135 | HTTP/3 with OCSP | 1.25.0 | the only advisory that skips 1.24.0 |
+| CVE-2026-141138 | `ngx_http_mp4_module` | 1.21.4 | needs the `mp4` directive |
+
+Applicability by matrix version at publication time:
+
+| NGINX | Exposed to | Fixed in |
+|---|---|---|
+| 1.24.0 | five of six (not 141135) | no fixed 1.24.x release exists |
+| 1.26.3, 1.28.3 | all six | no fixed release on those tracks |
+| 1.30.7, 1.30.8 | all six | 1.30.9 |
+| 1.31.9, 1.31.10 | all six | 1.31.11 |
+| 1.30.9, 1.31.11 | none | — |
+
+Operator action per origin, as observed on 2026-12-14:
+
+- **nginx.org packages:** the stable repository carries `1.30.9-1~*`. The
+  mainline repository index stopped at `1.31.9-1~*`, so an `apt upgrade` on the
+  mainline repository does not reach 1.31.11. Match the module to the binary
+  that the repository actually installs.
+- **Ubuntu native:** the archive revisions `1.24.0-2ubuntu7.21` (24.04) and
+  `1.28.3-2ubuntu1.14` (26.04) predate the fixes. Fixed revisions existed only
+  in `ubuntu-security-proposed`, and the 26.04 proposal did not include
+  CVE-2026-141135. Do not call either LTS patched until its security notice
+  publishes the fixed revision.
+- **Debian native:** the bookworm and trixie revisions in the security archive
+  are the CVE-2026-132779 revision, not this batch. The `+deb*u*` suffix encodes
+  a patch level, not a date.
+- **Official Docker images:** the floating `stable`, `mainline`, and `latest`
+  tags moved to 1.30.9 and 1.31.11 on 2026-12-09. Pin the version or the
+  digest. Some minor tags still resolve to images built in April and May.
+- **Project musl artifacts:** built from the nginx.org source tarball, so they
+  carry exactly that source version's patch level.
+
+The dated observations above are evidence for that batch. Re-read the upstream
+advisory page and the distribution trackers before repeating them.
