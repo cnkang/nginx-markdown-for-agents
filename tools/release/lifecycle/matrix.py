@@ -46,6 +46,9 @@ DEFAULT_CATALOGUE = LIFECYCLE_DIR / "targets" / "catalogue.json"
 #: The container runtime is a fixed name, not an operator-supplied path.  The
 #: runner resolves it through the approved-executable helper before use.
 DOCKER_BIN = "docker"
+#: Result directories live under the build tree.  The runner takes no output
+#: path from the command line, so no operator input can choose the write target.
+RESULTS_ROOT = REPO_ROOT / "build" / "lifecycle"
 SCHEMA_VERSION = 1
 
 VALID_STATES = ("PASS", "FAIL", "BLOCKED", "NOT_RUN")
@@ -915,11 +918,14 @@ def _write_matrix_summary(
 
 def run_matrix(args: argparse.Namespace, catalogue: dict[str, Any]) -> int:
     """Execute the matrix and write the summary JSON."""
+    # Resolve without the existence check: a missing directory is reported per
+    # target by build_plans (BLOCKED with the exact missing path), which is more
+    # useful than aborting the whole run.
     baseline_dir = validate_read_path(
-        args.baseline_dir, purpose="baseline artifact directory"
+        args.baseline_dir, must_exist=False, purpose="baseline artifact directory"
     )
     candidate_dir = validate_read_path(
-        args.candidate_dir, purpose="candidate artifact directory"
+        args.candidate_dir, must_exist=False, purpose="candidate artifact directory"
     )
     run_id = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     reference_arch = args.host_arch or host_arch()
@@ -945,9 +951,8 @@ def run_matrix(args: argparse.Namespace, catalogue: dict[str, Any]) -> int:
             print(target_id)
         return 0
 
-    output_dir = validate_read_path(
-        args.output_dir, must_exist=False, purpose="lifecycle result directory"
-    )
+    output_dir = RESULTS_ROOT / run_id
+    validate_read_path(output_dir, must_exist=False, purpose="lifecycle results")
     output_dir.mkdir(parents=True, exist_ok=True)
     if not _docker_available():
         return write_blocked_summary(
@@ -1019,7 +1024,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--candidate-dir", required=False)
     parser.add_argument("--baseline-version", required=False)
     parser.add_argument("--candidate-version", required=False)
-    parser.add_argument("--output-dir", required=False)
     parser.add_argument(
         "--targets",
         default="",
@@ -1064,8 +1068,6 @@ def main(argv: list[str] | None = None) -> int:
             ("--candidate-version", args.candidate_version),
         ) if not value
     ]
-    if not args.plan_only and not args.output_dir:
-        missing.append("--output-dir")
     if missing:
         parser.error("required arguments missing: " + ", ".join(missing))
     return run_matrix(args, catalogue)
