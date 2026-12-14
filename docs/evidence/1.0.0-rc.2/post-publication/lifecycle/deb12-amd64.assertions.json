@@ -81,7 +81,7 @@
   "id": "rollback_installed",
   "description": "rollback reinstalls the v0.9.4 baseline package",
   "status": "PASS",
-  "evidence": "expected 'installed package identity: nginx-markdown-for-agents 0.9.4-nginx1.30.7 amd64'"
+  "evidence": "installed package identity: nginx-module-markdown-for-agents 0.9.4-nginx1.30.7 amd64"
  },
  {
   "id": "rollback_loaded_module_equals_baseline_payload",
