@@ -37,13 +37,14 @@ verify_signed_sums() {
     local expected=""
 
     while [[ $# -gt 0 ]]; do
-        case "$1" in
+        local current="$1"
+        case "${current}" in
             --sums) sums="${2:-}"; shift 2 ;;
             --signature) signature="${2:-}"; shift 2 ;;
             --key) key="${2:-}"; shift 2 ;;
             --fingerprint) fingerprint="${2:-}"; shift 2 ;;
             *)
-                printf 'verify_signed_sums: unknown argument: %s\n' "$1" >&2
+                printf 'verify_signed_sums: unknown argument: %s\n' "${current}" >&2
                 return 2
                 ;;
         esac
@@ -140,14 +141,15 @@ verify_signed_artifact() {
     local artifact=""
 
     while [[ $# -gt 0 ]]; do
-        case "$1" in
+        local current="$1"
+        case "${current}" in
             --sums) sums="${2:-}"; shift 2 ;;
             --signature) signature="${2:-}"; shift 2 ;;
             --key) key="${2:-}"; shift 2 ;;
             --fingerprint) fingerprint="${2:-}"; shift 2 ;;
             --artifact) artifact="${2:-}"; shift 2 ;;
             *)
-                printf 'verify_signed_artifact: unknown argument: %s\n' "$1" >&2
+                printf 'verify_signed_artifact: unknown argument: %s\n' "${current}" >&2
                 return 2
                 ;;
         esac

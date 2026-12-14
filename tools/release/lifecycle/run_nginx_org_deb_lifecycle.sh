@@ -26,6 +26,14 @@ source "${SCRIPT_DIR}/lib/lifecycle_core.sh"
 # shellcheck source=lib/result_record.sh
 source "${SCRIPT_DIR}/lib/result_record.sh"
 
+# Phase labels and assertion ids appear in every lifecycle step and in the
+# per-target result record.  Keep one definition so a rename cannot leave a
+# driver writing a label that no assertion reads.
+readonly PHASE_BASELINE="${PHASE_BASELINE}"
+readonly PHASE_CANDIDATE="${PHASE_CANDIDATE}"
+readonly PHASE_ROLLBACK="${PHASE_ROLLBACK}"
+readonly ASSERT_CLEANUP_COMPLETED="${ASSERT_CLEANUP_COMPLETED}"
+
 PACKAGE_NAME="nginx-module-markdown-for-agents"
 
 usage() {
@@ -314,38 +322,38 @@ cleanup_after_rollback() {
 
     step "cleanup"
     nginx_full_stop || {
-        result_assert "cleanup_completed" FAIL "nginx did not stop" || true
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL "nginx did not stop" || true
         return 1
     }
     rm -f "${SITE_CONF}"
     disable_load_module_line "${NGINX_CONF}" "${MODULE_PATH}"
     if ! output="$(nginx -t 2>&1)"; then
-        result_assert "cleanup_completed" FAIL \
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL \
             "nginx -t failed after cleanup: ${output}" || true
         return 1
     fi
     if ! apt-get remove -y "${PACKAGE_NAME}" >/dev/null 2>&1; then
-        result_assert "cleanup_completed" FAIL \
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL \
             "package removal failed" || true
         return 1
     fi
     if installed_package_version "${PACKAGE_NAME}" >/dev/null 2>&1; then
-        result_assert "cleanup_completed" FAIL \
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL \
             "package ${PACKAGE_NAME} is still installed" || true
         return 1
     fi
     if ! assert_file_absent "${MODULE_PATH}" >/dev/null 2>&1; then
-        result_assert "cleanup_completed" FAIL \
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL \
             "module file remains after cleanup" || true
         return 1
     fi
     if ! assert_no_load_module_line "${NGINX_CONF}" "${MODULE_PATH}" \
         >/dev/null 2>&1; then
-        result_assert "cleanup_completed" FAIL \
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL \
             "load_module line remains after cleanup" || true
         return 1
     fi
-    result_assert "cleanup_completed" PASS \
+    result_assert "${ASSERT_CLEANUP_COMPLETED}" PASS \
         "package, module file, site config, and load_module line removed" || true
     return 0
 }
@@ -369,23 +377,23 @@ if [[ -n "${RESULT_JSON}" ]]; then
 fi
 
 step "baseline: install and verify"
-install_and_verify "baseline" "${BASELINE_DEB}" "${BASELINE_SUMS}" \
+install_and_verify "${PHASE_BASELINE}" "${BASELINE_DEB}" "${BASELINE_SUMS}" \
     "${BASELINE_SIGNATURE}" || lifecycle_fail "baseline install and verification"
 if [[ -n "${RESULT_JSON}" ]]; then
-    lc_assert_config_test "baseline" || lifecycle_fail "baseline nginx -t"
-    lc_restart "baseline" || lifecycle_fail "baseline restart"
-    lc_assert_module_mapped "baseline" "${MODULE_PATH}" \
+    lc_assert_config_test "${PHASE_BASELINE}" || lifecycle_fail "baseline nginx -t"
+    lc_restart "${PHASE_BASELINE}" || lifecycle_fail "baseline restart"
+    lc_assert_module_mapped "${PHASE_BASELINE}" "${MODULE_PATH}" \
         || lifecycle_fail "baseline module mapping"
 fi
 CONFIG_ID="$(operator_config_identity)"
 printf 'baseline operator config identity: %s\n' "${CONFIG_ID}" >&2
 BASELINE_INODE="$(module_file_inode "${MODULE_PATH}")"
-assert_both_representations "baseline"
+assert_both_representations "${PHASE_BASELINE}"
 
 step "upgrade: baseline -> candidate"
 disable_module_for_replacement
 apt-get remove -y "${PACKAGE_NAME}" >/dev/null
-install_and_verify "candidate" "${CANDIDATE_DEB}" "${CANDIDATE_SUMS}" \
+install_and_verify "${PHASE_CANDIDATE}" "${CANDIDATE_DEB}" "${CANDIDATE_SUMS}" \
     "${CANDIDATE_SIGNATURE}" || lifecycle_fail "candidate install and verification"
 CANDIDATE_INODE="$(module_file_inode "${MODULE_PATH}")"
 result_assert_equal "candidate_module_file_inode_changed" \
@@ -398,9 +406,9 @@ else
     result_assert "candidate_payload_differs_from_baseline" PASS \
         "candidate payload differs from baseline" || true
 fi
-lc_assert_config_test "candidate" || lifecycle_fail "candidate nginx -t"
-lc_restart "candidate" || lifecycle_fail "candidate restart"
-lc_assert_module_mapped "candidate" "${MODULE_PATH}" \
+lc_assert_config_test "${PHASE_CANDIDATE}" || lifecycle_fail "candidate nginx -t"
+lc_restart "${PHASE_CANDIDATE}" || lifecycle_fail "candidate restart"
+lc_assert_module_mapped "${PHASE_CANDIDATE}" "${MODULE_PATH}" \
     || lifecycle_fail "candidate module mapping"
 if assert_config_preserved "after candidate install" >/dev/null 2>&1; then
     result_assert "candidate_config_preserved" PASS "${CONFIG_ID}" || true
@@ -409,19 +417,19 @@ else
         "operator configuration changed after candidate install" || true
     lifecycle_fail "operator configuration was not preserved"
 fi
-assert_both_representations "candidate"
+assert_both_representations "${PHASE_CANDIDATE}"
 
 step "rollback: candidate -> baseline"
 disable_module_for_replacement
 apt-get remove -y "${PACKAGE_NAME}" >/dev/null
-install_and_verify "rollback" "${BASELINE_DEB}" "${BASELINE_SUMS}" \
+install_and_verify "${PHASE_ROLLBACK}" "${BASELINE_DEB}" "${BASELINE_SUMS}" \
     "${BASELINE_SIGNATURE}" || lifecycle_fail "rollback install and verification"
 ROLLBACK_INODE="$(module_file_inode "${MODULE_PATH}")"
 result_assert_equal "rollback_module_file_inode_changed" \
     "$([[ "${ROLLBACK_INODE}" != "${CANDIDATE_INODE}" ]] && printf changed || printf unchanged)" \
     "changed"
 ROLLBACK_DIGEST="$(deb_payload_digest "${BASELINE_DEB}")"
-if assert_installed_payload_digest "rollback" "${MODULE_PATH}" \
+if assert_installed_payload_digest "${PHASE_ROLLBACK}" "${MODULE_PATH}" \
     "${ROLLBACK_DIGEST}" >/dev/null 2>&1; then
     result_assert "rollback_installed_payload_digest" PASS \
         "rollback module digest equals baseline payload" || true
@@ -430,9 +438,9 @@ else
         "rollback module digest does not equal baseline payload" || true
     lifecycle_fail "rollback payload mismatch"
 fi
-lc_assert_config_test "rollback" || lifecycle_fail "rollback nginx -t"
-lc_restart "rollback" || lifecycle_fail "rollback restart"
-lc_assert_module_mapped "rollback" "${MODULE_PATH}" \
+lc_assert_config_test "${PHASE_ROLLBACK}" || lifecycle_fail "rollback nginx -t"
+lc_restart "${PHASE_ROLLBACK}" || lifecycle_fail "rollback restart"
+lc_assert_module_mapped "${PHASE_ROLLBACK}" "${MODULE_PATH}" \
     || lifecycle_fail "rollback module mapping"
 if assert_config_preserved "after rollback install" >/dev/null 2>&1; then
     result_assert "rollback_config_preserved" PASS "${CONFIG_ID}" || true
@@ -441,7 +449,7 @@ else
         "operator configuration changed after rollback" || true
     lifecycle_fail "operator configuration was not preserved after rollback"
 fi
-assert_both_representations "rollback"
+assert_both_representations "${PHASE_ROLLBACK}"
 
 if [[ "${CLEANUP}" == "true" ]]; then
     cleanup_after_rollback || lifecycle_fail "cleanup"

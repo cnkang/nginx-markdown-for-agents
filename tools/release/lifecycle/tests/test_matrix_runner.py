@@ -71,71 +71,89 @@ def test_repository_catalogue_is_valid():
 def test_missing_required_target_fails_closed(tmp_path):
     document = catalogue_document(required_target_ids=["alpha", "beta"])
 
+    path = write_catalogue(tmp_path, document)
+
     with pytest.raises(matrix.CatalogueError, match="missing required target"):
-        matrix.load_catalogue(write_catalogue(tmp_path, document))
+        matrix.load_catalogue(path)
 
 
 def test_unrequired_target_fails_closed(tmp_path):
     document = catalogue_document()
     document["targets"].append(dict(document["targets"][0], id="beta"))
 
+    path = write_catalogue(tmp_path, document)
+
     with pytest.raises(matrix.CatalogueError, match="unrequired target"):
-        matrix.load_catalogue(write_catalogue(tmp_path, document))
+        matrix.load_catalogue(path)
 
 
 def test_duplicate_target_id_fails_closed(tmp_path):
     document = catalogue_document(required_target_ids=["alpha", "alpha"])
 
+    path = write_catalogue(tmp_path, document)
+
     with pytest.raises(matrix.CatalogueError, match="duplicates"):
-        matrix.load_catalogue(write_catalogue(tmp_path, document))
+        matrix.load_catalogue(path)
 
 
 def test_unknown_family_fails_closed(tmp_path):
     document = catalogue_document()
     document["targets"][0]["family"] = "made-up-family"
 
+    path = write_catalogue(tmp_path, document)
+
     with pytest.raises(matrix.CatalogueError, match="unknown family"):
-        matrix.load_catalogue(write_catalogue(tmp_path, document))
+        matrix.load_catalogue(path)
 
 
 def test_unknown_architecture_fails_closed(tmp_path):
     document = catalogue_document()
     document["targets"][0]["arch"] = "riscv64"
 
+    path = write_catalogue(tmp_path, document)
+
     with pytest.raises(matrix.CatalogueError, match="unsupported arch"):
-        matrix.load_catalogue(write_catalogue(tmp_path, document))
+        matrix.load_catalogue(path)
 
 
 def test_missing_driver_fails_closed(tmp_path):
     document = catalogue_document()
     document["targets"][0]["driver"] = "does_not_exist.sh"
 
+    path = write_catalogue(tmp_path, document)
+
     with pytest.raises(matrix.CatalogueError, match="driver is missing"):
-        matrix.load_catalogue(write_catalogue(tmp_path, document))
+        matrix.load_catalogue(path)
 
 
 def test_missing_assertions_fail_closed(tmp_path):
     document = catalogue_document()
     document["targets"][0]["required_assertions"] = []
 
+    path = write_catalogue(tmp_path, document)
+
     with pytest.raises(matrix.CatalogueError, match="non-empty list"):
-        matrix.load_catalogue(write_catalogue(tmp_path, document))
+        matrix.load_catalogue(path)
 
 
 def test_invalid_assertion_id_fails_closed(tmp_path):
     document = catalogue_document()
     document["targets"][0]["required_assertions"] = ["Build Phase"]
 
+    path = write_catalogue(tmp_path, document)
+
     with pytest.raises(matrix.CatalogueError, match="invalid assertion id"):
-        matrix.load_catalogue(write_catalogue(tmp_path, document))
+        matrix.load_catalogue(path)
 
 
 def test_missing_signer_fingerprint_fails_closed(tmp_path):
     document = catalogue_document()
     del document["release_artifacts"]["signer_fingerprint"]
 
+    path = write_catalogue(tmp_path, document)
+
     with pytest.raises(matrix.CatalogueError, match="signer_fingerprint"):
-        matrix.load_catalogue(write_catalogue(tmp_path, document))
+        matrix.load_catalogue(path)
 
 
 def test_invalid_json_fails_closed(tmp_path):

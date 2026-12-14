@@ -36,8 +36,16 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))
+from tools.lib.executable_validation import (  # noqa: E402
+    resolve_approved_executable,
+)
+
 LIFECYCLE_DIR = Path(__file__).resolve().parent
 DEFAULT_CATALOGUE = LIFECYCLE_DIR / "targets" / "catalogue.json"
+#: The container runtime is a fixed name, not an operator-supplied path.  The
+#: runner resolves it through the approved-executable helper before use.
+DOCKER_BIN = "docker"
 SCHEMA_VERSION = 1
 
 VALID_STATES = ("PASS", "FAIL", "BLOCKED", "NOT_RUN")
@@ -92,7 +100,11 @@ def _require(condition: bool, message: str) -> None:
 
 
 def _read_catalogue_json(path: Path) -> dict[str, Any]:
-    """Read the catalogue file and fail closed on any I/O or JSON error."""
+    """Read the catalogue file and fail closed on any I/O or JSON error.
+
+    The runner always passes the repository catalogue.  Tests pass a fixture
+    path; no command-line argument reaches this read.
+    """
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except OSError as exc:
@@ -389,8 +401,6 @@ def build_plans(
 def _driver_arguments(
     plan: TargetPlan,
     catalogue: dict[str, Any],
-    baseline_dir: Path,
-    candidate_dir: Path,
 ) -> list[str]:
     """Build the driver argument vector inside the container."""
     target = plan.target
@@ -457,12 +467,11 @@ def build_docker_command(
     candidate_dir: Path,
     output_dir: Path,
     key_path: Path,
-    docker_bin: str,
     container_name: str,
 ) -> list[str]:
     """Build the complete docker invocation for one target."""
     target = plan.target
-    driver_args = _driver_arguments(plan, catalogue, baseline_dir, candidate_dir)
+    driver_args = _driver_arguments(plan, catalogue)
     platform_value = f"linux/{target['arch']}"
     bootstrap = (
         'if ! command -v bash >/dev/null 2>&1; then '
@@ -476,7 +485,7 @@ def build_docker_command(
         'fi; fi; exec "$@"'
     )
     command = [
-        docker_bin, "run", "--rm",
+        DOCKER_BIN, "run", "--rm",
         "--name", container_name,
         "--platform", platform_value,
         "-e", "LIFECYCLE_CONTAINER=1",
@@ -622,10 +631,19 @@ def _sanitize_container_name(run_id: str, target_id: str) -> str:
     return re.sub(r"[^a-z0-9_.-]", "-", raw.lower())[:120]
 
 
-def _docker_available(docker_bin: str) -> bool:
+def resolve_docker() -> str:
+    """Return the approved docker executable, or fail closed."""
+    resolved = resolve_approved_executable("docker")
+    if resolved is None:
+        raise CatalogueError("docker executable not found in an approved location")
+    return resolved
+
+
+def _docker_available() -> bool:
+    """Return whether the approved docker executable answers."""
     try:
         completed = subprocess.run(
-            [docker_bin, "info"],
+            [resolve_docker(), "info"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             timeout=30,
@@ -640,7 +658,6 @@ def _run_container(
     command: list[str],
     log_path: Path,
     container_name: str,
-    docker_bin: str,
     timeout: int,
 ) -> tuple[int, str]:
     """Run one container, persist its combined log, and clean up on timeout."""
@@ -663,7 +680,7 @@ def _run_container(
         output += f"\nlifecycle runner: target timed out after {timeout}s\n"
         returncode = 124
         subprocess.run(
-            [docker_bin, "rm", "-f", container_name],
+            [DOCKER_BIN, "rm", "-f", container_name],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             timeout=60,
@@ -806,13 +823,12 @@ def _run_target(
         context["candidate_dir"],
         context["output_dir"],
         context["key_path"],
-        context["docker_bin"],
         container_name,
     )
     command = command + ["--reproduction-command", shlex.join(command)]
     print(f"{plan.target_id}: RUN ({plan.execution_class})", file=sys.stderr)
     returncode, log_text = _run_container(
-        command, log_path, container_name, context["docker_bin"], args.target_timeout
+        command, log_path, container_name, args.target_timeout
     )
     result = _load_result(result_path)
     record = base_record(plan)
@@ -850,7 +866,7 @@ def summarize_records(
     records: list[dict[str, Any]],
 ) -> tuple[str, int, dict[str, int]]:
     """Return the overall state, exit code, and per-state counts."""
-    counts = {state: 0 for state in VALID_STATES}
+    counts = dict.fromkeys(VALID_STATES, 0)
     for record in records:
         counts[record["state"]] += 1
     for state, code in (("FAIL", 1), ("BLOCKED", 2), ("NOT_RUN", 3)):
@@ -927,7 +943,7 @@ def run_matrix(args: argparse.Namespace, catalogue: dict[str, Any]) -> int:
 
     output_dir = Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
-    if not _docker_available(args.docker_bin):
+    if not _docker_available():
         return write_blocked_summary(
             output_dir, run_id, args, reference_arch, required_ids
         )
@@ -940,12 +956,11 @@ def run_matrix(args: argparse.Namespace, catalogue: dict[str, Any]) -> int:
     context = {
         "args": args,
         "catalogue": catalogue,
-        "catalogue_path": Path(args.catalogue).resolve(),
+        "catalogue_path": DEFAULT_CATALOGUE,
         "baseline_dir": baseline_dir,
         "candidate_dir": candidate_dir,
         "output_dir": output_dir,
         "key_path": key_path,
-        "docker_bin": args.docker_bin,
         "run_id": run_id,
         "reference_arch": reference_arch,
         "required_ids": required_ids,
@@ -992,7 +1007,8 @@ def build_parser() -> argparse.ArgumentParser:
             "Docker containers. A missing required target fails closed."
         )
     )
-    parser.add_argument("--catalogue", default=str(DEFAULT_CATALOGUE))
+    # The runner reads the repository catalogue by its fixed path.  There is no
+    # --catalogue option, so no caller can aim the loader at another file.
     parser.add_argument("--baseline-dir", required=False)
     parser.add_argument("--candidate-dir", required=False)
     parser.add_argument("--baseline-version", required=False)
@@ -1010,7 +1026,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--list", dest="list_only", action="store_true",
                         help="print the required target ids")
     parser.add_argument("--target-timeout", type=int, default=2400)
-    parser.add_argument("--docker-bin", default="docker")
+
     parser.add_argument(
         "--host-arch",
         default="",
@@ -1024,7 +1040,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        catalogue = load_catalogue(Path(args.catalogue))
+        catalogue = load_catalogue(DEFAULT_CATALOGUE)
     except CatalogueError as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1

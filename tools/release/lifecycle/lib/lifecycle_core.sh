@@ -338,6 +338,9 @@ lc_assert_command() {
 }
 
 lc_assert_equal() {
-    result_assert_equal "$1" "$2" "$3" || true
+    local actual="$1"
+    local expected="$2"
+    local description="$3"
+    result_assert_equal "${actual}" "${expected}" "${description}" || true
     return 0
 }

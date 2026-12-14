@@ -30,6 +30,14 @@ source "${SCRIPT_DIR}/lib/lifecycle_core.sh"
 # shellcheck source=lib/result_record.sh
 source "${SCRIPT_DIR}/lib/result_record.sh"
 
+# Phase labels and assertion ids appear in every lifecycle step and in the
+# per-target result record.  Keep one definition so a rename cannot leave a
+# driver writing a label that no assertion reads.
+readonly PHASE_BASELINE="${PHASE_BASELINE}"
+readonly PHASE_CANDIDATE="${PHASE_CANDIDATE}"
+readonly PHASE_ROLLBACK="${PHASE_ROLLBACK}"
+readonly ASSERT_CLEANUP_COMPLETED="${ASSERT_CLEANUP_COMPLETED}"
+
 usage() {
     cat >&2 <<'EOF'
 usage: run_official_nginx_lifecycle.sh \
@@ -240,6 +248,11 @@ assert_runtime_profile() {
                     ;;
             esac
             ;;
+        *)
+            result_assert "runtime_profile_supported" FAIL \
+                "unexpected runtime profile ${RUNTIME_PROFILE}" || true
+            return 1
+            ;;
     esac
     if [[ "${EXPECTED_LIBC}" == "musl" ]]; then
         actual="$(detect_libc)"
@@ -295,30 +308,30 @@ cleanup_after_rollback() {
 
     printf '\n=== cleanup ===\n' >&2
     nginx_full_stop || {
-        result_assert "cleanup_completed" FAIL "nginx did not stop" || true
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL "nginx did not stop" || true
         return 1
     }
     rm -f "${SITE_CONF}"
     disable_load_module_line "${NGINX_CONF}" "${MODULE_PATH}"
     if ! rm -f "${MODULE_PATH}"; then
-        result_assert "cleanup_completed" FAIL "module file removal failed" || true
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL "module file removal failed" || true
         return 1
     fi
     if ! output="$(nginx -t 2>&1)"; then
-        result_assert "cleanup_completed" FAIL \
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL \
             "nginx -t failed after cleanup: ${output}" || true
         return 1
     fi
     if ! assert_file_absent "${MODULE_PATH}" >/dev/null 2>&1; then
-        result_assert "cleanup_completed" FAIL "module file remains" || true
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL "module file remains" || true
         return 1
     fi
     if ! assert_no_load_module_line "${NGINX_CONF}" "${MODULE_PATH}" \
         >/dev/null 2>&1; then
-        result_assert "cleanup_completed" FAIL "load_module line remains" || true
+        result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL "load_module line remains" || true
         return 1
     fi
-    result_assert "cleanup_completed" PASS \
+    result_assert "${ASSERT_CLEANUP_COMPLETED}" PASS \
         "module file, site config, and load_module line removed" || true
     return 0
 }
@@ -334,18 +347,18 @@ lc_assert_nginx_version "${NGINX_VERSION}"
 lc_assert_nginx_built_with_compat
 
 printf '\n=== baseline: install and verify ===\n' >&2
-install_and_verify_tarball "baseline" "${BASELINE_TARBALL}" "${BASELINE_SUMS}" \
+install_and_verify_tarball "${PHASE_BASELINE}" "${BASELINE_TARBALL}" "${BASELINE_SUMS}" \
     "${BASELINE_SIGNATURE}" || lifecycle_fail "baseline install and verification"
 ensure_module_enabled "${MODULE_PATH}" "${NGINX_CONF}" "${SITE_CONF}" \
     "${DOCROOT}" "${LISTEN_PORT}"
-lc_assert_module_enabled "baseline" "${MODULE_PATH}" \
+lc_assert_module_enabled "${PHASE_BASELINE}" "${MODULE_PATH}" \
     || lifecycle_fail "baseline module enablement"
-lc_assert_config_test "baseline" || lifecycle_fail "baseline nginx -t"
-lc_restart "baseline" || lifecycle_fail "baseline restart"
-lc_assert_module_mapped "baseline" "${MODULE_PATH}" \
+lc_assert_config_test "${PHASE_BASELINE}" || lifecycle_fail "baseline nginx -t"
+lc_restart "${PHASE_BASELINE}" || lifecycle_fail "baseline restart"
+lc_assert_module_mapped "${PHASE_BASELINE}" "${MODULE_PATH}" \
     || lifecycle_fail "baseline module mapping"
 BASELINE_INODE="$(module_file_inode "${MODULE_PATH}")"
-if assert_module_payload_elf_arch "baseline" "${MODULE_PATH}" "${ARCH}" \
+if assert_module_payload_elf_arch "${PHASE_BASELINE}" "${MODULE_PATH}" "${ARCH}" \
     >/dev/null 2>&1; then
     result_assert "module_payload_is_elf" PASS "baseline module is ELF" || true
     result_assert "module_payload_arch_matches_target" PASS \
@@ -356,15 +369,15 @@ else
         "baseline module ELF arch does not match ${ARCH}" || true
 fi
 CONFIG_ID="$(operator_config_identity)"
-lc_assert_representations "baseline" "${URL}"
+lc_assert_representations "${PHASE_BASELINE}" "${URL}"
 
 printf '\n=== upgrade: baseline -> candidate ===\n' >&2
-install_and_verify_tarball "candidate" "${CANDIDATE_TARBALL}" \
+install_and_verify_tarball "${PHASE_CANDIDATE}" "${CANDIDATE_TARBALL}" \
     "${CANDIDATE_SUMS}" "${CANDIDATE_SIGNATURE}" \
     || lifecycle_fail "candidate install and verification"
 CANDIDATE_INODE="$(module_file_inode "${MODULE_PATH}")"
-lc_assert_inode_changed "candidate" "${BASELINE_INODE}" "${CANDIDATE_INODE}"
-lc_assert_running_master_maps "candidate" "${BASELINE_INODE}" "${MODULE_PATH}" \
+lc_assert_inode_changed "${PHASE_CANDIDATE}" "${BASELINE_INODE}" "${CANDIDATE_INODE}"
+lc_assert_running_master_maps "${PHASE_CANDIDATE}" "${BASELINE_INODE}" "${MODULE_PATH}" \
     || lifecycle_fail "candidate stale mapping probe"
 BASELINE_PAYLOAD="$(tarball_payload_module_sha256 "${BASELINE_TARBALL}")" \
     || BASELINE_PAYLOAD=""
@@ -378,24 +391,24 @@ else
     result_assert "candidate_payload_differs_from_baseline" PASS \
         "candidate module payload differs from baseline" || true
 fi
-lc_assert_module_enabled "candidate" "${MODULE_PATH}" \
+lc_assert_module_enabled "${PHASE_CANDIDATE}" "${MODULE_PATH}" \
     || lifecycle_fail "candidate module enablement"
-lc_assert_config_test "candidate" || lifecycle_fail "candidate nginx -t"
-lc_restart "candidate" || lifecycle_fail "candidate restart"
-lc_assert_module_mapped "candidate" "${MODULE_PATH}" \
+lc_assert_config_test "${PHASE_CANDIDATE}" || lifecycle_fail "candidate nginx -t"
+lc_restart "${PHASE_CANDIDATE}" || lifecycle_fail "candidate restart"
+lc_assert_module_mapped "${PHASE_CANDIDATE}" "${MODULE_PATH}" \
     || lifecycle_fail "candidate module mapping"
-lc_assert_config_preserved "candidate" "${CONFIG_ID}" \
+lc_assert_config_preserved "${PHASE_CANDIDATE}" "${CONFIG_ID}" \
     || lifecycle_fail "operator configuration changed after candidate install"
-lc_assert_representations "candidate" "${URL}"
+lc_assert_representations "${PHASE_CANDIDATE}" "${URL}"
 
 printf '\n=== rollback: candidate -> baseline ===\n' >&2
-install_and_verify_tarball "rollback" "${BASELINE_TARBALL}" "${BASELINE_SUMS}" \
+install_and_verify_tarball "${PHASE_ROLLBACK}" "${BASELINE_TARBALL}" "${BASELINE_SUMS}" \
     "${BASELINE_SIGNATURE}" || lifecycle_fail "rollback install and verification"
 ROLLBACK_INODE="$(module_file_inode "${MODULE_PATH}")"
-lc_assert_inode_changed "rollback" "${CANDIDATE_INODE}" "${ROLLBACK_INODE}"
-lc_assert_running_master_maps "rollback" "${CANDIDATE_INODE}" "${MODULE_PATH}" \
+lc_assert_inode_changed "${PHASE_ROLLBACK}" "${CANDIDATE_INODE}" "${ROLLBACK_INODE}"
+lc_assert_running_master_maps "${PHASE_ROLLBACK}" "${CANDIDATE_INODE}" "${MODULE_PATH}" \
     || lifecycle_fail "rollback stale mapping probe"
-if assert_installed_payload_digest "rollback" "${MODULE_PATH}" \
+if assert_installed_payload_digest "${PHASE_ROLLBACK}" "${MODULE_PATH}" \
     "${BASELINE_PAYLOAD}" >/dev/null 2>&1; then
     result_assert "rollback_installed_payload_digest" PASS \
         "rollback module digest equals baseline payload" || true
@@ -404,15 +417,15 @@ else
         "rollback module digest does not equal baseline payload" || true
     lifecycle_fail "rollback payload mismatch"
 fi
-lc_assert_module_enabled "rollback" "${MODULE_PATH}" \
+lc_assert_module_enabled "${PHASE_ROLLBACK}" "${MODULE_PATH}" \
     || lifecycle_fail "rollback module enablement"
-lc_assert_config_test "rollback" || lifecycle_fail "rollback nginx -t"
-lc_restart "rollback" || lifecycle_fail "rollback restart"
-lc_assert_module_mapped "rollback" "${MODULE_PATH}" \
+lc_assert_config_test "${PHASE_ROLLBACK}" || lifecycle_fail "rollback nginx -t"
+lc_restart "${PHASE_ROLLBACK}" || lifecycle_fail "rollback restart"
+lc_assert_module_mapped "${PHASE_ROLLBACK}" "${MODULE_PATH}" \
     || lifecycle_fail "rollback module mapping"
-lc_assert_config_preserved "rollback" "${CONFIG_ID}" \
+lc_assert_config_preserved "${PHASE_ROLLBACK}" "${CONFIG_ID}" \
     || lifecycle_fail "operator configuration changed after rollback"
-lc_assert_representations "rollback" "${URL}"
+lc_assert_representations "${PHASE_ROLLBACK}" "${URL}"
 
 if [[ "${CLEANUP}" == "true" ]]; then
     cleanup_after_rollback || lifecycle_fail "cleanup"
