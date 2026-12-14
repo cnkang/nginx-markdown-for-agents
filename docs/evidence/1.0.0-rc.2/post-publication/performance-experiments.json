@@ -1,0 +1,882 @@
+{
+  "schema_version": "release.performance-experiments.v1",
+  "candidate_sha": "fe484b4a1ad3bf44f1c64828dc419a43a74efafd",
+  "release": "1.0.0-rc.2",
+  "measured_utc_range": "2026-12-14",
+  "canonical": false,
+  "note": "Supplemental measurements taken on the published RC.2 module. They close the three coverage gaps the canonical eight-scenario baseline leaves open: module residency versus conversion cost, mixed HTML and Markdown traffic, and slow-client backpressure. No threshold is applied; a maintainer sets one with evidence if that is justified.",
+  "environments": {
+    "linux-x86_64": {
+      "container_image_id": "sha256:73993d8a2c31f1eb6a67614887b4a026712051baa5a245c0e8968fba660d2471",
+      "module_sha256": "ac43b3886e6e03fe9d93f77818e88264aad862c2e70521558bea738ef8486609",
+      "container_architecture": "amd64",
+      "host": "native Linux x86_64 (Arch kernel 7.3.6, 12 cores) with Docker",
+      "repeat_count": 3,
+      "limitation": "Different NGINX patch releases per architecture: the aarch64 image carries NGINX 1.26.3 and the x86_64 image carries NGINX 1.30.7, because those were the images available for the RC.2 module. Compare arms within a platform, not across platforms."
+    },
+    "linux-aarch64": {
+      "container_image_id": "sha256:e2c1ae3ceb9f436a26aa1e576c741c1e5f47059b18640414c49fd6468b280470",
+      "module_sha256": "da72f9563df088b2b18e5dcf4e4f1edf41faf43574c81990435493fcfa4dc956",
+      "container_architecture": "arm64",
+      "host": "Docker Desktop 29.10.1 on macOS Apple silicon, linux/arm64 native",
+      "repeat_count": 3,
+      "limitation": "Different NGINX patch releases per architecture: the aarch64 image carries NGINX 1.26.3 and the x86_64 image carries NGINX 1.30.7, because those were the images available for the RC.2 module. Compare arms within a platform, not across platforms."
+    }
+  },
+  "experiments": {
+    "overhead_isolation": {
+      "linux-x86_64": {
+        "arms": {
+          "html_unloaded": {
+            "requests_per_second": {
+              "median": 3691.515,
+              "min": 3688.973,
+              "max": 3728.53
+            },
+            "latency_p95_ms": {
+              "median": 1.364,
+              "min": 1.337,
+              "max": 1.378
+            },
+            "ttfb_p95_ms": {
+              "median": 1.356,
+              "min": 1.33,
+              "max": 1.372
+            }
+          },
+          "html_loaded_filter_off": {
+            "requests_per_second": {
+              "median": 3721.473,
+              "min": 3714.301,
+              "max": 3793.075
+            },
+            "latency_p95_ms": {
+              "median": 1.356,
+              "min": 1.32,
+              "max": 1.362
+            },
+            "ttfb_p95_ms": {
+              "median": 1.348,
+              "min": 1.313,
+              "max": 1.354
+            }
+          },
+          "html_loaded_filter_on": {
+            "requests_per_second": {
+              "median": 3688.018,
+              "min": 3634.706,
+              "max": 3689.357
+            },
+            "latency_p95_ms": {
+              "median": 1.382,
+              "min": 1.366,
+              "max": 1.415
+            },
+            "ttfb_p95_ms": {
+              "median": 1.375,
+              "min": 1.358,
+              "max": 1.407
+            }
+          },
+          "markdown_loaded_filter_on": {
+            "requests_per_second": {
+              "median": 2076.627,
+              "min": 1949.116,
+              "max": 2460.514
+            },
+            "latency_p95_ms": {
+              "median": 2.447,
+              "min": 2.01,
+              "max": 2.556
+            },
+            "ttfb_p95_ms": {
+              "median": 2.44,
+              "min": 2.002,
+              "max": 2.549
+            }
+          }
+        },
+        "requests_per_arm": 600,
+        "concurrency": 4
+      },
+      "linux-aarch64": {
+        "arms": {
+          "html_unloaded": {
+            "requests_per_second": {
+              "median": 3520.458,
+              "min": 3133.557,
+              "max": 3693.377
+            },
+            "latency_p95_ms": {
+              "median": 1.795,
+              "min": 1.638,
+              "max": 1.928
+            },
+            "ttfb_p95_ms": {
+              "median": 1.791,
+              "min": 1.635,
+              "max": 1.926
+            }
+          },
+          "html_loaded_filter_off": {
+            "requests_per_second": {
+              "median": 3088.018,
+              "min": 2931.026,
+              "max": 3609.889
+            },
+            "latency_p95_ms": {
+              "median": 2.08,
+              "min": 1.694,
+              "max": 2.191
+            },
+            "ttfb_p95_ms": {
+              "median": 2.07,
+              "min": 1.691,
+              "max": 2.189
+            }
+          },
+          "html_loaded_filter_on": {
+            "requests_per_second": {
+              "median": 3539.523,
+              "min": 1981.816,
+              "max": 3648.282
+            },
+            "latency_p95_ms": {
+              "median": 1.92,
+              "min": 1.629,
+              "max": 4.27
+            },
+            "ttfb_p95_ms": {
+              "median": 1.906,
+              "min": 1.596,
+              "max": 4.267
+            }
+          },
+          "markdown_loaded_filter_on": {
+            "requests_per_second": {
+              "median": 2455.984,
+              "min": 2353.762,
+              "max": 2487.661
+            },
+            "latency_p95_ms": {
+              "median": 2.206,
+              "min": 2.021,
+              "max": 2.308
+            },
+            "ttfb_p95_ms": {
+              "median": 2.2,
+              "min": 2.013,
+              "max": 2.304
+            }
+          }
+        },
+        "requests_per_arm": 600,
+        "concurrency": 4
+      }
+    },
+    "mixed_traffic": {
+      "linux-x86_64": {
+        "requests_per_arm": 600,
+        "concurrency": 4,
+        "plan_seed": 20261214,
+        "arms": {
+          "600_0": {
+            "html": {
+              "requests_per_second": {
+                "median": 4039.285,
+                "min": 4032.107,
+                "max": 4056.782
+              },
+              "latency_p95_ms": {
+                "median": 1.219,
+                "min": 1.216,
+                "max": 1.263
+              },
+              "latency_p99_ms": {
+                "median": 1.45,
+                "min": 1.435,
+                "max": 1.503
+              }
+            },
+            "markdown": {
+              "requests_per_second": {
+                "median": 0.0,
+                "min": 0.0,
+                "max": 0.0
+              },
+              "latency_p95_ms": null
+            },
+            "html_degradation_vs_control": {
+              "html_throughput_ratio": null,
+              "html_p95_latency_ratio": null,
+              "html_p99_latency_ratio": null,
+              "html_p95_ttfb_ratio": null
+            }
+          },
+          "95_5": {
+            "html": {
+              "requests_per_second": {
+                "median": 3717.144,
+                "min": 3574.594,
+                "max": 3792.257
+              },
+              "latency_p95_ms": {
+                "median": 1.34,
+                "min": 1.27,
+                "max": 1.344
+              },
+              "latency_p99_ms": {
+                "median": 1.67,
+                "min": 1.661,
+                "max": 1.869
+              }
+            },
+            "markdown": {
+              "requests_per_second": {
+                "median": 195.639,
+                "min": 188.137,
+                "max": 199.592
+              },
+              "latency_p95_ms": {
+                "median": 1.815,
+                "min": 1.565,
+                "max": 2.17
+              }
+            },
+            "html_degradation_vs_control": {
+              "html_throughput_ratio": {
+                "median": 0.922,
+                "min": 0.881,
+                "max": 0.939
+              },
+              "html_p95_latency_ratio": {
+                "median": 1.061,
+                "min": 1.042,
+                "max": 1.105
+              },
+              "html_p99_latency_ratio": {
+                "median": 1.157,
+                "min": 1.152,
+                "max": 1.243
+              },
+              "html_p95_ttfb_ratio": {
+                "median": 1.063,
+                "min": 1.043,
+                "max": 1.106
+              }
+            }
+          },
+          "80_20": {
+            "html": {
+              "requests_per_second": {
+                "median": 2802.643,
+                "min": 2466.459,
+                "max": 2847.398
+              },
+              "latency_p95_ms": {
+                "median": 1.535,
+                "min": 1.485,
+                "max": 1.758
+              },
+              "latency_p99_ms": {
+                "median": 1.993,
+                "min": 1.912,
+                "max": 2.214
+              }
+            },
+            "markdown": {
+              "requests_per_second": {
+                "median": 700.661,
+                "min": 616.615,
+                "max": 711.85
+              },
+              "latency_p95_ms": {
+                "median": 1.897,
+                "min": 1.656,
+                "max": 2.085
+              }
+            },
+            "html_degradation_vs_control": {
+              "html_throughput_ratio": {
+                "median": 0.691,
+                "min": 0.611,
+                "max": 0.706
+              },
+              "html_p95_latency_ratio": {
+                "median": 1.221,
+                "min": 1.215,
+                "max": 1.442
+              },
+              "html_p99_latency_ratio": {
+                "median": 1.389,
+                "min": 1.273,
+                "max": 1.527
+              },
+              "html_p95_ttfb_ratio": {
+                "median": 1.225,
+                "min": 1.218,
+                "max": 1.44
+              }
+            }
+          },
+          "50_50": {
+            "html": {
+              "requests_per_second": {
+                "median": 1374.241,
+                "min": 1361.519,
+                "max": 1392.667
+              },
+              "latency_p95_ms": {
+                "median": 1.918,
+                "min": 1.853,
+                "max": 1.978
+              },
+              "latency_p99_ms": {
+                "median": 2.163,
+                "min": 2.037,
+                "max": 2.2
+              }
+            },
+            "markdown": {
+              "requests_per_second": {
+                "median": 1374.241,
+                "min": 1361.519,
+                "max": 1392.667
+              },
+              "latency_p95_ms": {
+                "median": 2.245,
+                "min": 2.211,
+                "max": 2.345
+              }
+            },
+            "html_degradation_vs_control": {
+              "html_throughput_ratio": {
+                "median": 0.34,
+                "min": 0.338,
+                "max": 0.343
+              },
+              "html_p95_latency_ratio": {
+                "median": 1.523,
+                "min": 1.519,
+                "max": 1.623
+              },
+              "html_p99_latency_ratio": {
+                "median": 1.491,
+                "min": 1.355,
+                "max": 1.534
+              },
+              "html_p95_ttfb_ratio": {
+                "median": 1.528,
+                "min": 1.524,
+                "max": 1.628
+              }
+            }
+          }
+        }
+      },
+      "linux-aarch64": {
+        "requests_per_arm": 600,
+        "concurrency": 4,
+        "plan_seed": 20261214,
+        "arms": {
+          "600_0": {
+            "html": {
+              "requests_per_second": {
+                "median": 3743.66,
+                "min": 3249.863,
+                "max": 3844.168
+              },
+              "latency_p95_ms": {
+                "median": 1.743,
+                "min": 1.525,
+                "max": 2.456
+              },
+              "latency_p99_ms": {
+                "median": 3.352,
+                "min": 2.822,
+                "max": 4.362
+              }
+            },
+            "markdown": {
+              "requests_per_second": {
+                "median": 0.0,
+                "min": 0.0,
+                "max": 0.0
+              },
+              "latency_p95_ms": null
+            },
+            "html_degradation_vs_control": {
+              "html_throughput_ratio": null,
+              "html_p95_latency_ratio": null,
+              "html_p99_latency_ratio": null,
+              "html_p95_ttfb_ratio": null
+            }
+          },
+          "95_5": {
+            "html": {
+              "requests_per_second": {
+                "median": 3363.171,
+                "min": 3307.439,
+                "max": 3596.651
+              },
+              "latency_p95_ms": {
+                "median": 1.731,
+                "min": 1.558,
+                "max": 1.926
+              },
+              "latency_p99_ms": {
+                "median": 3.038,
+                "min": 2.868,
+                "max": 3.076
+              }
+            },
+            "markdown": {
+              "requests_per_second": {
+                "median": 177.009,
+                "min": 174.076,
+                "max": 189.297
+              },
+              "latency_p95_ms": {
+                "median": 1.723,
+                "min": 1.526,
+                "max": 2.3
+              }
+            },
+            "html_degradation_vs_control": {
+              "html_throughput_ratio": {
+                "median": 0.936,
+                "min": 0.898,
+                "max": 1.018
+              },
+              "html_p95_latency_ratio": {
+                "median": 0.993,
+                "min": 0.784,
+                "max": 1.021
+              },
+              "html_p99_latency_ratio": {
+                "median": 0.855,
+                "min": 0.705,
+                "max": 1.077
+              },
+              "html_p95_ttfb_ratio": {
+                "median": 1.004,
+                "min": 0.78,
+                "max": 1.024
+              }
+            }
+          },
+          "80_20": {
+            "html": {
+              "requests_per_second": {
+                "median": 2627.173,
+                "min": 2572.561,
+                "max": 2721.283
+              },
+              "latency_p95_ms": {
+                "median": 1.836,
+                "min": 1.607,
+                "max": 1.897
+              },
+              "latency_p99_ms": {
+                "median": 3.425,
+                "min": 3.398,
+                "max": 3.553
+              }
+            },
+            "markdown": {
+              "requests_per_second": {
+                "median": 656.793,
+                "min": 643.14,
+                "max": 680.321
+              },
+              "latency_p95_ms": {
+                "median": 2.003,
+                "min": 1.844,
+                "max": 2.505
+              }
+            },
+            "html_degradation_vs_control": {
+              "html_throughput_ratio": {
+                "median": 0.708,
+                "min": 0.702,
+                "max": 0.792
+              },
+              "html_p95_latency_ratio": {
+                "median": 1.053,
+                "min": 0.772,
+                "max": 1.054
+              },
+              "html_p99_latency_ratio": {
+                "median": 1.014,
+                "min": 0.815,
+                "max": 1.213
+              },
+              "html_p95_ttfb_ratio": {
+                "median": 1.052,
+                "min": 0.772,
+                "max": 1.064
+              }
+            }
+          },
+          "50_50": {
+            "html": {
+              "requests_per_second": {
+                "median": 1506.054,
+                "min": 1493.517,
+                "max": 1588.584
+              },
+              "latency_p95_ms": {
+                "median": 1.769,
+                "min": 1.741,
+                "max": 1.771
+              },
+              "latency_p99_ms": {
+                "median": 2.82,
+                "min": 2.449,
+                "max": 4.227
+              }
+            },
+            "markdown": {
+              "requests_per_second": {
+                "median": 1506.054,
+                "min": 1493.517,
+                "max": 1588.584
+              },
+              "latency_p95_ms": {
+                "median": 1.907,
+                "min": 1.798,
+                "max": 1.954
+              }
+            },
+            "html_degradation_vs_control": {
+              "html_throughput_ratio": {
+                "median": 0.413,
+                "min": 0.402,
+                "max": 0.46
+              },
+              "html_p95_latency_ratio": {
+                "median": 1.014,
+                "min": 0.709,
+                "max": 1.161
+              },
+              "html_p99_latency_ratio": {
+                "median": 0.868,
+                "min": 0.841,
+                "max": 0.969
+              },
+              "html_p95_ttfb_ratio": {
+                "median": 1.018,
+                "min": 0.695,
+                "max": 1.164
+              }
+            }
+          }
+        }
+      }
+    },
+    "slow_client": {
+      "linux-x86_64": {
+        "settings": {
+          "requests_per_batch": 120,
+          "concurrency": 4,
+          "slow_clients": 4,
+          "abort_clients": 1,
+          "slow_rate_bytes_per_second": 524288
+        },
+        "fixture_bytes": 4194304,
+        "phases": {
+          "control": {
+            "requests": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "succeeded": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "error_rate": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "ttfb.p95_ms": {
+              "median": 6.461,
+              "min": 5.409,
+              "max": 6.59
+            },
+            "latency.p50_ms": {
+              "median": 21.26,
+              "min": 20.951,
+              "max": 25.184
+            },
+            "latency.p95_ms": {
+              "median": 27.055,
+              "min": 25.895,
+              "max": 30.95
+            },
+            "latency.p99_ms": {
+              "median": 29.706,
+              "min": 28.915,
+              "max": 32.247
+            }
+          },
+          "under_slow_clients": {
+            "requests": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "succeeded": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "error_rate": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "ttfb.p95_ms": {
+              "median": 8.339,
+              "min": 5.908,
+              "max": 8.467
+            },
+            "latency.p50_ms": {
+              "median": 21.69,
+              "min": 21.241,
+              "max": 21.755
+            },
+            "latency.p95_ms": {
+              "median": 28.572,
+              "min": 28.058,
+              "max": 29.702
+            },
+            "latency.p99_ms": {
+              "median": 512.635,
+              "min": 498.829,
+              "max": 519.828
+            }
+          },
+          "recovery": {
+            "requests": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "succeeded": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "error_rate": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "ttfb.p95_ms": {
+              "median": 764.352,
+              "min": 763.068,
+              "max": 773.125
+            },
+            "latency.p50_ms": {
+              "median": 1010.339,
+              "min": 1008.054,
+              "max": 1023.011
+            },
+            "latency.p95_ms": {
+              "median": 1015.433,
+              "min": 1013.838,
+              "max": 1027.067
+            },
+            "latency.p99_ms": {
+              "median": 1016.935,
+              "min": 1016.382,
+              "max": 1027.933
+            }
+          }
+        },
+        "worker_rss_kib": {
+          "baseline": {
+            "median": 7880.0,
+            "min": 7684.0,
+            "max": 7948.0
+          },
+          "under_slow_clients": {
+            "median": 9768.0,
+            "min": 8900.0,
+            "max": 12572.0
+          },
+          "after_drain": {
+            "median": 9832.0,
+            "min": 8928.0,
+            "max": 12636.0
+          }
+        },
+        "rss_delta_after_drain_kib": {
+          "median": 2148.0,
+          "min": 980.0,
+          "max": 4756.0
+        },
+        "slow_client_bytes_per_second": {
+          "median": 525093.913,
+          "min": 525071.398,
+          "max": 525099.143
+        },
+        "correctness": "PASS on all repeats in both environments (no errors, complete bodies, chunked framing, cancellation and recovery observed)"
+      },
+      "linux-aarch64": {
+        "settings": {
+          "requests_per_batch": 120,
+          "concurrency": 4,
+          "slow_clients": 4,
+          "abort_clients": 1,
+          "slow_rate_bytes_per_second": 524288
+        },
+        "fixture_bytes": 4194304,
+        "phases": {
+          "control": {
+            "requests": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "succeeded": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "error_rate": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "ttfb.p95_ms": {
+              "median": 11.247,
+              "min": 7.516,
+              "max": 11.389
+            },
+            "latency.p50_ms": {
+              "median": 49.453,
+              "min": 47.537,
+              "max": 56.101
+            },
+            "latency.p95_ms": {
+              "median": 66.169,
+              "min": 56.47,
+              "max": 97.421
+            },
+            "latency.p99_ms": {
+              "median": 69.555,
+              "min": 60.159,
+              "max": 106.171
+            }
+          },
+          "under_slow_clients": {
+            "requests": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "succeeded": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "error_rate": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "ttfb.p95_ms": {
+              "median": 14.709,
+              "min": 7.117,
+              "max": 20.575
+            },
+            "latency.p50_ms": {
+              "median": 50.972,
+              "min": 48.108,
+              "max": 55.526
+            },
+            "latency.p95_ms": {
+              "median": 112.73,
+              "min": 74.714,
+              "max": 158.748
+            },
+            "latency.p99_ms": {
+              "median": 132.318,
+              "min": 132.298,
+              "max": 259.572
+            }
+          },
+          "recovery": {
+            "requests": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "succeeded": {
+              "median": 120.0,
+              "min": 120.0,
+              "max": 120.0
+            },
+            "error_rate": {
+              "median": 0.0,
+              "min": 0.0,
+              "max": 0.0
+            },
+            "ttfb.p95_ms": {
+              "median": 413.674,
+              "min": 405.872,
+              "max": 415.557
+            },
+            "latency.p50_ms": {
+              "median": 498.266,
+              "min": 494.375,
+              "max": 514.921
+            },
+            "latency.p95_ms": {
+              "median": 542.592,
+              "min": 537.007,
+              "max": 554.938
+            },
+            "latency.p99_ms": {
+              "median": 559.636,
+              "min": 559.001,
+              "max": 579.596
+            }
+          }
+        },
+        "worker_rss_kib": {
+          "baseline": {
+            "median": 7780.0,
+            "min": 7776.0,
+            "max": 7780.0
+          },
+          "under_slow_clients": {
+            "median": 7872.0,
+            "min": 7868.0,
+            "max": 7872.0
+          },
+          "after_drain": {
+            "median": 7872.0,
+            "min": 7868.0,
+            "max": 7872.0
+          }
+        },
+        "rss_delta_after_drain_kib": {
+          "median": 92.0,
+          "min": 92.0,
+          "max": 92.0
+        },
+        "slow_client_bytes_per_second": {
+          "median": 519830.55,
+          "min": 517843.896,
+          "max": 524545.571
+        },
+        "correctness": "PASS on all repeats in both environments (no errors, complete bodies, chunked framing, cancellation and recovery observed)"
+      }
+    }
+  }
+}

@@ -38,6 +38,33 @@ MARKDOWN = (
     b"# Benchmark fixture"
     + b"\n\nA typical paragraph with **formatted text**." * PARAGRAPH_COUNT
 )
+# The module is either absent from the worker, loaded but not converting, or
+# loaded and converting.  "Loaded but disabled" is a distinct measurement
+# target: it isolates the cost of a resident module and its handler hooks from
+# the cost of conversion itself, which a filter-off arm cannot show if the
+# module is also unloaded.  Conflating the two would attribute module
+# residency cost to the conversion path.
+ARM_UNLOADED = "unloaded"
+ARM_LOADED_FILTER_OFF = "loaded-filter-off"
+ARM_LOADED_FILTER_ON = "loaded-filter-on"
+ARM_MODES = (ARM_UNLOADED, ARM_LOADED_FILTER_OFF, ARM_LOADED_FILTER_ON)
+# Canonical arm set: the two-by-two HTML/Markdown x module-off/module-on
+# comparison that existing reports and readers already know.
+CANONICAL_ARMS = (
+    ("html_off", HTML_TYPE, ARM_UNLOADED),
+    ("html_on", HTML_TYPE, ARM_LOADED_FILTER_ON),
+    ("markdown_off", MARKDOWN_TYPE, ARM_UNLOADED),
+    ("markdown_on", MARKDOWN_TYPE, ARM_LOADED_FILTER_ON),
+)
+# Overhead-isolation arm set: every rung of the same image, same fixture
+# ladder, with the conversion arm last so a reader can subtract it.
+OVERHEAD_ARMS = (
+    ("html_unloaded", HTML_TYPE, ARM_UNLOADED),
+    ("html_loaded_filter_off", HTML_TYPE, ARM_LOADED_FILTER_OFF),
+    ("html_loaded_filter_on", HTML_TYPE, ARM_LOADED_FILTER_ON),
+    ("markdown_loaded_filter_on", MARKDOWN_TYPE, ARM_LOADED_FILTER_ON),
+)
+SCENARIO_SETS = {"canonical": CANONICAL_ARMS, "overhead": OVERHEAD_ARMS}
 CONFIG = """{load_module}
 worker_processes 1;
 pid /tmp/nginx.pid;
@@ -208,12 +235,36 @@ def measure(container, port, accept, expected, requests, concurrency):
     }
 
 
-def scenario(image_id, root, enabled, accept, requests, concurrency):
-    expected = MARKDOWN_TYPE if enabled and accept == MARKDOWN_TYPE else HTML_TYPE
+def arm_configuration(mode):
+    """Return the NGINX configuration fragment that realises one arm mode."""
+    if mode == ARM_UNLOADED:
+        return {"load_module": "", "filter_directive": ""}
+    if mode == ARM_LOADED_FILTER_OFF:
+        return {
+            "load_module": f"load_module {MODULE};",
+            # Written out rather than omitted so the arm cannot silently become
+            # "unloaded" if the module ever changes its default.
+            "filter_directive": "markdown_filter off;",
+        }
+    if mode == ARM_LOADED_FILTER_ON:
+        return {
+            "load_module": f"load_module {MODULE};",
+            "filter_directive": "markdown_filter on;",
+        }
+    raise ValueError(f"unsupported arm mode: {mode!r}")
+
+
+def expected_type(mode, accept):
+    """Return the media type a correctly configured arm must serve."""
+    if mode == ARM_LOADED_FILTER_ON and accept == MARKDOWN_TYPE:
+        return MARKDOWN_TYPE
+    return HTML_TYPE
+
+
+def scenario(image_id, root, mode, accept, requests, concurrency):
+    expected = expected_type(mode, accept)
     config = CONFIG.format(
-        load_module=f"load_module {MODULE};" if enabled else "",
-        filter_directive="markdown_filter on;" if enabled else "",
-        html_type=HTML_TYPE,
+        html_type=HTML_TYPE, **arm_configuration(mode)
     )
     config_path = root / "nginx.conf"
     config_path.write_text(config, encoding="utf-8")
@@ -252,6 +303,43 @@ def scenario(image_id, root, enabled, accept, requests, concurrency):
         docker("rm", "--force", "--", container)
 
 
+def validate_report_path(path):
+    """Return the validated report directory and filename for ``path``."""
+    name = validate_filename_strict(path.name, purpose="benchmark report filename")
+    directory = validate_write_path_within_root(
+        path.parent, REPO_ROOT, purpose="benchmark report directory"
+    )
+    return directory, name
+
+
+def write_report_json(path, payload):
+    """Create ``path`` exclusively and write ``payload`` as 0600 JSON.
+
+    Every benchmark tool writes its report through this one function so the
+    containment and exclusive-create rules cannot drift between tools: the
+    leaf is created relative to a validated directory handle with
+    ``O_NOFOLLOW``, so a dangling symlink at the report path fails instead of
+    being followed, and an existing report is never overwritten.
+    """
+    output_directory, report_name = validate_report_path(path)
+    serialized = json.dumps(payload, indent=2) + "\n"
+    directory_fd = os.open(
+        output_directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    )
+    try:
+        # Keep the leaf unresolved so exclusive creation rejects dangling symlinks.
+        report_fd = os.open(
+            report_name,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+            0o600,
+            dir_fd=directory_fd,
+        )
+        with os.fdopen(report_fd, "w", encoding="utf-8") as output:
+            output.write(serialized)
+    finally:
+        os.close(directory_fd)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -259,6 +347,16 @@ def main():
         required=True,
         type=validate_image_reference,
         help="Local official NGINX module image",
+    )
+    parser.add_argument(
+        "--scenario-set",
+        choices=sorted(SCENARIO_SETS),
+        default="canonical",
+        help=(
+            "canonical keeps the four-arm off/on comparison; overhead adds the "
+            "loaded-but-filter-off rung so module residency is separated from "
+            "conversion cost"
+        ),
     )
     parser.add_argument("--requests", type=int, default=1000)
     parser.add_argument("--concurrency", type=int, default=8)
@@ -276,12 +374,7 @@ def main():
         parser.error("require 1–64 concurrent clients and concurrency–100000 requests")
 
     try:
-        report_name = validate_filename_strict(
-            args.output.name, purpose="benchmark report filename"
-        )
-        output_directory = validate_write_path_within_root(
-            args.output.parent, REPO_ROOT, purpose="benchmark report directory"
-        )
+        validate_report_path(args.output)
         image_id = resolve_local_image(args.image)
     except ValueError as error:
         print(f"{parser.prog}: error: {error}", file=sys.stderr)
@@ -301,20 +394,24 @@ def main():
         MODULE,
     ).split()[0]
     results = {}
+    arms = SCENARIO_SETS[args.scenario_set]
     with TemporaryDirectory(prefix="nginx-module-benchmark-") as temporary:
         root = Path(temporary).resolve()
         root.chmod(0o755)
         fixture_path = root / "fixture.html"
         fixture_path.write_bytes(HTML)
         fixture_path.chmod(0o644)
-        for accept in (HTML_TYPE, MARKDOWN_TYPE):
-            for enabled in (False, True):
-                label = f"{accept.removeprefix('text/')}_{'on' if enabled else 'off'}"
-                results[label] = scenario(
-                    image_id, root, enabled, accept, args.requests, args.concurrency
-                )
+        for label, accept, mode in arms:
+            results[label] = scenario(
+                image_id, root, mode, accept, args.requests, args.concurrency
+            )
     report = {
         "measured_utc": datetime.now(timezone.utc).isoformat(),
+        "scenario_set": args.scenario_set,
+        "arms": [
+            {"label": label, "accept": accept, "module_mode": mode}
+            for label, accept, mode in arms
+        ],
         "image_id": image_id,
         "image_repo_digests": image["RepoDigests"],
         "architecture": image["Architecture"],
@@ -330,24 +427,12 @@ def main():
         "concurrency": args.concurrency,
         "scenarios": results,
     }
-    serialized = json.dumps(report, indent=2) + "\n"
-    directory_fd = os.open(
-        output_directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-    )
     try:
-        # Keep the leaf unresolved so exclusive creation rejects dangling symlinks.
-        report_fd = os.open(
-            report_name,
-            os.O_WRONLY | os.O_CREAT | os.O_EXCL,
-            0o600,
-            dir_fd=directory_fd,
-        )
-        with os.fdopen(report_fd, "w", encoding="utf-8") as output:
-            output.write(serialized)
+        write_report_json(args.output, report)
     except FileExistsError:
         parser.error(f"report path already exists: {args.output}")
-    finally:
-        os.close(directory_fd)
+    except ValueError as error:
+        parser.error(str(error))
     return int(any(result["error_rate"] for result in results.values()))
 
 
