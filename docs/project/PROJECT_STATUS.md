@@ -12,7 +12,8 @@ track that harness rather than private local steering files.
 
 ## Current Assessment
 
-As of **2026-11-22**, v0.9.4 is the current release. The project includes
+As of **2026-12-14**, v1.0.0-rc.2 is the current release candidate and v0.9.4
+remains the current stable release. The project includes
 bounded full-buffer conversion by default (`markdown_streaming off`) with
 explicit streaming opt-in. It provides Rust-first architecture modules for
 Accept negotiation, conditional requests, decision logic, and header plan
@@ -57,6 +58,20 @@ See the [RC.2 artifacts](https://github.com/cnkang/nginx-markdown-for-agents/rel
 The second candidate carries installer and dependency fixes and updated
 release evidence checks. See the
 [RC.2 release notes](../releases/1.0.0-rc.2-release-notes.md).
+
+The published candidate is frozen at `fe484b4a`. Independent verification
+passes for all 64 checksums, the detached signature, the 18 DEB and 14 RPM
+embedded signatures, the release manifest, the source bundle, and the
+candidate-bound SBOM index. The ten-target operator lifecycle passed on five
+native and five emulated targets. Observation is at day 0 of a 21–30 day
+window.
+
+GA is **NO-GO**. The open items are the observation window, a conditional
+performance record, the LTS approval, and the upstream NGINX security notice
+that affects every version in the release matrix. The
+[GA readiness record](../development/1.0.0-ga-readiness.md) and the
+[RC.2 evidence](../evidence/1.0.0-rc.2/README.md) hold the details. v0.9.4
+remains the current stable release.
 
 ### Published Release Line 1.0.0-rc.1
 

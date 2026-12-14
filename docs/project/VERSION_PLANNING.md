@@ -18,6 +18,9 @@ compatibility or release scope.
 - v0.9.1 was the published stable release before v0.9.2 (2026-07-29).
 - The project published `1.0.0-rc.2` as a prerelease on 2026-12-14.
   The v0.9.4 tag, assets, and checksums remain the current stable release.
+  RC.2 is frozen at `fe484b4a`. GA is not authorized. The maintainer decisions
+  needed before GA are in
+  [1.0.0-lts-decision-package.md](1.0.0-lts-decision-package.md).
   The project published v1.0.0-rc.1 as a prerelease.
 - The intended v1.0 contract freeze begins following the v0.9.2 release.
 - v0.9.3 is a controlled compatibility maintenance exception. It is not a
@@ -156,7 +159,8 @@ rationale, so the audit reports what changed instead of claiming a zero diff.
 This section proposes the practical solo-maintainer operating model for the
 v1.0 LTS line. It does not take effect until the maintainer approves its
 public commitments. The current policy in `SECURITY.md` and this document
-governs the 0.9.x line until GA.
+governs the 0.9.x line until GA. The decision list and consistency review are
+in [1.0.0-lts-decision-package.md](1.0.0-lts-decision-package.md).
 
 ### Support period and maintenance line
 
