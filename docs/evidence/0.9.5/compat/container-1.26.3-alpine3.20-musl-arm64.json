@@ -1,0 +1,66 @@
+{
+  "abi_provide": "",
+  "abi_version": 3,
+  "arch": "arm64",
+  "build_args_digest": "sha256:727584922e24b0d8a185c223ce3a01578650b9c8a1c342acbcde736ca56e0bf7",
+  "built_image_id": "sha256:da46b8121e7ee5ea01fcf82805e6bfe490fd5f59d3ee59fc7238a38aa3b0bb79",
+  "commit_sha": "c21c5cb16a98b98286208554ce56c9df8b2a6630",
+  "date": "2026-12-15",
+  "distro": "alpine3.20",
+  "distro_version": "n/a",
+  "execution_environment": "native",
+  "fail": 0,
+  "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+  "features": [
+    "prune_noise_regions",
+    "streaming"
+  ],
+  "image_digest": "sha256:1eadbb07820339e8bbfed18c771691970baee292ec4ab2558f1453d26153e22d",
+  "image_reference": "nginx:1.26.3-alpine3.20",
+  "libc": "musl",
+  "module_sha256": "8c9f9a4538200cb5f29f1731bfbe086ce27fb7546accedfbeeb95ed35996bbf7",
+  "nginx_package_revision": "1.26.3",
+  "nginx_version": "1.26.3",
+  "pass": 6,
+  "rust_version": "1.98.1",
+  "schema_version": 1,
+  "skip": 0,
+  "source_digest": "sha256:1eadbb07820339e8bbfed18c771691970baee292ec4ab2558f1453d26153e22d",
+  "source_kind": "container-registry",
+  "source_reference": "nginx:1.26.3-alpine3.20@sha256:1eadbb07820339e8bbfed18c771691970baee292ec4ab2558f1453d26153e22d",
+  "target_identity": "container-registry:nginx:1.26.3-alpine3.20@sha256:1eadbb07820339e8bbfed18c771691970baee292ec4ab2558f1453d26153e22d:alpine3.20:musl:arm64",
+  "tests": [
+    {
+      "detail": "module sha256 8c9f9a4538200cb5",
+      "name": "build",
+      "status": "PASS"
+    },
+    {
+      "detail": "nginx -t",
+      "name": "load",
+      "status": "PASS"
+    },
+    {
+      "detail": "HTTP 200",
+      "name": "request_passthrough",
+      "status": "PASS"
+    },
+    {
+      "detail": "HTTP 200",
+      "name": "request_markdown",
+      "status": "PASS"
+    },
+    {
+      "detail": "HEAD 200, reload PASS",
+      "name": "lifecycle",
+      "status": "PASS"
+    },
+    {
+      "detail": "no libbrotli NEEDED entry",
+      "name": "static_brotli",
+      "status": "PASS"
+    }
+  ],
+  "verified_by": "ci:official-nginx-docker/build-and-verify",
+  "workflow_run_url": "https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/49450325467"
+}

@@ -3,16 +3,15 @@
 > For a quick package-only install, see
 > [PACKAGE_INSTALLATION.md](PACKAGE_INSTALLATION.md).
 
-The current stable compatibility maintenance release is v0.9.4, published
-2026-11-22. Use its signed release assets and checksums for stable installs.
-The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
+The current stable compatibility maintenance release is v0.9.5, published
+2026-12-15. Use its signed release assets and checksums for stable installs.
+The project published 1.0.0-rc.3 as a prerelease on 2026-12-15.
 Select it only when you explicitly test the prerelease.
-The 1.0.0-rc.3 artifacts will become available after publication.
 
 The compatibility matrix in this guide describes RC.3 qualification
-and the published v0.9.4 asset inventory. Use only packages present in the
-v0.9.4 release for a stable install. The 1.30.8 and 1.31.10 packages are not
-in v0.9.4.
+and the published v0.9.5 asset inventory. Use only packages present in the
+v0.9.5 release for a stable install. The 1.30.8 and 1.31.10 packages are not
+in v0.9.5.
 
 ## Table of Contents
 
@@ -34,8 +33,8 @@ in v0.9.4.
 
 ## 1. Overview
 
-0.9.4 is the current compatibility maintenance release, published 2026-11-22.
-Use the v0.9.4 release-tag downloads.
+0.9.5 is the current compatibility maintenance release, published 2026-12-15.
+Use the v0.9.5 release-tag downloads.
 
 The NGINX Markdown filter module enables AI agents to retrieve web content in Markdown format through HTTP content negotiation. When a client sends `Accept: text/markdown`, the module converts the upstream HTML response to Markdown on the fly. Browsers and normal clients continue to receive HTML unchanged.
 
@@ -50,7 +49,7 @@ This guide covers every supported installation method. Methods range from a sing
 
 ## 2. Shortest Success Path
 
-> **Release publication note:** This sequence targets the official `v0.9.4` release tag. Verify each artifact against `SHA256SUMS` and `SHA256SUMS.asc` as shown.
+> **Release publication note:** This sequence targets the official `v0.9.5` release tag. Verify each artifact against `SHA256SUMS` and `SHA256SUMS.asc` as shown.
 
 This sequence applies to a system with NGINX already installed (official
 build). The release-bound sequence downloads and authenticates the installer
@@ -59,7 +58,7 @@ responses:
 
 ```bash
 # Step 1: Download and authenticate the versioned release installer
-# RELEASE_TAG selects the official v0.9.4 release assets below
+# RELEASE_TAG selects the official v0.9.5 release assets below
 # Key setup (once per operator, before the download step):
 #   git clone --depth 1 https://github.com/cnkang/nginx-markdown-for-agents ./nk-md-repo
 #   RELEASE_KEY_PATH="$(pwd)/nk-md-repo/packaging/nginx-markdown-for-agents-release.asc"
@@ -69,7 +68,7 @@ responses:
 # below through a genuinely independent source (an HTTPS page on a different
 # domain, a web-of-trust signature, or a vendor
 # announcement) before trusting the verification.
-set -euo pipefail; RELEASE_TAG=v0.9.4; RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"; INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"; WORKDIR="$(mktemp -d)"; GNUPGHOME="$(mktemp -d)"; trap 'rm -rf "${WORKDIR}" "${GNUPGHOME}"' EXIT; curl --proto '=https' --tlsv1.2 -fsSL -o "${WORKDIR}/${INSTALLER}" "${RELEASE_BASE}/${INSTALLER}" -o "${WORKDIR}/SHA256SUMS" "${RELEASE_BASE}/SHA256SUMS" -o "${WORKDIR}/SHA256SUMS.asc" "${RELEASE_BASE}/SHA256SUMS.asc"
+set -euo pipefail; RELEASE_TAG=v0.9.5; RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"; INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"; WORKDIR="$(mktemp -d)"; GNUPGHOME="$(mktemp -d)"; trap 'rm -rf "${WORKDIR}" "${GNUPGHOME}"' EXIT; curl --proto '=https' --tlsv1.2 -fsSL -o "${WORKDIR}/${INSTALLER}" "${RELEASE_BASE}/${INSTALLER}" -o "${WORKDIR}/SHA256SUMS" "${RELEASE_BASE}/SHA256SUMS" -o "${WORKDIR}/SHA256SUMS.asc" "${RELEASE_BASE}/SHA256SUMS.asc"
 # Restart only after nginx -t succeeds. Use systemd when it manages NGINX.
 # Otherwise stop, wait until that stop removes the pid file, then start.
 # A failed nginx -t does not run either restart path.
@@ -110,7 +109,7 @@ commands before it performs any privileged operation.
 ## 2.1 Prerelease candidate: 1.0.0-rc.2
 
 `v1.0.0-rc.2` is a published prerelease for staging and compatibility testing.
-It is not the production recommendation. `v0.9.4` remains that.
+It is not the production recommendation. `v0.9.5` remains that.
 
 The RC.1 installer rejected prerelease tags. For RC.2, the example below
 uses the Debian 12 arm64 package for nginx.org NGINX 1.30.7.

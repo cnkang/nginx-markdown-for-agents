@@ -7,21 +7,24 @@ English | [Simplified Chinese](README_zh-CN.md)
 > HTML in. Markdown out.
 > When the client asks for it, or when you decide to serve it.
 
-> Current release line: v0.9.4, published 2026-11-22 as the latest public
-> stable release. v0.9.4 is a compatibility maintenance release that keeps
+> Current release line: v0.9.5, published 2026-12-15 as the latest public
+> stable release. v0.9.5 is a compatibility maintenance release that keeps
 > the 20 active directives and their defaults, HTTP representation, metrics,
 > diagnostics, reason codes, and FFI ABI version 3 unchanged. v0.9.2 is the
 > final planned breaking release before v1.0. Use release-tag downloads.
 
-> The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
-> The 1.0.0-rc.3 artifacts will become available after publication.
+> The project published 1.0.0-rc.3 as a prerelease on 2026-12-15. The stable
+> default remains v0.9.5.
 
 > Release publication requires CI build, load, and request evidence for each
 > `verified` compatibility row, bound to the approved release commit and its
 > workflow run. Check each target's state in the matrix. See the
-> [0.9.4 release notes](docs/releases/0.9.4-release-notes.md).
+> [0.9.5 release notes](docs/releases/0.9.5-release-notes.md) and the
+> [RC.3 release notes](docs/releases/1.0.0-rc.3-release-notes.md).
 
-The v0.9.4 release also moves error handling, configuration merge, large
+The v0.9.5 release prepares module artifacts for the patched NGINX stable
+1.30.9 and mainline 1.31.11 builds and refreshes the Ubuntu-native package
+revisions. The v0.9.4 release moved error handling, configuration merge, large
 responses, streaming failure and cache tests, and module benchmark threshold
 decisions to Rust. The existing test and performance commands still work.
 
@@ -245,9 +248,9 @@ tested NGINX versions, platforms, artifacts, and support tiers. See the
 [package compatibility guide](docs/guides/PACKAGE_COMPATIBILITY.md) for
 installation-specific details.
 
-The support matrix describes the current candidate qualification. The
-published v0.9.4 release does not contain the 1.30.8 or 1.31.10 packages.
-Use only assets present in a release.
+The support matrix describes the current release qualification. The
+published v0.9.5 release contains the 1.30.9 and 1.31.11 packages. Use only
+assets present in a release.
 
 <!-- BEGIN:release-matrix:support-matrix -->
 
@@ -321,8 +324,8 @@ Use only assets present in a release.
 | Install or build | [Installation](docs/guides/INSTALLATION.md), [Build Instructions](docs/guides/BUILD_INSTRUCTIONS.md) |
 | Configure directives | [Configuration Reference](docs/guides/CONFIGURATION.md) |
 | Deploy and operate | [Deployment Examples](docs/guides/DEPLOYMENT_EXAMPLES.md), [Operations](docs/guides/OPERATIONS.md) |
-| Upgrade or roll back | [0.9.4 upgrade](docs/guides/UPGRADE-TO-0.9.4.md), [0.9.4 rollback](docs/guides/VERSION_ROLLBACK-0.9.4.md), [0.9.2 migration](docs/guides/MIGRATION-0.9.2.md) |
-| Prepare 1.0.0-rc.3 (candidate) | [Upgrade](docs/guides/UPGRADE-TO-1.0.0-rc.3.md), [Migration](docs/guides/MIGRATION-1.0.0-rc.3.md), [Rollback](docs/guides/VERSION_ROLLBACK-1.0.0-rc.3.md) |
+| Upgrade or roll back | [0.9.5 upgrade](docs/guides/UPGRADE-TO-0.9.5.md), [0.9.5 rollback](docs/guides/VERSION_ROLLBACK-0.9.5.md), [0.9.4 upgrade](docs/guides/UPGRADE-TO-0.9.4.md), [0.9.4 rollback](docs/guides/VERSION_ROLLBACK-0.9.4.md), [0.9.2 migration](docs/guides/MIGRATION-0.9.2.md) |
+| 1.0.0-rc.3 prerelease | [Upgrade](docs/guides/UPGRADE-TO-1.0.0-rc.3.md), [Migration](docs/guides/MIGRATION-1.0.0-rc.3.md), [Rollback](docs/guides/VERSION_ROLLBACK-1.0.0-rc.3.md) |
 | Understand features | [Features index](docs/features/README.md), [Decompression](docs/features/DECOMPRESSION.md), [Streaming](docs/features/STREAMING_COMPATIBILITY.md) |
 | Understand architecture | [Architecture index](docs/architecture/README.md), [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) |
 | Validate or contribute | [Testing index](docs/testing/README.md), [Harness index](docs/harness/README.md) |
@@ -393,7 +396,9 @@ BSD 2-Clause "Simplified" License. See [LICENSE](LICENSE).
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.0-rc.3 | 2026-12-15 | Published the RC.3 prerelease and recorded its qualification, observation, and post-publication verification. |
 | 1.0.0-rc.1 | 2026-11-25 | Recorded the candidate identity and the release-state documents for the 1.0 line. |
+| 0.9.5 | 2026-12-15 | Published the v0.9.5 compatibility maintenance release and recorded its post-publication verification. |
 | 0.9.4 | 2026-11-23 | Added same-SHA release preflight qualification reuse guidance. |
 | 0.9.2 | 2026-10-08 | Unified the release date to 2026-10-08 and the published release status, and added the Ubuntu 26.04 default-repository NGINX 1.28.3 support rows |
 | 0.9.2 | 2026-10-03 | Update release target, simplify migration guidance, and document complete validation |

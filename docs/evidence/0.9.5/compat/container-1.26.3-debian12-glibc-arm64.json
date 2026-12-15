@@ -1,0 +1,66 @@
+{
+  "abi_provide": "",
+  "abi_version": 3,
+  "arch": "arm64",
+  "build_args_digest": "sha256:c588d20a8fe7e5b6f5530b996df8a678130fea8d484eea0226ec82dbe00df750",
+  "built_image_id": "sha256:18fe4286aec8e51bfed2ac290052eac9650d469814b3c7af26bd7a61c3f8c364",
+  "commit_sha": "c21c5cb16a98b98286208554ce56c9df8b2a6630",
+  "date": "2026-12-15",
+  "distro": "debian12",
+  "distro_version": "n/a",
+  "execution_environment": "native",
+  "fail": 0,
+  "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+  "features": [
+    "prune_noise_regions",
+    "streaming"
+  ],
+  "image_digest": "sha256:41b194461e4bae16f9b25d68b0976ed4735b89ca625c89aad88e1c1c3b7e8860",
+  "image_reference": "nginx:1.26.3",
+  "libc": "glibc",
+  "module_sha256": "44971d79fcecfe9c3a986a0ae7d9a58b68b045f89ade0b146da20ba6396ab28d",
+  "nginx_package_revision": "1.26.3",
+  "nginx_version": "1.26.3",
+  "pass": 6,
+  "rust_version": "1.98.1",
+  "schema_version": 1,
+  "skip": 0,
+  "source_digest": "sha256:41b194461e4bae16f9b25d68b0976ed4735b89ca625c89aad88e1c1c3b7e8860",
+  "source_kind": "container-registry",
+  "source_reference": "nginx:1.26.3@sha256:41b194461e4bae16f9b25d68b0976ed4735b89ca625c89aad88e1c1c3b7e8860",
+  "target_identity": "container-registry:nginx:1.26.3@sha256:41b194461e4bae16f9b25d68b0976ed4735b89ca625c89aad88e1c1c3b7e8860:debian12:glibc:arm64",
+  "tests": [
+    {
+      "detail": "module sha256 44971d79fcecfe9c",
+      "name": "build",
+      "status": "PASS"
+    },
+    {
+      "detail": "nginx -t",
+      "name": "load",
+      "status": "PASS"
+    },
+    {
+      "detail": "HTTP 200",
+      "name": "request_passthrough",
+      "status": "PASS"
+    },
+    {
+      "detail": "HTTP 200",
+      "name": "request_markdown",
+      "status": "PASS"
+    },
+    {
+      "detail": "HEAD 200, reload PASS",
+      "name": "lifecycle",
+      "status": "PASS"
+    },
+    {
+      "detail": "no libbrotli NEEDED entry",
+      "name": "static_brotli",
+      "status": "PASS"
+    }
+  ],
+  "verified_by": "ci:official-nginx-docker/build-and-verify",
+  "workflow_run_url": "https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/49450325467"
+}

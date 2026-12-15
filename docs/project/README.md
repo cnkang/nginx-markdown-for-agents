@@ -1,13 +1,13 @@
 # Project Documentation
 
-> The project published v0.9.4 on 2026-11-22. Use release-tag downloads.
-> The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
-> The 1.0.0-rc.3 artifacts will become available after publication.
-> v0.9.3 was the previous release (2026-11-02). v0.9.2 remains the final
-> planned breaking release before v1.0.
+> The project published v0.9.5 on 2026-12-15 as the latest stable release.
+> Use release-tag downloads.
+> The project published 1.0.0-rc.3 as a prerelease on 2026-12-15.
+> v0.9.4 was the previous stable release (2026-11-22). v0.9.2 remains the
+> final planned breaking release before v1.0.
 
-> The v0.9.4 release notes and compatibility guide describe the current
-> release and its supported package targets.
+> The v0.9.5 release notes and compatibility guide describe the current
+> stable release and its supported package targets.
 
 This directory contains project-level status and maintenance-oriented documentation.
 

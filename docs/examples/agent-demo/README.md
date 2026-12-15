@@ -1,7 +1,7 @@
 # Agent negotiation demo
 
 This demo shows one documentation URL serving HTML to a browser and Markdown to
-an agent. It uses the published `v1.0.0-rc.2` module tarball, verifies the signed
+an agent. It uses the published `v1.0.0-rc.3` module tarball, verifies the signed
 `SHA256SUMS` file, and changes no CMS or application template.
 
 ## Run
@@ -35,8 +35,8 @@ that fallback as an estimate, not a tokenizer measurement.
 
 ## Measured output
 
-Run on 2026-12-14 with `nginx:1.26.3` on arm64 and
-`tests/corpus/complex/documentation.html`:
+Run on 2026-12-14 against the published `v1.0.0-rc.2` artifact with
+`nginx:1.26.3` on arm64 and `tests/corpus/complex/documentation.html`:
 
 ```text
 Content-Type: text/html
@@ -49,6 +49,13 @@ token estimate (bytes/4 heuristic): HTML 1306, Markdown 626
 token reduction: 52.1%
 PASS: same URL served HTML and Markdown from v1.0.0-rc.2
 ```
+
+The default `TAG` now points to `v1.0.0-rc.3`. Its `SHA256SUMS.asc` verifies
+with the same pinned subkey and its tarball digest matches `SHA256SUMS`, but
+this cycle did not re-run the container demo for RC.3. The maintainer host has
+no Docker and the remote runner could not reach GitHub release downloads.
+Treat the byte and token figures above as the RC.2 measurement, not a fresh
+RC.3 measurement.
 
 ## Disable or uninstall
 
