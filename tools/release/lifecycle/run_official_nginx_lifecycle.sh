@@ -299,8 +299,14 @@ install_and_verify_tarball() {
     fi
     result_assert "${phase}_install_identity" PASS \
         "tarball=$(basename "${tarball}") sha256=${payload_digest}" || true
-    assert_installed_payload_digest "${phase}" "${MODULE_PATH}" "${payload_digest}"
-    return $?
+    if ! assert_installed_payload_digest "${phase}" "${MODULE_PATH}" "${payload_digest}"; then
+        result_assert "${phase}_installed_payload_digest" FAIL \
+            "installed module is not the tarball payload" || true
+        return 1
+    fi
+    result_assert "${phase}_installed_payload_digest" PASS \
+        "installed module digest equals tarball payload" || true
+    return 0
 }
 
 cleanup_after_rollback() {
@@ -408,15 +414,6 @@ ROLLBACK_INODE="$(module_file_inode "${MODULE_PATH}")"
 lc_assert_inode_changed "${PHASE_ROLLBACK}" "${CANDIDATE_INODE}" "${ROLLBACK_INODE}"
 lc_assert_running_master_maps "${PHASE_ROLLBACK}" "${CANDIDATE_INODE}" "${MODULE_PATH}" \
     || lifecycle_fail "rollback stale mapping probe"
-if assert_installed_payload_digest "${PHASE_ROLLBACK}" "${MODULE_PATH}" \
-    "${BASELINE_PAYLOAD}" >/dev/null 2>&1; then
-    result_assert "rollback_installed_payload_digest" PASS \
-        "rollback module digest equals baseline payload" || true
-else
-    result_assert "rollback_installed_payload_digest" FAIL \
-        "rollback module digest does not equal baseline payload" || true
-    lifecycle_fail "rollback payload mismatch"
-fi
 lc_assert_module_enabled "${PHASE_ROLLBACK}" "${MODULE_PATH}" \
     || lifecycle_fail "rollback module enablement"
 lc_assert_config_test "${PHASE_ROLLBACK}" || lifecycle_fail "rollback nginx -t"

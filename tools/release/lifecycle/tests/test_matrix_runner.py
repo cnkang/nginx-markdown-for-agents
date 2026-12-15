@@ -564,3 +564,24 @@ def test_lifecycle_driver_phase_labels_are_literals(driver):
     ):
         assert f'readonly {name}="{value}"' in text
         assert f'readonly {name}="${{{name}}}"' not in text
+
+
+def test_ubuntu_driver_restores_site_config_after_replacement():
+    """Replacement removes the site config; both later phases recreate it."""
+    text = (
+        Path(matrix.__file__).resolve().parent / "run_ubuntu_native_deb_lifecycle.sh"
+    ).read_text(encoding="utf-8")
+    assert text.count('write_lifecycle_site_config "${SITE_CONF}"') == 3
+
+
+@pytest.mark.parametrize(
+    "driver",
+    ["run_nginx_org_deb_lifecycle.sh", "run_ubuntu_native_deb_lifecycle.sh"],
+)
+def test_deb_cleanup_checks_installed_status_not_residual_config(driver):
+    """Removing a DEB leaves config-files state; cleanup must test installed only."""
+    text = (Path(matrix.__file__).resolve().parent / driver).read_text(
+        encoding="utf-8"
+    )
+    assert "dpkg-query -W -f='${db:Status-Status}'" in text
+    assert 'if installed_package_version "${PACKAGE_NAME}"' not in text
