@@ -50,7 +50,16 @@ verdict is in
 [1.0.0-rc1-readiness.md](../development/1.0.0-rc1-readiness.md). The 1.0.0
 stable release remains open.
 
-### Current Release Line 1.0.0-rc.2
+### Current Release Line 1.0.0-rc.3
+
+**Status:** Release candidate. Publication pending.
+
+The 1.0.0-rc.3 artifacts will become available after publication. The third
+candidate provides candidate artifacts for NGINX stable 1.30.9 and mainline
+1.31.11 and refreshes the Ubuntu-native package targets. See the
+[RC.3 release notes](../releases/1.0.0-rc.3-release-notes.md).
+
+### Published Release Line 1.0.0-rc.2
 
 **Status:** Release candidate. Published on 2026-12-14. Not a stable release.
 

@@ -91,9 +91,10 @@ compatibility signatures. A module built for one channel does not load on the
 other. Users must select the artifact that matches their NGINX distribution.
 The project does not imply cross-channel binary compatibility.
 
-The v0.9.4 release targets nginx.org stable 1.30.7 and mainline 1.31.9.
-Ubuntu published `1.24.0-2ubuntu7.21` for 24.04 and `1.28.3-2ubuntu1.14`
-for 26.04 in [USN-9182-1](https://ubuntu.com/security/notices/USN-9182-1).
+The v0.9.5 and 1.0.0-rc.3 candidates target nginx.org stable 1.30.9 and
+mainline 1.31.11. Ubuntu published `1.24.0-2ubuntu7.23` for 24.04 and
+`1.28.3-2ubuntu1.16` for 26.04 in
+[USN-9796-1](https://ubuntu.com/security/notices/USN-9796-1).
 Ubuntu's [archive integrity policy](https://documentation.ubuntu.com/security/software-integrity/archive-verification/)
 states that APT verifies official archive signatures automatically. The
 matrix records the exact per-architecture source revisions.
@@ -221,12 +222,13 @@ Operator action per origin, as observed on 2026-12-14:
   mainline repository index stopped at `1.31.9-1~*`, so an `apt upgrade` on the
   mainline repository does not reach 1.31.11. Match the module to the binary
   that the repository actually installs.
-- **Ubuntu native:** Ubuntu published `1.24.0-2ubuntu7.23` (24.04) and
-  `1.28.3-2ubuntu1.16` (26.04) under USN-9796-1 on 2026-12-14. The notice
-  lists fixes for CVE-2026-137663, CVE-2026-141128, CVE-2026-141132,
-  CVE-2026-141133, and CVE-2026-141138. CVE-2026-141135 does not affect the
-  24.04 revision and remains open on 26.04. The earlier revisions
-  `1.24.0-2ubuntu7.21` and `1.28.3-2ubuntu1.14` predate these fixes.
+- **Ubuntu native:** [USN-9796-1](https://ubuntu.com/security/notices/USN-9796-1)
+  published the fixed revisions `1.24.0-2ubuntu7.23` (24.04) and
+  `1.28.3-2ubuntu1.16` (26.04) on 2026-12-14. The notice lists
+  CVE-2026-132779, CVE-2026-137663, CVE-2026-141128, CVE-2026-141132,
+  CVE-2026-141133, and CVE-2026-141138. It does not list CVE-2026-141135, so
+  do not describe these revisions as covering all six advisories. Match the
+  module to the exact installed revision.
 - **Debian native:** the bookworm and trixie revisions in the security archive
   are the CVE-2026-132779 revision, not this batch. The `+deb*u*` suffix encodes
   a patch level, not a date.

@@ -199,6 +199,22 @@ def _validate_assertion_ids(target_id: str, assertions: Any) -> list[str]:
     return list(assertions)
 
 
+def _validate_baseline_package_revisions(nginx: dict[str, Any], target_id: str) -> None:
+    revisions = nginx.get("baseline_package_revisions")
+    _require(
+        isinstance(revisions, dict) and bool(revisions),
+        f"{target_id}: missing Ubuntu baseline_package_revisions",
+    )
+    for release, revision in revisions.items():
+        _require(
+            re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", release)
+            is not None
+            and isinstance(revision, str)
+            and re.fullmatch(r"[0-9][0-9A-Za-z.+~-]*", revision) is not None,
+            f"{target_id}: invalid Ubuntu baseline package revision for {release!r}",
+        )
+
+
 def _validate_target(target: dict[str, Any], target_id: str) -> list[str]:
     """Validate one target and return its assertion ids."""
     _require_text_fields(
@@ -216,6 +232,8 @@ def _validate_target(target: dict[str, Any], target_id: str) -> list[str]:
     nginx = target.get("nginx")
     _require(isinstance(nginx, dict), f"{target_id}: missing nginx object")
     _require_text_fields(nginx, ("origin", "source_kind", "version"), f"{target_id}: nginx")
+    if target["family"] == "ubuntu-native-deb":
+        _validate_baseline_package_revisions(nginx, target_id)
 
     artifact = target.get("module_artifact")
     _require(
@@ -270,9 +288,18 @@ def load_catalogue(path: Path) -> dict[str, Any]:
     return data
 
 
-def _expand_artifact_glob(target: dict[str, Any], release_version: str) -> str:
+def _expand_artifact_glob(
+    target: dict[str, Any], release_version: str, *, baseline: bool = False
+) -> str:
     artifact = target["module_artifact"]
     nginx = target["nginx"]
+    package_revision = nginx["version"]
+    if baseline and target["family"] == "ubuntu-native-deb":
+        package_revision = nginx["baseline_package_revisions"].get(release_version)
+        if package_revision is None:
+            raise ArtifactError(
+                f"{target['id']} (baseline): no Ubuntu package revision for {release_version}"
+            )
     fields = {
         "release_version": release_version,
         "nginx_version": nginx["version"],
@@ -281,7 +308,7 @@ def _expand_artifact_glob(target: dict[str, Any], release_version: str) -> str:
         "rpm_arch": RPM_ARCH[target["arch"]],
         "tarball_arch": TARBALL_ARCH[target["arch"]],
         "suite": nginx.get("suite", ""),
-        "package_revision": nginx.get("version", ""),
+        "package_revision": package_revision,
     }
     pattern = artifact["artifact_glob"]
     try:
@@ -348,7 +375,7 @@ def _plan_artifacts(plan: TargetPlan, directories: tuple[tuple[str, Path, str, s
                 attr,
                 resolve_artifact(
                     directory,
-                    _expand_artifact_glob(target, version),
+                    _expand_artifact_glob(target, version, baseline=label == "baseline"),
                     f"{target['id']} ({label})",
                 ),
             )

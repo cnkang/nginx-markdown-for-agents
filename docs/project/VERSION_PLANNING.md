@@ -16,16 +16,12 @@ compatibility or release scope.
 - v0.9.2 was the previous published release (2026-10-08). It consolidates the
   v0.9.1 baseline and resets compatibility.
 - v0.9.1 was the published stable release before v0.9.2 (2026-07-29).
-- The project published `1.0.0-rc.2` as a prerelease on 2026-12-14, frozen at
-  `fe484b4a`. The v0.9.4 tag, assets, and checksums remain the current stable
-  release. GA is not authorized. The maintainer decisions
-  needed before GA are in
+- The project prepares the pending `1.0.0-rc.3` candidate. The 1.0.0-rc.3
+  artifacts will become available after publication. The v0.9.4 tag, assets,
+  and checksums remain the current stable release. The project published
+  `1.0.0-rc.2` as a prerelease on 2026-12-14, frozen at `fe484b4a`.
+  GA is not authorized. The maintainer decisions needed before GA are in
   [1.0.0-lts-decision-package.md](1.0.0-lts-decision-package.md).
-- Week 5 prepared a v0.9.5 compatibility branch (`release/v0.9.5`) and an
-  RC.3 candidate branch (`release/v1.0.0-rc.3`). The project has not published
-  either candidate. Qualification runs are in progress for both. Publication
-  awaits exact-SHA qualification and maintainer approval. `SECURITY.md` stays
-  on the 0.9.x line until GA.
 - The intended v1.0 contract freeze begins following the v0.9.2 release.
 - v0.9.3 is a controlled compatibility maintenance exception. It is not a
   second breaking release. It does not reopen the v0.9.2 contract. Its scope is
