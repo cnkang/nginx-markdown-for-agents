@@ -1,0 +1,62 @@
+{
+  "schema_version": "release.asset-verification.v1",
+  "release": {
+    "tag": "v0.9.5",
+    "tag_object": "46d004dd5cad1841c615208bdb8e1f917d657204",
+    "peeled_commit": "b703031a275cd39aab2596591c145804fdc251f6",
+    "is_prerelease": false,
+    "is_draft": false,
+    "published_at": "2026-12-15T19:05:07Z",
+    "current_stable_release": "v0.9.5"
+  },
+  "asset_inventory": {
+    "published_assets": 66,
+    "sha256sums_entries": 64,
+    "unique_names": 64,
+    "assets_outside_sums": ["SHA256SUMS", "SHA256SUMS.asc"],
+    "api_digest_matches": 64,
+    "api_digest_mismatches": 0,
+    "api_digest_missing": 0,
+    "source_archive_digest_matches": true,
+    "installer_digest_matches": true,
+    "package_entries_in_manifest": 60
+  },
+  "signature": {
+    "detached_signature": "SHA256SUMS.asc",
+    "verification": "Good signature",
+    "trusted_fingerprint": "15C792438EAA762B421E60D21E8D41E7D19A8A75",
+    "primary_fingerprint": "7A3743687FEEE0313128355038724643EA12C02A"
+  },
+  "embedded_package_signatures": {
+    "deb_checked": 1,
+    "deb_valid": 1,
+    "sample_deb": "nginx-module-markdown-for-agents_0.9.5_nginx-1.30.9_amd64.deb",
+    "rpm_checked": 1,
+    "rpm_valid": 1,
+    "sample_rpm": "nginx-module-markdown-for-agents-0.9.5-nginx1.30.9-1.x86_64.rpm",
+    "rpm_note": "rpm --checksig reports the Header OpenPGP V4 RSA/SHA512 signature over the primary fingerprint 7a3743687feee0313128355038724643ea12c02a as OK, with header and payload digests OK"
+  },
+  "manifest": {
+    "version": "0.9.5",
+    "git_tag": "v0.9.5",
+    "git_commit": "b703031a275cd39aab2596591c145804fdc251f6",
+    "source_sha256": "75b8f018901f8503e98f9cb8f1da3c441fa38919bec0a124b2a4347d435e58e2",
+    "package_entries": 60
+  },
+  "latest_release_endpoint": {
+    "tag": "v0.9.5",
+    "is_prerelease": false,
+    "published_at": "2026-12-15T19:05:07Z"
+  },
+  "installer_default_selection": {
+    "endpoint": "https://api.github.com/repos/cnkang/nginx-markdown-for-agents/releases/latest",
+    "resolves_to": "v0.9.5",
+    "excludes_prerelease": true
+  },
+  "qualification_binding": {
+    "tag_run_id": 49571067397,
+    "final_metadata_qualification_run_id": 49526954560,
+    "candidate_qualification_run_id": 49450325467,
+    "verified_at": "2026-12-15T19:12:00Z"
+  }
+}

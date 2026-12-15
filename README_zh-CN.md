@@ -7,15 +7,14 @@
 > HTML 进，Markdown 出。
 > 客户端请求时返回，或者由你决定何时提供。
 
-> 当前版本线：v0.9.4 已于 2026-11-22 正式发布，是最新公开稳定版本。
-> 项目于 2026-12-14 发布了 1.0.0-rc.2 预发布版本。v0.9.4 仍是最新稳定版本。
-> 1.0.0-rc.3 候选版本尚未发布。
-> v0.9.4 是兼容性维护版本，保持 20 个活动指令及其默认值、HTTP 表示、指标、诊断、原因码与 FFI ABI v3 不变。
+> 当前版本线：v0.9.5 已于 2026-12-15 正式发布，是最新公开稳定版本。
+> 项目于 2026-12-15 发布了 1.0.0-rc.3 预发布版本，稳定版默认仍为 v0.9.5。
+> v0.9.5 是兼容性维护版本，保持 20 个活动指令及其默认值、HTTP 表示、指标、诊断、原因码与 FFI ABI v3 不变。
 > v0.9.2 仍是 v1.0 前最后一次计划内的破坏性版本。安装包可通过 release 标签下载。
 
-> 正式发布要求兼容矩阵中每个标为 `verified` 的目标都有绑定到获批发布提交及其 workflow run 的 CI 构建、加载和请求证据。请查看各目标状态，并参阅 [0.9.4 发布说明](docs/releases/0.9.4-release-notes.md)。
+> 正式发布要求兼容矩阵中每个标为 `verified` 的目标都有绑定到获批发布提交及其 workflow run 的 CI 构建、加载和请求证据。请查看各目标状态，并参阅 [0.9.5 发布说明](docs/releases/0.9.5-release-notes.md) 与 [1.0.0-rc.3 发布说明](docs/releases/1.0.0-rc.3-release-notes.md)。
 
-v0.9.4 还将错误处理、配置合并、大响应、流式失败与缓存等端到端测试，以及模块性能阈值判定迁移到 Rust。现有测试和性能门禁命令仍可使用。
+v0.9.5 为补丁版 NGINX 1.30.9 与 mainline 1.31.11 准备模块产物，并刷新 Ubuntu 原生软件包修订。v0.9.4 还将错误处理、配置合并、大响应、流式失败与缓存等端到端测试，以及模块性能阈值判定迁移到 Rust。现有测试和性能门禁命令仍可使用。
 
 NGINX Markdown for Agents 为现有 HTML 页面增加适合机器消费的 Markdown
 表示。发送 `Accept: text/markdown` 的客户端会收到 Markdown。浏览器和其他
@@ -205,8 +204,8 @@ curl -sS -D - -o /dev/null \
 下面的矩阵由 release policy 源文件生成，列出经过测试的 NGINX 版本、
 平台、制品和支持级别。安装细节请参阅[软件包兼容性指南](docs/guides/PACKAGE_COMPATIBILITY.md)。
 
-支持矩阵描述当前候选版本的资格认证结果。已发布的 v0.9.4 不包含
-1.30.8 或 1.31.10 安装包。请只使用目标 release 中实际存在的资产。
+支持矩阵描述当前发布版本的资格认证结果。已发布的 v0.9.5 包含
+1.30.9 与 1.31.11 安装包。请只使用目标 release 中实际存在的资产。
 
 <!-- BEGIN:release-matrix:support-matrix -->
 
@@ -280,8 +279,8 @@ curl -sS -D - -o /dev/null \
 | 安装或构建 | [安装指南](docs/guides/INSTALLATION.md)、[构建说明](docs/guides/BUILD_INSTRUCTIONS.md) |
 | 配置指令 | [配置参考](docs/guides/CONFIGURATION.md) |
 | 部署与运维 | [部署示例](docs/guides/DEPLOYMENT_EXAMPLES.md)、[运维指南](docs/guides/OPERATIONS.md) |
-| 升级或回滚 | [0.9.4 升级](docs/guides/UPGRADE-TO-0.9.4.md)、[0.9.4 回滚](docs/guides/VERSION_ROLLBACK-0.9.4.md)、[0.9.2 迁移](docs/guides/MIGRATION-0.9.2.md) |
-| 准备 1.0.0-rc.3（候选） | [升级](docs/guides/UPGRADE-TO-1.0.0-rc.3.md)、[迁移](docs/guides/MIGRATION-1.0.0-rc.3.md)、[回滚](docs/guides/VERSION_ROLLBACK-1.0.0-rc.3.md) |
+| 升级或回滚 | [0.9.5 升级](docs/guides/UPGRADE-TO-0.9.5.md)、[0.9.5 回滚](docs/guides/VERSION_ROLLBACK-0.9.5.md)、[0.9.4 升级](docs/guides/UPGRADE-TO-0.9.4.md)、[0.9.4 回滚](docs/guides/VERSION_ROLLBACK-0.9.4.md)、[0.9.2 迁移](docs/guides/MIGRATION-0.9.2.md) |
+| 1.0.0-rc.3 预发布版 | [升级](docs/guides/UPGRADE-TO-1.0.0-rc.3.md)、[迁移](docs/guides/MIGRATION-1.0.0-rc.3.md)、[回滚](docs/guides/VERSION_ROLLBACK-1.0.0-rc.3.md) |
 | 了解功能 | [功能索引](docs/features/README.md)、[解压缩](docs/features/DECOMPRESSION.md)、[流式转换](docs/features/STREAMING_COMPATIBILITY.md) |
 | 了解架构 | [架构索引](docs/architecture/README.md)、[系统架构](docs/architecture/SYSTEM_ARCHITECTURE.md) |
 | 验证或贡献 | [测试索引](docs/testing/README.md)、[Harness 索引](docs/harness/README.md) |
@@ -348,7 +347,9 @@ BSD 2-Clause "Simplified" License。详见 [LICENSE](LICENSE)。
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| 1.0.0-rc.3 | 2026-12-15 | 发布 RC.3 预发布版，并记录资格认证、观察与发布后核验结果。 |
 | 1.0.0-rc.1 | 2026-11-25 | 记录候选版本身份与 1.0 系列的发布状态文档。 |
+| 0.9.5 | 2026-12-15 | 发布 v0.9.5 兼容性维护版本，并记录发布后核验结果。 |
 | 0.9.4 | 2026-11-23 | 增加同一 SHA 发布预演资格复用说明。 |
 | 0.9.2 | 2026-10-08 | 发布日期统一为 2026-10-08，并按已发布状态表述；支持矩阵新增 Ubuntu 26.04 默认仓库的 NGINX 1.28.3 条目 |
 | 0.9.2 | 2026-10-03 | 同步发布目标日期、中英文结构、迁移说明与完整验证命令 |

@@ -1,11 +1,11 @@
 # nginx-markdown-for-agents APT Repository
 
-> v0.9.4 was published on 2026-11-22. Use release-tag downloads.
-> The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
-> The 1.0.0-rc.3 artifacts will become available after publication.
-> v0.9.3 was the previous release (2026-11-02).
+> v0.9.5 was published on 2026-12-15 as the latest stable release. Use
+> release-tag downloads.
+> The project published 1.0.0-rc.3 as a prerelease on 2026-12-15.
+> v0.9.4 was the previous stable release (2026-11-22).
 
-Use the v0.9.4 GitHub Release DEB artifacts as the source for this
+Use the v0.9.5 GitHub Release DEB artifacts as the source for this
 self-hosted repository template. Verify each artifact against the published
 signed checksums before adding it to your repository.
 

@@ -1,6 +1,6 @@
 # Upgrade to 1.0.0-rc.3
 
-The 1.0.0-rc.3 artifacts will become available after publication.
+The project published the 1.0.0-rc.3 artifacts as a prerelease on 2026-12-15.
 
 1. Before any change to NGINX, record its version and build source. For
    package installations, also record the package origin and exact revision.

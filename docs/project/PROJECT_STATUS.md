@@ -12,8 +12,8 @@ track that harness rather than private local steering files.
 
 ## Current Assessment
 
-As of **2026-12-14**, v1.0.0-rc.2 is the current release candidate and v0.9.4
-remains the current stable release. The project includes
+As of **2026-12-15**, v1.0.0-rc.3 is the current release candidate and v0.9.5
+is the current stable release. The project includes
 bounded full-buffer conversion by default (`markdown_streaming off`) with
 explicit streaming opt-in. It provides Rust-first architecture modules for
 Accept negotiation, conditional requests, decision logic, and header plan
@@ -34,7 +34,7 @@ harness maintenance.
 
 ### 1.0 Preparation
 
-**Status:** release candidate published. The `1.0.0-rc.2` identity is public
+**Status:** release candidate published. The `1.0.0-rc.3` identity is public
 as a prerelease. Two capabilities landed for the 1.0 line.
 
 - `make compatibility-contract-check` compares a candidate against frozen
@@ -52,16 +52,27 @@ stable release remains open.
 
 ### Current Release Line 1.0.0-rc.3
 
-**Status:** Release candidate. Publication pending.
+**Status:** Release candidate. Published as a prerelease on 2026-12-15. Not a
+stable release.
 
-The 1.0.0-rc.3 artifacts will become available after publication. The third
-candidate provides candidate artifacts for NGINX stable 1.30.9 and mainline
-1.31.11 and refreshes the Ubuntu-native package targets. See the
-[RC.3 release notes](../releases/1.0.0-rc.3-release-notes.md).
+The project published the 1.0.0-rc.3 artifacts on 2026-12-15 from tag
+`v1.0.0-rc.3` at `7de44d63` with 82 assets. The third candidate provides
+artifacts for NGINX stable 1.30.9 and mainline 1.31.11 and refreshes the
+Ubuntu-native package targets. See the
+[RC.3 release notes](../releases/1.0.0-rc.3-release-notes.md) and the
+[RC.3 qualification record](../development/1.0.0-rc.3-qualification.md).
+Exact-SHA qualification runs `49516441555` and `49528981907` passed, the tag
+run `49574306899` passed, and post-publication verification passed for all 82
+assets. The observation ledger covers 2026-12-15 (1 of 21 days). Published
+RC.3 operator lifecycle qualification is **PARTIAL**: 4 native amd64 targets
+passed, the official-nginx amd64 attempt stalled in a driver restart, and the
+five arm64 targets did not run because the registry mirror refused arm64 image
+pulls. PR #401 fixes the runner defects found during qualification on `main`.
 
 ### Published Release Line 1.0.0-rc.2
 
 **Status:** Release candidate. Published on 2026-12-14. Not a stable release.
+Superseded by RC.3.
 
 See the [RC.2 artifacts](https://github.com/cnkang/nginx-markdown-for-agents/releases/tag/v1.0.0-rc.2).
 The second candidate carries installer and dependency fixes and updated
@@ -72,22 +83,33 @@ The published candidate is frozen at `fe484b4a`. Independent verification
 passes for all 64 checksums, the detached signature, the 18 DEB and 14 RPM
 embedded signatures, the release manifest, the source bundle, and the
 candidate-bound SBOM index. The ten-target operator lifecycle passed on five
-native and five emulated targets. Observation is at day 0 of a 21–30 day
-window.
+native and five emulated targets. The observation ledger covers 2026-12-14 and
+2026-12-15 (2 covered days of a 21-30 day window).
 
-GA is **NO-GO**. The open items are the observation window, a conditional
-performance record, the LTS approval, and the upstream NGINX security notice
-that affects every version in the release matrix. The
-[GA readiness record](../development/1.0.0-ga-readiness.md) and the
-[RC.2 evidence](../evidence/1.0.0-rc.2/README.md) hold the details. v0.9.4
-remains the current stable release.
+GA is **NO-GO**. The open items are the RC.3 observation window, a conditional
+performance record, the LTS approval, and the maintainer decisions in the
+[LTS decision package](1.0.0-lts-decision-package.md).
+
+### Published Release Line 0.9.5
+
+**Status:** Stable release, published 2026-12-15. This is the latest stable
+release.
+
+The project published `v0.9.5` from tag commit `b703031a` with 66 assets. It
+provides module artifacts for nginx.org 1.30.9 and 1.31.11 and the Ubuntu
+security-pocket revisions `1.24.0-2ubuntu7.23` and `1.28.3-2ubuntu1.16`. It is
+a compatibility-only maintenance release with no runtime source change. See
+the [0.9.5 release notes](../releases/0.9.5-release-notes.md), the
+[v0.9.5 plan](v0.9.5-compatibility-release-plan.md), and the
+[post-publication verification](../evidence/0.9.5/post-publication/README.md).
+Qualification runs `49450325467`, `49526954560`, and `49571067397` passed on
+all 48 release-blocking matrix rows.
 
 ### Published Release Line 1.0.0-rc.1
 
 **Status:** Release candidate. Published on 2026-12-04. Not a stable release.
 
-The project publishes the 1.0.0-rc.1 release candidate as a prerelease. v0.9.4 remains
-the current stable release.
+The project publishes the 1.0.0-rc.1 release candidate as a prerelease. v0.9.4 was the current stable release at that time.
 
 The 1.0.0-rc.1 candidate freezes the public contract against the published
 v0.9.2 and v0.9.4 releases. It carries the release identity and packaging path
@@ -112,7 +134,7 @@ See the
 
 ### Published Release Line 0.9.4
 
-**Status:** Stable release. The release date is 2026-11-22. v0.9.3 preceded
+**Status:** Stable release. The release date is 2026-11-22. Superseded by v0.9.5 on 2026-12-15. v0.9.3 preceded
 it on 2026-11-02. The 0.9.4 release provides matching module artifacts
 for nginx.org 1.30.7 and 1.31.9 and the Ubuntu revisions in
 [USN-9182-1](https://ubuntu.com/security/notices/USN-9182-1): Ubuntu 24.04

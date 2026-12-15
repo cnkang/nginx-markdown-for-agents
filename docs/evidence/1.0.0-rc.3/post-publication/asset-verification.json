@@ -1,0 +1,67 @@
+{
+  "schema_version": "release.asset-verification.v1",
+  "release": {
+    "tag": "v1.0.0-rc.3",
+    "tag_object": "a6653572fa512bf5e47e1786951f472a0f802d8e",
+    "peeled_commit": "7de44d63b997114edfbe7b4213c35d9fa526df2a",
+    "is_prerelease": true,
+    "is_draft": false,
+    "published_at": "2026-12-15T15:46:48Z",
+    "current_stable_release": "v0.9.4"
+  },
+  "asset_inventory": {
+    "published_assets": 82,
+    "sha256sums_entries": 80,
+    "unique_names": 80,
+    "assets_outside_sums": [
+      "SHA256SUMS",
+      "SHA256SUMS.asc"
+    ],
+    "api_digest_matches": 80,
+    "api_digest_mismatches": 0,
+    "api_digest_missing": 0,
+    "source_archive_digest_matches": true,
+    "installer_digest_matches": true,
+    "package_entries_in_manifest": 76
+  },
+  "signature": {
+    "detached_signature": "SHA256SUMS.asc",
+    "verification": "Good signature",
+    "trusted_fingerprint": "15C792438EAA762B421E60D21E8D41E7D19A8A75",
+    "primary_fingerprint": "7A3743687FEEE0313128355038724643EA12C02A"
+  },
+  "embedded_package_signatures": {
+    "deb_checked": 1,
+    "deb_valid": 1,
+    "sample_deb": "nginx-module-markdown-for-agents-ubuntu_1.0.0-rc.3_ubuntu-24.04_nginx-1.24.0-2ubuntu7.23_amd64.deb",
+    "rpm_checked": 1,
+    "rpm_valid": 1,
+    "sample_rpm": "nginx-module-markdown-for-agents-1.0.0-rc.3-nginx1.24.0-1.aarch64.rpm",
+    "rpm_note": "rpmkeys --checksig with an isolated rpmdb and the release public key: digests signatures OK"
+  },
+  "manifest": {
+    "schema_version": 1,
+    "version": "1.0.0-rc.3",
+    "git_commit": "7de44d63b997114edfbe7b4213c35d9fa526df2a",
+    "ref": "refs/tags/v1.0.0-rc.3",
+    "workflow_run_id": 49574306899,
+    "workflow_run_number": 231,
+    "source_sha256": "4e296693e4a406ab3eac629ad9ead635a36a9e62e3aee68bf1aac15a6d7daaa9",
+    "installer_sha256": "02f7d79f6f55e89440fad219ea5a4b355913265936e8a9c39fa16a622eb705a0"
+  },
+  "qualification_binding": {
+    "candidate_run_id": 49516441555,
+    "candidate_head_sha": "8ae8d6d6be317e4fc3e182650714662ce301ce78",
+    "final_metadata_run_id": 49528981907,
+    "final_metadata_head_sha": "7de44d63b997114edfbe7b4213c35d9fa526df2a",
+    "publication_run_id": 49574306899,
+    "publication_head_sha": "7de44d63b997114edfbe7b4213c35d9fa526df2a",
+    "same_sha_reuse": true,
+    "fuzz_qualification_seconds": 25,
+    "release_gate_seconds": 368
+  },
+  "latest_release_endpoint": {
+    "tag": "v0.9.4",
+    "prerelease_is_latest": false
+  }
+}

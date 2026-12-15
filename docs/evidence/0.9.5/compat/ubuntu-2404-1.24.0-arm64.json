@@ -1,0 +1,64 @@
+{
+  "abi_provide": "nginx-abi-1.24.0-1",
+  "abi_version": 3,
+  "arch": "arm64",
+  "brotli_linkage": "dynamic",
+  "brotli_version": "1.1.0-2ubuntu0.1",
+  "build_args_digest": "sha256:cd20ed49c9abdd454287872e6ab7f050180a6534dcffb304a0115bb6223dd200",
+  "commit_sha": "c21c5cb16a98b98286208554ce56c9df8b2a6630",
+  "date": "2026-12-15",
+  "distro": "ubuntu-24.04",
+  "distro_version": "24.04",
+  "fail": 0,
+  "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
+  "features": [
+    "streaming",
+    "prune_noise_regions"
+  ],
+  "libc": "glibc",
+  "module_sha256": "ffb72972c3b4eddac52f8846f5aea9dc1c478d01f8016979cf6e0e209e51d3a2",
+  "nginx_package_revision": "1.24.0-2ubuntu7.23",
+  "nginx_version": "1.24.0",
+  "pass": 6,
+  "rust_version": "1.98.1",
+  "schema_version": 1,
+  "skip": 0,
+  "source_digest": "sha256:77a2541637b92a621e3ee76776c8b7b40cf6d707e69ba53a940283e30ff2f55d",
+  "source_kind": "ubuntu-default-repo",
+  "source_reference": "https://launchpad.net/ubuntu/+source/nginx/1.24.0-2ubuntu7.23",
+  "target_identity": "ubuntu-default-repo:1.24.0-2ubuntu7.23:ubuntu-24.04:arm64",
+  "tests": [
+    {
+      "detail": "module sha256 ffb72972c3b4edda",
+      "name": "build",
+      "status": "PASS"
+    },
+    {
+      "detail": "nginx -t",
+      "name": "load",
+      "status": "PASS"
+    },
+    {
+      "detail": "HTTP 200",
+      "name": "request_passthrough",
+      "status": "PASS"
+    },
+    {
+      "detail": "HTTP 200",
+      "name": "request_markdown",
+      "status": "PASS"
+    },
+    {
+      "detail": "HEAD 200, reload PASS",
+      "name": "lifecycle",
+      "status": "PASS"
+    },
+    {
+      "detail": "rejected: not binary compatible",
+      "name": "negative_abi_rejected",
+      "status": "PASS"
+    }
+  ],
+  "verified_by": "ci:release-packages/ubuntu-native",
+  "workflow_run_url": "https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/49450325467"
+}

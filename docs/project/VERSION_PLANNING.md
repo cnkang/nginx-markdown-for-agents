@@ -9,19 +9,22 @@ compatibility or release scope.
 
 ## Current Release State
 
-- v0.9.4 is the current published compatibility maintenance release
-  (2026-11-22). Download its assets and checksums from the v0.9.4 tag.
+- v0.9.5 is the current published compatibility maintenance release
+  (2026-12-15). Download its assets and checksums from the v0.9.5 tag.
+- v0.9.4 was the previous published compatibility maintenance release
+  (2026-11-22). It keeps the v0.9.2 contracts.
 - v0.9.3 was the previous published release (2026-11-02). It is a
   compatibility maintenance release, so it keeps the v0.9.2 contracts.
 - v0.9.2 was the previous published release (2026-10-08). It consolidates the
   v0.9.1 baseline and resets compatibility.
 - v0.9.1 was the published stable release before v0.9.2 (2026-07-29).
-- The project prepares the pending `1.0.0-rc.3` candidate. The 1.0.0-rc.3
-  artifacts will become available after publication. The v0.9.4 tag, assets,
-  and checksums remain the current stable release. The project published
-  `1.0.0-rc.2` as a prerelease on 2026-12-14, frozen at `fe484b4a`.
-  GA is not authorized. The maintainer decisions needed before GA are in
+- The project published `1.0.0-rc.3` as a prerelease on 2026-12-15, frozen at
+  `7de44d63`. It provides artifacts for NGINX 1.30.9 and 1.31.11 and the
+  refreshed Ubuntu-native revisions. GA is not authorized. The maintainer
+  decisions needed before GA are in
   [1.0.0-lts-decision-package.md](1.0.0-lts-decision-package.md).
+- The project published `1.0.0-rc.2` as a prerelease on 2026-12-14, frozen at
+  `fe484b4a`.
 - The intended v1.0 contract freeze begins following the v0.9.2 release.
 - v0.9.3 is a controlled compatibility maintenance exception. It is not a
   second breaking release. It does not reopen the v0.9.2 contract. Its scope is

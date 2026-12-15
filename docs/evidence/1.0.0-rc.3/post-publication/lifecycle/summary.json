@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "run_id": "20261215T165607Z",
+  "catalogue": "/home/kang/lc-rc3-src/tools/release/lifecycle/targets/catalogue.json",
+  "host_arch": "amd64",
+  "baseline_version": "0.9.4",
+  "candidate_version": "1.0.0-rc.3",
+  "baseline_dir": "/home/kang/lc-rc3/baseline",
+  "candidate_dir": "/home/kang/lc-rc3/candidate",
+  "selected_targets": [
+    "debian12-nginx-org-deb-amd64",
+    "almalinux9-nginx-org-rpm-amd64",
+    "ubuntu2404-native-deb-amd64",
+    "ubuntu2604-native-deb-amd64"
+  ],
+  "summary": {
+    "required": 10,
+    "selected": 4,
+    "pass": 4,
+    "fail": 0,
+    "blocked": 0,
+    "not_run": 6
+  },
+  "state": "NOT_RUN",
+  "exit_code": 3,
+  "targets": [
+    {
+      "target_id": "debian12-nginx-org-deb-amd64",
+      "family": "nginx-org-deb",
+      "arch": "amd64",
+      "image": "debian:12",
+      "execution_class": "native",
+      "required_assertions": 44,
+      "state": "PASS",
+      "container_exit_code": 0,
+      "result_json": "/home/kang/lc-rc3-src/build/lifecycle/20261215T165607Z/debian12-nginx-org-deb-amd64.json",
+      "log": "/home/kang/lc-rc3-src/build/lifecycle/20261215T165607Z/debian12-nginx-org-deb-amd64.log"
+    },
+    {
+      "target_id": "debian12-nginx-org-deb-arm64",
+      "family": "nginx-org-deb",
+      "arch": "arm64",
+      "image": "debian:12",
+      "execution_class": "emulated",
+      "required_assertions": 44,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    },
+    {
+      "target_id": "almalinux9-nginx-org-rpm-amd64",
+      "family": "nginx-org-rpm",
+      "arch": "amd64",
+      "image": "almalinux:9",
+      "execution_class": "native",
+      "required_assertions": 51,
+      "state": "PASS",
+      "container_exit_code": 0,
+      "result_json": "/home/kang/lc-rc3-src/build/lifecycle/20261215T165607Z/almalinux9-nginx-org-rpm-amd64.json",
+      "log": "/home/kang/lc-rc3-src/build/lifecycle/20261215T165607Z/almalinux9-nginx-org-rpm-amd64.log"
+    },
+    {
+      "target_id": "almalinux9-nginx-org-rpm-arm64",
+      "family": "nginx-org-rpm",
+      "arch": "arm64",
+      "image": "almalinux:9",
+      "execution_class": "emulated",
+      "required_assertions": 51,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    },
+    {
+      "target_id": "ubuntu2404-native-deb-amd64",
+      "family": "ubuntu-native-deb",
+      "arch": "amd64",
+      "image": "ubuntu:24.04",
+      "execution_class": "native",
+      "required_assertions": 50,
+      "state": "PASS",
+      "container_exit_code": 0,
+      "result_json": "/home/kang/lc-rc3-src/build/lifecycle/20261215T165607Z/ubuntu2404-native-deb-amd64.json",
+      "log": "/home/kang/lc-rc3-src/build/lifecycle/20261215T165607Z/ubuntu2404-native-deb-amd64.log"
+    },
+    {
+      "target_id": "ubuntu2404-native-deb-arm64",
+      "family": "ubuntu-native-deb",
+      "arch": "arm64",
+      "image": "ubuntu:24.04",
+      "execution_class": "emulated",
+      "required_assertions": 50,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    },
+    {
+      "target_id": "ubuntu2604-native-deb-amd64",
+      "family": "ubuntu-native-deb",
+      "arch": "amd64",
+      "image": "ubuntu:26.04",
+      "execution_class": "native",
+      "required_assertions": 50,
+      "state": "PASS",
+      "container_exit_code": 0,
+      "result_json": "/home/kang/lc-rc3-src/build/lifecycle/20261215T165607Z/ubuntu2604-native-deb-amd64.json",
+      "log": "/home/kang/lc-rc3-src/build/lifecycle/20261215T165607Z/ubuntu2604-native-deb-amd64.log"
+    },
+    {
+      "target_id": "alpine320-official-musl-arm64",
+      "family": "official-nginx-tarball",
+      "arch": "arm64",
+      "image": "nginx:1.26.3-alpine3.20",
+      "execution_class": "emulated",
+      "required_assertions": 52,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    },
+    {
+      "target_id": "nginx-docker-1.26.3-amd64",
+      "family": "official-nginx-tarball",
+      "arch": "amd64",
+      "image": "nginx:1.26.3",
+      "execution_class": "native",
+      "required_assertions": 51,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    },
+    {
+      "target_id": "ubuntu2604-native-deb-arm64",
+      "family": "ubuntu-native-deb",
+      "arch": "arm64",
+      "image": "ubuntu:26.04",
+      "execution_class": "emulated",
+      "required_assertions": 50,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    }
+  ]
+}

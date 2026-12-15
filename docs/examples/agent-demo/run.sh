@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Minimal operator demo against the published v1.0.0-rc.2 module artifact.
+# Minimal operator demo against the published v1.0.0-rc.3 module artifact.
 #
 # The script verifies the signed release metadata before it loads anything, then
 # serves one documentation page as HTML and as Markdown from the same URL. It
@@ -10,7 +10,7 @@
 # Exit codes: 0 success, 1 assertion or dependency failure, 2 usage error.
 set -euo pipefail
 
-TAG="${TAG:-v1.0.0-rc.2}"
+TAG="${TAG:-v1.0.0-rc.3}"
 REPO="${REPO:-cnkang/nginx-markdown-for-agents}"
 IMAGE="${IMAGE:-nginx:1.26.3}"
 PORT="${DEMO_PORT:-18080}"
