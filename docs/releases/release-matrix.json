@@ -2,7 +2,7 @@
   "schema_version": 1,
   "generated_from": {
     "path": "tools/release-matrix.json",
-    "sha256": "sha256:1617126705a3133ec72b7ecaa4afbf4f1cf307105ace9a94963a1f8d6d352c16"
+    "sha256": "sha256:2eb8d5cbbc3924ba995b8e640858bfaa88afb343f1b7de46086f7dad2f95d2d0"
   },
   "entries": [
     {
@@ -15,7 +15,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -30,9 +30,9 @@
       "artifact_type": "deb-package",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-14",
+      "date": "2026-12-15",
       "source": "ubuntu-default-repo",
       "provenance": {
         "kind": "ubuntu-default-repo",
@@ -49,7 +49,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -66,7 +66,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -83,7 +83,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -100,7 +100,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -115,9 +115,9 @@
       "artifact_type": "deb-package",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-14",
+      "date": "2026-12-15",
       "source": "ubuntu-default-repo",
       "provenance": {
         "kind": "ubuntu-default-repo",
@@ -134,7 +134,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -151,7 +151,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -168,7 +168,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -202,7 +202,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -221,7 +221,7 @@
       "image_digest": "sha256:41b194461e4bae16f9b25d68b0976ed4735b89ca625c89aad88e1c1c3b7e8860",
       "verification_state": "verified",
       "support_stage": "container",
-      "date": "2026-11-21",
+      "date": "2026-12-15",
       "source": "container-registry",
       "provenance": {
         "kind": "container",
@@ -238,7 +238,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -255,7 +255,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -274,7 +274,7 @@
       "image_digest": "sha256:1eadbb07820339e8bbfed18c771691970baee292ec4ab2558f1453d26153e22d",
       "verification_state": "verified",
       "support_stage": "container",
-      "date": "2026-11-21",
+      "date": "2026-12-15",
       "source": "container-registry",
       "provenance": {
         "kind": "container",
@@ -291,7 +291,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -325,7 +325,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -344,7 +344,7 @@
       "image_digest": "sha256:41b194461e4bae16f9b25d68b0976ed4735b89ca625c89aad88e1c1c3b7e8860",
       "verification_state": "verified",
       "support_stage": "container",
-      "date": "2026-11-21",
+      "date": "2026-12-15",
       "source": "container-registry",
       "provenance": {
         "kind": "container",
@@ -361,7 +361,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -378,7 +378,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -397,7 +397,7 @@
       "image_digest": "sha256:1eadbb07820339e8bbfed18c771691970baee292ec4ab2558f1453d26153e22d",
       "verification_state": "verified",
       "support_stage": "container",
-      "date": "2026-11-21",
+      "date": "2026-12-15",
       "source": "container-registry",
       "provenance": {
         "kind": "container",
@@ -414,7 +414,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -431,7 +431,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -446,9 +446,9 @@
       "artifact_type": "deb-package",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-14",
+      "date": "2026-12-15",
       "source": "ubuntu-default-repo",
       "provenance": {
         "kind": "ubuntu-default-repo",
@@ -465,7 +465,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -482,7 +482,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -499,7 +499,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -534,7 +534,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -549,9 +549,9 @@
       "artifact_type": "deb-package",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-14",
+      "date": "2026-12-15",
       "source": "ubuntu-default-repo",
       "provenance": {
         "kind": "ubuntu-default-repo",
@@ -568,7 +568,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -585,7 +585,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -602,7 +602,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -619,7 +619,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -636,7 +636,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -653,7 +653,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -670,7 +670,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -685,9 +685,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-09",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -702,9 +702,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-09",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -719,9 +719,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-09",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -736,9 +736,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-09",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -755,7 +755,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -772,7 +772,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -789,7 +789,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -806,7 +806,7 @@
       "abi_version": 3,
       "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -821,9 +821,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-09",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -838,9 +838,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-09",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -855,9 +855,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-09",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
@@ -872,9 +872,9 @@
       "artifact_type": "dynamic-module",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "pending",
+      "verification_state": "verified",
       "support_stage": "primary",
-      "date": "2026-12-09",
+      "date": "2026-12-15",
       "source": "nginx.org",
       "provenance": {
         "kind": "nginx.org",
