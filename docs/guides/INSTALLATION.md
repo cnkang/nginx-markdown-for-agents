@@ -5,8 +5,9 @@
 
 The current stable compatibility maintenance release is v0.9.4, published
 2026-11-22. Use its signed release assets and checksums for stable installs.
-The project published 1.0.0-rc.3 as a prerelease on 2026-12-15.
+The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
 Select it only when you explicitly test the prerelease.
+The 1.0.0-rc.3 artifacts will become available after publication.
 
 The compatibility matrix in this guide describes RC.3 qualification
 and the published v0.9.4 asset inventory. Use only packages present in the
@@ -106,12 +107,12 @@ commands before it performs any privileged operation.
 
 ---
 
-## 2.1 Prerelease candidate: 1.0.0-rc.3
+## 2.1 Prerelease candidate: 1.0.0-rc.2
 
-`v1.0.0-rc.3` is a published prerelease for staging and compatibility testing.
+`v1.0.0-rc.2` is a published prerelease for staging and compatibility testing.
 It is not the production recommendation. `v0.9.4` remains that.
 
-The RC.1 installer rejected prerelease tags. For RC.3, the example below
+The RC.1 installer rejected prerelease tags. For RC.2, the example below
 uses the Debian 12 arm64 package for nginx.org NGINX 1.30.7.
 
 ```bash
@@ -121,8 +122,8 @@ set -euo pipefail
 nginx -v
 
 # 2. Download the module package for exactly that NGINX version, plus the
-#    signed checksums, from the v1.0.0-rc.3 release.
-VERSION=1.0.0-rc.3
+#    signed checksums, from the v1.0.0-rc.2 release.
+VERSION=1.0.0-rc.2
 NGINX_VERSION=1.30.7
 ARCH=arm64            # use amd64 on x86_64
 PKG="nginx-module-markdown-for-agents_${VERSION}_nginx-${NGINX_VERSION}_${ARCH}.deb"
@@ -177,9 +178,9 @@ install the `0.9.4` package for the same NGINX version and restart NGINX.
 A reload keeps the module binary that the master already loaded, so it does
 not restore the earlier module.
 
-Use the package path above for RC.3 staging. The RC.1 installer rejected
+Use the package path above for RC.2 staging. The RC.1 installer rejected
 prerelease tags, and its asset lookup could exceed the argument size limit.
-RC.2 fixed both issues. Verify the signed release checksums before installation.
+RC.2 fixes both issues. Verify the signed release checksums before installation.
 
 ---
 

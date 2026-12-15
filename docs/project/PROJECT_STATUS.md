@@ -12,7 +12,7 @@ track that harness rather than private local steering files.
 
 ## Current Assessment
 
-As of **2026-12-15**, v1.0.0-rc.3 is the current release candidate and v0.9.4
+As of **2026-12-14**, v1.0.0-rc.2 is the current release candidate and v0.9.4
 remains the current stable release. The project includes
 bounded full-buffer conversion by default (`markdown_streaming off`) with
 explicit streaming opt-in. It provides Rust-first architecture modules for
@@ -34,7 +34,7 @@ harness maintenance.
 
 ### 1.0 Preparation
 
-**Status:** release candidate published. The `1.0.0-rc.3` identity is public
+**Status:** release candidate published. The `1.0.0-rc.2` identity is public
 as a prerelease. Two capabilities landed for the 1.0 line.
 
 - `make compatibility-contract-check` compares a candidate against frozen
@@ -52,10 +52,9 @@ stable release remains open.
 
 ### Current Release Line 1.0.0-rc.3
 
-**Status:** Release candidate. Published on 2026-12-15. Not a stable release.
+**Status:** Release candidate. Publication pending.
 
-See the [RC.3 artifacts](https://github.com/cnkang/nginx-markdown-for-agents/releases/tag/v1.0.0-rc.3).
-The third
+The 1.0.0-rc.3 artifacts will become available after publication. The third
 candidate provides candidate artifacts for NGINX stable 1.30.9 and mainline
 1.31.11 and refreshes the Ubuntu-native package targets. See the
 [RC.3 release notes](../releases/1.0.0-rc.3-release-notes.md).
@@ -318,7 +317,7 @@ See [DEPLOYMENT_EXAMPLES.md](../guides/DEPLOYMENT_EXAMPLES.md) for configuration
 The 0.9.x line is the latest stable line. The current stable release is 0.9.4,
 dated 2026-11-22. It is a compatibility maintenance release. It keeps the
 0.9.2 contracts. 0.9.3 was the previous release (2026-11-02). The project
-released v0.9.2 on 2026-10-08. The latest published release is the 1.0.0-rc.3
+released v0.9.2 on 2026-10-08. The latest published release is the 1.0.0-rc.2
 prerelease.
 
 0.9.2 is a breaking surface-freeze release built on the 0.9.1
