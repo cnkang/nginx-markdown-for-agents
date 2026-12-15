@@ -14,6 +14,7 @@ English | [Simplified Chinese](README_zh-CN.md)
 > final planned breaking release before v1.0. Use release-tag downloads.
 
 > The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
+> The 1.0.0-rc.3 artifacts will become available after publication.
 
 > Release publication requires CI build, load, and request evidence for each
 > `verified` compatibility row, bound to the approved release commit and its
@@ -276,8 +277,8 @@ Use only assets present in a release.
 | 1.30.7 | stable | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.30.7 | stable | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
 | 1.30.7 | stable | linux | musl | amd64 | dynamic-module | supported | verified | Yes |
-| 1.28.3 | stable | ubuntu-26.04 | glibc | arm64 | deb-package | supported | verified | Yes |
-| 1.28.3 | stable | ubuntu-26.04 | glibc | amd64 | deb-package | supported | verified | Yes |
+| 1.28.3 | stable | ubuntu-26.04 | glibc | arm64 | deb-package | supported | pending | Yes |
+| 1.28.3 | stable | ubuntu-26.04 | glibc | amd64 | deb-package | supported | pending | Yes |
 | 1.28.3 | stable | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
 | 1.28.3 | stable | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.28.3 | stable | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
@@ -301,8 +302,8 @@ Use only assets present in a release.
 | 1.26.3 | stable | alpine3.20 | musl | amd64 | docker-image | supported | verified | Yes |
 | 1.26.3 | stable | almalinux9 | glibc | arm64 | rpm-package | supported | verified | Yes |
 | 1.26.3 | stable | almalinux9 | glibc | amd64 | rpm-package | supported | verified | Yes |
-| 1.24.0 | stable | ubuntu-24.04 | glibc | arm64 | deb-package | supported | verified | Yes |
-| 1.24.0 | stable | ubuntu-24.04 | glibc | amd64 | deb-package | supported | verified | Yes |
+| 1.24.0 | stable | ubuntu-24.04 | glibc | arm64 | deb-package | supported | pending | Yes |
+| 1.24.0 | stable | ubuntu-24.04 | glibc | amd64 | deb-package | supported | pending | Yes |
 | 1.24.0 | stable | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
 | 1.24.0 | stable | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.24.0 | stable | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
@@ -321,7 +322,7 @@ Use only assets present in a release.
 | Configure directives | [Configuration Reference](docs/guides/CONFIGURATION.md) |
 | Deploy and operate | [Deployment Examples](docs/guides/DEPLOYMENT_EXAMPLES.md), [Operations](docs/guides/OPERATIONS.md) |
 | Upgrade or roll back | [0.9.4 upgrade](docs/guides/UPGRADE-TO-0.9.4.md), [0.9.4 rollback](docs/guides/VERSION_ROLLBACK-0.9.4.md), [0.9.2 migration](docs/guides/MIGRATION-0.9.2.md) |
-| Prepare 1.0.0-rc.2 (candidate) | [Upgrade](docs/guides/UPGRADE-TO-1.0.0-rc.2.md), [Migration](docs/guides/MIGRATION-1.0.0-rc.2.md), [Rollback](docs/guides/VERSION_ROLLBACK-1.0.0-rc.2.md) |
+| Prepare 1.0.0-rc.3 (candidate) | [Upgrade](docs/guides/UPGRADE-TO-1.0.0-rc.3.md), [Migration](docs/guides/MIGRATION-1.0.0-rc.3.md), [Rollback](docs/guides/VERSION_ROLLBACK-1.0.0-rc.3.md) |
 | Understand features | [Features index](docs/features/README.md), [Decompression](docs/features/DECOMPRESSION.md), [Streaming](docs/features/STREAMING_COMPATIBILITY.md) |
 | Understand architecture | [Architecture index](docs/architecture/README.md), [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) |
 | Validate or contribute | [Testing index](docs/testing/README.md), [Harness index](docs/harness/README.md) |

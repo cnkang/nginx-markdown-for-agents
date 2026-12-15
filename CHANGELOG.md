@@ -5,6 +5,22 @@ This file documents all notable changes to the project.
 This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0-rc.3] - Unreleased
+
+### Added
+
+- Candidate artifacts for NGINX stable 1.30.9 and mainline 1.31.11 on glibc
+  and musl, amd64 and arm64, with CI compatibility evidence.
+- Candidate-bound observation tooling that asserts the candidate SHA.
+- Module overhead, mixed-traffic, and slow-client performance scenarios.
+- Ten-target operator lifecycle runner.
+
+### Fixed
+
+- Pin the NGINX 1.30.9 and 1.31.11 source checksums.
+- Refresh the Ubuntu 24.04 and 26.04 native targets to the security-pocket
+  source revisions.
+
 ## [1.0.0-rc.2] - 2026-12-14
 
 ### Fixed
