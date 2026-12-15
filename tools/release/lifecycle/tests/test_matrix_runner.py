@@ -506,3 +506,91 @@ def test_execution_class_follows_the_host(target_arch, reference_arch, expected)
 def test_unknown_execution_arch_is_rejected():
     with pytest.raises(matrix.CatalogueError, match="unsupported target architecture"):
         matrix.classify_execution("s390x", "arm64")
+
+
+def test_docker_is_an_approved_lifecycle_executable(monkeypatch, tmp_path):
+    """The lifecycle runner resolves Docker through the shared allowlist."""
+    from tools.lib import executable_validation
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    docker = bin_dir / "docker"
+    docker.write_text("#!/bin/sh\n", encoding="utf-8")
+    docker.chmod(0o755)
+    monkeypatch.setattr(
+        executable_validation, "_APPROVED_EXECUTABLE_DIRS", (bin_dir,)
+    )
+    monkeypatch.setattr(
+        executable_validation.shutil, "which", lambda _name: str(docker)
+    )
+
+    assert executable_validation.resolve_approved_executable("docker") == str(docker)
+    assert matrix.resolve_docker() == str(docker)
+
+
+def test_docker_path_shadowing_is_rejected(monkeypatch, tmp_path):
+    """A writable PATH entry cannot supply the lifecycle runner's Docker."""
+    from tools.lib import executable_validation
+
+    fake_docker = tmp_path / "docker"
+    fake_docker.write_text("#!/bin/sh\n", encoding="utf-8")
+    fake_docker.chmod(0o755)
+    monkeypatch.setattr(
+        executable_validation.shutil, "which", lambda _name: str(fake_docker)
+    )
+
+    assert executable_validation.resolve_approved_executable("docker") is None
+
+
+@pytest.mark.parametrize(
+    "driver",
+    [
+        "run_nginx_org_deb_lifecycle.sh",
+        "run_nginx_org_rpm_lifecycle.sh",
+        "run_official_nginx_lifecycle.sh",
+        "run_ubuntu_native_deb_lifecycle.sh",
+    ],
+)
+def test_lifecycle_driver_phase_labels_are_literals(driver):
+    """Drivers define their phase labels instead of self-referencing unset values."""
+    text = (
+        Path(matrix.__file__).resolve().parent / driver
+    ).read_text(encoding="utf-8")
+    for name, value in (
+        ("PHASE_BASELINE", "baseline"),
+        ("PHASE_CANDIDATE", "candidate"),
+        ("PHASE_ROLLBACK", "rollback"),
+        ("ASSERT_CLEANUP_COMPLETED", "cleanup_completed"),
+    ):
+        assert f'readonly {name}="{value}"' in text
+        assert f'readonly {name}="${{{name}}}"' not in text
+
+
+def test_ubuntu_driver_restores_site_config_after_replacement():
+    """Replacement removes the site config; both later phases recreate it."""
+    text = (
+        Path(matrix.__file__).resolve().parent / "run_ubuntu_native_deb_lifecycle.sh"
+    ).read_text(encoding="utf-8")
+    assert text.count('write_lifecycle_site_config "${SITE_CONF}"') == 3
+
+
+@pytest.mark.parametrize(
+    "driver",
+    ["run_nginx_org_deb_lifecycle.sh", "run_ubuntu_native_deb_lifecycle.sh"],
+)
+def test_deb_cleanup_checks_installed_status_not_residual_config(driver):
+    """Removing a DEB leaves config-files state; cleanup must test installed only."""
+    text = (Path(matrix.__file__).resolve().parent / driver).read_text(
+        encoding="utf-8"
+    )
+    assert "dpkg-query -W -f='${db:Status-Status}'" in text
+    assert 'if installed_package_version "${PACKAGE_NAME}"' not in text
+
+
+def test_rpm_payload_lookup_accepts_both_archive_name_styles():
+    """RPM payloads store module paths with or without a leading ./ prefix."""
+    text = (
+        Path(matrix.__file__).resolve().parent / "lib" / "rpm_helpers.sh"
+    ).read_text(encoding="utf-8")
+    assert 'local pattern="*${member##*/}"' in text
+    assert '--to-stdout "${package_member}"' not in text

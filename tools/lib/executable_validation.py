@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 
 _APPROVED_EXECUTABLES = frozenset(
-    {"ab", "brotli", "cargo", "git", "ps", "rustc", "rustfmt"}
+    {"ab", "brotli", "cargo", "docker", "git", "ps", "rustc", "rustfmt"}
 )
 # Homebrew's `opt` directory holds version-alias symlinks (for example
 # `/opt/homebrew/opt/git`) that point into the matching `Cellar` install.

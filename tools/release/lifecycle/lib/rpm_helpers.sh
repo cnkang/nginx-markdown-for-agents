@@ -62,10 +62,10 @@ rpm_file_epoch() {
 rpm_payload_module_sha256() {
     local rpm_file="$1"
     local member="$2"
-    local package_member="./${member#/}"
+    local pattern="*${member##*/}"
 
     rpm2cpio "${rpm_file}" \
-        | cpio -i --quiet --to-stdout "${package_member}" 2>/dev/null \
+        | cpio -i --quiet --to-stdout "${pattern}" 2>/dev/null \
         | sha256sum | awk '{print $1}'
     return $?
 }
