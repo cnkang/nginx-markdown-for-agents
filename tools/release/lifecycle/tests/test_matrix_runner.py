@@ -540,3 +540,27 @@ def test_docker_path_shadowing_is_rejected(monkeypatch, tmp_path):
     )
 
     assert executable_validation.resolve_approved_executable("docker") is None
+
+
+@pytest.mark.parametrize(
+    "driver",
+    [
+        "run_nginx_org_deb_lifecycle.sh",
+        "run_nginx_org_rpm_lifecycle.sh",
+        "run_official_nginx_lifecycle.sh",
+        "run_ubuntu_native_deb_lifecycle.sh",
+    ],
+)
+def test_lifecycle_driver_phase_labels_are_literals(driver):
+    """Drivers define their phase labels instead of self-referencing unset values."""
+    text = (
+        Path(matrix.__file__).resolve().parent / driver
+    ).read_text(encoding="utf-8")
+    for name, value in (
+        ("PHASE_BASELINE", "baseline"),
+        ("PHASE_CANDIDATE", "candidate"),
+        ("PHASE_ROLLBACK", "rollback"),
+        ("ASSERT_CLEANUP_COMPLETED", "cleanup_completed"),
+    ):
+        assert f'readonly {name}="{value}"' in text
+        assert f'readonly {name}="${{{name}}}"' not in text

@@ -33,10 +33,10 @@ source "${SCRIPT_DIR}/lib/result_record.sh"
 # Phase labels and assertion ids appear in every lifecycle step and in the
 # per-target result record.  Keep one definition so a rename cannot leave a
 # driver writing a label that no assertion reads.
-readonly PHASE_BASELINE="${PHASE_BASELINE}"
-readonly PHASE_CANDIDATE="${PHASE_CANDIDATE}"
-readonly PHASE_ROLLBACK="${PHASE_ROLLBACK}"
-readonly ASSERT_CLEANUP_COMPLETED="${ASSERT_CLEANUP_COMPLETED}"
+readonly PHASE_BASELINE="baseline"
+readonly PHASE_CANDIDATE="candidate"
+readonly PHASE_ROLLBACK="rollback"
+readonly ASSERT_CLEANUP_COMPLETED="cleanup_completed"
 
 usage() {
     cat >&2 <<'EOF'
