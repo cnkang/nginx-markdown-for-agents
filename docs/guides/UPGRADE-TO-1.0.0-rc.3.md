@@ -2,7 +2,10 @@
 
 The project published 1.0.0-rc.3 as a prerelease on 2026-12-15.
 
-1. Save the current package and back up the NGINX configuration and module
+1. Before any change to NGINX, record its version, package origin and exact
+   package revision. Save the matching NGINX packages and the current module
+   package outside the package cache. On musl-based Linux, save the current
+   dynamic-module tarball. Back up the NGINX configuration and module
    enablement.
 2. Select the artifact that matches the NGINX origin, exact ABI, and
    architecture. Verify its digest against the signed release checksums.

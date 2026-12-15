@@ -2,14 +2,14 @@
 
 The project published 1.0.0-rc.3 as a prerelease on 2026-12-15.
 
-1. Select the saved package for the previous module and matching NGINX ABI.
+1. Select the saved module package or tarball for the previous NGINX ABI.
 2. To downgrade from 1.0.0-rc.3 to 0.9.4, first check the NGINX package
-   revision and ABI. If either changed, stop and follow the
-   [NGINX restoration steps](VERSION_ROLLBACK-1.0.0-rc.1.md#rollback-steps)
-   before you downgrade the module.
+   revision and ABI. If either changed, stop and restore the matching NGINX
+   binary before you downgrade the module. For DEB and RPM, follow the
+   [NGINX restoration steps](VERSION_ROLLBACK-1.0.0-rc.1.md#rollback-steps).
 
-   Set `MODULE_DEB` or `MODULE_RPM` to the absolute path of the saved 0.9.4
-   module package. Start with the first command for your package format.
+   For DEB and RPM, set `MODULE_DEB` or `MODULE_RPM` to the absolute path of
+   the saved 0.9.4 module package. Start with the first command for your format.
    Run the second command only if the test succeeds and the transaction
    leaves the NGINX revision unchanged.
 
@@ -27,7 +27,11 @@ The project published 1.0.0-rc.3 as a prerelease on 2026-12-15.
    sudo rpm -U --oldpackage "$MODULE_RPM"
    ```
 
-   Restore the saved configuration and module enablement.
+   On musl-based Linux, skip the package commands. Use an ABI-compatible
+   NGINX binary. Restore `ngx_http_markdown_filter_module.so` from the saved
+   dynamic-module tarball to the path in the previous `load_module` directive.
+
+   For all formats, restore the saved configuration and module enablement.
 3. Run `nginx -t` and restart NGINX. Check that the master process maps the
    restored module, then request both HTML and Markdown.
 4. Check for residues from the candidate package before returning traffic.
