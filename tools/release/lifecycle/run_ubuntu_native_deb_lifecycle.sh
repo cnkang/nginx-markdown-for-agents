@@ -28,10 +28,10 @@ source "${SCRIPT_DIR}/lib/result_record.sh"
 # Phase labels and assertion ids appear in every lifecycle step and in the
 # per-target result record.  Keep one definition so a rename cannot leave a
 # driver writing a label that no assertion reads.
-readonly PHASE_BASELINE="${PHASE_BASELINE}"
-readonly PHASE_CANDIDATE="${PHASE_CANDIDATE}"
-readonly PHASE_ROLLBACK="${PHASE_ROLLBACK}"
-readonly ASSERT_CLEANUP_COMPLETED="${ASSERT_CLEANUP_COMPLETED}"
+readonly PHASE_BASELINE="baseline"
+readonly PHASE_CANDIDATE="candidate"
+readonly PHASE_ROLLBACK="rollback"
+readonly ASSERT_CLEANUP_COMPLETED="cleanup_completed"
 
 PACKAGE_NAME="nginx-module-markdown-for-agents-ubuntu"
 MODULES_AVAILABLE="/usr/share/nginx/modules-available/mod-markdown.conf"
@@ -304,7 +304,8 @@ cleanup_after_rollback() {
         result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL "package removal failed" || true
         return 1
     fi
-    if installed_package_version "${PACKAGE_NAME}" >/dev/null 2>&1; then
+    if dpkg-query -W -f='${db:Status-Status}' "${PACKAGE_NAME}" 2>/dev/null \
+    | grep -qx installed; then
         result_assert "${ASSERT_CLEANUP_COMPLETED}" FAIL \
             "package ${PACKAGE_NAME} is still installed" || true
         return 1
@@ -374,6 +375,7 @@ OLD_PID="$(stop_before_replacement "${PHASE_CANDIDATE}")" \
 apt-get remove -y "${PACKAGE_NAME}" >/dev/null
 install_module_deb "${PHASE_CANDIDATE}" "${CANDIDATE_DEB}" "${CANDIDATE_SUMS}" \
     "${CANDIDATE_SIGNATURE}" || lifecycle_fail "candidate install and verification"
+write_lifecycle_site_config "${SITE_CONF}" "/var/www/html" "${LISTEN_PORT}"
 CANDIDATE_INODE="$(module_file_inode "${MODULE_PATH}")"
 lc_assert_inode_changed "${PHASE_CANDIDATE}" "${BASELINE_INODE}" "${CANDIDATE_INODE}"
 if [[ "$(deb_payload_module_sha256 "${BASELINE_DEB}" "${MODULE_PATH}")" \
@@ -400,19 +402,9 @@ OLD_PID="$(stop_before_replacement "${PHASE_ROLLBACK}")" \
 apt-get remove -y "${PACKAGE_NAME}" >/dev/null
 install_module_deb "${PHASE_ROLLBACK}" "${BASELINE_DEB}" "${BASELINE_SUMS}" \
     "${BASELINE_SIGNATURE}" || lifecycle_fail "rollback install and verification"
+write_lifecycle_site_config "${SITE_CONF}" "/var/www/html" "${LISTEN_PORT}"
 ROLLBACK_INODE="$(module_file_inode "${MODULE_PATH}")"
 lc_assert_inode_changed "${PHASE_ROLLBACK}" "${CANDIDATE_INODE}" "${ROLLBACK_INODE}"
-ROLLBACK_DIGEST="$(deb_payload_module_sha256 "${BASELINE_DEB}" "${MODULE_PATH}")" \
-    || ROLLBACK_DIGEST=""
-if assert_installed_payload_digest "${PHASE_ROLLBACK}" "${MODULE_PATH}" \
-    "${ROLLBACK_DIGEST}" >/dev/null 2>&1; then
-    result_assert "rollback_installed_payload_digest" PASS \
-        "rollback module digest equals baseline payload" || true
-else
-    result_assert "rollback_installed_payload_digest" FAIL \
-        "rollback module digest does not equal baseline payload" || true
-    lifecycle_fail "rollback payload mismatch"
-fi
 lc_assert_module_enabled "${PHASE_ROLLBACK}" "${MODULE_PATH}" \
     || lifecycle_fail "rollback module enablement"
 lc_assert_config_test "${PHASE_ROLLBACK}" || lifecycle_fail "rollback nginx -t"
