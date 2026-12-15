@@ -344,7 +344,7 @@
     {
       "id": "ubuntu2404-native-deb-amd64",
       "target_number": 5,
-      "display_name": "Ubuntu 24.04 native DEB 1.24.0-2ubuntu7.21 amd64 (emulated)",
+      "display_name": "Ubuntu 24.04 native DEB 1.24.0-2ubuntu7.23 amd64 (emulated)",
       "family": "ubuntu-native-deb",
       "driver": "run_ubuntu_native_deb_lifecycle.sh",
       "image": "ubuntu:24.04",
@@ -353,11 +353,11 @@
       "nginx": {
         "origin": "ubuntu-archive",
         "source_kind": "distro-package",
-        "version": "1.24.0-2ubuntu7.21",
+        "version": "1.24.0-2ubuntu7.23",
         "upstream_version": "1.24.0",
         "suite": "24.04",
         "abi": "nginx-abi-1.24.0-1",
-        "package_selector": "nginx=1.24.0-2ubuntu7.21"
+        "package_selector": "nginx=1.24.0-2ubuntu7.23"
       },
       "module_artifact": {
         "family": "deb",
@@ -426,7 +426,7 @@
     {
       "id": "ubuntu2404-native-deb-arm64",
       "target_number": 6,
-      "display_name": "Ubuntu 24.04 native DEB 1.24.0-2ubuntu7.21 arm64 (native)",
+      "display_name": "Ubuntu 24.04 native DEB 1.24.0-2ubuntu7.23 arm64 (native)",
       "family": "ubuntu-native-deb",
       "driver": "run_ubuntu_native_deb_lifecycle.sh",
       "image": "ubuntu:24.04",
@@ -435,11 +435,11 @@
       "nginx": {
         "origin": "ubuntu-archive",
         "source_kind": "distro-package",
-        "version": "1.24.0-2ubuntu7.21",
+        "version": "1.24.0-2ubuntu7.23",
         "upstream_version": "1.24.0",
         "suite": "24.04",
         "abi": "nginx-abi-1.24.0-1",
-        "package_selector": "nginx=1.24.0-2ubuntu7.21"
+        "package_selector": "nginx=1.24.0-2ubuntu7.23"
       },
       "module_artifact": {
         "family": "deb",
@@ -508,7 +508,7 @@
     {
       "id": "ubuntu2604-native-deb-amd64",
       "target_number": 7,
-      "display_name": "Ubuntu 26.04 native DEB 1.28.3-2ubuntu1.14 amd64 (emulated)",
+      "display_name": "Ubuntu 26.04 native DEB 1.28.3-2ubuntu1.16 amd64 (emulated)",
       "family": "ubuntu-native-deb",
       "driver": "run_ubuntu_native_deb_lifecycle.sh",
       "image": "ubuntu:26.04",
@@ -517,11 +517,11 @@
       "nginx": {
         "origin": "ubuntu-archive",
         "source_kind": "distro-package",
-        "version": "1.28.3-2ubuntu1.14",
+        "version": "1.28.3-2ubuntu1.16",
         "upstream_version": "1.28.3",
         "suite": "26.04",
         "abi": "nginx-abi-1.28.3-1",
-        "package_selector": "nginx=1.28.3-2ubuntu1.14"
+        "package_selector": "nginx=1.28.3-2ubuntu1.16"
       },
       "module_artifact": {
         "family": "deb",
@@ -754,7 +754,7 @@
     {
       "id": "ubuntu2604-native-deb-arm64",
       "target_number": 10,
-      "display_name": "Ubuntu 26.04 native DEB 1.28.3-2ubuntu1.14 arm64 (native)",
+      "display_name": "Ubuntu 26.04 native DEB 1.28.3-2ubuntu1.16 arm64 (native)",
       "family": "ubuntu-native-deb",
       "driver": "run_ubuntu_native_deb_lifecycle.sh",
       "image": "ubuntu:26.04",
@@ -763,11 +763,11 @@
       "nginx": {
         "origin": "ubuntu-archive",
         "source_kind": "distro-package",
-        "version": "1.28.3-2ubuntu1.14",
+        "version": "1.28.3-2ubuntu1.16",
         "upstream_version": "1.28.3",
         "suite": "26.04",
         "abi": "nginx-abi-1.28.3-1",
-        "package_selector": "nginx=1.28.3-2ubuntu1.14"
+        "package_selector": "nginx=1.28.3-2ubuntu1.16"
       },
       "module_artifact": {
         "family": "deb",
