@@ -63,13 +63,24 @@ The published candidate is frozen at `fe484b4a`. Independent verification
 passes for all 64 checksums, the detached signature, the 18 DEB and 14 RPM
 embedded signatures, the release manifest, the source bundle, and the
 candidate-bound SBOM index. The ten-target operator lifecycle passed on five
-native and five emulated targets. Observation is at day 0 of a 21–30 day
-window.
+native and five emulated targets. The observation ledger covers 2026-12-14 and
+2026-12-15 (2 covered days of a 21–30 day window).
 
 GA is **NO-GO**. The open items are the observation window, a conditional
-performance record, the LTS approval, and the upstream NGINX security notice
-that affects every version in the release matrix. The
-[GA readiness record](../development/1.0.0-ga-readiness.md) and the
+performance record, the LTS approval, and the published candidate's NGINX and
+Ubuntu targets, which predate the 1.30.9/1.31.11 promotion and USN-9796-1.
+Week 5 prepared two candidates that are **not published**:
+
+- **v0.9.5** on `release/v0.9.5`: compatibility-only rebuild from `v0.9.4`
+  for NGINX 1.30.9 and 1.31.11, with the eight new matrix identities and the
+  Ubuntu security-pocket revisions `1.24.0-2ubuntu7.23` and
+  `1.28.3-2ubuntu1.16`. See the
+  [v0.9.5 plan](v0.9.5-compatibility-release-plan.md).
+- **v1.0.0-rc.3** on `release/v1.0.0-rc.3`: refreshed candidate for the same
+  NGINX and Ubuntu targets with candidate observation, performance, and
+  lifecycle tooling. Exact-SHA qualification is in progress.
+
+The [GA readiness record](../development/1.0.0-ga-readiness.md) and the
 [RC.2 evidence](../evidence/1.0.0-rc.2/README.md) hold the details. v0.9.4
 remains the current stable release.
 
