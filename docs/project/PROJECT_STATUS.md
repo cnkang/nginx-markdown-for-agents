@@ -10,7 +10,7 @@ track that harness rather than private local steering files.
 
 ## Current Assessment
 
-As of **2026-11-22**, v0.9.4 is the current release. The project includes bounded
+As of **2026-12-15**, v0.9.5 is the current release. The project includes bounded
 full-buffer conversion by default (`markdown_streaming off`) with explicit streaming opt-in.
 It provides Rust-first architecture modules for Accept negotiation, conditional requests,
 decision logic, and header plan application. The project enforces a unified decompression
@@ -40,19 +40,25 @@ See the
 [0.9.3 release notes](../releases/0.9.3-release-notes.md) and the
 [compatibility support policy](../guides/COMPATIBILITY-SUPPORT-POLICY.md).
 
-### Current Release Line 0.9.4
+### Current Release Line 0.9.5
 
-**Status:** Stable release. The release date is 2026-11-22. v0.9.3 preceded
-it on 2026-11-02. The 0.9.4 release provides matching module artifacts
-for nginx.org 1.30.7 and 1.31.9 and the Ubuntu revisions in
+**Status:** Stable release. The release date is 2026-12-15. v0.9.4 preceded
+it on 2026-11-22. The 0.9.5 release provides matching module artifacts
+for nginx.org 1.30.9 and 1.31.11 and the Ubuntu revisions in
 [USN-9182-1](https://ubuntu.com/security/notices/USN-9182-1): Ubuntu 24.04
 `1.24.0-2ubuntu7.21` and Ubuntu 26.04 `1.28.3-2ubuntu1.14`. Compatibility
 verification is bound to the release commit and workflow run, including
-build, load, and Markdown request checks. Use the v0.9.4 tag, package assets,
+build, load, and Markdown request checks. Use the v0.9.5 tag, package assets,
 and checksums from the
-[release](https://github.com/cnkang/nginx-markdown-for-agents/releases/tag/v0.9.4).
-See the [0.9.4 release notes](../releases/0.9.4-release-notes.md) and the
+[release](https://github.com/cnkang/nginx-markdown-for-agents/releases/tag/v0.9.5).
+See the [0.9.5 release notes](../releases/0.9.5-release-notes.md) and the
 [compatibility support policy](../guides/COMPATIBILITY-SUPPORT-POLICY.md).
+
+### Previous Release Line 0.9.4
+
+**Status:** Stable release, published 2026-11-22. The 0.9.4 release provides
+matching module artifacts for nginx.org 1.30.7 and 1.31.9 and the Ubuntu
+revisions above. See the [0.9.4 release notes](../releases/0.9.4-release-notes.md).
 
 ### Current Release Line 0.9.2
 
@@ -246,8 +252,8 @@ See [DEPLOYMENT_EXAMPLES.md](../guides/DEPLOYMENT_EXAMPLES.md) for configuration
 ### Current Release Line (0.9.x)
 
 The 0.9.x release line is the current maintained line. The current release
-is 0.9.4, dated 2026-11-22. It is a compatibility maintenance release,
-so it keeps the 0.9.2 contracts. 0.9.3 was the previous release (2026-11-02).
+is 0.9.5, dated 2026-12-15. It is a compatibility maintenance release,
+so it keeps the 0.9.2 contracts. 0.9.4 was the previous release (2026-11-22).
 The project released v0.9.2 on 2026-10-08.
 0.9.2 is a breaking surface-freeze release that consolidates the configuration
 surface
@@ -395,7 +401,7 @@ See `examples/docker/` for Docker build examples.
 
 | Tier | Count |
 |------|-------|
-| supported | 40 |
+| supported | 48 |
 | experimental | 1 |
 | best-effort | 2 |
 
@@ -443,6 +449,14 @@ See `examples/docker/` for Docker build examples.
 | 1.28.3 debian12 glibc arm64 deb-package | `.github/workflows/release-packages.yml` |
 | 1.28.3 ubuntu-26.04 glibc amd64 deb-package | `.github/workflows/release-packages.yml` |
 | 1.28.3 ubuntu-26.04 glibc arm64 deb-package | `.github/workflows/release-packages.yml` |
+| 1.30.9 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.9 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.9 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.30.9 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.11 linux glibc arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.11 linux glibc amd64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.11 linux musl arm64 dynamic-module | `.github/workflows/release-packages.yml` |
+| 1.31.11 linux musl amd64 dynamic-module | `.github/workflows/release-packages.yml` |
 <!-- END:release-matrix:status-matrix -->
 
 ## Summary
@@ -483,6 +497,7 @@ For questions, issues, or feature requests, use the [GitHub issue tracker](https
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 0.9.5 | 2026-12-15 | Hermes | Recorded v0.9.5 release status for NGINX 1.30.9 and 1.31.11 |
 | 0.9.4 | 2026-11-22 | Codex | Recorded v0.9.4 release status and synchronized release documentation |
 | 0.9.4 | 2026-11-20 | Codex | Prepared an unpublished compatibility candidate; evidence remains pending |
 | 0.9.3 | 2026-11-02 | Hermes | Wrote the published release state for 2026-11-02 |

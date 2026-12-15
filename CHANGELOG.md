@@ -5,6 +5,26 @@ This file documents all notable changes to the project.
 This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.5] - 2026-12-15
+
+Compatibility maintenance release for the patched NGINX 1.30.9 and 1.31.11
+builds. The release preserves the 20 active directives and their defaults,
+HTTP representation, metrics and diagnostics, reason codes, and FFI ABI
+version 3.
+
+### Changed
+
+- nginx.org targets include stable 1.30.9 and mainline 1.31.11 on amd64 and
+  arm64 with glibc and musl. The release adds eight new compatibility
+  identities and verifies them with build, load, and request evidence.
+- The release pins and validates the source checksums for nginx-1.30.9
+  (`ac9d2bde...`) and nginx-1.31.11 (`70a9423c...`) against the nginx.org
+  detached signature made with `arut.key`.
+
+This release does not change any runtime behavior, directives, defaults, or
+public contracts. It is a rebuild of the v0.9.4 source against the patched
+NGINX versions.
+
 ## [0.9.4] - 2026-11-22
 
 Compatibility maintenance release for current NGINX builds and Ubuntu

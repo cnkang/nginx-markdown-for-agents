@@ -626,9 +626,9 @@ jobs:
         env:
           # The gate name is part of the protected branch required checks.
           # The active release line comes from the caller (AGENTS Rule 13).
-          RELEASE_GATE_EXPECTED_VERSION: "0.9.4"
-          RELEASE_LINE: "0.9.4"
-          SCHEMA_RELEASE_VERSION: "0.9.4"
+          RELEASE_GATE_EXPECTED_VERSION: "0.9.5"
+          RELEASE_LINE: "0.9.5"
+          SCHEMA_RELEASE_VERSION: "0.9.5"
         run: |
           make public-surface-drift-check
           make schema-drift-check
@@ -1119,7 +1119,7 @@ jobs:
 
       - name: Generate schema artifacts
         env:
-          SCHEMA_RELEASE_VERSION: "0.9.4"
+          SCHEMA_RELEASE_VERSION: "0.9.5"
         run: python3 tools/release/gates/generate_schema_artifacts.py --version "${SCHEMA_RELEASE_VERSION}"
 
       - name: Run release-matrix Python tests

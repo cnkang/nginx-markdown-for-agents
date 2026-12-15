@@ -1005,7 +1005,7 @@ def test_release_gate_runs_candidate_bound_short_soak_before_validation() -> Non
     )
     assert "generate_soak_scenario_manifest.py" in manifest["run"]
     assert '--candidate-sha "${GITHUB_SHA}"' in manifest["run"]
-    assert release_version == "0.9.4"
+    assert release_version == "0.9.5"
     assert '--version "${RELEASE_VERSION}"' in manifest["run"]
     assert 'git rev-parse HEAD' in manifest["run"]
     assert "make test-e2e-rust-soak" in soak["run"]
@@ -1185,7 +1185,7 @@ def _execute_prepare(tmp_path, matrix_document=None) -> subprocess.CompletedProc
     env = {
         **os.environ,
         "GITHUB_OUTPUT": str(output),
-        "RELEASE_VERSION": "0.9.4",
+        "RELEASE_VERSION": "0.9.5",
         "PYTHONPATH": str(repo_root),
     }
     result = subprocess.run(

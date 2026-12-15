@@ -19,7 +19,7 @@ MANIFEST = FIXTURE_DIR / "soak-qualification-manifest.json"
 
 def test_default_artifact_paths_follow_current_release_version() -> None:
     version = validator.DEFAULT_RELEASE_VERSION
-    assert version == "0.9.4"
+    assert version == "0.9.5"
     assert validator.DEFAULT_MANIFEST == (
         REPO_ROOT
         / "artifacts"

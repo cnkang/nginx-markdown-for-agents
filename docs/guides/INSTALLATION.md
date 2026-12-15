@@ -3,8 +3,8 @@
 > For a quick package-only install, see
 > [PACKAGE_INSTALLATION.md](PACKAGE_INSTALLATION.md).
 
-The current compatibility maintenance release is v0.9.4, published
-2026-11-22. Use its signed release assets and checksums.
+The current compatibility maintenance release is v0.9.5, published
+2026-12-15. Use its signed release assets and checksums.
 
 ## Table of Contents
 
@@ -26,8 +26,8 @@ The current compatibility maintenance release is v0.9.4, published
 
 ## 1. Overview
 
-0.9.4 is the current compatibility maintenance release, published 2026-11-22.
-Use the v0.9.4 release-tag downloads.
+0.9.5 is the current compatibility maintenance release, published 2026-12-15.
+Use the v0.9.5 release-tag downloads.
 
 The NGINX Markdown filter module enables AI agents to retrieve web content in Markdown format through HTTP content negotiation. When a client sends `Accept: text/markdown`, the module converts the upstream HTML response to Markdown on the fly. Browsers and normal clients continue to receive HTML unchanged.
 
@@ -42,7 +42,7 @@ This guide covers every supported installation method. Methods range from a sing
 
 ## 2. Shortest Success Path
 
-> **Release publication note:** This sequence targets the official `v0.9.4` release tag. Verify each artifact against `SHA256SUMS` and `SHA256SUMS.asc` as shown.
+> **Release publication note:** This sequence targets the official `v0.9.5` release tag. Verify each artifact against `SHA256SUMS` and `SHA256SUMS.asc` as shown.
 
 This sequence applies to a system with NGINX already installed (official
 build). The release-bound sequence downloads and authenticates the installer
@@ -51,7 +51,7 @@ responses:
 
 ```bash
 # Step 1: Download and authenticate the versioned release installer
-# RELEASE_TAG selects the official v0.9.4 release assets below
+# RELEASE_TAG selects the official v0.9.5 release assets below
 # Key setup (once per operator, before the download step):
 #   git clone --depth 1 https://github.com/cnkang/nginx-markdown-for-agents ./nk-md-repo
 #   RELEASE_KEY_PATH="$(pwd)/nk-md-repo/packaging/nginx-markdown-for-agents-release.asc"
@@ -61,7 +61,7 @@ responses:
 # below through a genuinely independent source (an HTTPS page on a different
 # domain, a web-of-trust signature, or a vendor
 # announcement) before trusting the verification.
-set -euo pipefail; RELEASE_TAG=v0.9.4; RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"; INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"; WORKDIR="$(mktemp -d)"; GNUPGHOME="$(mktemp -d)"; trap 'rm -rf "${WORKDIR}" "${GNUPGHOME}"' EXIT; curl --proto '=https' --tlsv1.2 -fsSL -o "${WORKDIR}/${INSTALLER}" "${RELEASE_BASE}/${INSTALLER}" -o "${WORKDIR}/SHA256SUMS" "${RELEASE_BASE}/SHA256SUMS" -o "${WORKDIR}/SHA256SUMS.asc" "${RELEASE_BASE}/SHA256SUMS.asc"
+set -euo pipefail; RELEASE_TAG=v0.9.5; RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"; INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"; WORKDIR="$(mktemp -d)"; GNUPGHOME="$(mktemp -d)"; trap 'rm -rf "${WORKDIR}" "${GNUPGHOME}"' EXIT; curl --proto '=https' --tlsv1.2 -fsSL -o "${WORKDIR}/${INSTALLER}" "${RELEASE_BASE}/${INSTALLER}" -o "${WORKDIR}/SHA256SUMS" "${RELEASE_BASE}/SHA256SUMS" -o "${WORKDIR}/SHA256SUMS.asc" "${RELEASE_BASE}/SHA256SUMS.asc"
 : "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to the release public key file (see key setup above)}"; TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75; gpg --batch --homedir "${GNUPGHOME}" --import "${RELEASE_KEY_PATH}"; VALIDSIG="$(gpg --batch --homedir "${GNUPGHOME}" --status-fd=1 --verify "${WORKDIR}/SHA256SUMS.asc" "${WORKDIR}/SHA256SUMS" 2>/dev/null | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"; [[ "${VALIDSIG}" == "${TRUSTED_FINGERPRINT}" ]] || exit 1; CHECKSUM_LINE="$(awk -v file="${INSTALLER}" '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' "${WORKDIR}/SHA256SUMS")"; printf '%s\n' "${CHECKSUM_LINE}" | (cd "${WORKDIR}" && sha256sum -c -); sudo env VERSION="${RELEASE_TAG}" bash "${WORKDIR}/${INSTALLER}"; sudo nginx -t; sudo nginx -s reload
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
@@ -723,10 +723,18 @@ If your NGINX version is >= 1.24.0 but not listed in the matrix below, use the [
 | 1.30.7 | glibc | x86_64 | Supported |
 | 1.30.7 | musl | aarch64 | Supported |
 | 1.30.7 | musl | x86_64 | Supported |
+| 1.30.9 | glibc | aarch64 | Supported |
+| 1.30.9 | glibc | x86_64 | Supported |
+| 1.30.9 | musl | aarch64 | Supported |
+| 1.30.9 | musl | x86_64 | Supported |
 | 1.31.9 | glibc | aarch64 | Supported |
 | 1.31.9 | glibc | x86_64 | Supported |
 | 1.31.9 | musl | aarch64 | Supported |
 | 1.31.9 | musl | x86_64 | Supported |
+| 1.31.11 | glibc | aarch64 | Supported |
+| 1.31.11 | glibc | x86_64 | Supported |
+| 1.31.11 | musl | aarch64 | Supported |
+| 1.31.11 | musl | x86_64 | Supported |
 <!-- END AUTO-GENERATED MATRIX -->
 
 <!-- BEGIN:release-matrix:installation-matrix -->
@@ -761,10 +769,18 @@ If your NGINX version is >= 1.24.0 but not listed in the matrix below, use the [
 
 | NGINX | Channel | OS | libc | Arch | Tier | State |
 |-------|---------|-----|------|------|------|-------|
+| 1.31.11 | mainline | linux | glibc | arm64 | supported | pending |
+| 1.31.11 | mainline | linux | musl | arm64 | supported | pending |
+| 1.31.11 | mainline | linux | glibc | amd64 | supported | pending |
+| 1.31.11 | mainline | linux | musl | amd64 | supported | pending |
 | 1.31.9 | mainline | linux | glibc | arm64 | supported | verified |
 | 1.31.9 | mainline | linux | musl | arm64 | supported | verified |
 | 1.31.9 | mainline | linux | glibc | amd64 | supported | verified |
 | 1.31.9 | mainline | linux | musl | amd64 | supported | verified |
+| 1.30.9 | stable | linux | glibc | arm64 | supported | pending |
+| 1.30.9 | stable | linux | musl | arm64 | supported | pending |
+| 1.30.9 | stable | linux | glibc | amd64 | supported | pending |
+| 1.30.9 | stable | linux | musl | amd64 | supported | pending |
 | 1.30.7 | stable | linux | glibc | arm64 | supported | verified |
 | 1.30.7 | stable | linux | musl | arm64 | supported | verified |
 | 1.30.7 | stable | linux | glibc | amd64 | supported | verified |

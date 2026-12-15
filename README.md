@@ -7,8 +7,8 @@ English | [Simplified Chinese](README_zh-CN.md)
 > HTML in. Markdown out.
 > When the client asks for it, or when you decide to serve it.
 
-> Current release line: v0.9.4, published 2026-11-22 as the latest public
-> stable release. v0.9.4 is a compatibility maintenance release that keeps
+> Current release line: v0.9.5, published 2026-12-15 as the latest public
+> stable release. v0.9.5 is a compatibility maintenance release that keeps
 > the 20 active directives and their defaults, HTTP representation, metrics,
 > diagnostics, reason codes, and FFI ABI version 3 unchanged. v0.9.2 is the
 > final planned breaking release before v1.0. Use release-tag downloads.
@@ -16,11 +16,11 @@ English | [Simplified Chinese](README_zh-CN.md)
 > Release publication requires CI build, load, and request evidence for each
 > `verified` compatibility row, bound to the approved release commit and its
 > workflow run. Check each target's state in the matrix. See the
-> [0.9.4 release notes](docs/releases/0.9.4-release-notes.md).
+> [0.9.5 release notes](docs/releases/0.9.5-release-notes.md).
 
-The v0.9.4 release also moves error handling, configuration merge, large
-responses, streaming failure and cache tests, and module benchmark threshold
-decisions to Rust. The existing test and performance commands still work.
+The v0.9.5 release prepares module artifacts for the patched NGINX stable
+1.30.9 and mainline 1.31.11 builds. The verification tooling introduced in
+v0.9.4 remains unchanged.
 
 NGINX Markdown for Agents adds a machine-friendly Markdown representation to
 HTML pages that you already serve. Clients that send `Accept: text/markdown`
@@ -246,10 +246,18 @@ installation-specific details.
 
 | NGINX | Channel | OS | libc | Arch | Artifact | Tier | State | Blocking |
 |-------|---------|-----|------|------|----------|------|-------|----------|
+| 1.31.11 | mainline | linux | glibc | arm64 | dynamic-module | supported | pending | Yes |
+| 1.31.11 | mainline | linux | musl | arm64 | dynamic-module | supported | pending | Yes |
+| 1.31.11 | mainline | linux | glibc | amd64 | dynamic-module | supported | pending | Yes |
+| 1.31.11 | mainline | linux | musl | amd64 | dynamic-module | supported | pending | Yes |
 | 1.31.9 | mainline | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | musl | amd64 | dynamic-module | supported | verified | Yes |
+| 1.30.9 | stable | linux | glibc | arm64 | dynamic-module | supported | pending | Yes |
+| 1.30.9 | stable | linux | musl | arm64 | dynamic-module | supported | pending | Yes |
+| 1.30.9 | stable | linux | glibc | amd64 | dynamic-module | supported | pending | Yes |
+| 1.30.9 | stable | linux | musl | amd64 | dynamic-module | supported | pending | Yes |
 | 1.30.7 | stable | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
 | 1.30.7 | stable | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.30.7 | stable | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |

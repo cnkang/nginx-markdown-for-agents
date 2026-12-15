@@ -1,10 +1,10 @@
 # Project Documentation
 
-> The project published v0.9.4 on 2026-11-22. Use release-tag downloads.
-> v0.9.3 was the previous release (2026-11-02). v0.9.2 remains the final
+> The project published v0.9.5 on 2026-12-15. Use release-tag downloads.
+> v0.9.4 was the previous release (2026-11-22). v0.9.2 remains the final
 > planned breaking release before v1.0.
 
-> The v0.9.4 release notes and compatibility guide describe the current
+> The v0.9.5 release notes and compatibility guide describe the current
 > release and its supported package targets.
 
 This directory contains project-level status and maintenance-oriented documentation.
@@ -13,7 +13,7 @@ This directory contains project-level status and maintenance-oriented documentat
 
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) - current implementation and validation status (aligned to code and recent verification)
 - [HARNESS_HISTORY.md](HARNESS_HISTORY.md) - why the repo-owned harness exists, which failures it is meant to prevent, and what remains intentionally out of scope
-- [VERSION_PLANNING.md](VERSION_PLANNING.md) - the v0.9.4 release, previous releases, and the v1.0 frozen compatibility contract
+- [VERSION_PLANNING.md](VERSION_PLANNING.md) - the v0.9.5 release, previous releases, and the v1.0 frozen compatibility contract
 - Historical planning and release-gate records live under
   [`history/`](history/). They remain available for audit context, not as
   active compatibility or release instructions.

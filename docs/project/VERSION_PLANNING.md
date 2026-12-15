@@ -1,4 +1,4 @@
-# Version Planning: v0.9.4 Release and v1.0 Freeze
+# Version Planning: v0.9.5 Release and v1.0 Freeze
 
 ## Purpose
 
@@ -9,21 +9,21 @@ compatibility or release scope.
 
 ## Current Release State
 
-- v0.9.4 is the current published compatibility maintenance release
-  (2026-11-22). Download its assets and checksums from the v0.9.4 tag.
-- v0.9.3 was the previous published release (2026-11-02). It is a
+- v0.9.5 is the current published compatibility maintenance release
+  (2026-12-15). Download its assets and checksums from the v0.9.5 tag.
+- v0.9.4 was the previous published release (2026-11-22). It is a
   compatibility maintenance release, so it keeps the v0.9.2 contracts.
 - v0.9.2 was the previous published release (2026-10-08). It consolidates the
   v0.9.1 baseline and resets compatibility.
 - v0.9.1 was the published stable release before v0.9.2 (2026-07-29).
-- Repository metadata targets 0.9.4. Use the v0.9.4 tag, assets, and
+- Repository metadata targets 0.9.5. Use the v0.9.5 tag, assets, and
   checksums for the current release.
 - The intended v1.0 contract freeze begins following the v0.9.2 release.
 - v0.9.3 is a controlled compatibility maintenance exception. It is not a
   second breaking release, and it does not reopen the v0.9.2 contract. Its
   scope is the NGINX compatibility surface, Ubuntu LTS support, release
   engineering, and the documentation that follows from those changes.
-- The v0.9.4 release continues that compatibility-only scope. The 20 active
+- The v0.9.5 release continues that compatibility-only scope. The 20 active
   directives, defaults, HTTP representation, metrics, diagnostics, reason
   codes, and FFI ABI version 3 stay unchanged.
 
@@ -165,6 +165,7 @@ evidence, not active compatibility rules.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 0.9.5 | 2026-12-15 | Hermes | Recorded the published compatibility release for NGINX 1.30.9 and 1.31.11 |
 | 0.9.4 | 2026-11-22 | Codex | Recorded the published compatibility release and updated current release guidance |
 | 0.9.3 | 2026-11-02 | Hermes | Wrote the published release state and set the release date |
 | 0.9.3 | 2026-10-31 | Codex | Clarified asset availability before and after publication |

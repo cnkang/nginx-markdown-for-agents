@@ -7,13 +7,13 @@
 > HTML 进，Markdown 出。
 > 客户端请求时返回，或者由你决定何时提供。
 
-> 当前版本线：v0.9.4 已于 2026-11-22 正式发布，是最新公开稳定版本。
-> v0.9.4 是兼容性维护版本，保持 20 个活动指令及其默认值、HTTP 表示、指标、诊断、原因码与 FFI ABI v3 不变。
+> 当前版本线：v0.9.5 已于 2026-12-15 正式发布，是最新公开稳定版本。
+> v0.9.5 是兼容性维护版本，保持 20 个活动指令及其默认值、HTTP 表示、指标、诊断、原因码与 FFI ABI v3 不变。
 > v0.9.2 仍是 v1.0 前最后一次计划内的破坏性版本。安装包可通过 release 标签下载。
 
-> 正式发布要求兼容矩阵中每个标为 `verified` 的目标都有绑定到获批发布提交及其 workflow run 的 CI 构建、加载和请求证据。请查看各目标状态，并参阅 [0.9.4 发布说明](docs/releases/0.9.4-release-notes.md)。
+> 正式发布要求兼容矩阵中每个标为 `verified` 的目标都有绑定到获批发布提交及其 workflow run 的 CI 构建、加载和请求证据。请查看各目标状态，并参阅 [0.9.5 发布说明](docs/releases/0.9.5-release-notes.md)。
 
-v0.9.4 还将错误处理、配置合并、大响应、流式失败与缓存等端到端测试，以及模块性能阈值判定迁移到 Rust。现有测试和性能门禁命令仍可使用。
+v0.9.5 为修补后的 NGINX 稳定版 1.30.9 与主线版 1.31.11 准备模块制品。v0.9.4 引入的验证工具保持不变。
 
 NGINX Markdown for Agents 为现有 HTML 页面增加适合机器消费的 Markdown
 表示。发送 `Accept: text/markdown` 的客户端会收到 Markdown。浏览器和其他
@@ -207,10 +207,18 @@ curl -sS -D - -o /dev/null \
 
 | NGINX | Channel | OS | libc | Arch | Artifact | Tier | State | Blocking |
 |-------|---------|-----|------|------|----------|------|-------|----------|
+| 1.31.11 | mainline | linux | glibc | arm64 | dynamic-module | supported | pending | Yes |
+| 1.31.11 | mainline | linux | musl | arm64 | dynamic-module | supported | pending | Yes |
+| 1.31.11 | mainline | linux | glibc | amd64 | dynamic-module | supported | pending | Yes |
+| 1.31.11 | mainline | linux | musl | amd64 | dynamic-module | supported | pending | Yes |
 | 1.31.9 | mainline | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
 | 1.31.9 | mainline | linux | musl | amd64 | dynamic-module | supported | verified | Yes |
+| 1.30.9 | stable | linux | glibc | arm64 | dynamic-module | supported | pending | Yes |
+| 1.30.9 | stable | linux | musl | arm64 | dynamic-module | supported | pending | Yes |
+| 1.30.9 | stable | linux | glibc | amd64 | dynamic-module | supported | pending | Yes |
+| 1.30.9 | stable | linux | musl | amd64 | dynamic-module | supported | pending | Yes |
 | 1.30.7 | stable | linux | glibc | arm64 | dynamic-module | supported | verified | Yes |
 | 1.30.7 | stable | linux | musl | arm64 | dynamic-module | supported | verified | Yes |
 | 1.30.7 | stable | linux | glibc | amd64 | dynamic-module | supported | verified | Yes |
