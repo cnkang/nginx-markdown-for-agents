@@ -76,8 +76,8 @@ when the archive revision differs from the recorded revision. This rule makes
 the maintainer review the new revision before a release can use it.
 
 The v0.9.5 candidate targets nginx.org stable 1.30.9 and mainline 1.31.11.
-Ubuntu published `1.24.0-2ubuntu7.21` for 24.04 and `1.28.3-2ubuntu1.14`
-for 26.04 in [USN-9182-1](https://ubuntu.com/security/notices/USN-9182-1).
+Ubuntu published `1.24.0-2ubuntu7.23` for 24.04 and `1.28.3-2ubuntu1.16`
+for 26.04 in the security pocket on 2026-12-14.
 Ubuntu's [archive integrity policy](https://documentation.ubuntu.com/security/software-integrity/archive-verification/)
 states that APT verifies official archive signatures automatically. The
 matrix records the exact per-architecture source revisions.

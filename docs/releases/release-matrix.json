@@ -2,7 +2,7 @@
   "schema_version": 1,
   "generated_from": {
     "path": "tools/release-matrix.json",
-    "sha256": "sha256:d50a79e9cce4d7a708977bd29aea8af6340e2229716cd7095c3b61abf54da378"
+    "sha256": "sha256:1617126705a3133ec72b7ecaa4afbf4f1cf307105ace9a94963a1f8d6d352c16"
   },
   "entries": [
     {
@@ -30,13 +30,13 @@
       "artifact_type": "deb-package",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "verified",
+      "verification_state": "pending",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-14",
       "source": "ubuntu-default-repo",
       "provenance": {
         "kind": "ubuntu-default-repo",
-        "reference": "https://launchpad.net/ubuntu/+source/nginx/1.24.0-2ubuntu7.21"
+        "reference": "https://launchpad.net/ubuntu/+source/nginx/1.24.0-2ubuntu7.23"
       }
     },
     {
@@ -115,13 +115,13 @@
       "artifact_type": "deb-package",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "verified",
+      "verification_state": "pending",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-14",
       "source": "ubuntu-default-repo",
       "provenance": {
         "kind": "ubuntu-default-repo",
-        "reference": "https://launchpad.net/ubuntu/+source/nginx/1.24.0-2ubuntu7.21"
+        "reference": "https://launchpad.net/ubuntu/+source/nginx/1.24.0-2ubuntu7.23"
       }
     },
     {
@@ -446,13 +446,13 @@
       "artifact_type": "deb-package",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "verified",
+      "verification_state": "pending",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-14",
       "source": "ubuntu-default-repo",
       "provenance": {
         "kind": "ubuntu-default-repo",
-        "reference": "https://launchpad.net/ubuntu/+source/nginx/1.28.3-2ubuntu1.14"
+        "reference": "https://launchpad.net/ubuntu/+source/nginx/1.28.3-2ubuntu1.16"
       }
     },
     {
@@ -549,13 +549,13 @@
       "artifact_type": "deb-package",
       "feature_manifest_digest": "sha256:8ca2fc0d135a6ff7c33cf20f029facaa556fd28b3c6c4dfb1e6dd39d0e042e2d",
       "abi_version": 3,
-      "verification_state": "verified",
+      "verification_state": "pending",
       "support_stage": "primary",
-      "date": "2026-11-20",
+      "date": "2026-12-14",
       "source": "ubuntu-default-repo",
       "provenance": {
         "kind": "ubuntu-default-repo",
-        "reference": "https://launchpad.net/ubuntu/+source/nginx/1.28.3-2ubuntu1.14"
+        "reference": "https://launchpad.net/ubuntu/+source/nginx/1.28.3-2ubuntu1.16"
       }
     },
     {

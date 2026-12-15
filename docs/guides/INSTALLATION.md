@@ -745,14 +745,14 @@ If your NGINX version is >= 1.24.0 but not listed in the matrix below, use the [
 
 | NGINX | Channel | OS | libc | Arch | Tier | State |
 |-------|---------|-----|------|------|------|-------|
-| 1.28.3 | stable | ubuntu-26.04 | glibc | arm64 | supported | verified |
-| 1.28.3 | stable | ubuntu-26.04 | glibc | amd64 | supported | verified |
+| 1.28.3 | stable | ubuntu-26.04 | glibc | arm64 | supported | pending |
+| 1.28.3 | stable | ubuntu-26.04 | glibc | amd64 | supported | pending |
 | 1.28.3 | stable | debian12 | glibc | arm64 | supported | verified |
 | 1.28.3 | stable | debian12 | glibc | amd64 | supported | verified |
 | 1.26.3 | stable | debian12 | glibc | arm64 | supported | verified |
 | 1.26.3 | stable | debian12 | glibc | amd64 | supported | verified |
-| 1.24.0 | stable | ubuntu-24.04 | glibc | arm64 | supported | verified |
-| 1.24.0 | stable | ubuntu-24.04 | glibc | amd64 | supported | verified |
+| 1.24.0 | stable | ubuntu-24.04 | glibc | arm64 | supported | pending |
+| 1.24.0 | stable | ubuntu-24.04 | glibc | amd64 | supported | pending |
 | 1.24.0 | stable | debian12 | glibc | arm64 | supported | verified |
 | 1.24.0 | stable | debian12 | glibc | amd64 | supported | verified |
 

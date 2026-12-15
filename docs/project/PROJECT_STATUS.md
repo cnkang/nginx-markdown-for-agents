@@ -44,9 +44,8 @@ See the
 
 **Status:** Stable release. The release date is 2026-12-15. v0.9.4 preceded
 it on 2026-11-22. The 0.9.5 release provides matching module artifacts
-for nginx.org 1.30.9 and 1.31.11 and the Ubuntu revisions in
-[USN-9182-1](https://ubuntu.com/security/notices/USN-9182-1): Ubuntu 24.04
-`1.24.0-2ubuntu7.21` and Ubuntu 26.04 `1.28.3-2ubuntu1.14`. Compatibility
+for nginx.org 1.30.9 and 1.31.11 and the Ubuntu security archive revisions: Ubuntu 24.04 `1.24.0-2ubuntu7.23` and
+Ubuntu 26.04 `1.28.3-2ubuntu1.16`. Compatibility
 verification is bound to the release commit and workflow run, including
 build, load, and Markdown request checks. Use the v0.9.5 tag, package assets,
 and checksums from the
