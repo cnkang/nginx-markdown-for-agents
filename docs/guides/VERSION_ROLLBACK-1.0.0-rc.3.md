@@ -28,8 +28,10 @@ The 1.0.0-rc.3 artifacts will become available after publication.
    ```
 
    On musl-based Linux, skip the package commands. Use an ABI-compatible
-   NGINX binary. Restore `ngx_http_markdown_filter_module.so` from the saved
-   dynamic-module tarball to the path in the previous `load_module` directive.
+   NGINX binary. Stop NGINX and make sure the master and workers have exited
+   before you replace the module file, even if the ABI has not changed.
+   Restore `ngx_http_markdown_filter_module.so` from the saved dynamic-module
+   tarball to the path in the previous `load_module` directive.
 
    For all formats, restore the saved configuration and module enablement.
 3. Run `nginx -t` and restart NGINX. Check that the master process maps the
