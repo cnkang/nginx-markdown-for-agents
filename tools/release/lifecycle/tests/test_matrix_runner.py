@@ -68,6 +68,71 @@ def test_repository_catalogue_is_valid():
     assert len(data["required_target_ids"]) == 10
 
 
+@pytest.mark.parametrize("baseline_release", ["0.9.4", "1.0.0-rc.1", "1.0.0-rc.2"])
+def test_ubuntu_artifact_plan_uses_release_specific_revisions(tmp_path, baseline_release):
+    catalogue = matrix.load_catalogue(Path(matrix.DEFAULT_CATALOGUE))
+    baseline_dir, candidate_dir = tmp_path / "baseline", tmp_path / "candidate"
+    for directory in (baseline_dir, candidate_dir):
+        directory.mkdir()
+        for sums_key in ("sums_filename", "signature_filename"):
+            (directory / catalogue["release_artifacts"][sums_key]).touch()
+
+    revisions = {
+        "24.04": ("1.24.0-2ubuntu7.21", "1.24.0-2ubuntu7.23"),
+        "26.04": ("1.28.3-2ubuntu1.14", "1.28.3-2ubuntu1.16"),
+    }
+    expected = {}
+    for suite, (baseline_revision, candidate_revision) in revisions.items():
+        for arch in ("amd64", "arm64"):
+            template = (
+                "nginx-module-markdown-for-agents-ubuntu_{release}"
+                f"_ubuntu-{suite}_nginx-{{revision}}_{arch}.deb"
+            )
+            baseline = baseline_dir / template.format(
+                release=baseline_release, revision=baseline_revision
+            )
+            candidate = candidate_dir / template.format(
+                release="1.0.0-rc.3", revision=candidate_revision
+            )
+            baseline.touch()
+            candidate.touch()
+            # Decoy with a candidate revision must not be selected for the baseline.
+            (baseline_dir / template.format(
+                release=baseline_release, revision=candidate_revision
+            )).touch()
+            expected[suite, arch] = (baseline, candidate)
+
+    plans = matrix.build_plans(
+        catalogue, baseline_dir, candidate_dir, baseline_release, "1.0.0-rc.3", "arm64"
+    )
+    ubuntu_plans = [plan for plan in plans if plan.target["family"] == "ubuntu-native-deb"]
+    assert len(ubuntu_plans) == len(expected)
+    for plan in ubuntu_plans:
+        nginx = plan.target["nginx"]
+        assert not plan.errors
+        assert (plan.baseline_artifact, plan.candidate_artifact) == expected[
+            nginx["suite"], plan.target["arch"]
+        ]
+        assert nginx["package_selector"] == f"nginx={revisions[nginx['suite']][1]}"
+
+
+def test_unknown_ubuntu_baseline_fails_closed():
+    catalogue = matrix.load_catalogue(Path(matrix.DEFAULT_CATALOGUE))
+    ubuntu = next(t for t in catalogue["targets"] if t["family"] == "ubuntu-native-deb")
+
+    with pytest.raises(matrix.ArtifactError, match="baseline.*no Ubuntu package revision"):
+        matrix._expand_artifact_glob(ubuntu, "0.0.0", baseline=True)
+
+
+def test_ubuntu_baseline_revision_cannot_expand_to_glob(tmp_path):
+    catalogue = matrix.load_catalogue(Path(matrix.DEFAULT_CATALOGUE))
+    ubuntu = next(t for t in catalogue["targets"] if t["family"] == "ubuntu-native-deb")
+    ubuntu["nginx"]["baseline_package_revisions"]["0.9.4"] = "1.*"
+
+    with pytest.raises(matrix.CatalogueError, match="invalid Ubuntu baseline package revision"):
+        matrix.load_catalogue(write_catalogue(tmp_path, catalogue))
+
+
 def test_missing_required_target_fails_closed(tmp_path):
     document = catalogue_document(required_target_ids=["alpha", "beta"])
 

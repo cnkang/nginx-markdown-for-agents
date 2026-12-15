@@ -354,6 +354,11 @@
         "origin": "ubuntu-archive",
         "source_kind": "distro-package",
         "version": "1.24.0-2ubuntu7.23",
+        "baseline_package_revisions": {
+          "0.9.4": "1.24.0-2ubuntu7.21",
+          "1.0.0-rc.1": "1.24.0-2ubuntu7.21",
+          "1.0.0-rc.2": "1.24.0-2ubuntu7.21"
+        },
         "upstream_version": "1.24.0",
         "suite": "24.04",
         "abi": "nginx-abi-1.24.0-1",
@@ -436,6 +441,11 @@
         "origin": "ubuntu-archive",
         "source_kind": "distro-package",
         "version": "1.24.0-2ubuntu7.23",
+        "baseline_package_revisions": {
+          "0.9.4": "1.24.0-2ubuntu7.21",
+          "1.0.0-rc.1": "1.24.0-2ubuntu7.21",
+          "1.0.0-rc.2": "1.24.0-2ubuntu7.21"
+        },
         "upstream_version": "1.24.0",
         "suite": "24.04",
         "abi": "nginx-abi-1.24.0-1",
@@ -518,6 +528,11 @@
         "origin": "ubuntu-archive",
         "source_kind": "distro-package",
         "version": "1.28.3-2ubuntu1.16",
+        "baseline_package_revisions": {
+          "0.9.4": "1.28.3-2ubuntu1.14",
+          "1.0.0-rc.1": "1.28.3-2ubuntu1.14",
+          "1.0.0-rc.2": "1.28.3-2ubuntu1.14"
+        },
         "upstream_version": "1.28.3",
         "suite": "26.04",
         "abi": "nginx-abi-1.28.3-1",
@@ -764,6 +779,11 @@
         "origin": "ubuntu-archive",
         "source_kind": "distro-package",
         "version": "1.28.3-2ubuntu1.16",
+        "baseline_package_revisions": {
+          "0.9.4": "1.28.3-2ubuntu1.14",
+          "1.0.0-rc.1": "1.28.3-2ubuntu1.14",
+          "1.0.0-rc.2": "1.28.3-2ubuntu1.14"
+        },
         "upstream_version": "1.28.3",
         "suite": "26.04",
         "abi": "nginx-abi-1.28.3-1",
