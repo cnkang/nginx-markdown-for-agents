@@ -506,3 +506,37 @@ def test_execution_class_follows_the_host(target_arch, reference_arch, expected)
 def test_unknown_execution_arch_is_rejected():
     with pytest.raises(matrix.CatalogueError, match="unsupported target architecture"):
         matrix.classify_execution("s390x", "arm64")
+
+
+def test_docker_is_an_approved_lifecycle_executable(monkeypatch, tmp_path):
+    """The lifecycle runner resolves Docker through the shared allowlist."""
+    from tools.lib import executable_validation
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    docker = bin_dir / "docker"
+    docker.write_text("#!/bin/sh\n", encoding="utf-8")
+    docker.chmod(0o755)
+    monkeypatch.setattr(
+        executable_validation, "_APPROVED_EXECUTABLE_DIRS", (bin_dir,)
+    )
+    monkeypatch.setattr(
+        executable_validation.shutil, "which", lambda _name: str(docker)
+    )
+
+    assert executable_validation.resolve_approved_executable("docker") == str(docker)
+    assert matrix.resolve_docker() == str(docker)
+
+
+def test_docker_path_shadowing_is_rejected(monkeypatch, tmp_path):
+    """A writable PATH entry cannot supply the lifecycle runner's Docker."""
+    from tools.lib import executable_validation
+
+    fake_docker = tmp_path / "docker"
+    fake_docker.write_text("#!/bin/sh\n", encoding="utf-8")
+    fake_docker.chmod(0o755)
+    monkeypatch.setattr(
+        executable_validation.shutil, "which", lambda _name: str(fake_docker)
+    )
+
+    assert executable_validation.resolve_approved_executable("docker") is None
