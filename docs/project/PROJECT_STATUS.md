@@ -12,7 +12,7 @@ track that harness rather than private local steering files.
 
 ## Current Assessment
 
-As of **2026-12-14**, v1.0.0-rc.2 is the current release candidate and v0.9.4
+As of **2026-12-15**, v1.0.0-rc.2 is the current release candidate and v0.9.4
 remains the current stable release. The project includes
 bounded full-buffer conversion by default (`markdown_streaming off`) with
 explicit streaming opt-in. It provides Rust-first architecture modules for
@@ -74,11 +74,14 @@ Week 5 prepared two candidates that are **not published**:
 - **v0.9.5** on `release/v0.9.5`: compatibility-only rebuild from `v0.9.4`
   for NGINX 1.30.9 and 1.31.11, with the eight new matrix identities and the
   Ubuntu security-pocket revisions `1.24.0-2ubuntu7.23` and
-  `1.28.3-2ubuntu1.16`. See the
+  `1.28.3-2ubuntu1.16`. Final qualification run `49520167850` is in progress
+  at `7ce5e7aa`. See the
   [v0.9.5 plan](v0.9.5-compatibility-release-plan.md).
 - **v1.0.0-rc.3** on `release/v1.0.0-rc.3`: refreshed candidate for the same
   NGINX and Ubuntu targets with candidate observation, performance, and
-  lifecycle tooling. Exact-SHA qualification is in progress.
+  lifecycle tooling. Candidate-mode qualification run `49516441555` is in
+  progress at `8ae8d6d6`. Run `49452440726` failed on a dispatch input
+  mismatch, not on candidate content.
 
 The [GA readiness record](../development/1.0.0-ga-readiness.md) and the
 [RC.2 evidence](../evidence/1.0.0-rc.2/README.md) hold the details. v0.9.4

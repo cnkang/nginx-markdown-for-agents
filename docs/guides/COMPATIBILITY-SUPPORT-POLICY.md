@@ -221,11 +221,12 @@ Operator action per origin, as observed on 2026-12-14:
   mainline repository index stopped at `1.31.9-1~*`, so an `apt upgrade` on the
   mainline repository does not reach 1.31.11. Match the module to the binary
   that the repository actually installs.
-- **Ubuntu native:** the archive revisions `1.24.0-2ubuntu7.21` (24.04) and
-  `1.28.3-2ubuntu1.14` (26.04) predate the fixes. Fixed revisions existed only
-  in `ubuntu-security-proposed`, and the 26.04 proposal did not include
-  CVE-2026-141135. Do not call either LTS patched until its security notice
-  publishes the fixed revision.
+- **Ubuntu native:** Ubuntu published `1.24.0-2ubuntu7.23` (24.04) and
+  `1.28.3-2ubuntu1.16` (26.04) under USN-9796-1 on 2026-12-14. The notice
+  lists fixes for CVE-2026-137663, CVE-2026-141128, CVE-2026-141132,
+  CVE-2026-141133, and CVE-2026-141138. CVE-2026-141135 does not affect the
+  24.04 revision and remains open on 26.04. The earlier revisions
+  `1.24.0-2ubuntu7.21` and `1.28.3-2ubuntu1.14` predate these fixes.
 - **Debian native:** the bookworm and trixie revisions in the security archive
   are the CVE-2026-132779 revision, not this batch. The `+deb*u*` suffix encodes
   a patch level, not a date.

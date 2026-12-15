@@ -13,9 +13,11 @@ bash docs/examples/agent-demo/run.sh
 Requirements: Docker, curl, gpg, python3, and `sha256sum` or `shasum`. The
 script selects `linux/amd64` or `linux/arm64` from `uname -m`, pulls the
 official `nginx:1.26.3` image, and removes its container and temporary files on
-exit. Override `DEMO_PORT` (default `18080`) or `TAG` when needed. The `IMAGE`
-override must stay on NGINX 1.26.3 with a glibc build, because the script
-downloads the fixed `1.26.3-glibc` module tarball.
+exit. Override `DEMO_PORT` (default `18080`) or `TAG` when needed. The default
+`TAG` is the published release that this demo verified. Set `TAG` to another
+published release tag to exercise its artifacts. The `IMAGE` override must
+stay on NGINX 1.26.3 with a glibc build, because the script downloads the
+fixed `1.26.3-glibc` module tarball.
 
 ## What it proves
 
@@ -47,6 +49,14 @@ token estimate (bytes/4 heuristic): HTML 1306, Markdown 626
 token reduction: 52.1%
 PASS: same URL served HTML and Markdown from v1.0.0-rc.2
 ```
+
+## Disable or uninstall
+
+- **Disable conversion:** remove `markdown_filter on;` from the `location` and
+  reload NGINX. Clients then receive the original HTML again.
+- **Uninstall:** remove the `load_module` line from `nginx.conf`, run
+  `nginx -t`, and restart NGINX. Then remove the module package or delete the
+  module file. The demo removes its container and temporary files on exit.
 
 ## Limits
 

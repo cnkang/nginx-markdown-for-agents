@@ -23,8 +23,9 @@ compatibility or release scope.
   [1.0.0-lts-decision-package.md](1.0.0-lts-decision-package.md).
 - Week 5 prepared a v0.9.5 compatibility branch (`release/v0.9.5`) and an
   RC.3 candidate branch (`release/v1.0.0-rc.3`). The project has not published
-  either candidate. Both await maintainer approval and exact-SHA
-  qualification. `SECURITY.md` stays on the 0.9.x line until GA.
+  either candidate. Qualification runs are in progress for both. Publication
+  awaits exact-SHA qualification and maintainer approval. `SECURITY.md` stays
+  on the 0.9.x line until GA.
 - The intended v1.0 contract freeze begins following the v0.9.2 release.
 - v0.9.3 is a controlled compatibility maintenance exception. It is not a
   second breaking release. It does not reopen the v0.9.2 contract. Its scope is
