@@ -578,6 +578,54 @@ jobs:
       - name: Check public-surface drift
         run: make public-surface-drift-check
 
+  compatibility-contract-gates:
+    name: Cross-Release Compatibility Gates
+    needs: changes
+    # Blocking and unconditional.  The gate compares the candidate against
+    # frozen manifests of published release tags, which the current-surface
+    # drift gate cannot do: one change can edit the implementation and its
+    # inventory together.  The job is lightweight (anchors + contract fixtures).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository (full history and tags)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The gate re-extracts every frozen anchor from its release tag.  A
+          # shallow checkout without tags must fail the gate, not silently
+          # skip the proof, so the job fetches the full history and the tags.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.6'
+
+      - name: Install Python test dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Verify every frozen anchor against its release tag
+        run: PYTHONPATH=. python3 -m tools.compatibility verify-anchors --repo-root .
+
+      - name: Run the blocking cross-release compatibility gate
+        run: make compatibility-contract-check
+
+      - name: Run the compatibility gate negative fixtures
+        run: make compatibility-contract-tests
+
+      - name: Upload the compatibility report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compatibility-contract-report
+          path: build/reports/compatibility-contract.json
+          if-no-files-found: warn
+          retention-days: 14
+
   release-092-contract-gates:
     name: 0.9.2 Contract Gates
     needs: changes

@@ -623,6 +623,37 @@ public-surface-drift-check:
 	python3 tools/harness/detect_public_surface_drift.py
 	python3 tools/release/gates/compute_abi_fingerprints.py
 
+# compatibility-contract-check: blocking cross-release contract gate.
+#
+# public-surface-drift-check proves the implementation agrees with the CURRENT
+# inventory, which one change can satisfy by editing both.  This gate compares
+# the candidate against a frozen manifest of a published release tag, so a
+# coordinated edit of source and inventory cannot hide a breaking change.  It
+# fails closed on a missing anchor, a digest mismatch, an unreachable tag, or a
+# schema it cannot parse.  Classification: BLOCKING.
+COMPAT_CONTRACT_INDEX ?= tools/compatibility/contracts/INDEX.json
+COMPAT_CONTRACT_REPORT ?= build/reports/compatibility-contract.json
+
+compatibility-contract-check:
+	@echo "=== Cross-Release Compatibility Contract Check ==="
+	@mkdir -p "$(dir $(COMPAT_CONTRACT_REPORT))"
+	PYTHONPATH=. python3 -m tools.compatibility check \
+		--index "$(COMPAT_CONTRACT_INDEX)" \
+		--repo-root . \
+		--json-report "$(COMPAT_CONTRACT_REPORT)"
+	@echo "  report: $(COMPAT_CONTRACT_REPORT)"
+	@echo "  Cross-Release Compatibility Contract Check: PASSED"
+
+# compatibility-contract-tests: extraction, comparison, and negative fixtures.
+# The negative suite mutates one contract input at a time in an isolated
+# worktree; a case that stops failing means the gate lost its teeth.
+compatibility-contract-tests:
+	@echo "=== Cross-Release Compatibility Contract Tests ==="
+	# Serial on purpose: every negative fixture owns a git worktree, and
+	# parallel workers make git's administrative entries race.
+	PYTHONPATH=. python3 -m pytest tools/compatibility/tests/ -q --tb=short
+	@echo "  Cross-Release Compatibility Contract Tests: PASSED"
+
 schema-drift-check:
 	python3 tools/release/gates/generate_schema_artifacts.py --check --version "$(SCHEMA_RELEASE_VERSION)"
 	python3 tools/release/gates/validate_schema_drift.py --version "$(SCHEMA_RELEASE_VERSION)"

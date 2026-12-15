@@ -17,6 +17,7 @@
     "FFI Header Generation Smoke",
     "NGINX C Clang Smoke",
     "Harness Tooling Gates",
-    "Detect Changed Areas"
+    "Detect Changed Areas",
+    "Cross-Release Compatibility Gates"
   ]
 }
