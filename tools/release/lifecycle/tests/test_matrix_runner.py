@@ -585,3 +585,12 @@ def test_deb_cleanup_checks_installed_status_not_residual_config(driver):
     )
     assert "dpkg-query -W -f='${db:Status-Status}'" in text
     assert 'if installed_package_version "${PACKAGE_NAME}"' not in text
+
+
+def test_rpm_payload_lookup_accepts_both_archive_name_styles():
+    """RPM payloads store module paths with or without a leading ./ prefix."""
+    text = (
+        Path(matrix.__file__).resolve().parent / "lib" / "rpm_helpers.sh"
+    ).read_text(encoding="utf-8")
+    assert 'local pattern="*${member##*/}"' in text
+    assert '--to-stdout "${package_member}"' not in text
