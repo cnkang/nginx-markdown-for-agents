@@ -18,6 +18,13 @@ This project is currently maintained on the `0.9.x` line.
 
 Security fixes are normally released on the latest supported line only.
 
+The `0.9.x` line ships BLAKE3 1.8.7. On x86_64, the 1.8.7 AVX2 and AVX-512
+assembly can read a few bytes past the end of the final input block. The
+default `markdown_cache_validation ims_only` mode and the `off` mode never
+hash the converted Markdown body. The non-default `full` mode reaches that
+code. No CVE, data exposure, or reproduced crash is known. The 1.0 line
+ships BLAKE3 1.8.9 with the upstream fix.
+
 ## Reporting a Vulnerability
 
 Do **not** open a public GitHub issue for a suspected security vulnerability.
