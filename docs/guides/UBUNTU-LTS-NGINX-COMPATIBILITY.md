@@ -56,7 +56,10 @@ change affected external modules.
    Ubuntu builds include `--with-compat`. That option is necessary for a
    third-party module to load.
 
-4. Compare the revision with the support matrix:
+4. Check the [release assets](https://github.com/cnkang/nginx-markdown-for-agents/releases)
+   for the full revision, Ubuntu suite and architecture. The signed install
+   block checks this match automatically. If you have a repository checkout,
+   you can also inspect the support matrix from its root:
 
    ```bash
    python3 - <<'PY'

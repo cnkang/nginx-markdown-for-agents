@@ -849,6 +849,20 @@ validate_privileged_destination() {
   return 0
 }
 
+# Ubuntu rust-coreutils links /usr/bin/<name> to a matching applet outside
+# PATH. Allow only that target. The caller checks ownership and permissions
+# on both paths and invokes the original command name.
+is_trusted_command_target() {
+  local candidate="$1"
+  local resolved="$2"
+  local name="${candidate##*/}"
+  if [[ "$candidate" == "/usr/bin/$name" || "$candidate" == "/bin/$name" ]] \
+    && [[ "$resolved" == "/usr/lib/cargo/bin/coreutils/$name" ]]; then
+    return 0
+  fi
+  is_trusted_command_path "$resolved"
+}
+
 # resolve_trusted_executable resolves a command name using only the fixed
 # system PATH. It validates both the literal path and its canonical target but
 # returns the literal path for invocation so multi-call binaries retain their
@@ -878,7 +892,7 @@ resolve_trusted_executable() {
   fi
   [[ -f "$resolved" ]] && [[ -x "$resolved" ]] || return 1
   is_trusted_command_path "$candidate" || return 1
-  is_trusted_command_path "$resolved" || return 1
+  is_trusted_command_target "$candidate" "$resolved" || return 1
 
   if [[ "$EUID" -eq 0 ]]; then
     is_secure_trusted_path "$candidate" || return 1
@@ -1034,6 +1048,21 @@ resolve_nginx_binary() {
   fi
 
   NGINX_BIN="$resolved"
+  return 0
+}
+
+# Ubuntu archive builds can share a version with nginx.org but differ in ABI.
+# A digest-pinned operator override supplies its own build instead of ours.
+check_release_nginx_build() {
+  local version_line=""
+  [[ -z "$DOWNLOAD_URL_OVERRIDE" ]] || return 0
+  while IFS= read -r version_line; do
+    [[ "$version_line" == "nginx version: nginx/"*" (Ubuntu)" ]] || continue
+    die_with_error "$CATEGORY_CONFIG" \
+      "Ubuntu archive NGINX requires the matching Ubuntu-native module." \
+      "Check the full revision with dpkg-query -W nginx. Use SOURCE=ubuntu for the signed DEB." \
+      "https://github.com/${REPO}/blob/main/docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start"
+  done <<< "$1"
   return 0
 }
 
@@ -1927,6 +1956,7 @@ if [[ -z "$NGINX_VERSION" ]]; then
     "Ensure the nginx binary is the expected version."
 fi
 _json_nginx_version="$NGINX_VERSION"
+check_release_nginx_build "$NGINX_V_OUTPUT"
 echo "[+] Detected NGINX version: $NGINX_VERSION"
 
 NGINX_PREFIX_RAW="$(extract_configure_arg "prefix" "$NGINX_V_OUTPUT")"

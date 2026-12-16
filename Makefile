@@ -463,6 +463,7 @@ test-installer:
 	bash tools/tests/test_install_tag_identity.sh
 	bash tools/tests/test_install_metadata_transport.sh
 	bash tools/tests/test_install_error_format.sh
+	bash tools/tests/test_install_ubuntu.sh
 
 
 test-all:

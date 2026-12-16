@@ -53,10 +53,11 @@ This guide covers every supported installation method. Methods range from a sing
 
 On Linux, choose one installation method for your existing NGINX server.
 
-- For a package-managed installation, follow the [Linux quick start](PACKAGE_INSTALLATION.md#linux-quick-start).
-  It covers nginx.org DEB and RPM packages and Ubuntu archive builds.
-  Load the module and enable conversion on an existing HTML page.
-- For automatic configuration on a supported official NGINX build, run the
+- If `nginx -v` ends in `(Ubuntu)`, run `SOURCE=ubuntu` and follow the
+  [signed DEB procedure](PACKAGE_INSTALLATION.md#download-and-install).
+  The Ubuntu package enables the loader. Add `markdown_filter on;` to your HTML location.
+- For nginx.org DEB or RPM packages, follow the [Linux quick start](PACKAGE_INSTALLATION.md#linux-quick-start).
+- For automatic configuration on a supported nginx.org build, run the
   [signed installer](#4-primary-install-script). It can restart NGINX.
 
 After setup, replace the URLs below with a page that returns HTML.
@@ -128,7 +129,9 @@ Each installation method falls into a tier that sets expectations for friction a
 
 **Tier: Primary**
 
-The install script (`tools/install.sh`) is the recommended installation method for users running official NGINX builds.
+Use `tools/install.sh` for supported nginx.org builds. For Ubuntu archive
+NGINX, use [the Ubuntu-native DEB](PACKAGE_INSTALLATION.md#deb-artifacts-ubuntu-debian)
+even if the upstream NGINX version matches.
 
 ### Usage
 
@@ -140,7 +143,13 @@ repository copy and checks the signature against the pinned fingerprint.
 
 ```bash
 (
+# Step 1: Download the signed installer only for a supported build.
 set -euo pipefail
+NGINX_BUILD="$(nginx -v 2>&1)"
+if [[ "$NGINX_BUILD" == *" (Ubuntu)" ]]; then
+    echo 'Use SOURCE=ubuntu in the Linux package quick start for Ubuntu archive NGINX.' >&2
+    exit 1
+fi
 RELEASE_TAG=v0.9.5
 RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"
 INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"
@@ -1501,7 +1510,8 @@ The upstream server sends a compressed response (gzip, brotli, or deflate). The 
 
 ### Bare-Metal Linux (glibc)
 
-This is the standard path. The install script runs with `sudo` and auto-detects the glibc environment. Use the authenticated release-bound sequence in [signed installer](#4-primary-install-script). Do not execute a mutable branch copy.
+For Ubuntu archive NGINX, use the [Ubuntu-native package](PACKAGE_INSTALLATION.md#deb-artifacts-ubuntu-debian).
+For nginx.org builds, the install script runs with `sudo` and auto-detects the glibc environment. Use the authenticated release-bound sequence in [signed installer](#4-primary-install-script). Do not execute a mutable branch copy.
 
 ```bash
 # After completing the authenticated release-bound download and verification:

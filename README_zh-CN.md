@@ -50,7 +50,10 @@ token 使用量，也让页面结构更容易理解。同一个 URL 仍然可以
 | Ubuntu 24.04 / 26.04 官方仓库包 | `SOURCE=ubuntu` |
 | RHEL 系列的 nginx.org 包 | `SOURCE=rpm` |
 
-即使 `nginx -v` 输出相同，Ubuntu 原生包与 nginx.org 包也不能混用。
+如果 `nginx -v` 以 `(Ubuntu)` 结尾，请在 Bash 中运行 `SOURCE=ubuntu`，
+然后在同一终端执行[原生 DEB 安装命令](docs/guides/PACKAGE_INSTALLATION.md#download-and-install)。
+跳过通用安装器。Ubuntu 原生包会自动加载模块，无需再添加 `load_module`。
+即使 NGINX 版本号相同，Ubuntu 原生包与 nginx.org 包也不能混用。
 其他环境请参阅[安装指南](docs/guides/INSTALLATION.md#2-shortest-success-path)。
 
 macOS 用户可以使用项目 Homebrew tap 安装基于 release tag 的软件包：
