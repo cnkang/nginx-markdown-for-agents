@@ -95,36 +95,21 @@ builds. The two packages conflict because they own the same module file.
    Stop if the signed manifest lacks that exact package.
 4. Return here before editing the configuration or reloading NGINX.
 
-5. Verify the loader before enabling the filter. If a newer package preserved
-   an existing loader, keep that single loader and skip link creation.
-   For a fresh installation, check the package link. The package preserves
-   existing entries, including dangling links. This block creates a missing
-   link or replaces a dangling one only when the packaged snippet exists.
+5. Run `sudo nginx -T` locally. Stop if the command fails.
+   Inspect the active configuration for a single `load_module` directive
+   whose argument names `ngx_http_markdown_filter_module.so`. Follow arguments
+   across lines and ignore comments. The dump can contain secrets. Keep it private.
 
-   ```bash
-   (
-   set -euo pipefail
-   snippet=/usr/share/nginx/modules-available/mod-markdown.conf
-   link=/etc/nginx/modules-enabled/50-mod-markdown.conf
-   [[ -f "$snippet" ]] || { echo "Missing package snippet: $snippet" >&2; exit 1; }
-   if [[ -L "$link" && ! -e "$link" ]]; then
-       sudo ln -sfT "$snippet" "$link"
-   elif [[ ! -e "$link" ]]; then
-       sudo ln -sT "$snippet" "$link"
-   fi
-   [[ -L "$link" && "$(readlink -e "$link")" == "$snippet" ]] || {
-       echo "Check the existing loader: $link" >&2
-       exit 1
-   }
-   echo loader-ready
-   )
-   ```
-
-   Continue only after `loader-ready`. If the snippet is missing, repair the
-   package first. Inspect any unexpected file or target before changing it.
+   - If an operator file already loads the module, keep it. Skip package link creation.
+   - If the package loads the module, `readlink -e /etc/nginx/modules-enabled/50-mod-markdown.conf`
+     should report `/usr/share/nginx/modules-available/mod-markdown.conf`.
+   - If neither loads it, check the snippet and the main-context include first.
+     Stop for a dangling link or unexpected target. Only create the
+     [package link](PACKAGE_INSTALLATION.md#enable-module) when no loader exists.
+     Repeat this check before enabling the filter.
 
 6. Restore any filter directives that you disabled for migration.
-   Keep the old loader disabled. NGINX must load the module exactly once.
+   Keep exactly one loader active.
 
 7. Confirm that NGINX accepts the configuration:
 
@@ -386,29 +371,46 @@ A matching ABI is necessary, but it does not prove module loadability.
 Use the previous module only with its verified package revision and configuration.
 For another revision, rebuild or verify the module before restoring service.
 
-1. Simulate installation of the saved package:
+1. Set `previous` to the absolute path of the verified DEB. Review the simulation
+   with `apt-get -s install --allow-downgrades "$previous"`. Stop for unexpected removals.
+
+2. **Before running APT**, [check the active loader](#3-install-the-ubuntu-native-package).
+   Older packages such as v0.9.5 create `50-mod-markdown.conf` even when
+   another file loads the module. APT hooks can restart NGINX during installation.
+
+   Keep the package link as the only loader. If an operator file loads the
+   module, back it up outside all include paths during a maintenance window.
+   Disable only its Markdown load directive and enable the
+   [package link](PACKAGE_INSTALLATION.md#enable-module).
+   Do not reload between edits. Check that the main configuration includes
+   the link and no other Markdown loader. If validation fails, restore the
+   previous loader arrangement and stop before APT.
+
+3. Confirm the package link and test before installing. Test again before restarting.
 
    ```bash
-   apt-get -s install ./<previous-package-file>
-   sudo apt-get install --allow-downgrades ./<previous-package-file>
+   (
+   set -euo pipefail
+   link=/etc/nginx/modules-enabled/50-mod-markdown.conf
+   test "$(readlink -e "$link")" = /usr/share/nginx/modules-available/mod-markdown.conf
+   sudo nginx -T | grep -Fx "# configuration file $link:"
+   sudo apt-get install --allow-downgrades "${previous:?Set the verified DEB path}"
+   sudo nginx -t
+   sudo systemctl restart nginx
+   )
    ```
 
-2. Test and restart (the rollback replaced a loaded module binary):
-
-   ```bash
-   sudo nginx -t && sudo systemctl restart nginx
-   ```
-
-Restore configuration only after restoring compatible packages:
+Restore configuration only after restoring compatible packages.
+Exclude any saved loader that would duplicate the package link.
 
 Review files added after the backup. Remove only identified files from the failed
 upgrade before restoring. Archive extraction does not remove additional files.
 
 ```bash
-sudo tar -C /etc -xpf "$backup_dir/nginx-config.tar"
-sudo nginx -t
-sudo systemctl reload-or-restart nginx
+sudo tar -tf "$backup_dir/nginx-config.tar"
 ```
+
+Restore only the reviewed files. Run `sudo nginx -t` before restarting NGINX.
 
 Keep a copy of the previous package file when you upgrade. The support matrix
 records the exact package revisions that this project verified.

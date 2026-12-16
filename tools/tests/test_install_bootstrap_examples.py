@@ -1,5 +1,7 @@
-"""Regression contract for privileged installer examples, without executing them."""
+"""Regression contract for privileged installer examples, without running installer commands."""
 from pathlib import Path
+import subprocess
+from textwrap import dedent
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,6 +42,30 @@ class InstallerBootstrapExamplesTest(unittest.TestCase):
                 self.assertIn("ngx_http_markdown_filter_module[.]so", recipe[:install])
                 self.assertIn("sha256sum -c -", recipe[:install])
                 self.assertIn("as_root nginx -t", recipe[install:])
+
+    def test_loader_scan_handles_comments_and_multiline_arguments(self):
+        module = "ngx_http_markdown_filter_module.so"
+        cases = [
+            (f"load_module other.so; # {module}", 0),
+            (f"load_module other.so; # load_module {module};", 0),
+            (f"load_module modules/other_{module};", 0),
+            (f"load_module modules/{module};", 1),
+            (f"load_module\n # continued\n 'modules/{module}'\n;", 1),
+            (f'load_module "/path with #/modules/{module}";', 1),
+            (f"load_module other.so; load_module modules/{module};", 1),
+        ]
+        script = (ROOT / "packaging/nfpm/scripts/ubuntu-postinstall.sh").read_text()
+        scanner = dedent(script.split("if ! awk '\n", 1)[1].split("'", 1)[0])
+        for guide in ("INSTALLATION.md", "PACKAGE_INSTALLATION.md"):
+            text = (ROOT / "docs/guides" / guide).read_text()
+            check = text.split("if ! as_root nginx -T | awk '\n", 1)[1].split("'", 1)[0]
+            self.assertEqual(dedent(check), scanner, guide)
+        for config, expected in cases:
+            with self.subTest(config=config):
+                result = subprocess.run(
+                    ["awk", scanner], input=config, text=True, capture_output=True, check=False,
+                )
+                self.assertEqual(result.returncode, expected, result.stderr)
 
 
 if __name__ == "__main__":
