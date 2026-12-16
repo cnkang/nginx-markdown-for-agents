@@ -205,9 +205,31 @@ curl --proto '=https' --tlsv1.2 -fsSL -o "$WORKDIR/$ASSET" "$RELEASE_BASE/$ASSET
 printf '%s\n' "$CHECKSUM_LINE" | (cd "$WORKDIR" && sha256sum -c -)
 if [[ "$ASSET" == *.deb ]]; then
     # The published v0.9.5 DEB creates a loader before APT hooks run.
+    # Read directive arguments across lines. Ignore comments outside quotes.
     if ! as_root nginx -T | awk '
-        /^[[:space:]]*load_module[[:space:]]/ && /ngx_http_markdown_filter_module[.]so/ { found=1 }
-        END { exit found ? 1 : 0 }'; then
+        function token() {
+            if (word == "") return
+            if (pos == 0) loader = (word == "load_module")
+            if (pos == 1 && loader && word ~ /(^|\/)ngx_http_markdown_filter_module[.]so$/) found = 1
+            pos++
+            word = ""
+        }
+        {
+            for (i = 1; i <= length($0); i++) {
+                c = substr($0, i, 1)
+                if (c == "\\") { word = word substr($0, ++i, 1); continue }
+                if (quote) {
+                    if (c == quote) quote = ""
+                    else word = word c
+                } else if (c == "#" && word == "") break
+                else if (c == "\"" || c == "\047") quote = c
+                else if (c ~ /[;{}]/) { token(); pos = 0 }
+                else if (c ~ /[[:space:]]/) token()
+                else word = word c
+            }
+            if (!quote) token()
+        }
+        END { exit (found || quote != "") }'; then
         echo 'Check nginx -t and existing Markdown loaders before installing. See the Ubuntu migration guide.' >&2
         exit 1
     fi

@@ -31,20 +31,39 @@ info() {
 
 # The standalone installer writes 50-ngx-http-markdown-filter-module.conf.
 # Preserve existing loaders, including operator files with a different name.
-existing_loader() {
-    local file line
-    local directive='^[[:space:]]*load_module[[:space:]]+'
-    local module="(^|[/[:space:]\"'])ngx_http_markdown_filter_module[.]so[\"']?[[:space:]]*;"
+can_add_loader() {
+    local file
     for file in /etc/nginx/nginx.conf "${MODULES_ENABLED_DIR}"/*.conf; do
-        [[ -f "$file" && -r "$file" ]] || continue
-        while IFS= read -r line || [[ -n "$line" ]]; do
-            if [[ "$line" =~ $directive && "${line%%#*}" =~ $module ]]; then
-                info "preserving existing Markdown loader in $file"
-                return 0
-            fi
-        done < "$file"
+        [[ -f "$file" ]] || continue
+        if ! awk '
+            function token() {
+                if (word == "") return
+                if (pos == 0) loader = (word == "load_module")
+                if (pos == 1 && loader && word ~ /(^|\/)ngx_http_markdown_filter_module[.]so$/) found = 1
+                pos++
+                word = ""
+            }
+            {
+                for (i = 1; i <= length($0); i++) {
+                    c = substr($0, i, 1)
+                    if (c == "\\") { word = word substr($0, ++i, 1); continue }
+                    if (quote) {
+                        if (c == quote) quote = ""
+                        else word = word c
+                    } else if (c == "#" && word == "") break
+                    else if (c == "\"" || c == "\047") quote = c
+                    else if (c ~ /[;{}]/) { token(); pos = 0 }
+                    else if (c ~ /[[:space:]]/) token()
+                    else word = word c
+                }
+                if (!quote) token()
+            }
+            END { exit (found || quote != "") }' "$file"; then
+            info "existing Markdown loader or scan failure in $file; skipping link creation"
+            return 1
+        fi
     done
-    return 1
+    return 0
 }
 
 case "${1:-configure}" in
@@ -59,7 +78,7 @@ case "${1:-configure}" in
         fi
         if [[ -e "$MODULES_ENABLED_LINK" || -L "$MODULES_ENABLED_LINK" ]]; then
             info "preserving existing entry $MODULES_ENABLED_LINK"
-        elif ! existing_loader; then
+        elif can_add_loader; then
             ln -s "$MODULES_AVAILABLE" "$MODULES_ENABLED_LINK"
             info "module enabled through $MODULES_ENABLED_LINK"
         fi

@@ -24,6 +24,10 @@ bash "$sandbox/postinst" configure
 cmp "$legacy" "$sandbox/original"
 [[ ! -L "$link" && ! -e "$link" ]]
 
+printf 'load_module\n  # path follows\n  "modules/#test/%s";\n' "$module" > "$legacy"
+bash "$sandbox/postinst" configure
+[[ ! -L "$link" && ! -e "$link" ]]
+
 mv "$legacy" "$legacy.disabled"
 printf '  load_module "modules/%s";' "$module" > "$sandbox/etc/nginx/nginx.conf"
 bash "$sandbox/postinst" configure

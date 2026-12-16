@@ -164,9 +164,31 @@ case "${SOURCE:-}" in
         exit 1
     }
     # The published v0.9.5 DEB creates a loader before APT hooks run.
+    # Read directive arguments across lines. Ignore comments outside quotes.
     if ! as_root nginx -T | awk '
-        /^[[:space:]]*load_module[[:space:]]/ && /ngx_http_markdown_filter_module[.]so/ { found=1 }
-        END { exit found ? 1 : 0 }'; then
+        function token() {
+            if (word == "") return
+            if (pos == 0) loader = (word == "load_module")
+            if (pos == 1 && loader && word ~ /(^|\/)ngx_http_markdown_filter_module[.]so$/) found = 1
+            pos++
+            word = ""
+        }
+        {
+            for (i = 1; i <= length($0); i++) {
+                c = substr($0, i, 1)
+                if (c == "\\") { word = word substr($0, ++i, 1); continue }
+                if (quote) {
+                    if (c == quote) quote = ""
+                    else word = word c
+                } else if (c == "#" && word == "") break
+                else if (c == "\"" || c == "\047") quote = c
+                else if (c ~ /[;{}]/) { token(); pos = 0 }
+                else if (c ~ /[[:space:]]/) token()
+                else word = word c
+            }
+            if (!quote) token()
+        }
+        END { exit (found || quote != "") }'; then
         echo 'Check nginx -t and existing Markdown loaders before installing. See the Ubuntu migration guide.' >&2
         exit 1
     fi
@@ -210,12 +232,10 @@ esac
 
 ### Serve your first Markdown page
 
-**Ubuntu archive NGINX** — Check the loader with
-`readlink -e /etc/nginx/modules-enabled/50-mod-markdown.conf`.
-Expect `/usr/share/nginx/modules-available/mod-markdown.conf`.
-If the link is missing or dangling, [repair and verify it](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package)
-before enabling the filter. Stop if the link resolves to a different file.
-Skip the following `load_module` example. Continue with `markdown_filter on;`.
+**Ubuntu archive NGINX** — [Verify the active loader](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package)
+before enabling the filter. Keep a working operator loader even if
+`50-mod-markdown.conf` is absent. Skip the following `load_module` example.
+Continue with `markdown_filter on;`.
 
 For nginx.org packages, add **one** line at the top of
 `/etc/nginx/nginx.conf`, before `events`. Skip this step if the module
@@ -332,19 +352,12 @@ location / {
 }
 ```
 
-For a first installation, reload after validation and confirm the module loads.
+For a first installation, validate the configuration with `markdown_filter on;` before reloading.
+NGINX rejects that directive if the module did not load.
 For an [upgrade](#upgrade), restart instead.
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-# The explicit status check keeps a missing load_module match from being
-# swallowed: without it grep exit status 1 is discarded and the check
-# reports success.  The exit status of nginx -T is captured separately: a
-# failed nginx -T must fail the check explicitly instead of being masked
-# by partial output.
-NGINX_T_OUTPUT="$(sudo nginx -T 2>&1)" || { echo "nginx -T failed; cannot verify the active load_module entry for ngx_http_markdown_filter_module.so" >&2; exit 1; }
-printf '%s\n' "${NGINX_T_OUTPUT}" | grep -E '^[[:space:]]*load_module[[:space:]]+[^;]*ngx_http_markdown_filter_module\.so[[:space:]]*;' \
-  || { echo "load_module-missing: no active load_module entry for ngx_http_markdown_filter_module.so" >&2; exit 1; }
 ```
 
 Loading the module does not change any response on its own: conversion stays
@@ -359,6 +372,10 @@ manifest and package checksum before installation. Restart NGINX after
 installation. A reload keeps the previously loaded module.
 
 ## Rollback
+
+For Ubuntu archive NGINX, follow the [Ubuntu rollback procedure](UBUNTU-LTS-NGINX-COMPATIBILITY.md#7-roll-back).
+Prepare a single package loader before APT can restart NGINX.
+For other packages, use the following steps.
 
 In the [download block](#download-and-install), replace `VERSION=0.9.5`
 with the previous module version, without the leading `v`. Confirm that
