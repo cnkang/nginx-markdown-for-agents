@@ -110,9 +110,8 @@ def test_ubuntu_artifact_plan_uses_release_specific_revisions(tmp_path, baseline
     for plan in ubuntu_plans:
         nginx = plan.target["nginx"]
         assert not plan.errors
-        assert (plan.baseline_artifact, plan.candidate_artifact) == expected[
-            nginx["suite"], plan.target["arch"]
-        ]
+        artifacts = (plan.baseline_artifact, plan.candidate_artifact)
+        assert artifacts == expected[nginx["suite"], plan.target["arch"]]
         assert nginx["package_selector"] == f"nginx={revisions[nginx['suite']][1]}"
 
 
@@ -124,13 +123,18 @@ def test_unknown_ubuntu_baseline_fails_closed():
         matrix._expand_artifact_glob(ubuntu, "0.0.0", baseline=True)
 
 
-def test_ubuntu_baseline_revision_cannot_expand_to_glob(tmp_path):
+@pytest.mark.parametrize(
+    ("release", "revision"),
+    [("0.9.4", "1.*"), ("０.9.4", "1.0"), ("0.9.4", "１.0")],
+)
+def test_invalid_ubuntu_baseline_revision_fails_closed(tmp_path, release, revision):
     catalogue = matrix.load_catalogue(Path(matrix.DEFAULT_CATALOGUE))
     ubuntu = next(t for t in catalogue["targets"] if t["family"] == "ubuntu-native-deb")
-    ubuntu["nginx"]["baseline_package_revisions"]["0.9.4"] = "1.*"
+    ubuntu["nginx"]["baseline_package_revisions"][release] = revision
+    path = write_catalogue(tmp_path, catalogue)
 
     with pytest.raises(matrix.CatalogueError, match="invalid Ubuntu baseline package revision"):
-        matrix.load_catalogue(write_catalogue(tmp_path, catalogue))
+        matrix.load_catalogue(path)
 
 
 def test_missing_required_target_fails_closed(tmp_path):

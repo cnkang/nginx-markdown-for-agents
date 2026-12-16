@@ -38,7 +38,7 @@ CLOSED = {
 }
 OPEN_ROW = {"unclassified", "gap"}
 P1_STATUSES = {"INCONCLUSIVE", "PARTIAL", "COMPLETE"}
-_SELECTOR = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_SELECTOR = re.compile(r"[A-Za-z_]\w*", re.ASCII)
 _FUNCTION_DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _SHELL_TOKEN = re.compile(
     r"""(?P<heredoc>(?<!<)<<(?P<tabs>-)?[ \t]*(?P<quote>['"]?)"""
@@ -52,7 +52,7 @@ _SHELL_TOKEN = re.compile(
 def problems(seed: object, root: Path) -> list[str]:
     """Check class declarations, row dispositions, and evidence."""
     reasons = bug_registry.seed_problems(seed)
-    if reasons:
+    if reasons or not isinstance(seed, dict):
         return reasons
     status = seed.get("class_status")
     if not isinstance(status, dict):

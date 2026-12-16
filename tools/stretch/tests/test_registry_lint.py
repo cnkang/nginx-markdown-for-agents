@@ -332,3 +332,18 @@ def test_recursion_errors_at_parsing_boundaries(tmp_path: Path, monkeypatch, cap
 
 def test_seed_must_be_an_object(tmp_path: Path) -> None:
     assert registry_lint.problems([], tmp_path) == ["seed is not an object"]
+
+
+def test_selector_rejects_non_ascii_identifiers(tmp_path: Path) -> None:
+    row = _test_evidence_row(tmp_path)
+    (tmp_path / "test_behavior.py").write_text(
+        "def test_café():\n    assert True\n", encoding="utf-8",
+    )
+    row["evidence"]["test_selector"] = "test_café"
+    seed = _seed({"behavior": "closed"}, [row])
+    assert any("test selector" in reason for reason in registry_lint.problems(seed, tmp_path))
+
+
+def test_non_object_seed_is_rejected_before_row_access(tmp_path: Path) -> None:
+    assert registry_lint.problems([], tmp_path) == ["seed is not an object"]
+    assert bug_registry.corpus_problems([], [], tmp_path) == ["seed is not an object"]

@@ -96,8 +96,9 @@ def test_duplicate_same_day_is_refused(tmp_path):
     ledger = tmp_path / "ledger.jsonl"
     recorder.append_row(ledger, _build())
 
+    duplicate = _build(run_id="49300000002", attempt="1")
     with pytest.raises(recorder.RecordError, match="duplicate observation"):
-        recorder.append_row(ledger, _build(run_id="49300000002", attempt="1"))
+        recorder.append_row(ledger, duplicate)
 
     rows, errors, _ = load_rows(ledger.read_text(encoding="utf-8"))
     assert errors == []
@@ -162,8 +163,9 @@ def test_malformed_existing_ledger_is_not_extended(tmp_path):
     ledger = tmp_path / "ledger.jsonl"
     ledger.write_text('{"date_utc":"2026-12-14"\n', encoding="utf-8")
 
+    row = _build()
     with pytest.raises(recorder.RecordError, match="invalid rows"):
-        recorder.append_row(ledger, _build())
+        recorder.append_row(ledger, row)
 
     assert ledger.read_text(encoding="utf-8").count("\n") == 1
 
@@ -219,6 +221,7 @@ def test_main_refuses_a_ledger_outside_the_repository_root(tmp_path, capsys):
 @pytest.mark.parametrize(
     ("overrides", "message"),
     [
+        ({"date_utc": "２０２６-12-14"}, "date must be YYYY-MM-DD"),
         ({"date_utc": "2026-12-32"}, "not a calendar day"),
         ({"run_id": "not-a-run"}, "run ID must be a positive integer"),
         ({"attempt": "0"}, "run attempt must be a positive integer"),

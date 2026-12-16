@@ -162,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         ledger = validate_read_path(args.ledger, purpose="observation ledger")
         text = ledger.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
 
