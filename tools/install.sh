@@ -1054,6 +1054,7 @@ resolve_nginx_binary() {
 # Ubuntu archive builds can share a version with nginx.org but differ in ABI.
 # A digest-pinned operator override supplies its own build instead of ours.
 check_release_nginx_build() {
+  local nginx_version_output="$1"
   local version_line=""
   [[ -z "$DOWNLOAD_URL_OVERRIDE" ]] || return 0
   while IFS= read -r version_line; do
@@ -1062,7 +1063,7 @@ check_release_nginx_build() {
       "Ubuntu archive NGINX requires the matching Ubuntu-native module." \
       "Check the full revision with dpkg-query -W nginx. Use SOURCE=ubuntu for the signed DEB." \
       "https://github.com/${REPO}/blob/main/docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start"
-  done <<< "$1"
+  done <<< "$nginx_version_output"
   return 0
 }
 
