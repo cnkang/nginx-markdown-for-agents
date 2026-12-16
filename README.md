@@ -110,6 +110,9 @@ request keeps the upstream HTML response. Use the
 [installation troubleshooting guide](docs/guides/INSTALLATION.md#10-troubleshooting)
 when the result differs.
 
+If you use Cloudflare, [cache HTML and Markdown separately](docs/guides/DEPLOYMENT_EXAMPLES.md#cloudflare-cdn)
+and verify both formats through the CDN.
+
 ## 0.9.2 configuration essentials
 
 0.9.2 freezes the public configuration at 20 active directives. Removed
