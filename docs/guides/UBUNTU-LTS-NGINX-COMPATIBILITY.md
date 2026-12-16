@@ -75,50 +75,12 @@ The package name is `nginx-module-markdown-for-agents-ubuntu`. It is not the
 same package as `nginx-module-markdown-for-agents`, which targets nginx.org
 builds. The two packages conflict because they own the same module file.
 
-1. Download the package for your suite and architecture from the v0.9.4
-   release page. Download `SHA256SUMS` and `SHA256SUMS.asc` from the same
-   release.
-
-2. Verify the `SHA256SUMS` signature before you verify the checksum. Read the
-   expected fingerprint from [GPG_KEY_MANAGEMENT.md](GPG_KEY_MANAGEMENT.md)
-   through a channel other than the release download page:
-
-   ```bash
-   RELEASE_KEY_PATH=packaging/nginx-markdown-for-agents-release.asc
-   TRUSTED_FINGERPRINT="<signing-subkey fingerprint from GPG_KEY_MANAGEMENT.md>"
-   GNUPGDIR="$(mktemp -d)"
-   gpg --batch --homedir "${GNUPGDIR}" --import "${RELEASE_KEY_PATH}"
-   SIGNING_FPR="$(gpg --batch --homedir "${GNUPGDIR}" --status-fd=1 \
-     --verify SHA256SUMS.asc SHA256SUMS \
-     | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"
-   test "${SIGNING_FPR}" = "${TRUSTED_FINGERPRINT}"
-   ```
-
-   The last command fails when the signature is missing or comes from another
-   key. The key file itself is not an independent channel. Only the
-   fingerprint comparison establishes the signer.
-
-3. Verify the checksum:
-
-   ```bash
-   DEB="nginx-module-markdown-for-agents-ubuntu_<version>_ubuntu-<suite>_nginx-<revision>_<arch>.deb"
-   CHECKSUM_ENTRY="$(
-     awk -v filename="${DEB}" '
-       $2 == filename { entry = $0; count++ }
-       END { if (count != 1) exit 1; print entry }
-     ' SHA256SUMS
-   )" || { echo "Expected exactly one SHA256SUMS entry for ${DEB}" >&2; exit 1; }
-   printf '%s\n' "${CHECKSUM_ENTRY}" | sha256sum --check -
-   ```
-
-   This fails when the selected package has no checksum entry or when the
-   entry does not match its bytes.
-
-4. Install the package. Do not remove the manual load line yet.
-
-   ```bash
-   sudo apt-get install ./nginx-module-markdown-for-agents-ubuntu_<version>_ubuntu-<suite>_nginx-<revision>_<arch>.deb
-   ```
+1. Check the installed revision with `dpkg-query -W nginx`.
+2. Set `SOURCE=ubuntu` in Bash. Keep any existing manual load line for now.
+3. Run the [signed package install block](PACKAGE_INSTALLATION.md#download-and-install)
+   in that shell. It selects the Ubuntu suite, full revision and architecture.
+   Stop if the signed manifest lacks that exact package.
+4. Return here before editing the configuration or reloading NGINX.
 
 5. Confirm that the package enabled the module:
 

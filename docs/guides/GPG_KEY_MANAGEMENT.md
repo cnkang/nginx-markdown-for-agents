@@ -71,6 +71,14 @@ repository signing key for a future APT/YUM repository channel.
 The project plans to distribute the public key through multiple channels to ensure availability
 and verifiability.
 
+### Linux package installation
+
+The [Linux quick start](PACKAGE_INSTALLATION.md#download-and-install)
+downloads the public key from the tagged repository into a temporary directory.
+For a local copy, set `RELEASE_KEY_PATH` to the public key file.
+Confirm `TRUSTED_FINGERPRINT` independently. Use the 40 hexadecimal digits
+of the signing subkey without spaces. The primary key has a different fingerprint.
+
 ### Distribution Channels
 
 | Channel | URL / Location | Priority |

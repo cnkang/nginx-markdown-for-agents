@@ -1,7 +1,7 @@
 # NGINX Markdown Filter Module — Installation Guide
 
-> For a quick package-only install, see
-> [PACKAGE_INSTALLATION.md](PACKAGE_INSTALLATION.md).
+> **Linux** — [Install a signed DEB or RPM and serve your first Markdown page](PACKAGE_INSTALLATION.md#linux-quick-start).
+> Choose the package by NGINX source, version and architecture.
 
 The current stable compatibility maintenance release is v0.9.5, published
 2026-12-15. Use its signed release assets and checksums for stable installs.
@@ -51,28 +51,17 @@ This guide covers every supported installation method. Methods range from a sing
 
 > **Release publication note:** This sequence targets the official `v0.9.5` release tag. Verify each artifact against `SHA256SUMS` and `SHA256SUMS.asc` as shown.
 
-This sequence applies to a system with NGINX already installed (official
-build). The release-bound sequence downloads and authenticates the installer
-before any privileged execution. It then verifies both Markdown and HTML
-responses:
+On Linux, choose one installation method for your existing NGINX server.
+
+- For a package-managed installation, follow the [Linux quick start](PACKAGE_INSTALLATION.md#linux-quick-start).
+  It covers nginx.org DEB and RPM packages and Ubuntu archive builds.
+  Load the module and enable conversion on an existing HTML page.
+- For automatic configuration on a supported official NGINX build, run the
+  [signed installer](#4-primary-install-script). It can restart NGINX.
+
+After setup, replace the URLs below with a page that returns HTML.
 
 ```bash
-# Step 1: Download and authenticate the versioned release installer
-# RELEASE_TAG selects the official v0.9.5 release assets below
-# Key setup (once per operator, before the download step):
-#   git clone --depth 1 https://github.com/cnkang/nginx-markdown-for-agents ./nk-md-repo
-#   RELEASE_KEY_PATH="$(pwd)/nk-md-repo/packaging/nginx-markdown-for-agents-release.asc"
-# The key is checked into the repository and is also published as a release
-# asset. Treat the repository copy as the reference: a copy downloaded from
-# the same release is not a trust anchor. Authenticate the pinned fingerprint
-# below through a genuinely independent source (an HTTPS page on a different
-# domain, a web-of-trust signature, or a vendor
-# announcement) before trusting the verification.
-set -euo pipefail; RELEASE_TAG=v0.9.5; RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"; INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"; WORKDIR="$(mktemp -d)"; GNUPGHOME="$(mktemp -d)"; trap 'rm -rf "${WORKDIR}" "${GNUPGHOME}"' EXIT; curl --proto '=https' --tlsv1.2 -fsSL -o "${WORKDIR}/${INSTALLER}" "${RELEASE_BASE}/${INSTALLER}" -o "${WORKDIR}/SHA256SUMS" "${RELEASE_BASE}/SHA256SUMS" -o "${WORKDIR}/SHA256SUMS.asc" "${RELEASE_BASE}/SHA256SUMS.asc"
-# Restart only after nginx -t succeeds. Use systemd when it manages NGINX.
-# Otherwise stop, wait until that stop removes the pid file, then start.
-# A failed nginx -t does not run either restart path.
-: "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to the release public key file (see key setup above)}"; TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75; gpg --batch --homedir "${GNUPGHOME}" --import "${RELEASE_KEY_PATH}"; VALIDSIG="$(gpg --batch --homedir "${GNUPGHOME}" --status-fd=1 --verify "${WORKDIR}/SHA256SUMS.asc" "${WORKDIR}/SHA256SUMS" 2>/dev/null | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"; [[ "${VALIDSIG}" == "${TRUSTED_FINGERPRINT}" ]] || exit 1; CHECKSUM_LINE="$(awk -v file="${INSTALLER}" '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' "${WORKDIR}/SHA256SUMS")"; printf '%s\n' "${CHECKSUM_LINE}" | (cd "${WORKDIR}" && sha256sum -c -); sudo env VERSION="${RELEASE_TAG}" bash "${WORKDIR}/${INSTALLER}" && sudo nginx -t && if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]] && systemctl cat nginx >/dev/null 2>&1; then sudo systemctl restart nginx; else sudo nginx -s stop; while sudo test -e /run/nginx.pid; do sleep 0.2; done; sudo nginx; fi
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
@@ -106,80 +95,15 @@ commands before it performs any privileged operation.
 
 ---
 
-## 2.1 Prerelease candidate: 1.0.0-rc.2
+## 2.1 Test the 1.0 prerelease on Linux
 
-`v1.0.0-rc.2` is a published prerelease for staging and compatibility testing.
-It is not the production recommendation. `v0.9.5` remains that.
-
-The RC.1 installer rejected prerelease tags. For RC.2, the example below
-uses the Debian 12 arm64 package for nginx.org NGINX 1.30.7.
-
-```bash
-set -euo pipefail
-
-# 1. Install the matching NGINX from nginx.org, then confirm the version.
-nginx -v
-
-# 2. Download the module package for exactly that NGINX version, plus the
-#    signed checksums, from the v1.0.0-rc.2 release.
-VERSION=1.0.0-rc.2
-NGINX_VERSION=1.30.7
-ARCH=arm64            # use amd64 on x86_64
-PKG="nginx-module-markdown-for-agents_${VERSION}_nginx-${NGINX_VERSION}_${ARCH}.deb"
-BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/v${VERSION}"
-curl -fsSLO "${BASE}/${PKG}" -O "${BASE}/SHA256SUMS" -O "${BASE}/SHA256SUMS.asc"
-
-# 3a. Import the release key from RELEASE_KEY_PATH (see the key setup in
-#     section 2) and require the pinned signing subkey.
-: "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to the authenticated release key file}"
-KEY_FPR=15C792438EAA762B421E60D21E8D41E7D19A8A75
-gpg --import "${RELEASE_KEY_PATH}"
-GOT_FPR="$(gpg --status-fd=1 --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
-  | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"
-[ "${GOT_FPR}" = "${KEY_FPR}" ] || { echo "signature check failed" >&2; exit 1; }
-
-# 3b. Require exactly one checksum entry for this package, then check it.
-ENTRY="$(awk -v f="${PKG}" '$2 == f { print; n++ } END { exit n == 1 ? 0 : 1 }' SHA256SUMS)"
-printf '%s\n' "${ENTRY}" | sha256sum -c -
-
-# 4. Install the package.  apt-get resolves Depends before it unpacks, so a
-#    wrong-ABI package is rejected without replacing the working module.
-#    (dpkg -i unpacks first and can leave a broken module behind.)
-sudo apt-get install -y "./${PKG}"
-
-# 5. Load the module in the main context of /etc/nginx/nginx.conf, before the
-#    events and http blocks:
-#      load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
-#    Then enable conversion in the http, server, or location block:
-#      markdown_filter on;
-# Restart only after nginx -t succeeds. Use systemd when it manages NGINX.
-# Otherwise stop, wait until that stop removes the pid file, then start.
-# A failed nginx -t stops the script before either restart path.
-sudo nginx -t
-if command -v systemctl >/dev/null 2>&1 \
-  && [[ -d /run/systemd/system ]] \
-  && systemctl cat nginx >/dev/null 2>&1; then
-  sudo systemctl restart nginx
-else
-  sudo nginx -s stop
-  while sudo test -e /run/nginx.pid; do sleep 0.2; done
-  sudo nginx
-fi
-
-# 6. Verify both representations.
-curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
-curl -sD - -o /dev/null -H "Accept: text/html"     http://localhost/
-```
-
-The Markdown response carries `Content-Type: text/markdown` with the charset
-parameter, and `Vary: Accept`. The HTML response stays the same. To roll back,
-install the `0.9.4` package for the same NGINX version and restart NGINX.
-A reload keeps the module binary that the master already loaded, so it does
-not restore the earlier module.
-
-Use the package path above for RC.2 staging. The RC.1 installer rejected
-prerelease tags, and its asset lookup could exceed the argument size limit.
-RC.2 fixes both issues. Verify the signed release checksums before installation.
+Use `v1.0.0-rc.3` for staging only. Follow the
+[Linux quick start](PACKAGE_INSTALLATION.md#linux-quick-start) and change
+`VERSION=0.9.5` to `VERSION=1.0.0-rc.3` in the download block.
+Confirm the signing subkey for that tag before installation.
+Check both response types after enabling the filter.
+For an existing installation, follow the [upgrade](PACKAGE_INSTALLATION.md#upgrade)
+or [rollback](PACKAGE_INSTALLATION.md#rollback) procedure and restart NGINX.
 
 ---
 
@@ -208,20 +132,55 @@ The install script (`tools/install.sh`) is the recommended installation method f
 
 ### Usage
 
-Use the authenticated release-bound sequence in [Shortest Success Path](#2-shortest-success-path), setting `RELEASE_TAG` to the exact published tag.
-
-Optional safety switch for NGINX-upgrade scenarios with stale module snippets:
+Confirm the [signing subkey](GPG_KEY_MANAGEMENT.md) through an independent
+channel. Run this block in Bash. It verifies the installer before running it
+with sudo. If you already have a verified public key file, set
+`RELEASE_KEY_PATH` to its path. Otherwise the block downloads the tagged
+repository copy and checks the signature against the pinned fingerprint.
 
 ```bash
-# RELEASE_TAG and INSTALLER are set by the sequence above; this block repeats
-# the definitions so it also runs on its own.
-RELEASE_TAG="<published-release-tag>"
+(
+set -euo pipefail
+RELEASE_TAG=v0.9.5
+RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"
 INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"
-sudo env AUTO_DISABLE_STALE_MODULE=1 VERSION="${RELEASE_TAG}" bash "${INSTALLER}"
+TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75
+WORKDIR="$(mktemp -d)"
+trap 'rm -rf "$WORKDIR"' EXIT
+GNUPGHOME="$WORKDIR/gnupg"
+mkdir -m 700 "$GNUPGHOME"
+if [[ -z "${RELEASE_KEY_PATH:-}" ]]; then
+    RELEASE_KEY_PATH="$WORKDIR/release.asc"
+    curl -fsSL -o "$RELEASE_KEY_PATH" \
+      "https://raw.githubusercontent.com/cnkang/nginx-markdown-for-agents/${RELEASE_TAG}/packaging/nginx-markdown-for-agents-release.asc"
+fi
+gpg --batch --homedir "$GNUPGHOME" --import "$RELEASE_KEY_PATH"
+for file in "$INSTALLER" SHA256SUMS SHA256SUMS.asc; do
+    curl --proto '=https' --tlsv1.2 -fsSL -o "$WORKDIR/$file" "$RELEASE_BASE/$file"
+done
+VALIDSIG="$(gpg --batch --homedir "$GNUPGHOME" --status-fd=1 \
+    --verify "$WORKDIR/SHA256SUMS.asc" "$WORKDIR/SHA256SUMS" \
+    | awk '$2 == "VALIDSIG" { print toupper($3) }')"
+[[ "$VALIDSIG" == "$TRUSTED_FINGERPRINT" ]] || { echo "Unexpected signer" >&2; exit 1; }
+CHECKSUM_LINE="$(awk -v file="$INSTALLER" '$2 == file { print; count++ }
+    END { exit count == 1 ? 0 : 1 }' "$WORKDIR/SHA256SUMS")"
+printf '%s\n' "$CHECKSUM_LINE" | (cd "$WORKDIR" && sha256sum -c -)
+sudo env VERSION="$RELEASE_TAG" bash "$WORKDIR/$INSTALLER"
+sudo nginx -t
+if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]] \
+    && systemctl cat nginx >/dev/null 2>&1; then
+    sudo systemctl restart nginx
+else
+    sudo nginx -s stop
+    while sudo test -e /run/nginx.pid; do sleep 0.2; done
+    sudo nginx
+fi
+)
 ```
 
-Run the optional command only after the release-bound download, signature, and
-installer checksum steps above have passed.
+For an NGINX upgrade with stale module snippets, add
+`AUTO_DISABLE_STALE_MODULE=1` immediately after `sudo env` in the verified
+sequence above. Return to [the HTTP checks](#2-shortest-success-path).
 
 The script requires `sudo` (root privileges) to write the module binary and modify NGINX configuration files.
 By default, the installer requires a release-signed `SHA256SUMS` manifest and refuses artifacts whose signature, key, manifest entry, or digest verification is unavailable.
@@ -1157,7 +1116,7 @@ The `load_module` directive is missing from `nginx.conf`, or the path to the `.s
    ```
    If `MODULES_PATH` is empty, resolve the path first (see the error message above) before continuing with the steps below.
 2. If the file is missing, repeat the authenticated release-bound sequence in
-   [Shortest Success Path](#2-shortest-success-path).
+   [signed installer](#4-primary-install-script).
 3. If the file exists, confirm the `load_module` directive is present at the top of `nginx.conf` (before the `http {}` block):
    ```bash
    # If your NGINX uses a custom --conf-path, replace /etc/nginx/nginx.conf accordingly
@@ -1230,7 +1189,7 @@ still enabled in config.
    sudo nginx -t
    ```
 6. Re-run the installer only after cleanup, using the authenticated
-   release-bound sequence in [Shortest Success Path](#2-shortest-success-path).
+   release-bound sequence in [signed installer](#4-primary-install-script).
 7. For automated cleanup during reinstall, set
    `AUTO_DISABLE_STALE_MODULE=1` on the verified installer invocation from
    [Primary: Install Script](#4-primary-install-script).
@@ -1316,8 +1275,7 @@ The user installed a glibc-linked binary on a musl-based system (for example Alp
    - **glibc**: output references `libc.so.6` and `/lib/x86_64-linux-gnu/` (or similar)
    - **musl**: output references `ld-musl-*.so.1` or shows "statically linked"
 4. Re-run the install script — it auto-detects the libc type from `nginx -V`
-   metadata. Use the authenticated release-bound sequence in [Shortest
-   Success Path](#2-shortest-success-path).
+   metadata. Use the authenticated release-bound sequence in [signed installer](#4-primary-install-script).
 5. If the auto-detection fails, build from source using the [Manual Source Build](#6-secondary-manual-source-build) instructions to make sure that the build uses native libc linkage.
 
 ---
@@ -1374,8 +1332,10 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
    ARCH="<arch>"
    # The release also publishes a copy of the key; use the repository copy
    # and authenticate the fingerprint independently.
-   #   git clone --depth 1 https://github.com/cnkang/nginx-markdown-for-agents ./nk-md-repo
-   RELEASE_KEY_PATH="/path/to/nk-md-repo/packaging/nginx-markdown-for-agents-release.asc"
+   RELEASE_KEY_PATH="$(mktemp)"
+   trap 'rm -f "$RELEASE_KEY_PATH"' EXIT
+   wget -O "$RELEASE_KEY_PATH" \
+     "https://raw.githubusercontent.com/cnkang/nginx-markdown-for-agents/${RELEASE_TAG}/packaging/nginx-markdown-for-agents-release.asc"
    BASE_URL="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"
    wget "${BASE_URL}/ngx_http_markdown_filter_module-${NGINX_VERSION}-${OS_TYPE}-${ARCH}.tar.gz"
    wget "${BASE_URL}/SHA256SUMS"
@@ -1419,10 +1379,10 @@ The SHA-256 hash of the downloaded binary does not match the expected checksum f
 **Resolution:**
 
 1. Remove the cached download and repeat the authenticated release-bound
-   sequence in [Shortest Success Path](#2-shortest-success-path).
+   sequence in [signed installer](#4-primary-install-script).
 2. If the failure persists, do not substitute a standalone checksum file or
    bypass the signed manifest. Repeat the authenticated release-bound sequence
-   from [Shortest Success Path](#2-shortest-success-path), and report the
+   from [signed installer](#4-primary-install-script), and report the
    release-gate failure if verification of the signed manifest still fails.
 3. If the checksum still fails, try downloading from a different network or machine to rule out a network intermediary.
 4. If the issue persists, report it on the project's GitHub issue tracker. The release artifact can require re-publication.
@@ -1541,7 +1501,7 @@ The upstream server sends a compressed response (gzip, brotli, or deflate). The 
 
 ### Bare-Metal Linux (glibc)
 
-This is the standard path. The install script runs with `sudo` and auto-detects the glibc environment. Use the authenticated release-bound sequence in [Shortest Success Path](#2-shortest-success-path). Do not execute a mutable branch copy.
+This is the standard path. The install script runs with `sudo` and auto-detects the glibc environment. Use the authenticated release-bound sequence in [signed installer](#4-primary-install-script). Do not execute a mutable branch copy.
 
 ```bash
 # After completing the authenticated release-bound download and verification:

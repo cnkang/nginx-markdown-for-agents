@@ -6,6 +6,8 @@ Use these documents when you need decisions and procedures you can act on direct
 
 ## Recommended Reading Order
 
+[Linux quick start](PACKAGE_INSTALLATION.md#linux-quick-start) covers package selection, signature verification, setup and HTTP checks.
+
 1. [INSTALLATION.md](INSTALLATION.md) if your goal is to get the module running in NGINX.
 2. [PACKAGE_INSTALLATION.md](PACKAGE_INSTALLATION.md) if you already selected a DEB/RPM artifact.
 3. [DEPLOYMENT_EXAMPLES.md](DEPLOYMENT_EXAMPLES.md) if you want working configuration patterns quickly.

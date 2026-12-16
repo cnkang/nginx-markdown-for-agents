@@ -9,6 +9,8 @@ testing references that support that landing page.
 
 ## Choose a Starting Point
 
+[Linux quick start](guides/PACKAGE_INSTALLATION.md#linux-quick-start) covers package selection, signature verification, setup and HTTP checks.
+
 | If you want to... | Start here |
 |-------------------|------------|
 | Understand the project quickly | [../README.md](../README.md) |

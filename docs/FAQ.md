@@ -58,12 +58,25 @@ See [Installation Guide](guides/INSTALLATION.md) for details.
 
 ### Can I use pre-compiled binaries?
 
-Yes, for selected Linux targets, the project publishes pre-compiled dynamic module binaries. You can install them with `tools/install.sh`.
+Yes. Use the [Linux quick start](guides/PACKAGE_INSTALLATION.md#linux-quick-start)
+for signed DEB and RPM packages. Check the NGINX package source first.
+Ubuntu archive builds require the Ubuntu-native module for the installed revision.
+For automatic configuration on supported official builds, use the
+[signed installer](guides/INSTALLATION.md#4-primary-install-script).
 
 However, NGINX dynamic modules are version-specific:
 - The binary must match your `nginx -v` version exactly
 - Release assets can group by major.minor for readability, but you must still use the exact patch version
 - If your version is not published yet, build from source or switch to one of the available pre-built versions
+
+### Why does Bash report `RELEASE_KEY_PATH: set RELEASE_KEY_PATH`?
+
+Older examples require a path to the project public key and a trusted signing
+subkey fingerprint. The Bash expression `${RELEASE_KEY_PATH:?...}` checks
+the variable without assigning it. Use the complete
+[download and install block](guides/PACKAGE_INSTALLATION.md#download-and-install).
+Confirm the fingerprint independently before you run it. Keep both the
+signature and package checksum checks.
 
 ### Does it work with Docker?
 
