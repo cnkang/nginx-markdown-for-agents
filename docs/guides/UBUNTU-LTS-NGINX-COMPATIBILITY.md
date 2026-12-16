@@ -85,18 +85,34 @@ builds. The two packages conflict because they own the same module file.
    Stop if the signed manifest lacks that exact package.
 4. Return here before editing the configuration or reloading NGINX.
 
-5. Confirm that the package enabled the module:
+5. Verify the loader before enabling the filter. The package preserves
+   existing entries, including dangling links. This block creates a missing
+   link or replaces a dangling one only when the packaged snippet exists.
 
    ```bash
-   test -L /etc/nginx/modules-enabled/50-mod-markdown.conf && echo link-present
+   (
+   set -euo pipefail
+   snippet=/usr/share/nginx/modules-available/mod-markdown.conf
+   link=/etc/nginx/modules-enabled/50-mod-markdown.conf
+   [[ -f "$snippet" ]] || { echo "Missing package snippet: $snippet" >&2; exit 1; }
+   if [[ -L "$link" && ! -e "$link" ]]; then
+       sudo ln -sfT "$snippet" "$link"
+   elif [[ ! -e "$link" ]]; then
+       sudo ln -sT "$snippet" "$link"
+   fi
+   [[ -L "$link" && "$(readlink -e "$link")" == "$snippet" ]] || {
+       echo "Check the existing loader: $link" >&2
+       exit 1
+   }
+   echo loader-ready
+   )
    ```
 
-   The output must read `link-present`. When it does not, the package did not
-   enable the module. Keep the manual `load_module` line from Section 5 and
-   follow Section 4 by hand.
+   Continue only after `loader-ready`. If the snippet is missing, repair the
+   package first. Inspect any unexpected file or target before changing it.
 
-6. Remove the manual load line when you installed the module by hand in
-   Section 5 and the link is present. The package now loads the same module
+6. If you added a manual load line in Section 5, remove it after the loader
+   check succeeds. The package now loads the same module
    through `/etc/nginx/modules-enabled/`. NGINX aborts with `module ... is
    already loaded` when two load lines name the same module.
 

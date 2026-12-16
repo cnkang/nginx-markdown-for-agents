@@ -195,7 +195,8 @@ esac
 **Ubuntu archive NGINX** — Check the loader with
 `readlink -e /etc/nginx/modules-enabled/50-mod-markdown.conf`.
 Expect `/usr/share/nginx/modules-available/mod-markdown.conf`.
-If the link is missing, follow the [Ubuntu guide](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package).
+If the link is missing or dangling, [repair and verify it](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package)
+before enabling the filter. Stop if the link resolves to a different file.
 Skip the following `load_module` example. Continue with `markdown_filter on;`.
 
 For nginx.org packages, add **one** line at the top of

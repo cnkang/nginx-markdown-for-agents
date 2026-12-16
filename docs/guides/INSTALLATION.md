@@ -55,9 +55,12 @@ On Linux, choose one installation method for your existing NGINX server.
 
 - If `nginx -v` ends in `(Ubuntu)`, run `SOURCE=ubuntu` and follow the
   [signed DEB procedure](PACKAGE_INSTALLATION.md#download-and-install).
-  The Ubuntu package enables the loader. Add `markdown_filter on;` to your HTML location.
+  [Verify the loader](PACKAGE_INSTALLATION.md#serve-your-first-markdown-page) before enabling the filter.
+- For nginx.org NGINX on Ubuntu 26.04, set `SOURCE=deb` and use the
+  [signed nginx.org DEB](PACKAGE_INSTALLATION.md#download-and-install)
+  until a fixed installer ships.
 - For nginx.org DEB or RPM packages, follow the [Linux quick start](PACKAGE_INSTALLATION.md#linux-quick-start).
-- For automatic configuration on a supported nginx.org build, run the
+- For automatic configuration on other supported nginx.org builds, run the
   [signed installer](#4-primary-install-script). It can restart NGINX.
 
 After setup, replace the URLs below with a page that returns HTML.
@@ -129,7 +132,10 @@ Each installation method falls into a tier that sets expectations for friction a
 
 **Tier: Primary**
 
-Use `tools/install.sh` for supported nginx.org builds. For Ubuntu archive
+On Ubuntu 26.04, the published v0.9.5 installer rejects the Rust coreutils
+path for `basename`. For nginx.org NGINX there, use `SOURCE=deb` with the
+[signed DEB procedure](PACKAGE_INSTALLATION.md#download-and-install).
+Use the installer on other supported nginx.org builds. For Ubuntu archive
 NGINX, use [the Ubuntu-native DEB](PACKAGE_INSTALLATION.md#deb-artifacts-ubuntu-debian)
 even if the upstream NGINX version matches.
 
@@ -151,6 +157,11 @@ if [[ "$NGINX_BUILD" == *" (Ubuntu)" ]]; then
     exit 1
 fi
 RELEASE_TAG=v0.9.5
+if [[ "$RELEASE_TAG" == v0.9.5 && -r /etc/os-release ]] &&
+    ( . /etc/os-release && [[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == 26.04 ]] ); then
+    echo 'Ubuntu 26.04 with nginx.org NGINX requires SOURCE=deb in the Linux package quick start.' >&2
+    exit 1
+fi
 RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"
 INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"
 TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75
@@ -1511,7 +1522,9 @@ The upstream server sends a compressed response (gzip, brotli, or deflate). The 
 ### Bare-Metal Linux (glibc)
 
 For Ubuntu archive NGINX, use the [Ubuntu-native package](PACKAGE_INSTALLATION.md#deb-artifacts-ubuntu-debian).
-For nginx.org builds, the install script runs with `sudo` and auto-detects the glibc environment. Use the authenticated release-bound sequence in [signed installer](#4-primary-install-script). Do not execute a mutable branch copy.
+For nginx.org on Ubuntu 26.04, use [the signed DEB](PACKAGE_INSTALLATION.md#download-and-install) with `SOURCE=deb`.
+For other supported nginx.org builds, use the [signed installer](#4-primary-install-script).
+It runs with `sudo` and detects glibc. Do not execute a mutable branch copy.
 
 ```bash
 # After completing the authenticated release-bound download and verification:
