@@ -7,6 +7,8 @@
 > HTML 进，Markdown 出。
 > 客户端请求时返回，或者由你决定何时提供。
 
+**Linux 用户** · [快速安装并验证 Markdown 响应](#快速上手)
+
 > 当前版本线：v0.9.5 已于 2026-12-15 正式发布，是最新公开稳定版本。
 > 项目于 2026-12-15 发布了 1.0.0-rc.3 预发布版本，稳定版默认仍为 v0.9.5。
 > v0.9.5 是兼容性维护版本，保持 20 个活动指令及其默认值、HTTP 表示、指标、诊断、原因码与 FFI ABI v3 不变。
@@ -38,9 +40,18 @@ token 使用量，也让页面结构更容易理解。同一个 URL 仍然可以
 
 ### 1. 安装模块
 
-请参阅[安装指南](docs/guides/INSTALLATION.md#2-shortest-success-path)，
-其中包含签名 release 安装器和各平台安装包的使用方法。该指南也覆盖
-Docker、源码构建、Homebrew 和安装故障排查。
+**Linux** 先运行 `nginx -v`。Debian 和 Ubuntu 用户还需运行
+`apt-cache policy nginx`，确认已安装的 NGINX 来自哪个软件源。
+按 [Linux 快速安装](docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start) 选择对应的软件包并验签安装。
+
+| 已安装的 NGINX | 在 Bash 中运行 |
+|---|---|
+| Debian / Ubuntu 上的 nginx.org 包 | `SOURCE=deb` |
+| Ubuntu 24.04 / 26.04 官方仓库包 | `SOURCE=ubuntu` |
+| RHEL 系列的 nginx.org 包 | `SOURCE=rpm` |
+
+即使 `nginx -v` 输出相同，Ubuntu 原生包与 nginx.org 包也不能混用。
+其他环境请参阅[安装指南](docs/guides/INSTALLATION.md#2-shortest-success-path)。
 
 macOS 用户可以使用项目 Homebrew tap 安装基于 release tag 的软件包：
 
@@ -54,28 +65,20 @@ brew install cnkang/nginx-markdown/nginx-markdown-module
 
 ### 2. 在一个 location 上启用 Markdown
 
+先按[软件包加载说明](docs/guides/PACKAGE_INSTALLATION.md#serve-your-first-markdown-page)确认只加载一次 `ngx_http_markdown_filter_module.so`。
+在已有的 HTML 页面对应的 `location` 中加入以下指令，保留原来的 `root` 或 `proxy_pass`。
+
 ```nginx
-load_module modules/ngx_http_markdown_filter_module.so;
-
-events {}
-
-http {
-    upstream backend {
-        server 127.0.0.1:8080;
-    }
-
-    server {
-        listen 80;
-
-        location / {
-            markdown_filter on;
-            markdown_streaming auto;
-            markdown_auto_decompress on;
-            proxy_pass http://backend;
-        }
-    }
-}
+markdown_filter on;
 ```
+
+首次安装时，检查配置并重载正在运行的 NGINX。升级模块需要重启。
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+```
+
+将下方地址换成该位置实际提供的 HTML 页面。
 
 ### 3. 验证两种表示
 

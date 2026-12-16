@@ -7,6 +7,8 @@ English | [Simplified Chinese](README_zh-CN.md)
 > HTML in. Markdown out.
 > When the client asks for it, or when you decide to serve it.
 
+**Linux** · [Install and test Markdown on an existing site](#quick-start)
+
 > Current release line: v0.9.5, published 2026-12-15 as the latest public
 > stable release. v0.9.5 is a compatibility maintenance release that keeps
 > the 20 active directives and their defaults, HTTP representation, metrics,
@@ -52,9 +54,18 @@ The same URL can continue to serve HTML to browsers.
 
 ### 1. Install the module
 
-Use the [Installation Guide](docs/guides/INSTALLATION.md#2-shortest-success-path)
-for the signed release installer and platform-specific packages. The guide
-also covers Docker, source builds, Homebrew, and installation troubleshooting.
+**Linux** — Run `nginx -v`. On Debian and Ubuntu, also check
+`apt-cache policy nginx` for the installed package source. Follow the
+[Linux quick start](docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start) to verify and install the matching package.
+
+| Installed NGINX | Run in Bash |
+|---|---|
+| nginx.org on Debian or Ubuntu | `SOURCE=deb` |
+| Ubuntu archive on 24.04 or 26.04 | `SOURCE=ubuntu` |
+| nginx.org on RHEL or compatible systems | `SOURCE=rpm` |
+
+Ubuntu and nginx.org builds can have different ABIs at the same version.
+For other environments, see the [Installation Guide](docs/guides/INSTALLATION.md#2-shortest-success-path).
 
 For macOS, the project Homebrew tap provides a release-tag package:
 
@@ -68,28 +79,21 @@ Dynamic modules must match the exact NGINX version they load into. Check
 
 ### 2. Enable Markdown on a location
 
+[Load the module](docs/guides/PACKAGE_INSTALLATION.md#serve-your-first-markdown-page)
+`ngx_http_markdown_filter_module.so` only once.
+Add this directive inside an existing HTML location. Keep its `root` or `proxy_pass`.
+
 ```nginx
-load_module modules/ngx_http_markdown_filter_module.so;
-
-events {}
-
-http {
-    upstream backend {
-        server 127.0.0.1:8080;
-    }
-
-    server {
-        listen 80;
-
-        location / {
-            markdown_filter on;
-            markdown_streaming auto;
-            markdown_auto_decompress on;
-            proxy_pass http://backend;
-        }
-    }
-}
+markdown_filter on;
 ```
+
+For a first install, check the configuration and reload the running server. Restart NGINX after a module upgrade.
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+```
+
+Replace the URLs below with an HTML page in that location.
 
 ### 3. Verify both representations
 

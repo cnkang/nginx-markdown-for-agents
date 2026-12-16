@@ -9,6 +9,8 @@ release-engineering contract behind the artifacts, see
 [PACKAGE_DISTRIBUTION.md](PACKAGE_DISTRIBUTION.md). For source builds and
 other installation methods, see [INSTALLATION.md](INSTALLATION.md).
 
+[Start on Linux](#linux-quick-start) with an existing NGINX installation.
+
 ## Repository Publishing Status
 
 GitHub Releases are the current distribution channel for DEB and RPM package
@@ -38,15 +40,11 @@ authenticated trust anchor.
 Package filenames include the module version, target NGINX version, and CPU
 architecture. The target NGINX version must match the installed NGINX ABI.
 
-The current prerelease is `1.0.0-rc.1`. Its packages carry that string, for
-example
-`nginx-module-markdown-for-agents_1.0.0-rc.1_nginx-1.30.7_arm64.deb`. The
-installed Debian version adds the target NGINX version, for example
-`1.0.0~bdudfaababfa-nginx1.30.7`, so query the exact installed value with
-`dpkg-query -W -f='${Version}' nginx-module-markdown-for-agents`. The
-`1.0.0~bdudfaababfa` core sorts below `1.0.0` and above `0.9.4`, so package
-managers order the prerelease correctly. `v0.9.4` remains the production
-recommendation.
+Use the stable release for production. For 1.0 staging, select the
+published prerelease in [INSTALLATION.md](INSTALLATION.md#2-shortest-success-path).
+Use the tag without its leading `v` in package filenames. Debian encodes
+prerelease versions so they sort below the final release. Read the installed
+version with `dpkg-query -W -f='${Version}' nginx-module-markdown-for-agents`.
 
 ### Platform Availability
 
@@ -93,103 +91,133 @@ Architecture mapping:
 | x86_64 | amd64 | x86_64 |
 | arm64 | arm64 | aarch64 |
 
-## DEB Artifacts (Ubuntu, Debian)
+## Linux quick start
 
-Replace `VERSION` below with a published release version. `NGINX_VERSION` must
-match the NGINX ABI you run.
+Use this procedure for a first installation on a running NGINX server.
+For an existing module, see [Upgrade](#upgrade). Run `nginx -v` and check
+the package source before you choose a command. You need Bash, curl, GnuPG,
+awk, sha256sum and sudo. Run the commands in the same Bash session.
+
+### DEB Artifacts (Ubuntu, Debian)
+
+Check `apt-cache policy nginx` and `dpkg-query -W nginx`. Choose **one**
+package source. The same NGINX version can have different module ABIs.
+
+- For NGINX from nginx.org on Debian or Ubuntu, run `SOURCE=deb`.
+- For Ubuntu archive NGINX on 24.04 or 26.04, run `SOURCE=ubuntu`.
+  Match the full Ubuntu revision in the [Ubuntu guide](UBUNTU-LTS-NGINX-COMPATIBILITY.md).
+- For Debian archive NGINX or a custom build, use the
+  [source build](INSTALLATION.md#6-secondary-manual-source-build).
+
+Continue with [Download and install](#download-and-install).
+
+### RPM Artifacts (AlmaLinux, Amazon Linux, RHEL)
+
+Check `rpm -qi nginx`. For NGINX from nginx.org, run `SOURCE=rpm`.
+Then use the same verification procedure below.
+
+### Download and install
+
+Confirm the signing **subkey** fingerprint for your release through an
+independently authenticated channel before running this block. See
+[GPG key management](GPG_KEY_MANAGEMENT.md). The script fetches the public
+key from the tagged repository. The key download alone cannot establish trust.
+You can set `RELEASE_KEY_PATH` to an authenticated local file instead.
+
+Set `SOURCE` above first. The block detects the NGINX version and architecture.
+Edit `VERSION=0.9.5` in the block to select the module release without its leading `v`.
+For example, nginx.org 1.28.3 on amd64 uses
+`nginx-module-markdown-for-agents_0.9.5_nginx-1.28.3_amd64.deb`.
+If the release lacks an exact match, stop and check its asset list.
 
 ```bash
+(
 set -euo pipefail
-VERSION="<published-version>"
-NGINX_VERSION=1.26.3
-ARCH=amd64
-BASE_URL="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/v${VERSION}"
-PKG="nginx-module-markdown-for-agents_${VERSION}_nginx-${NGINX_VERSION}_${ARCH}.deb"
+VERSION=0.9.5
+TRUSTED_FINGERPRINT="${TRUSTED_FINGERPRINT-15C792438EAA762B421E60D21E8D41E7D19A8A75}"
+[[ "$TRUSTED_FINGERPRINT" =~ ^[A-Fa-f0-9]{40}$ ]] || exit 1
+NGINX_VERSION="$(nginx -v 2>&1 | awk -F'[/[:space:]]+' '/^nginx version: nginx\// {print $4}')"
+[[ "$NGINX_VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || exit 1
+case "${SOURCE:-}" in
+  deb)
+    ARCH="$(dpkg --print-architecture)"
+    PKG="nginx-module-markdown-for-agents_${VERSION}_nginx-${NGINX_VERSION}_${ARCH}.deb" ;;
+  ubuntu)
+    ARCH="$(dpkg --print-architecture)"
+    SUITE="$(. /etc/os-release && echo "$VERSION_ID")"
+    REV="$(dpkg-query -W -f='${Version}' nginx)"
+    PKG="nginx-module-markdown-for-agents-ubuntu_${VERSION}_ubuntu-${SUITE}_nginx-${REV}_${ARCH}.deb" ;;
+  rpm)
+    ARCH="$(uname -m)"
+    PKG="nginx-module-markdown-for-agents-${VERSION}-nginx${NGINX_VERSION}-1.${ARCH}.rpm" ;;
+  *) echo 'Set SOURCE=deb, SOURCE=ubuntu or SOURCE=rpm first.' >&2; exit 1 ;;
+esac
 
-curl -fsSL -o SHA256SUMS "${BASE_URL}/SHA256SUMS"
-curl -fsSL -o SHA256SUMS.asc "${BASE_URL}/SHA256SUMS.asc"
-curl -fsSL -o "${PKG}" "${BASE_URL}/${PKG}"
-# Supply both values through an independently authenticated channel. Do not
-# import a key from the same release asset set. The checked-in project key
-# (packaging/nginx-markdown-for-agents-release.asc in the git repository) is
-# the transport; the fingerprint published in docs/guides/GPG_KEY_MANAGEMENT.md
-# is the trust anchor — confirm the imported key matches it exactly.
-: "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to the project public-key file (packaging/nginx-markdown-for-agents-release.asc, from the git repository, not the release assets)}"
-: "${TRUSTED_FINGERPRINT:?set TRUSTED_FINGERPRINT to the fingerprint published in docs/guides/GPG_KEY_MANAGEMENT.md}"
-[[ "${TRUSTED_FINGERPRINT}" =~ ^[A-Fa-f0-9]{40}$ ]] || exit 1
-GNUPGDIR="$(mktemp -d)"
-trap 'rm -rf "${GNUPGDIR}"' EXIT
-gpg --batch --homedir "${GNUPGDIR}" --import "${RELEASE_KEY_PATH}"
-VALIDSIG="$(gpg --batch --homedir "${GNUPGDIR}" --status-fd=1 \
-    --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
-    | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"
-EXPECTED_FINGERPRINT="$(printf '%s' "${TRUSTED_FINGERPRINT}" | tr '[:lower:]' '[:upper:]')"
-[[ "${VALIDSIG}" == "${EXPECTED_FINGERPRINT}" ]] || exit 1
-CHECKSUM_LINE="$(awk -v file="${PKG}" '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' SHA256SUMS)"; printf '%s\n' "${CHECKSUM_LINE}" | sha256sum -c -
-sudo apt install "./${PKG}"
+BASE_URL="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/v${VERSION}"
+WORKDIR="$(mktemp -d)"
+trap 'rm -rf "$WORKDIR"' EXIT
+GNUPGDIR="$WORKDIR/gnupg"
+mkdir -m 700 "$GNUPGDIR"
+if [[ -z "${RELEASE_KEY_PATH:-}" ]]; then
+    RELEASE_KEY_PATH="$WORKDIR/release.asc"
+    curl -fsSL -o "$RELEASE_KEY_PATH" \
+      "https://raw.githubusercontent.com/cnkang/nginx-markdown-for-agents/v${VERSION}/packaging/nginx-markdown-for-agents-release.asc"
+fi
+gpg --batch --homedir "$GNUPGDIR" --import "$RELEASE_KEY_PATH"
+cd "$WORKDIR"
+curl -fsSLO "$BASE_URL/SHA256SUMS" -O "$BASE_URL/SHA256SUMS.asc"
+VALIDSIG="$(gpg --batch --homedir "$GNUPGDIR" --status-fd=1 \
+    --verify SHA256SUMS.asc SHA256SUMS | awk '$2 == "VALIDSIG" { print toupper($3) }')"
+[[ "$VALIDSIG" == "$(printf '%s' "$TRUSTED_FINGERPRINT" | tr '[:lower:]' '[:upper:]')" ]] || { echo "Unexpected signer" >&2; exit 1; }
+CHECKSUM_LINE="$(awk -v file="$PKG" '$2 == file { print; count++ }
+    END { exit count == 1 ? 0 : 1 }' SHA256SUMS)" || {
+    echo "Expected exactly one signed checksum for $PKG" >&2
+    exit 1
+}
+curl -fsSLO "$BASE_URL/$PKG"
+printf '%s\n' "$CHECKSUM_LINE" | sha256sum -c -
+case "$SOURCE" in
+  deb|ubuntu) sudo apt install "./$PKG" ;;
+  rpm) sudo rpm -Uvh "./$PKG" ;;
+esac
+)
 ```
 
-## RPM Artifacts (AlmaLinux, Amazon Linux, RHEL)
+### Serve your first Markdown page
 
-Replace `VERSION` below with a published release version. `NGINX_VERSION` must
-match the NGINX ABI you run.
+For nginx.org packages, add **one** line at the top of
+`/etc/nginx/nginx.conf`, before `events`. Skip this step if the module
+already loads. The Ubuntu-native package [enables a loader snippet](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package).
 
-```bash
-set -euo pipefail
-VERSION="<published-version>"
-NGINX_VERSION=1.26.3
-ARCH=x86_64
-BASE_URL="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/v${VERSION}"
-PKG="nginx-module-markdown-for-agents-${VERSION}-nginx${NGINX_VERSION}-1.${ARCH}.rpm"
+```nginx
+# DEB from nginx.org
+load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+# For RPM, use this line instead of the DEB line.
+# load_module /usr/lib64/nginx/modules/ngx_http_markdown_filter_module.so;
+```
 
-curl -fsSL -o SHA256SUMS "${BASE_URL}/SHA256SUMS"
-curl -fsSL -o SHA256SUMS.asc "${BASE_URL}/SHA256SUMS.asc"
-curl -fsSL -o "${PKG}" "${BASE_URL}/${PKG}"
-# Supply both values through an independently authenticated channel. Do not
-# import a key from the same release asset set. The checked-in project key
-# (packaging/nginx-markdown-for-agents-release.asc in the git repository) is
-# the transport; the fingerprint published in docs/guides/GPG_KEY_MANAGEMENT.md
-# is the trust anchor — confirm the imported key matches it exactly.
-: "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to the project public-key file (packaging/nginx-markdown-for-agents-release.asc, from the git repository, not the release assets)}"
-: "${TRUSTED_FINGERPRINT:?set TRUSTED_FINGERPRINT to the fingerprint published in docs/guides/GPG_KEY_MANAGEMENT.md}"
-[[ "${TRUSTED_FINGERPRINT}" =~ ^[A-Fa-f0-9]{40}$ ]] || exit 1
-GNUPGDIR="$(mktemp -d)"
-trap 'rm -rf "${GNUPGDIR}"' EXIT
-gpg --batch --homedir "${GNUPGDIR}" --import "${RELEASE_KEY_PATH}"
-VALIDSIG="$(gpg --batch --homedir "${GNUPGDIR}" --status-fd=1 \
-    --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
-    | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"
-EXPECTED_FINGERPRINT="$(printf '%s' "${TRUSTED_FINGERPRINT}" | tr '[:lower:]' '[:upper:]')"
-[[ "${VALIDSIG}" == "${EXPECTED_FINGERPRINT}" ]] || exit 1
-CHECKSUM_LINE="$(awk -v file="${PKG}" '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' SHA256SUMS)"; printf '%s\n' "${CHECKSUM_LINE}" | sha256sum -c -
-sudo rpm -Uvh "./${PKG}"
+Add this directive inside an existing `location` that serves HTML.
+Keep its `root` or `proxy_pass` directive.
+
+```nginx
+markdown_filter on;
 ```
 
 ## Verify Installation
 
+For a first install, validate the configuration and reload the running server.
+Replace the URL with a public HTML page in that location.
+
 ```bash
-sudo nginx -t
-# Confirm the active configuration contains an active load_module directive
-# for the canonical module filename (a filename mention elsewhere, for
-# example inside a comment, does not load anything). The explicit status
-# check keeps a missing match (grep exit 1) from being ignored.
-# The exit status is captured separately: a failed nginx -T must fail the
-# check explicitly instead of being masked by partial output.
-NGINX_T_OUTPUT="$(sudo nginx -T 2>&1)" || { echo "nginx -T failed; cannot verify the active load_module entry for ngx_http_markdown_filter_module.so" >&2; exit 1; }
-printf '%s\n' "${NGINX_T_OUTPUT}" | grep -E '^[[:space:]]*load_module[[:space:]]+[^;]*ngx_http_markdown_filter_module\.so[[:space:]]*;' \
-  || { echo "load_module-missing: no active load_module entry for ngx_http_markdown_filter_module.so" >&2; exit 1; }
+sudo nginx -t && sudo nginx -s reload
+URL=http://localhost/
+curl -fsSi -H 'Accept: text/markdown' "$URL"
+curl -fsSi -H 'Accept: text/html' "$URL"
 ```
 
-Install the module binary using the canonical NGINX dynamic-module name:
-
-```text
-ngx_http_markdown_filter_module.so
-```
-
-nginx.org package names and artifact filenames use
-`nginx-module-markdown-for-agents`. The Ubuntu-native package uses
-`nginx-module-markdown-for-agents-ubuntu`. The module filename remains
-`ngx_http_markdown_filter_module.so`.
+Expect `Content-Type: text/markdown`, `Vary: Accept` and a Markdown body
+for the first request. The second should return `Content-Type: text/html`.
+If either check fails, review the loader paths below and [troubleshooting](#troubleshooting).
 
 ## Enable Module
 
@@ -226,21 +254,26 @@ into the prefix directory, so their own snippets can use a relative path. The
 RPM snippet uses a relative path. The nginx.org package ships
 `/etc/nginx/modules` as a symlink to `/usr/lib64/nginx/modules`.
 
-Enable it for the package you installed:
+Use only one loader mechanism. If you followed the
+[quick start](#serve-your-first-markdown-page), skip these alternatives.
+
+For a distribution DEB with a top-level `modules-enabled` include, first
+check whether the package already enabled the snippet. If the link is absent
+and no manual directive loads the module, create the link.
 
 ```bash
-# DEB, distribution package: activate the shipped snippet, then reload.
-sudo ln -sf /usr/share/nginx/modules-available/mod-markdown.conf \
+sudo ln -s /usr/share/nginx/modules-available/mod-markdown.conf \
     /etc/nginx/modules-enabled/50-mod-markdown.conf
+```
 
-# DEB (nginx.org) / RPM / Alpine (nginx.org): add the directive at the top
-# level of nginx.conf — before the events block, e.g. with
-#   load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;   # DEB, Alpine
-#   load_module modules/ngx_http_markdown_filter_module.so;                  # RPM (nginx.org)
-# For RPM you can also keep the shipped snippet in play:
+For an nginx.org RPM, you can use the shipped snippet instead of a direct
+`load_module` line. Enable the snippet and add
+`include /usr/share/nginx/modules/mod-markdown.conf;` before `events` if
+no existing include loads it.
+
+```bash
 sudo sed -i 's|^#load_module |load_module |' \
     /usr/share/nginx/modules/mod-markdown.conf
-#   and add to the top level of nginx.conf:  include /usr/share/nginx/modules/*.conf;
 ```
 
 This project checked real packages instead of assuming the directory layout
@@ -267,7 +300,8 @@ location / {
 }
 ```
 
-Reload after validation, and confirm the module loads:
+For a first installation, reload after validation and confirm the module loads.
+For an [upgrade](#upgrade), restart instead.
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
@@ -286,22 +320,20 @@ opt-in per location through `markdown_filter on;`.
 
 ## Upgrade
 
-Download the new artifact and matching `SHA256SUMS` file from the target
-release. Before installing, repeat the detached-signature verification in the
-DEB or RPM section above with an independently authenticated
-`TRUSTED_FINGERPRINT`. Then verify the selected package against that release's
-`SHA256SUMS`. Reinstall the package only after both checks pass. Then restart
-NGINX. A reload keeps the already-loaded module, so it does not apply the new
-package.
+In the [download block](#download-and-install), replace `VERSION=0.9.5`
+with the target module version, without the leading `v`. Confirm the signing
+subkey fingerprint for that release. Run the block to verify the signed
+manifest and package checksum before installation. Restart NGINX after
+installation. A reload keeps the previously loaded module.
 
 ## Rollback
 
-Download the previous release artifact that matches the installed NGINX
-version and architecture. Repeat the detached-signature verification in the
-DEB or RPM section above with the independently authenticated fingerprint.
-Then verify the artifact against that release's `SHA256SUMS` before installing
-it locally. Restart NGINX after the rollback. A reload keeps the previously
-loaded module.
+In the [download block](#download-and-install), replace `VERSION=0.9.5`
+with the previous module version, without the leading `v`. Confirm that
+release's signing subkey fingerprint and check for a matching NGINX build.
+For an RPM downgrade, change `rpm -Uvh` to `rpm -Uvh --oldpackage` in the block.
+Run the block to verify and install the previous package. Restart NGINX
+to load it.
 
 ## Troubleshooting
 

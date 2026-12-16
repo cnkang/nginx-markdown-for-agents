@@ -21,30 +21,23 @@ automatically.
 
 ## Quick Start
 
-After installing this package:
-
-1. Add to `nginx.conf` (top-level, before the `http` block):
+1. Load the module once, before `events` in `/etc/nginx/nginx.conf`.
+   Skip this step if the Ubuntu package already enabled its loader snippet.
+   For nginx.org DEB packages, use the following line. For RPM, replace
+   `/usr/lib/` with `/usr/lib64/`.
 
    ```nginx
-   load_module modules/ngx_http_markdown_filter_module.so;
+   load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
    ```
 
-2. Verify configuration:
+2. Add `markdown_filter on;` inside an existing location that serves HTML.
+3. For a first install, run `sudo nginx -t && sudo nginx -s reload`.
+   After an upgrade on systemd, run `sudo nginx -t && sudo systemctl restart nginx`.
+4. Test a page in that location. Expect Markdown first, then HTML.
 
    ```bash
-   sudo nginx -t
-   ```
-
-3. Restart NGINX (a reload keeps the previously loaded module):
-
-   ```bash
-   sudo systemctl restart nginx
-   ```
-
-4. Test the module:
-
-   ```bash
-   curl -H "Accept: text/markdown" http://localhost/
+   curl -fsSi -H "Accept: text/markdown" http://localhost/
+   curl -fsSi -H "Accept: text/html" http://localhost/
    ```
 
 For detailed installation and configuration instructions, see:
@@ -56,19 +49,22 @@ For detailed installation and configuration instructions, see:
 
 ## Compatibility Warning
 
-> **IMPORTANT**: This prebuilt package is compiled against a specific
-> nginx.org stable release. It is **ONLY** compatible with the exact
-> nginx.org version indicated in the package filename.
+> Match the package to the installed NGINX build. For nginx.org, match the
+> exact version. For Ubuntu archive builds, match the Ubuntu suite and full
+> package revision. Check the architecture in both cases.
 
 NGINX dynamic modules are **NOT** universal shared libraries. The module is
 compiled against a specific NGINX source version. NGINX validates the binary
 compatibility signature at load time and rejects the module when the
 signature does not match, including any patch-version difference.
 
-This package does **NOT** support:
+The nginx.org DEB and RPM do not support distribution-provided NGINX.
+For Ubuntu archive NGINX, use the matching
+`nginx-module-markdown-for-agents-ubuntu` package.
 
-- Distribution-provided NGINX packages (Ubuntu/Debian apt, RHEL/CentOS yum)
-- Vendor-patched NGINX builds
+The prebuilt packages do not support:
+
+- Other vendor-patched NGINX builds
 - OpenResty
 - Tengine
 - Custom-compiled NGINX binaries
