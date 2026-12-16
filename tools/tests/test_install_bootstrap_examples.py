@@ -26,6 +26,21 @@ class InstallerBootstrapExamplesTest(unittest.TestCase):
         self.assertIn("set -euo pipefail", recipe[:download])
         self.assertIn("sha256sum -c -", recipe[:privileged])
 
+    def test_ubuntu_recipes_check_for_loaders_before_apt(self):
+        for name, marker in (
+            ("INSTALLATION.md", "# Step 1: Download"),
+            ("PACKAGE_INSTALLATION.md", "### Download and install"),
+        ):
+            with self.subTest(guide=name):
+                guide = (ROOT / "docs/guides" / name).read_text()
+                recipe = guide.split(marker, 1)[1].split("```\n", 1)[0]
+                install = recipe.index("as_root apt install")
+                self.assertIn("dpkg-query -W", recipe[:install])
+                self.assertIn("as_root nginx -T", recipe[:install])
+                self.assertIn("ngx_http_markdown_filter_module[.]so", recipe[:install])
+                self.assertIn("sha256sum -c -", recipe[:install])
+                self.assertIn("as_root nginx -t", recipe[install:])
+
 
 if __name__ == "__main__":
     unittest.main()

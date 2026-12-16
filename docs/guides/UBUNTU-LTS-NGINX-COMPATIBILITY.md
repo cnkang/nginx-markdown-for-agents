@@ -78,14 +78,26 @@ The package name is `nginx-module-markdown-for-agents-ubuntu`. It is not the
 same package as `nginx-module-markdown-for-agents`, which targets nginx.org
 builds. The two packages conflict because they own the same module file.
 
+**Check for an existing loader before installation.** APT hooks such as
+`needrestart` can restart NGINX during installation. The v0.9.5 package creates
+`50-mod-markdown.conf` even when the standalone installer already created
+`50-ngx-http-markdown-filter-module.conf`. Both match `modules-enabled/*.conf`.
+
 1. Check the installed revision with `dpkg-query -W nginx`.
-2. Set `SOURCE=ubuntu` in Bash. Keep any existing manual load line for now.
+2. Run `sudo nginx -t`. Check `/etc/nginx/nginx.conf` and included files for
+   a `load_module` directive that names `ngx_http_markdown_filter_module.so`.
+   If you already have a working loader, skip the first-install block.
+   For migration, back up the configuration during a maintenance window.
+   Disable the old loader and any directives that require the module.
+   Check `sudo nginx -t` before continuing. Set `SOURCE=ubuntu` in Bash.
 3. Run the [signed package install block](PACKAGE_INSTALLATION.md#download-and-install)
    in that shell. It selects the Ubuntu suite, full revision and architecture.
    Stop if the signed manifest lacks that exact package.
 4. Return here before editing the configuration or reloading NGINX.
 
-5. Verify the loader before enabling the filter. The package preserves
+5. Verify the loader before enabling the filter. If a newer package preserved
+   an existing loader, keep that single loader and skip link creation.
+   For a fresh installation, check the package link. The package preserves
    existing entries, including dangling links. This block creates a missing
    link or replaces a dangling one only when the packaged snippet exists.
 
@@ -111,21 +123,8 @@ builds. The two packages conflict because they own the same module file.
    Continue only after `loader-ready`. If the snippet is missing, repair the
    package first. Inspect any unexpected file or target before changing it.
 
-6. If you added a manual load line in Section 5, remove it after the loader
-   check succeeds. The package now loads the same module
-   through `/etc/nginx/modules-enabled/`. NGINX aborts with `module ... is
-   already loaded` when two load lines name the same module.
-
-   Comment out or delete the `load_module` line in `/etc/nginx/nginx.conf`.
-   Then confirm that no load line for the module remains:
-
-   ```bash
-   sudo grep -n '^[[:space:]]*load_module' /etc/nginx/nginx.conf
-   ```
-
-   The output must not list `ngx_http_markdown_filter_module`. Keep the
-   `markdown_filter` directives. The package provides the same module, so the
-   directives stay valid.
+6. Restore any filter directives that you disabled for migration.
+   Keep the old loader disabled. NGINX must load the module exactly once.
 
 7. Confirm that NGINX accepts the configuration:
 
@@ -141,26 +140,34 @@ Neither outcome guarantees a successful upgrade or restart.
 Module removal leaves user configuration intact. Remaining module directives
 can make `nginx -t` fail with `unknown directive`.
 
-**A failed installation.** The post-install script adds one entry under
-`/etc/nginx`: the link `/etc/nginx/modules-enabled/50-mod-markdown.conf`. The
-script does not run `nginx -t`. The script does not reload or restart NGINX.
-A failed install therefore leaves the running process unchanged. When
-`/etc/nginx/modules-enabled` is absent, the script changes nothing.
+### Recover from a duplicate loader
 
-Uncomment the manual `load_module` line from step 6 when you had one. Delete
-the link, then test the configuration:
+If `nginx -t` reports `module "ngx_http_markdown_filter_module" is already loaded`,
+inspect both files under `/etc/nginx/modules-enabled/`. Confirm the old snippet
+loads the same module and contains no other required directives. Keep the
+package link and move the old snippet outside the `*.conf` pattern.
 
 ```bash
-sudo rm -f /etc/nginx/modules-enabled/50-mod-markdown.conf
-sudo nginx -t
+(
+set -eu
+cd /etc/nginx/modules-enabled
+old=50-ngx-http-markdown-filter-module.conf
+test "$(readlink -e 50-mod-markdown.conf)" = /usr/share/nginx/modules-available/mod-markdown.conf
+test ! -e "$old.disabled" && test ! -L "$old.disabled" || exit 1
+sudo mv "$old" "$old.disabled"
+if ! sudo nginx -t; then
+    sudo mv "$old.disabled" "$old"
+    exit 1
+fi
+sudo systemctl start nginx
+sudo systemctl is-active nginx
+)
 ```
 
-The test must pass before you start or reload NGINX. Remove the package when
-apt reports it as installed:
-
-```bash
-sudo apt-get remove nginx-module-markdown-for-agents-ubuntu
-```
+Use `start` to recover a stopped service. If the service is already running,
+schedule a restart after a module upgrade. A reload keeps the old binary.
+For other failures, inspect `sudo nginx -t` and
+`sudo journalctl -u nginx.service -n 30 --no-pager -l` before changing files.
 
 ## 4. Enable the module
 

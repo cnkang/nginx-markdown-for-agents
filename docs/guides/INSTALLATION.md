@@ -135,35 +135,49 @@ Each installation method falls into a tier that sets expectations for friction a
 On Ubuntu 26.04, the published v0.9.5 installer rejects the Rust coreutils
 path for `basename`. For nginx.org NGINX there, use `SOURCE=deb` with the
 [signed DEB procedure](PACKAGE_INSTALLATION.md#download-and-install).
-Use the installer on other supported nginx.org builds. For Ubuntu archive
-NGINX, use [the Ubuntu-native DEB](PACKAGE_INSTALLATION.md#deb-artifacts-ubuntu-debian)
-even if the upstream NGINX version matches.
+For Ubuntu archive NGINX, the block below selects a signed Ubuntu-native DEB
+by suite, full package revision and architecture. Check `dpkg-query -W nginx`
+and `apt-cache policy nginx` first. The DEB path skips the generic installer
+and its restart. APT hooks can still restart NGINX.
+For existing loaders, [check the migration steps](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package) first.
+After installation, [verify the loader and enable the filter](PACKAGE_INSTALLATION.md#serve-your-first-markdown-page).
+For other supported nginx.org builds, the block runs the generic installer.
 
 ### Usage
 
 Confirm the [signing subkey](GPG_KEY_MANAGEMENT.md) through an independent
-channel. Run this block in Bash. It verifies the installer before running it
-with sudo. If you already have a verified public key file, set
+channel. Run this block in Bash. It verifies the selected artifact before installation. If you already have a verified public key file, set
 `RELEASE_KEY_PATH` to its path. Otherwise the block downloads the tagged
 repository copy and checks the signature against the pinned fingerprint.
 
 ```bash
 (
-# Step 1: Download the signed installer only for a supported build.
+# Step 1: Download the signed artifact for this build.
 set -euo pipefail
-NGINX_BUILD="$(nginx -v 2>&1)"
-if [[ "$NGINX_BUILD" == *" (Ubuntu)" ]]; then
-    echo 'Use SOURCE=ubuntu in the Linux package quick start for Ubuntu archive NGINX.' >&2
-    exit 1
-fi
 RELEASE_TAG=v0.9.5
-if [[ "$RELEASE_TAG" == v0.9.5 && -r /etc/os-release ]] &&
+RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"
+as_root() {
+    if (( EUID == 0 )); then "$@"; else sudo "$@"; fi
+}
+NGINX_BUILD="$(nginx -v 2>&1)"
+NGINX_LINE="$(printf '%s\n' "$NGINX_BUILD" | awk '/^nginx version: nginx\// {print}')"
+[[ -n "$NGINX_LINE" && "$NGINX_LINE" != *$'\n'* ]] || { echo 'Cannot identify NGINX build' >&2; exit 1; }
+if [[ "$NGINX_LINE" == *" (Ubuntu)" ]]; then
+    SUITE="$(. /etc/os-release && [[ "${ID:-}" == ubuntu ]] && printf '%s' "$VERSION_ID")"
+    ARCH="$(dpkg --print-architecture)"
+    REV="$(dpkg-query -W -f='${Version}' nginx)"
+    if [[ "$NGINX_LINE" != "nginx version: nginx/${REV%%-*} (Ubuntu)" ]]; then
+        echo "NGINX build does not match installed nginx package $REV" >&2
+        exit 1
+    fi
+    ASSET="nginx-module-markdown-for-agents-ubuntu_${RELEASE_TAG#v}_ubuntu-${SUITE}_nginx-${REV}_${ARCH}.deb"
+elif [[ "$RELEASE_TAG" == v0.9.5 && -r /etc/os-release ]] &&
     ( . /etc/os-release && [[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == 26.04 ]] ); then
     echo 'Ubuntu 26.04 with nginx.org NGINX requires SOURCE=deb in the Linux package quick start.' >&2
     exit 1
+else
+    ASSET="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"
 fi
-RELEASE_BASE="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"
-INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"
 TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
@@ -175,17 +189,34 @@ if [[ -z "${RELEASE_KEY_PATH:-}" ]]; then
       "https://raw.githubusercontent.com/cnkang/nginx-markdown-for-agents/${RELEASE_TAG}/packaging/nginx-markdown-for-agents-release.asc"
 fi
 gpg --batch --homedir "$GNUPGHOME" --import "$RELEASE_KEY_PATH"
-for file in "$INSTALLER" SHA256SUMS SHA256SUMS.asc; do
+for file in SHA256SUMS SHA256SUMS.asc; do
     curl --proto '=https' --tlsv1.2 -fsSL -o "$WORKDIR/$file" "$RELEASE_BASE/$file"
 done
 VALIDSIG="$(gpg --batch --homedir "$GNUPGHOME" --status-fd=1 \
     --verify "$WORKDIR/SHA256SUMS.asc" "$WORKDIR/SHA256SUMS" \
     | awk '$2 == "VALIDSIG" { print toupper($3) }')"
 [[ "$VALIDSIG" == "$TRUSTED_FINGERPRINT" ]] || { echo "Unexpected signer" >&2; exit 1; }
-CHECKSUM_LINE="$(awk -v file="$INSTALLER" '$2 == file { print; count++ }
-    END { exit count == 1 ? 0 : 1 }' "$WORKDIR/SHA256SUMS")"
+CHECKSUM_LINE="$(awk -v file="$ASSET" '$2 == file { print; count++ }
+    END { exit count == 1 ? 0 : 1 }' "$WORKDIR/SHA256SUMS")" || {
+    echo "Expected exactly one signed checksum for $ASSET. Check $RELEASE_TAG assets or build from source." >&2
+    exit 1
+}
+curl --proto '=https' --tlsv1.2 -fsSL -o "$WORKDIR/$ASSET" "$RELEASE_BASE/$ASSET"
 printf '%s\n' "$CHECKSUM_LINE" | (cd "$WORKDIR" && sha256sum -c -)
-sudo env VERSION="$RELEASE_TAG" bash "$WORKDIR/$INSTALLER"
+if [[ "$ASSET" == *.deb ]]; then
+    # The published v0.9.5 DEB creates a loader before APT hooks run.
+    if ! as_root nginx -T | awk '
+        /^[[:space:]]*load_module[[:space:]]/ && /ngx_http_markdown_filter_module[.]so/ { found=1 }
+        END { exit found ? 1 : 0 }'; then
+        echo 'Check nginx -t and existing Markdown loaders before installing. See the Ubuntu migration guide.' >&2
+        exit 1
+    fi
+    as_root apt install "$WORKDIR/$ASSET"
+    as_root nginx -t
+    echo 'Verify the Ubuntu module loader before enabling markdown_filter. Do not add a second load_module.'
+    exit 0
+fi
+sudo env VERSION="$RELEASE_TAG" bash "$WORKDIR/$ASSET"
 sudo nginx -t
 if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]] \
     && systemctl cat nginx >/dev/null 2>&1; then
