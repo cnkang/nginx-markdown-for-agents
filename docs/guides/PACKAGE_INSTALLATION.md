@@ -126,6 +126,9 @@ independently authenticated channel before running this block. See
 key from the tagged repository. The key download alone cannot establish trust.
 You can set `RELEASE_KEY_PATH` to an authenticated local file instead.
 
+APT hooks can restart NGINX during installation. If a Markdown loader already
+exists, [review the Ubuntu migration steps](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package) first.
+
 Set `SOURCE` above first. The block detects the NGINX version and architecture.
 Edit `VERSION=0.9.5` in the block to select the module release without its leading `v`.
 For example, nginx.org 1.28.3 on amd64 uses
@@ -138,6 +141,9 @@ set -euo pipefail
 VERSION=0.9.5
 TRUSTED_FINGERPRINT="${TRUSTED_FINGERPRINT-15C792438EAA762B421E60D21E8D41E7D19A8A75}"
 [[ "$TRUSTED_FINGERPRINT" =~ ^[A-Fa-f0-9]{40}$ ]] || exit 1
+as_root() {
+    if (( EUID == 0 )); then "$@"; else sudo "$@"; fi
+}
 NGINX_BUILD="$(nginx -v 2>&1)"
 if [[ "$NGINX_BUILD" == *" (Ubuntu)" && "${SOURCE:-}" != ubuntu ]]; then
     echo 'Ubuntu archive NGINX detected. Run SOURCE=ubuntu and repeat this block.' >&2
@@ -151,8 +157,19 @@ case "${SOURCE:-}" in
     PKG="nginx-module-markdown-for-agents_${VERSION}_nginx-${NGINX_VERSION}_${ARCH}.deb" ;;
   ubuntu)
     ARCH="$(dpkg --print-architecture)"
-    SUITE="$(. /etc/os-release && echo "$VERSION_ID")"
+    SUITE="$(. /etc/os-release && [[ "${ID:-}" == ubuntu ]] && printf '%s' "$VERSION_ID")"
     REV="$(dpkg-query -W -f='${Version}' nginx)"
+    [[ "$NGINX_BUILD" == *"nginx version: nginx/${REV%%-*} (Ubuntu)" ]] || {
+        echo "Expected Ubuntu archive NGINX matching $REV" >&2
+        exit 1
+    }
+    # The published v0.9.5 DEB creates a loader before APT hooks run.
+    if ! as_root nginx -T | awk '
+        /^[[:space:]]*load_module[[:space:]]/ && /ngx_http_markdown_filter_module[.]so/ { found=1 }
+        END { exit found ? 1 : 0 }'; then
+        echo 'Check nginx -t and existing Markdown loaders before installing. See the Ubuntu migration guide.' >&2
+        exit 1
+    fi
     PKG="nginx-module-markdown-for-agents-ubuntu_${VERSION}_ubuntu-${SUITE}_nginx-${REV}_${ARCH}.deb" ;;
   rpm)
     ARCH="$(uname -m)"
@@ -184,8 +201,9 @@ CHECKSUM_LINE="$(awk -v file="$PKG" '$2 == file { print; count++ }
 curl -fsSLO "$BASE_URL/$PKG"
 printf '%s\n' "$CHECKSUM_LINE" | sha256sum -c -
 case "$SOURCE" in
-  deb|ubuntu) sudo apt install "./$PKG" ;;
-  rpm) sudo rpm -Uvh "./$PKG" ;;
+  ubuntu) as_root apt install "./$PKG" && as_root nginx -t ;;
+  deb) as_root apt install "./$PKG" ;;
+  rpm) as_root rpm -Uvh "./$PKG" ;;
 esac
 )
 ```

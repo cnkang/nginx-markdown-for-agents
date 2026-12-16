@@ -278,12 +278,12 @@ test-nginx-unit-sanitize-smoke:
 	$(MAKE) -C $(NGINX_TEST_DIR) unit-sanitize-smoke
 
 # Package compatibility regression suites. Standalone entry point for the
-# release workflow's package-gate step; runs the three maintainer-script
+# release workflow's package-gate step; runs the maintainer-script
 # and lifecycle suites that protect published DEB/RPM artifacts.
 .PHONY: test-package-compatibility
 test-package-compatibility:
 	@echo "=== Package Compatibility Suites ==="
-	@for t in test-preinstall-version-policy.sh test-package-removal-guard.sh test-maintainer-script-executable-trust.sh test-deb-upgrade-invariant.sh; do \
+	@for t in test-preinstall-version-policy.sh test-package-removal-guard.sh test-maintainer-script-executable-trust.sh test-deb-upgrade-invariant.sh test_ubuntu_loader.sh; do \
 	  echo "  [$$t]"; \
 	  bash packaging/tests/$$t || { echo "FAIL: $$t" >&2; exit 1; }; \
 	done
@@ -464,6 +464,7 @@ test-installer:
 	bash tools/tests/test_install_metadata_transport.sh
 	bash tools/tests/test_install_error_format.sh
 	bash tools/tests/test_install_ubuntu.sh
+	bash packaging/tests/test_ubuntu_loader.sh
 
 
 test-all:

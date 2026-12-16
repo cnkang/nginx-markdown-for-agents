@@ -6,8 +6,8 @@
 # includes at the main context. The link is created only when the directory
 # exists, so a host without nginx-common keeps a clean package state.
 #
-# The script never reloads or restarts NGINX. The operator decides when to
-# apply the configuration change.
+# The script never reloads or restarts NGINX. APT hooks such as needrestart
+# can restart services as soon as package configuration finishes.
 #
 # Exit codes:
 #   0  Success, including the "nothing to do" paths
@@ -29,6 +29,24 @@ info() {
     printf '[nginx-module-markdown-ubuntu] %s\n' "$1" >&2
 }
 
+# The standalone installer writes 50-ngx-http-markdown-filter-module.conf.
+# Preserve existing loaders, including operator files with a different name.
+existing_loader() {
+    local file line
+    local directive='^[[:space:]]*load_module[[:space:]]+'
+    local module="(^|[/[:space:]\"'])ngx_http_markdown_filter_module[.]so[\"']?[[:space:]]*;"
+    for file in /etc/nginx/nginx.conf "${MODULES_ENABLED_DIR}"/*.conf; do
+        [[ -f "$file" && -r "$file" ]] || continue
+        while IFS= read -r line || [[ -n "$line" ]]; do
+            if [[ "$line" =~ $directive && "${line%%#*}" =~ $module ]]; then
+                info "preserving existing Markdown loader in $file"
+                return 0
+            fi
+        done < "$file"
+    done
+    return 1
+}
+
 case "${1:-configure}" in
     configure|1|2)
         if [[ ! -f "${MODULES_AVAILABLE}" ]]; then
@@ -39,12 +57,12 @@ case "${1:-configure}" in
             info "nginx-common is not configured; run 'nginx -t' after you enable the module"
             exit 0
         fi
-        # Skip an existing entry of any kind, including a dangling symlink:
-        # the link is present, so the operator's state stays as it is.
-        if [[ ! -e "${MODULES_ENABLED_LINK}" && ! -L "${MODULES_ENABLED_LINK}" ]]; then
-            ln -s "${MODULES_AVAILABLE}" "${MODULES_ENABLED_LINK}"
+        if [[ -e "$MODULES_ENABLED_LINK" || -L "$MODULES_ENABLED_LINK" ]]; then
+            info "preserving existing entry $MODULES_ENABLED_LINK"
+        elif ! existing_loader; then
+            ln -s "$MODULES_AVAILABLE" "$MODULES_ENABLED_LINK"
+            info "module enabled through $MODULES_ENABLED_LINK"
         fi
-        info "module enabled through ${MODULES_ENABLED_LINK}"
         info "run 'nginx -t' before you restart NGINX; a reload keeps the already-loaded module"
         ;;
     *)
