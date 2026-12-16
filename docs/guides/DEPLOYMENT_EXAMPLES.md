@@ -8,7 +8,8 @@ This document contains detailed NGINX configuration examples, verification steps
 2. [Explicit Deployment Presets](#explicit-deployment-presets-v092)
 3. [Quick Verification (curl)](#quick-verification-curl)
 4. [Common Deployment Notes](#common-deployment-notes)
-5. [Common Issues Quick Reference](#common-issues-quick-reference)
+5. [Cloudflare CDN](#cloudflare-cdn)
+6. [Common Issues Quick Reference](#common-issues-quick-reference)
 
 ---
 
@@ -582,6 +583,100 @@ location ~* \.md$ {
 3. Check normal browser HTML path still works
 4. Expand to more locations
 5. Keep API/static/media routes disabled
+
+---
+
+## Cloudflare CDN
+
+Use one public URL for both formats. A browser can then reuse cached HTML
+while a client that requests Markdown gets a separate cached response.
+
+### Check the origin
+
+Choose a public, non-personalized page with `markdown_filter on;`.
+Replace `example.com` and `/docs/guide/` throughout this example.
+Use a hostname that Cloudflare proxies. Keep your cache bypass rules for
+authenticated requests, session cookies, previews and private pages.
+
+Run these GET requests on the origin if NGINX listens on loopback with HTTPS.
+Use the actual origin address and port if they differ. Keep certificate verification enabled.
+
+```bash
+for format in html markdown; do
+    curl -fsS --resolve example.com:443:127.0.0.1 \
+        -H "Accept: text/$format" -D - -o /dev/null https://example.com/docs/guide/
+done
+```
+
+Check the final `200` response for each request. Expect `text/html` and
+`text/markdown`, respectively. **Both responses must list `Accept` in `Vary`.**
+For example, `Vary: Accept-Encoding, Accept` works. If either response lacks
+`Accept`, fix the origin or upstream cache before enabling shared caching.
+Cloudflare uses the fields the origin lists for each response.
+
+### Configure the cache rule
+
+1. In **Caching → Cache Rules**, create a rule with a custom filter.
+   Start with one public page. This example excludes query strings.
+
+   ```text
+   (http.host eq "example.com" and http.request.uri.path eq "/docs/guide/" and http.request.uri.query eq "")
+   ```
+
+2. Select **Eligible for cache**. Keep the origin's cache controls and the
+   default cache key. Make sure your private traffic bypass rules take precedence.
+3. Add **Vary**. Select **Bypass cache** as the default for unlisted headers.
+   Under the per-header settings, add the rows below. Deploy the rule.
+
+| Request header | Action | Reason |
+|---|---|---|
+| `accept` | Use raw request header value (`passthrough`) | Preserve media types and quality weights for NGINX. |
+| `accept-encoding` | Normalize (`normalize`) | Group equivalent compression preferences. |
+| `content-type` | Use raw request header value (`passthrough`) | Cover responses that also list `Content-Type` in `Vary`. |
+
+The default bypass applies when a response varies on an unlisted header.
+Raw `Accept` values can create more than two cache entries because clients
+can send different lists of media types. See Cloudflare's
+[Vary behavior](https://developers.cloudflare.com/cache/concepts/vary/) and
+[Cache Rules settings](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/#vary).
+
+### Purge and verify both formats
+
+Changing the rule leaves existing cache entries in place. Under **Caching →
+Configuration → Purge Cache**, select **Custom Purge → URL**.
+[Purge the exact URL](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-single-file/)
+`https://example.com/docs/guide/` once to clear all its Vary versions.
+
+Run the following test through Cloudflare. Use the same URL for every GET.
+
+```bash
+set -o pipefail
+for round in 1 2; do
+    for format in html markdown; do
+        printf '\nRound %s, Accept: text/%s\n' "$round" "$format"
+        curl -fsS -D - -o /dev/null -H "Accept: text/$format" \
+            https://example.com/docs/guide/ |
+            grep -Ei '^(HTTP/|content-type:|vary:|cf-cache-status:|age:)'
+    done
+done
+```
+
+On a quiet page at one Cloudflare location, expect the following sequence.
+
+| Request | Final Content-Type | First round | Second round |
+|---|---|---|---|
+| `Accept: text/html` | `text/html` | `MISS` | `HIT` |
+| `Accept: text/markdown` | `text/markdown` | `MISS` | `HIT` |
+
+Ignore interim `103 Early Hints` responses. Other visitors can warm the cache
+before your first request. The final content type must match on every request.
+Purge again and reverse the order to test a Markdown request first.
+
+- **Wrong format on a HIT** — Compare both origin responses with the edge.
+  Check for an old entry without `Vary: Accept`, a conflicting rule or a Worker.
+  Bypass caching for the affected page until both formats pass.
+- **Neither format gets a HIT** — Check origin cache controls, `Set-Cookie`,
+  unexpected `Vary` fields and existing bypass rules. Keep private responses out of shared caches.
 
 ---
 

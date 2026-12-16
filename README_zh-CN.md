@@ -93,6 +93,8 @@ curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 第一个请求应返回 `Content-Type: text/markdown`。第二个请求应保留上游的
 HTML 响应。如果结果不符合预期，请查看[安装故障排查指南](docs/guides/INSTALLATION.md#10-troubleshooting)。
 
+如果使用 Cloudflare，请按[CDN 配置指南](docs/guides/DEPLOYMENT_EXAMPLES.md#cloudflare-cdn)分别缓存 HTML 和 Markdown，并验证两种格式的缓存命中情况。
+
 ## 0.9.2 配置要点
 
 0.9.2 将公共配置冻结为 20 条有效指令。已移除的指令会使 `nginx -t`

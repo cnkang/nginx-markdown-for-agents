@@ -750,7 +750,11 @@ ulimit -c unlimited
 
 ### Runbook 4: Cache Serving Wrong Variant
 
-**Trigger:** Clients report receiving HTML when expecting Markdown
+**Trigger:** Clients receive HTML instead of Markdown or Markdown instead of HTML.
+
+For Cloudflare, [check both formats at the origin and edge](DEPLOYMENT_EXAMPLES.md#cloudflare-cdn).
+Purge the affected URL after changing the Vary rule. The local cache steps
+below apply to NGINX proxy caching.
 
 **Severity:** High
 
