@@ -21,9 +21,10 @@ from pathlib import Path
 import census
 
 
-VERSIONS = ("1.0.0-rc.1", "0.9.4")
+RC_VERSION = "1.0.0-rc.1"
+VERSIONS = (RC_VERSION, "0.9.4")
 SOURCE_COMMITS = {
-    "1.0.0-rc.1": "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
+    RC_VERSION: "3c1238516cb18f5f94544e9b56c6c85f3f6f5d5f",
     "0.9.4": "3df390f831e94719a5f0399e0bd486c6489f5ec4",
     "lts-r018": "4d9f023897c464cbfc6959f875e6fdfff4a67a45",
 }
@@ -33,7 +34,7 @@ SEED_NAME = "registry_seed.json"
 SCOPE = "bounded"
 # Reviewed in source order. The digest check catches changes at these positions.
 _CHANGELOG_CLASSES = {
-    "1.0.0-rc.1": (
+    RC_VERSION: (
         "compatibility", "compatibility", "compatibility", "release_tooling",
         "behavior", "release_tooling", "compatibility",
     ),
@@ -139,7 +140,7 @@ def _nonempty_text(value: object) -> bool:
 def corpus_problems(seed: object, extracted: list[dict], root: Path) -> list[str]:
     """Validate the reviewed rows against the current source and local paths."""
     reasons = seed_problems(seed)
-    if reasons:
+    if reasons or not isinstance(seed, dict):
         return reasons
     rows = seed["rows"]
     reasons.extend(_identity_problems(rows, extracted))
@@ -201,7 +202,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if args.check:
         problems = corpus_problems(seed, rows, root)
-        if problems:
+        if problems or not isinstance(seed, dict):
             print("\n".join(problems), file=sys.stderr)
             return 1
         rows = seed["rows"]
@@ -315,7 +316,7 @@ def _first_test_path(line: str, mapping_dir: str) -> str | None:
         if "://" in link or link.startswith("/"):
             continue
         path = posixpath.normpath(posixpath.join(mapping_dir, link))
-        if path.startswith("/") or path.startswith(".."):
+        if path.startswith(("/", "..")):
             continue
         if "/tests/" in f"/{path}/" or path.endswith(("_test.c", "_test.rs")):
             return path

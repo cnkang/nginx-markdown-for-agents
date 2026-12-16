@@ -207,10 +207,10 @@ def _validate_baseline_package_revisions(nginx: dict[str, Any], target_id: str) 
     )
     for release, revision in revisions.items():
         _require(
-            re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", release)
+            re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", release, re.ASCII)
             is not None
             and isinstance(revision, str)
-            and re.fullmatch(r"[0-9][0-9A-Za-z.+~-]*", revision) is not None,
+            and re.fullmatch(r"\d[0-9A-Za-z.+~-]*", revision, re.ASCII) is not None,
             f"{target_id}: invalid Ubuntu baseline package revision for {release!r}",
         )
 

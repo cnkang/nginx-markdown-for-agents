@@ -281,7 +281,7 @@ def main(argv: list[str] | None = None, *, repo_root: pathlib.Path = REPO_ROOT) 
         )
         ledger = validate_write_path_within_root(args.ledger, root=repo_root)
         line = append_row(ledger, row, force=args.force)
-    except (OSError, UnicodeDecodeError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
     print(f"recorded {row['date_utc']} run {row['run_id']} at {ledger}:{line}")

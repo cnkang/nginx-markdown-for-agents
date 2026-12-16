@@ -73,7 +73,7 @@ if str(REPO_ROOT / "tools") not in sys.path:
 from lib.semver import is_release_version  # noqa: E402
 
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$", re.ASCII)
-DATE_PATTERN = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$", re.ASCII)
+DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$", re.ASCII)
 
 STATUS_SUCCESS = "success"
 OBSERVATION_STATUSES = ("success", "failure", "cancelled")
