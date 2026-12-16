@@ -124,7 +124,8 @@ independently authenticated channel before running this block. See
 key from the tagged repository. The key download alone cannot establish trust.
 You can set `RELEASE_KEY_PATH` to an authenticated local file instead.
 
-Set `SOURCE` above first. The block detects the version and architecture.
+Set `SOURCE` above first. The block detects the NGINX version and architecture.
+Edit `VERSION=0.9.5` in the block to select the module release without its leading `v`.
 For example, nginx.org 1.28.3 on amd64 uses
 `nginx-module-markdown-for-agents_0.9.5_nginx-1.28.3_amd64.deb`.
 If the release lacks an exact match, stop and check its asset list.
@@ -135,7 +136,7 @@ set -euo pipefail
 VERSION=0.9.5
 TRUSTED_FINGERPRINT="${TRUSTED_FINGERPRINT-15C792438EAA762B421E60D21E8D41E7D19A8A75}"
 [[ "$TRUSTED_FINGERPRINT" =~ ^[A-Fa-f0-9]{40}$ ]] || exit 1
-NGINX_VERSION="$(nginx -v 2>&1 | awk -F/ '/^nginx version: nginx\// {print $2}')"
+NGINX_VERSION="$(nginx -v 2>&1 | awk -F'[/[:space:]]+' '/^nginx version: nginx\// {print $4}')"
 [[ "$NGINX_VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || exit 1
 case "${SOURCE:-}" in
   deb)
@@ -319,22 +320,20 @@ opt-in per location through `markdown_filter on;`.
 
 ## Upgrade
 
-Download the new artifact and matching `SHA256SUMS` file from the target
-release. Before installing, repeat the detached-signature verification in the
-[download procedure](#download-and-install) above with an independently authenticated
-`TRUSTED_FINGERPRINT`. Then verify the selected package against that release's
-`SHA256SUMS`. Reinstall the package only after both checks pass. Then restart
-NGINX. A reload keeps the already-loaded module, so it does not apply the new
-package.
+In the [download block](#download-and-install), replace `VERSION=0.9.5`
+with the target module version, without the leading `v`. Confirm the signing
+subkey fingerprint for that release. Run the block to verify the signed
+manifest and package checksum before installation. Restart NGINX after
+installation. A reload keeps the previously loaded module.
 
 ## Rollback
 
-Download the previous release artifact that matches the installed NGINX
-version and architecture. Repeat the detached-signature verification in the
-[download procedure](#download-and-install) above with the independently authenticated fingerprint.
-Then verify the artifact against that release's `SHA256SUMS` before installing
-it locally. Restart NGINX after the rollback. A reload keeps the previously
-loaded module.
+In the [download block](#download-and-install), replace `VERSION=0.9.5`
+with the previous module version, without the leading `v`. Confirm that
+release's signing subkey fingerprint and check for a matching NGINX build.
+For an RPM downgrade, change `rpm -Uvh` to `rpm -Uvh --oldpackage` in the block.
+Run the block to verify and install the previous package. Restart NGINX
+to load it.
 
 ## Troubleshooting
 

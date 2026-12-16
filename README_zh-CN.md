@@ -65,7 +65,7 @@ brew install cnkang/nginx-markdown/nginx-markdown-module
 
 ### 2. 在一个 location 上启用 Markdown
 
-先按[软件包加载说明](docs/guides/PACKAGE_INSTALLATION.md#serve-your-first-markdown-page)确认模块只加载一次。
+先按[软件包加载说明](docs/guides/PACKAGE_INSTALLATION.md#serve-your-first-markdown-page)确认只加载一次 `ngx_http_markdown_filter_module.so`。
 在已有的 HTML 页面对应的 `location` 中加入以下指令，保留原来的 `root` 或 `proxy_pass`。
 
 ```nginx

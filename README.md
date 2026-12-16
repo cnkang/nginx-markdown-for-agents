@@ -79,7 +79,8 @@ Dynamic modules must match the exact NGINX version they load into. Check
 
 ### 2. Enable Markdown on a location
 
-[Load the module once](docs/guides/PACKAGE_INSTALLATION.md#serve-your-first-markdown-page).
+[Load the module](docs/guides/PACKAGE_INSTALLATION.md#serve-your-first-markdown-page)
+`ngx_http_markdown_filter_module.so` only once.
 Add this directive inside an existing HTML location. Keep its `root` or `proxy_pass`.
 
 ```nginx

@@ -58,10 +58,13 @@ compiled against a specific NGINX source version. NGINX validates the binary
 compatibility signature at load time and rejects the module when the
 signature does not match, including any patch-version difference.
 
-This package does **NOT** support:
+The nginx.org DEB and RPM do not support distribution-provided NGINX.
+For Ubuntu archive NGINX, use the matching
+`nginx-module-markdown-for-agents-ubuntu` package.
 
-- Distribution-provided NGINX packages (Ubuntu/Debian apt, RHEL/CentOS yum)
-- Vendor-patched NGINX builds
+The prebuilt packages do not support:
+
+- Other vendor-patched NGINX builds
 - OpenResty
 - Tengine
 - Custom-compiled NGINX binaries
