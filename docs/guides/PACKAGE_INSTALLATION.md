@@ -105,7 +105,9 @@ package source. The same NGINX version can have different module ABIs.
 
 - For NGINX from nginx.org on Debian or Ubuntu, run `SOURCE=deb`.
 - For Ubuntu archive NGINX on 24.04 or 26.04, run `SOURCE=ubuntu`.
-  Match the full Ubuntu revision in the [Ubuntu guide](UBUNTU-LTS-NGINX-COMPATIBILITY.md).
+  If `nginx -v` ends in `(Ubuntu)`, skip the generic installer.
+  The [Ubuntu-native DEB](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package)
+  matches the Ubuntu suite, full installed revision and architecture.
 - For Debian archive NGINX or a custom build, use the
   [source build](INSTALLATION.md#6-secondary-manual-source-build).
 
@@ -136,7 +138,12 @@ set -euo pipefail
 VERSION=0.9.5
 TRUSTED_FINGERPRINT="${TRUSTED_FINGERPRINT-15C792438EAA762B421E60D21E8D41E7D19A8A75}"
 [[ "$TRUSTED_FINGERPRINT" =~ ^[A-Fa-f0-9]{40}$ ]] || exit 1
-NGINX_VERSION="$(nginx -v 2>&1 | awk -F'[/[:space:]]+' '/^nginx version: nginx\// {print $4}')"
+NGINX_BUILD="$(nginx -v 2>&1)"
+if [[ "$NGINX_BUILD" == *" (Ubuntu)" && "${SOURCE:-}" != ubuntu ]]; then
+    echo 'Ubuntu archive NGINX detected. Run SOURCE=ubuntu and repeat this block.' >&2
+    exit 1
+fi
+NGINX_VERSION="$(printf '%s\n' "$NGINX_BUILD" | awk -F'[/[:space:]]+' '/^nginx version: nginx\// {print $4}')"
 [[ "$NGINX_VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || exit 1
 case "${SOURCE:-}" in
   deb)
@@ -185,9 +192,16 @@ esac
 
 ### Serve your first Markdown page
 
+**Ubuntu archive NGINX** — Check the loader with
+`readlink -e /etc/nginx/modules-enabled/50-mod-markdown.conf`.
+Expect `/usr/share/nginx/modules-available/mod-markdown.conf`.
+If the link is missing or dangling, [repair and verify it](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package)
+before enabling the filter. Stop if the link resolves to a different file.
+Skip the following `load_module` example. Continue with `markdown_filter on;`.
+
 For nginx.org packages, add **one** line at the top of
 `/etc/nginx/nginx.conf`, before `events`. Skip this step if the module
-already loads. The Ubuntu-native package [enables a loader snippet](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package).
+already loads.
 
 ```nginx
 # DEB from nginx.org

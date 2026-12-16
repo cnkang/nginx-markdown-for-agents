@@ -64,6 +64,9 @@ The same URL can continue to serve HTML to browsers.
 | Ubuntu archive on 24.04 or 26.04 | `SOURCE=ubuntu` |
 | nginx.org on RHEL or compatible systems | `SOURCE=rpm` |
 
+If `nginx -v` ends in `(Ubuntu)`, use `SOURCE=ubuntu` with the
+[signed DEB instructions](docs/guides/PACKAGE_INSTALLATION.md#download-and-install).
+Skip the generic installer and the manual `load_module` line.
 Ubuntu and nginx.org builds can have different ABIs at the same version.
 For other environments, see the [Installation Guide](docs/guides/INSTALLATION.md#2-shortest-success-path).
 

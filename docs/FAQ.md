@@ -69,6 +69,16 @@ However, NGINX dynamic modules are version-specific:
 - Release assets can group by major.minor for readability, but you must still use the exact patch version
 - If your version is not published yet, build from source or switch to one of the available pre-built versions
 
+### Why does the installer report `missing or untrusted: basename` on Ubuntu?
+
+The v0.9.5 installer rejects the Rust coreutils target under
+`/usr/lib/cargo/bin/coreutils/` on Ubuntu 26.04. Check it with
+`readlink -f /usr/bin/basename`. Keep the system links and permissions intact.
+For Ubuntu archive NGINX, set `SOURCE=ubuntu` and run the
+[signed DEB procedure](guides/PACKAGE_INSTALLATION.md#download-and-install).
+A successful checksum check verifies the downloaded installer. It cannot
+establish compatibility with your NGINX build.
+
 ### Why does Bash report `RELEASE_KEY_PATH: set RELEASE_KEY_PATH`?
 
 Older examples require a path to the project public key and a trusted signing
