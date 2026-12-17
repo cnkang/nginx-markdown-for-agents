@@ -2328,12 +2328,15 @@ def _check_agents_rule_coverage(manifest: dict) -> CheckResult:
     )
 
 
-AGENTS_RULE_ROW = re.compile(r"^\|\s*(\d+)\s*\|", re.MULTILINE)
+# Letter suffixes are rule IDs (8b, 8c). (?a:\d) stays ASCII, as in the catalog.
+AGENTS_RULE_ROW = re.compile(
+    r"^\|\s*([1-9](?a:\d)*[a-z]?)\s*\|", re.MULTILINE
+)
 AGENTS_TOOL_PATH = re.compile(r"tools/harness/\w[\w./-]*", re.ASCII)
 
 
 def _agents_detector_rules(index_text: str) -> dict[str, set[str]]:
-    """Map rule number -> the harness tool paths its rule index row names.
+    """Map each rule ID to the harness tool paths its rule index row names.
 
     The source of truth is the rule table itself: only a row that literally
     contains a `tools/harness/...` path is a detector binding, so a rule that
@@ -2396,11 +2399,19 @@ def _agents_rule_coverage_problems(entries: list, index_text: str) -> list[str]:
     mapped_rules, mapped_checks = _mapped_rule_bindings(entries)
     bindings = _agents_detector_rules(index_text)
     problems: list[str] = []
-    for rule, paths in sorted(bindings.items(), key=lambda kv: int(kv[0])):
+    for rule, paths in sorted(bindings.items(), key=lambda kv: _rule_id_order(kv[0])):
         problem = _unmapped_rule_problem(rule, paths, mapped_rules, mapped_checks)
         if problem is not None:
             problems.append(problem)
     return problems
+
+
+def _rule_id_order(rule: str) -> tuple[int, str]:
+    """Sort 8 before 8b, and both before 10."""
+    match = re.fullmatch(r"([1-9](?a:\d)*)([a-z]?)", rule)
+    if match is None:
+        return (10**9, rule)
+    return int(match.group(1)), match.group(2)
 
 
 def _mapped_rule_bindings(entries: list) -> tuple[set[str], set[object]]:
