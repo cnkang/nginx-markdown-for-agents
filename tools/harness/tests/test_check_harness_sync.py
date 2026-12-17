@@ -1009,9 +1009,23 @@ def test_agent_entrypoint_fits_repository_budget() -> None:
 def test_agent_budget_counts_utf8_bytes(tmp_path, monkeypatch):
     """Accept the exact boundary and reject a single extra byte."""
     guide = tmp_path / "AGENTS.md"
-    data = sync.AGENTS_PATH.read_bytes() + "规则".encode()
+    # Pad a small fixture. ljust() does not shorten, so appending multibyte
+    # text to a live root of 32763-32768 bytes would miss the exact boundary.
+    body = " ".join(
+        (
+            f"`{sync.DOCS_HARNESS_README}`",
+            "`docs/harness/core.md`",
+            "`docs/harness/routing-manifest.json`",
+            *(f"[rule]({path})" for path in sync.RULE_LINKS),
+            "Codex-first",
+            "规则",
+        )
+    ).encode()
+    assert len(body) < sync.AGENTS_MAX_BYTES
+    padded = body.ljust(sync.AGENTS_MAX_BYTES)
+    assert len(padded) == sync.AGENTS_MAX_BYTES
+    assert len(padded.decode("utf-8")) < len(padded)
     monkeypatch.setattr(sync, "AGENTS_PATH", guide)
-    padded = data.ljust(sync.AGENTS_MAX_BYTES)
     guide.write_bytes(padded)
     assert sync._check_agents_map().status == sync.PASS
     guide.write_bytes(padded + b"x")
