@@ -999,8 +999,8 @@ def test_a_check_only_passed_as_an_argument_is_not_invoked() -> None:
 
 
 def test_agent_entrypoint_fits_repository_budget() -> None:
-    """Reserve half the default project budget for more specific instructions."""
-    assert sync.AGENTS_MAX_BYTES == 16 * 1024
+    """Keep the root within the default Codex project instruction budget."""
+    assert sync.AGENTS_MAX_BYTES == 32 * 1024
     assert sync._check_agents_map().status == sync.PASS
     assert all((sync.REPO_ROOT / path).is_file() for path in sync.RULE_LINKS)
     assert not sync.AGENTS_RULE_ROW.search(sync.AGENTS_PATH.read_text(encoding="utf-8"))
@@ -1017,7 +1017,7 @@ def test_agent_budget_counts_utf8_bytes(tmp_path, monkeypatch):
     guide.write_bytes(padded + b"x")
     result = sync._check_agents_map()
     assert result.status == sync.FAIL
-    assert "16385/16384" in result.detail
+    assert "32769/32768" in result.detail
 
 
 @pytest.mark.parametrize("path", sync.RULE_LINKS)

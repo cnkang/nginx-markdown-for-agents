@@ -106,10 +106,39 @@ change crosses another boundary or introduces a new risk.
 ## Rule Index
 
 Use [the domain map](docs/harness/rules/README.md) to select rules by
-affected surface. Read the matching domain files before editing.
+affected surface. Include indirect effects on callers, tests, and release
+artifacts even when the changed paths do not match a domain's file patterns.
+Read the matching domain files before editing.
 Use the [rule index](docs/harness/rules/rule-index.md) for individual
 rule numbers, summaries, and detector paths. All applicable rules remain
 mandatory.
+
+### Cross-domain safeguards
+
+- **Filters (1, 2, 38, 47, 64, 72)**. Handle `NGX_AGAIN` explicitly.
+  When the header chain queues headers, publish commit latches and resume
+  body output without sending headers again. Preserve pending body data
+  according to chain ownership. Never mark terminal output sent on `NGX_AGAIN`.
+  Route replay buffer initialization and append failures through `precommit_error`.
+  Use `failopen_completed` to prevent duplicate finalization. Count fail-open
+  delivery only after downstream `NGX_OK` or `NGX_DONE` on every path.
+- **Memory and FFI (3, 15, 43, 46, 53)**. Use `ngx_alloc` and `ngx_free` for
+  resizable buffer storage. Bound allocations and release auxiliary storage
+  on every exit. Update Rust, C, generated headers and callers together when
+  the ABI changes. Validate null and empty keys on both sides. Transfer slice
+  ownership with `as_mut_ptr` and `mem::forget`. Return `NULL` for empty
+  results. Read outputs before freeing them. Run `make check-headers`.
+- **Security (12, 13, 33, 48, 54, 58, 68)**. Check access before rejecting
+  HTTP methods. Validate canonical paths against their allowed roots before
+  file access. Allowlist CLI executables. Pass workflow inputs through
+  environment variables and quote shell expansions. Scope secrets narrowly,
+  pin actions and verify downloads before use.
+- **E2E (37)**. Add product HTTP scenarios in Rust under `tools/e2e-harness/`.
+  Do not add Python E2E files or independent shell assertions for new
+  scenarios. Record parity for each migration in
+  [the E2E parity log](docs/project/history/0.6.3-e2e-parity.md).
+- **Repository hygiene (70)**. Keep scratch scripts, PR drafts and editor
+  files out of commits. Check the staged paths before committing.
 
 ## Required Agent Workflow
 
@@ -159,6 +188,16 @@ mandatory.
 Run the [applicable verification commands](docs/harness/rules/checklist.md#before-declaring-completion).
 Report the results and identify any checks you could not run.
 Keep mandatory regression, GCC parity, coverage and release gates.
+
+- For C module or C test changes, pass `make test-c-unit-gcc` under real
+  GCC before pushing. The macOS `gcc` alias can invoke Apple Clang (66).
+- For production C module or Rust converter changes, run `make coverage-c`
+  or `make coverage-rust` respectively. Maintain 80% aggregate line coverage.
+  New critical code requires 90% coverage for authentication, error handling,
+  FFI and conditional requests (25).
+- For C, Rust, Python or shell changes, run `make complexity-check` (17).
+  For documentation or tooling changes, run `make docs-check` (9, 63).
+
 Repeat checks only for new edits, failures or unresolved risks.
 
 ### After fixing bugs or addressing review findings
@@ -184,41 +223,18 @@ report unrelated governance improvements separately.
 After completing any bug fix, review finding remediation, or multi-round code
 review cycle, the agent must evaluate whether `AGENTS.md` needs updating:
 
-1. **Pattern extraction**: For each fix, ask: "Is this a one-off typo, or does
-   it represent a class of mistakes that could recur in different code?"  If
-   the latter, extract a generalizable rule.
-2. **Generalize, do not enumerate**: Rules should describe the *principle* behind
-   the violation, not just the specific instance.  Bad: "check
-   `ERROR_BUDGET_EXCEEDED` alongside `ERROR_MEMORY_LIMIT`."  Good: "when
-   classifying values into semantic categories across language boundaries,
-   cover all source-defined values that map to the category, not just the
-   locally-familiar ones."
-3. **Over-specificity review**: When adding or updating a rule, re-read it and
-   ask: "Would this rule prevent the same class of mistake if it occurred in
-   a different file, a different subsystem, or with different variable names?"
-   If not, the rule is too narrow.  Rewrite it to capture the structural
-   pattern (for example "all write paths for the same metric must apply the
-   same success guard") rather than the surface detail (for example "the
-   `resume_pending` TTFB latch must check `rc == NGX_OK`").  A rule that
-   only prevents re-introducing the same bug in the same
-   function is nearly worthless — the value is in preventing the analogous
-   mistake elsewhere.
-4. **Recurring pattern escalation**: If the same class of mistake appears in
-   two or more review rounds (even in different forms), treat it as a
-   systemic gap.  Strengthen the existing rule or add a new one — do not
-   rely on the agent "remembering" the previous fix.
-5. **Consistency audit**: When adding a guard condition in one code path (for
-   example a success check before writing a metric), scan all other paths
-   that perform the same write and apply the same guard.  A rule that says
-   "do X in path A" implicitly requires "do X in every path that does the
-   same thing."
-6. **Checklist sync**: If you add a new rule or strengthen an existing rule,
-   update the [rule index](docs/harness/rules/rule-index.md) and the relevant items in
-   `docs/harness/rules/checklist.md` so contributors can apply the rule before editing.
-7. **Scope**: Only add rules that are actionable and verifiable before code
-   is written.  Avoid vague aspirational statements.  Every rule should
-   answer: "What specific check does the agent perform, and what does
-   failure look like?"
+1. Distinguish isolated mistakes from recurring failure modes. For each
+   repeatable failure, describe the underlying constraint. Check that the
+   rule works across files, subsystems and variable names.
+2. If a failure class appears in two or more review rounds, strengthen the
+   existing rule or add a rule if none covers it.
+3. When adding a guard, inspect every equivalent path and apply the same
+   guard wherever the same operation occurs.
+4. State what to check before editing and what constitutes failure.
+   Update the domain file, [domain map](docs/harness/rules/README.md),
+   [rule index](docs/harness/rules/rule-index.md) and
+   [checklist](docs/harness/rules/checklist.md) together. Keep detector
+   bindings in sync with `rule_checks`. Run `make harness-check`.
 
 ## Recent Git Analysis and Remediation Closeout
 

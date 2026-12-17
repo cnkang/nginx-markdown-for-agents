@@ -35,6 +35,7 @@ except ModuleNotFoundError:
     )
 
 
+from tools.harness.rule_catalog import validate_rule_catalog  # noqa: E402
 from tools.lib.executable_validation import (  # noqa: E402
     resolve_approved_executable,
 )
@@ -56,7 +57,7 @@ CORE_PATH = REPO_ROOT / "docs" / "harness" / "core.md"
 SUMMARY_PATH = REPO_ROOT / "docs" / "harness" / "routing-manifest.md"
 AGENTS_PATH = REPO_ROOT / "AGENTS.md"
 AGENTS_MAP = "agents-map"
-AGENTS_MAX_BYTES = 16 * 1024
+AGENTS_MAX_BYTES = 32 * 1024
 RULE_INDEX = "docs/harness/rules/rule-index.md"
 RULE_INDEX_ERROR = f"Missing, unreadable or empty rule table in {RULE_INDEX}"
 RULE_LINKS = (RULE_INDEX, "docs/harness/rules/README.md", "docs/harness/rules/checklist.md")
@@ -2253,6 +2254,18 @@ def _uncovered_filter_problems(
     ]
 
 
+def _check_rule_catalog() -> CheckResult:
+    """Cover all documented rules, including those without a detector."""
+    import yaml
+
+    name = "rule-catalog"
+    try:
+        count = validate_rule_catalog(REPO_ROOT / RULE_INDEX)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        return _result(name, FAIL, str(exc))
+    return _result(name, PASS, f"{count} rule IDs agree across tables, metadata and headings")
+
+
 def _read_rule_index() -> str:
     """Return an empty index on read errors so both validators fail closed."""
     try:
@@ -3276,6 +3289,7 @@ def collect_results(full: bool = False) -> list[CheckResult]:
         _check_risk_pack_docs(manifest),
         _check_harness_docs(manifest),
         _check_agents_map(),
+        _check_rule_catalog(),
         _check_rule_checks(manifest),
         _check_agents_rule_coverage(manifest),
         _check_ci_trigger_coverage(manifest.get("rule_checks") or []),

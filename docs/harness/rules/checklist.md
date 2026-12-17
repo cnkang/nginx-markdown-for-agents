@@ -292,7 +292,7 @@ Applies-to codes: **C** = nginx-module/src, **T** = tests/unit, **R** = rust-con
 - Harness checks affect pass/fail, not INFO-only [19]
 
 **Docs & Tooling** (D)
-- Keep `AGENTS.md` within 16 KiB. Check rule index links and detector
+- Keep `AGENTS.md` within 32 KiB. Check links, rule ownership and detector
   mappings with `make harness-check` [36]
 - Metric names match emitted keys; Accept header in verification commands [9]
 - No regex with overlapping quantifiers [10]
