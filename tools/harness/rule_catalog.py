@@ -15,7 +15,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools.lib.path_validation import validate_read_path  # noqa: E402
 
-RULE_ID = r"(?:[1-9][0-9]*[a-z]?|FUZZ-[0-9]{3})"
+# (?a:\d) keeps the ASCII digit class. Bare \d also matches Unicode digits.
+RULE_ID = r"(?:[1-9](?a:\d)*[a-z]?|FUZZ-(?a:\d){3})"
 RULE_HEADING = re.compile(
     rf"^(?:#{{2,3}} (?:Rule )?|\*\*Rule )({RULE_ID})(?:[.: ]|\*\*:)", re.MULTILINE
 )
@@ -26,7 +27,7 @@ def _expand(value: str) -> list[str]:
     """Expand the bounded three-digit fuzz range used in both tables."""
     if re.fullmatch(RULE_ID, value):
         return [value]
-    match = re.fullmatch(r"FUZZ-([0-9]{3})\.\.([0-9]{3})", value)
+    match = re.fullmatch(r"FUZZ-((?a:\d){3})\.\.((?a:\d){3})", value)
     if match and match[1] <= match[2]:
         return [f"FUZZ-{n:03d}" for n in range(int(match[1]), int(match[2]) + 1)]
     raise ValueError(f"invalid rule ID or range {value!r}")

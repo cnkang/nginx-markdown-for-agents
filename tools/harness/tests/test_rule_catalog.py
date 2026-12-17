@@ -6,6 +6,7 @@ from shutil import copytree
 import pytest
 
 from tools.harness import check_harness_sync as sync
+from tools.harness.rule_catalog import _expand
 
 
 @pytest.fixture
@@ -58,6 +59,15 @@ def test_catalog_drift_fails(rules, file, original, replacement, diagnostic):
     result = sync._check_rule_catalog()
     assert result.status == sync.FAIL
     assert diagnostic in result.detail
+
+
+def test_rule_ids_reject_unicode_digits():
+    """Keep rule IDs on ASCII digits when the pattern uses \\d."""
+    assert _expand("8b") == ["8b"]
+    assert _expand("FUZZ-001..003") == ["FUZZ-001", "FUZZ-002", "FUZZ-003"]
+    for value in ("2\u0665", "FUZZ-\uff10\uff10\uff11..\uff10\uff10\uff13"):
+        with pytest.raises(ValueError, match="invalid rule ID"):
+            _expand(value)
 
 
 def test_unlisted_domain_fails(rules):
