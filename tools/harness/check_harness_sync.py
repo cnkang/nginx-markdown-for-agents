@@ -2273,7 +2273,7 @@ def _read_rule_index() -> str:
     """Return one contained index snapshot, or empty so both validators fail closed."""
     try:
         return read_contained_text(REPO_ROOT / RULE_INDEX, REPO_ROOT)
-    except (OSError, UnicodeDecodeError, ValueError):
+    except (OSError, ValueError):
         return ""
 
 
