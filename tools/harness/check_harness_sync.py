@@ -35,7 +35,10 @@ except ModuleNotFoundError:
     )
 
 
-from tools.harness.rule_catalog import validate_rule_catalog  # noqa: E402
+from tools.harness.rule_catalog import (  # noqa: E402
+    read_contained_text,
+    validate_rule_catalog,
+)
 from tools.lib.executable_validation import (  # noqa: E402
     resolve_approved_executable,
 )
@@ -2254,27 +2257,27 @@ def _uncovered_filter_problems(
     ]
 
 
-def _check_rule_catalog() -> CheckResult:
+def _check_rule_catalog(index_text: str | None = None) -> CheckResult:
     """Cover all documented rules, including those without a detector."""
     import yaml
 
     name = "rule-catalog"
     try:
-        count = validate_rule_catalog(REPO_ROOT / RULE_INDEX)
+        count = validate_rule_catalog(REPO_ROOT / RULE_INDEX, index_text)
     except (OSError, ValueError, yaml.YAMLError) as exc:
         return _result(name, FAIL, str(exc))
     return _result(name, PASS, f"{count} rule IDs agree across tables, metadata and headings")
 
 
 def _read_rule_index() -> str:
-    """Return an empty index on read errors so both validators fail closed."""
+    """Return one contained index snapshot, or empty so both validators fail closed."""
     try:
-        return (REPO_ROOT / RULE_INDEX).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
+        return read_contained_text(REPO_ROOT / RULE_INDEX, REPO_ROOT)
+    except (OSError, UnicodeDecodeError, ValueError):
         return ""
 
 
-def _check_rule_checks(manifest: dict) -> CheckResult:
+def _check_rule_checks(manifest: dict, index_text: str | None = None) -> CheckResult:
     """Verify that every rule-to-check mapping names something that exists.
 
     An entry that points at a missing script, a stage nobody runs, or a rule
@@ -2284,7 +2287,8 @@ def _check_rule_checks(manifest: dict) -> CheckResult:
     if not isinstance(entries, list) or not entries:
         return _result("rule-checks", FAIL, "rule_checks missing from the manifest")
 
-    index_text = _read_rule_index()
+    if index_text is None:
+        index_text = _read_rule_index()
     if not AGENTS_RULE_ROW.search(index_text):
         return _result("rule-checks", FAIL, RULE_INDEX_ERROR)
     wiring = _wiring_text()
@@ -2300,7 +2304,9 @@ def _check_rule_checks(manifest: dict) -> CheckResult:
     return _result("rule-checks", PASS, f"{len(entries)} rule(s) mapped to an existing check")
 
 
-def _check_agents_rule_coverage(manifest: dict) -> CheckResult:
+def _check_agents_rule_coverage(
+    manifest: dict, index_text: str | None = None
+) -> CheckResult:
     """Fail when a detector in the rule index is absent from the mapping.
 
     `_check_rule_checks` validates the mapping entry by entry, so it can only
@@ -2315,7 +2321,8 @@ def _check_agents_rule_coverage(manifest: dict) -> CheckResult:
     entries = manifest.get("rule_checks")
     if not isinstance(entries, list) or not entries:
         return _result("agents-rule-coverage", FAIL, "rule_checks missing from the manifest")
-    index_text = _read_rule_index()
+    if index_text is None:
+        index_text = _read_rule_index()
     if not AGENTS_RULE_ROW.search(index_text):
         return _result("agents-rule-coverage", FAIL, RULE_INDEX_ERROR)
     problems = _agents_rule_coverage_problems(entries, index_text)
@@ -3293,6 +3300,7 @@ def collect_results(full: bool = False) -> list[CheckResult]:
     if manifest_structure.status == FAIL:
         return [manifest_structure]
 
+    index_text = _read_rule_index()
     return [
         manifest_structure,
         _check_manifest_command_reachability(manifest),
@@ -3300,9 +3308,9 @@ def collect_results(full: bool = False) -> list[CheckResult]:
         _check_risk_pack_docs(manifest),
         _check_harness_docs(manifest),
         _check_agents_map(),
-        _check_rule_catalog(),
-        _check_rule_checks(manifest),
-        _check_agents_rule_coverage(manifest),
+        _check_rule_catalog(index_text),
+        _check_rule_checks(manifest, index_text),
+        _check_agents_rule_coverage(manifest, index_text),
         _check_ci_trigger_coverage(manifest.get("rule_checks") or []),
         _check_e2e_harness_contract(),
         _check_e2e_migration_policy(),

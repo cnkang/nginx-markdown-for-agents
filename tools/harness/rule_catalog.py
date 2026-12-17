@@ -3,17 +3,12 @@
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 
 import yaml
 
-# The release gate also imports this file by absolute path outside the checkout.
-REPO_ROOT = Path(__file__).resolve().parents[2]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from tools.lib.path_validation import validate_read_path  # noqa: E402
+# The index path is always <checkout>/docs/harness/rules/rule-index.md.
+_INDEX_SUFFIX = ("docs", "harness", "rules", "rule-index.md")
 
 # (?a:\d) keeps the ASCII digit class. Bare \d also matches Unicode digits.
 RULE_ID = r"(?:[1-9](?a:\d)*[a-z]?|FUZZ-(?a:\d){3})"
@@ -54,11 +49,43 @@ def _row(line: str, source: str, domain_map: bool) -> tuple[list[str], str]:
     return rules, link[1]
 
 
-def _table(path: Path, *, domain_map: bool) -> dict[str, str]:
-    """Read the single maintained table without treating link targets as paths."""
+def _checkout_root(index: Path) -> Path:
+    """Return the checkout that owns this rule-index path."""
+    if tuple(index.parts[-len(_INDEX_SUFFIX):]) != _INDEX_SUFFIX:
+        raise ValueError(f"{index.name}: rule index is outside docs/harness/rules")
+    return index.parents[len(_INDEX_SUFFIX) - 1]
+
+
+def contained_path(path: Path, root: Path) -> Path:
+    """Resolve *path* and require the result to stay inside *root*.
+
+    Backslashes stay literal. On POSIX they are filename characters, so a
+    directory named ``\\..\\`` is not a traversal component.
+    """
+    resolved_root = root.resolve()
+    resolved = path.resolve()
+    try:
+        resolved.relative_to(resolved_root)
+    except ValueError as exc:
+        raise ValueError(f"{path.name}: resolves outside the checkout") from exc
+    return resolved
+
+
+def read_contained_text(path: Path, root: Path) -> str:
+    """Read a catalog file after its resolved path is inside the checkout."""
+    return contained_path(path, root).read_text(encoding="utf-8")
+
+
+def _table(
+    path: Path, root: Path, *, domain_map: bool, text: str | None = None
+) -> dict[str, str]:
+    """Read one maintained table without treating link targets as paths."""
     owners: dict[str, str] = {}
-    path = validate_read_path(path, purpose="rule table")
-    for line in path.read_text(encoding="utf-8").splitlines():
+    if text is None:
+        text = read_contained_text(path, root)
+    else:
+        contained_path(path, root)
+    for line in text.splitlines():
         if not line.startswith("|") or line.startswith(("| Rule ", "|-")):
             continue
         values, domain = _row(line, path.name, domain_map)
@@ -69,10 +96,9 @@ def _table(path: Path, *, domain_map: bool) -> dict[str, str]:
     return owners
 
 
-def _domain_rules(path: Path) -> list[str]:
+def _domain_rules(path: Path, root: Path) -> list[str]:
     """Check each document against its own declared domain and numbered headings."""
-    path = validate_read_path(path, purpose="domain rules")
-    text = path.read_text(encoding="utf-8")
+    text = read_contained_text(path, root)
     header, separator, body = text.partition("\n---\n")
     if not separator or not header.startswith("---\n"):
         raise ValueError(f"{path.name}: missing YAML frontmatter")
@@ -89,9 +115,14 @@ def _domain_rules(path: Path) -> list[str]:
     return declared
 
 
-def validate_rule_catalog(index: Path) -> int:
-    """Return the number of uniquely owned rules or raise on the first mismatch."""
-    directory = index.parent
+def validate_rule_catalog(index: Path, index_text: str | None = None) -> int:
+    """Return the number of uniquely owned rules or raise on the first mismatch.
+
+    *index_text* is the already validated index snapshot. When it is omitted
+    the index is read after the same containment check.
+    """
+    root = _checkout_root(index)
+    directory = contained_path(index.parent, root)
     domain_map = directory / "README.md"
     owners: dict[str, str] = {}
     for path in sorted(directory.glob("*.md")):
@@ -99,10 +130,16 @@ def validate_rule_catalog(index: Path) -> int:
             raise ValueError(f"{path.name}: expected a local rule document")
         if path.name in {index.name, domain_map.name, "checklist.md"}:
             continue
-        for rule in _domain_rules(path):
+        for rule in _domain_rules(path, root):
             _register(owners, rule, path.stem, path.name)
-    for path in (index, domain_map):
-        table = _table(path, domain_map=path == domain_map)
+    index_path = directory / index.name
+    if index_text is None:
+        index_text = read_contained_text(index_path, root)
+    for path, text, is_map in (
+        (index_path, index_text, False),
+        (domain_map, None, True),
+    ):
+        table = _table(path, root, domain_map=is_map, text=text)
         for rule in sorted(owners.keys() | table.keys()):
             if owners.get(rule) != table.get(rule):
                 raise ValueError(
