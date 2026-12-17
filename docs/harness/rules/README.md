@@ -36,10 +36,9 @@ related rules by domain with YAML frontmatter for path-scoped loading.
 
 ## Usage
 
-Agents load `AGENTS.md` for the rule index and workflow. When working in a
-specific domain, consult the corresponding file under this directory for
-full rule text, historical issues, required constraints, and verification
-commands.
+Start with `AGENTS.md` for the workflow. Use the [rule index](rule-index.md)
+for summaries and detector paths. Read the matching domain files for
+requirements, historical issues, and verification commands.
 
 Path-scoped rule loading: each file's YAML `paths` field specifies which
 code paths trigger the rules. Agents should load rules matching the files

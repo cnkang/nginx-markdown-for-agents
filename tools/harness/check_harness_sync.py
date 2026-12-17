@@ -55,6 +55,11 @@ README_PATH = REPO_ROOT / "docs" / "harness" / README_FILENAME
 CORE_PATH = REPO_ROOT / "docs" / "harness" / "core.md"
 SUMMARY_PATH = REPO_ROOT / "docs" / "harness" / "routing-manifest.md"
 AGENTS_PATH = REPO_ROOT / "AGENTS.md"
+AGENTS_MAP = "agents-map"
+AGENTS_MAX_BYTES = 16 * 1024
+RULE_INDEX = "docs/harness/rules/rule-index.md"
+RULE_INDEX_ERROR = f"Missing, unreadable or empty rule table in {RULE_INDEX}"
+RULE_LINKS = (RULE_INDEX, "docs/harness/rules/README.md", "docs/harness/rules/checklist.md")
 RECENT_ANALYSIS_REPORT_GLOB = "docs/project/recent-git-harness-steering-analysis-*.md"
 REMEDIATION_STATUSES = {
     "fixed",
@@ -1988,7 +1993,7 @@ def _mapping_test_problem(entry: dict, rule: str) -> str | None:
     return f"rule {rule}: test must be a path or null"
 
 
-def _rule_check_entry_problems(entry: dict, agents: str, wiring: str) -> list[str]:
+def _rule_check_entry_problems(entry: dict, index_text: str, wiring: str) -> list[str]:
     """Return the problems with one mapping entry, empty when it is sound.
 
     A path that merely exists is not wiring: the entry has to name a check that
@@ -2007,8 +2012,8 @@ def _rule_check_entry_problems(entry: dict, agents: str, wiring: str) -> list[st
         return [f"rule {rule}: missing {', '.join(missing)}"]
 
     problems = _mapping_shape_problems(entry, rule)
-    if f"| {rule} |" not in agents:
-        problems.append(f"rule {rule}: not in the AGENTS.md rule table")
+    if f"| {rule} |" not in index_text:
+        problems.append(f"rule {rule}: not in the rule index")
 
     check = entry["check"]
     if isinstance(check, str) and check.strip():
@@ -2248,24 +2253,34 @@ def _uncovered_filter_problems(
     ]
 
 
+def _read_rule_index() -> str:
+    """Return an empty index on read errors so both validators fail closed."""
+    try:
+        return (REPO_ROOT / RULE_INDEX).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
 def _check_rule_checks(manifest: dict) -> CheckResult:
     """Verify that every rule-to-check mapping names something that exists.
 
     An entry that points at a missing script, a stage nobody runs, or a rule
-    number that AGENTS.md no longer lists claims a rule is wired when it is not.
+    number that the rule index no longer lists claims a rule is wired when it is not.
     """
     entries = manifest.get("rule_checks")
     if not isinstance(entries, list) or not entries:
         return _result("rule-checks", FAIL, "rule_checks missing from the manifest")
 
-    agents = AGENTS_PATH.read_text(encoding="utf-8") if AGENTS_PATH.exists() else ""
+    index_text = _read_rule_index()
+    if not AGENTS_RULE_ROW.search(index_text):
+        return _result("rule-checks", FAIL, RULE_INDEX_ERROR)
     wiring = _wiring_text()
     problems: list[str] = []
     for entry in entries:
         if not isinstance(entry, dict):
             problems.append("an entry is not an object")
             continue
-        problems.extend(_rule_check_entry_problems(entry, agents, wiring))
+        problems.extend(_rule_check_entry_problems(entry, index_text, wiring))
 
     if problems:
         return _result("rule-checks", FAIL, "; ".join(problems[:4]))
@@ -2273,7 +2288,7 @@ def _check_rule_checks(manifest: dict) -> CheckResult:
 
 
 def _check_agents_rule_coverage(manifest: dict) -> CheckResult:
-    """Fail when an AGENTS.md detector rule is absent from the mapping.
+    """Fail when a detector in the rule index is absent from the mapping.
 
     `_check_rule_checks` validates the mapping entry by entry, so it can only
     judge rules that are present: a blocking detector rule that nobody mapped
@@ -2287,14 +2302,16 @@ def _check_agents_rule_coverage(manifest: dict) -> CheckResult:
     entries = manifest.get("rule_checks")
     if not isinstance(entries, list) or not entries:
         return _result("agents-rule-coverage", FAIL, "rule_checks missing from the manifest")
-    agents = AGENTS_PATH.read_text(encoding="utf-8") if AGENTS_PATH.exists() else ""
-    problems = _agents_rule_coverage_problems(entries, agents)
+    index_text = _read_rule_index()
+    if not AGENTS_RULE_ROW.search(index_text):
+        return _result("agents-rule-coverage", FAIL, RULE_INDEX_ERROR)
+    problems = _agents_rule_coverage_problems(entries, index_text)
     if problems:
         return _result("agents-rule-coverage", FAIL, "; ".join(problems[:4]))
     return _result(
         "agents-rule-coverage",
         PASS,
-        "every AGENTS.md rule row naming a harness detector is mapped",
+        "every rule index row naming a harness detector is mapped",
     )
 
 
@@ -2302,8 +2319,8 @@ AGENTS_RULE_ROW = re.compile(r"^\|\s*(\d+)\s*\|", re.MULTILINE)
 AGENTS_TOOL_PATH = re.compile(r"tools/harness/\w[\w./-]*", re.ASCII)
 
 
-def _agents_detector_rules(agents: str) -> dict[str, set[str]]:
-    """Map rule number -> the harness tool paths its AGENTS.md row names.
+def _agents_detector_rules(index_text: str) -> dict[str, set[str]]:
+    """Map rule number -> the harness tool paths its rule index row names.
 
     The source of truth is the rule table itself: only a row that literally
     contains a `tools/harness/...` path is a detector binding, so a rule that
@@ -2314,7 +2331,7 @@ def _agents_detector_rules(agents: str) -> dict[str, set[str]]:
     bindings: dict[str, set[str]] = {}
     rule: str | None = None
     row: str | None = None
-    for line in agents.splitlines():
+    for line in index_text.splitlines():
         rule, row = _agents_row_step(bindings, line, rule, row)
     _flush_agents_row(bindings, rule, row)
     return bindings
@@ -2323,7 +2340,7 @@ def _agents_detector_rules(agents: str) -> dict[str, set[str]]:
 def _agents_row_step(
     bindings: dict[str, set[str]], line: str, rule: str | None, row: str | None
 ) -> tuple[str | None, str | None]:
-    """Return the `(rule, row)` state after one AGENTS.md line.
+    """Return the `(rule, row)` state after one rule index line.
 
     A line that opens a rule row starts a new binding, a further `|` line
     extends the current row (a table row wrapped over several lines keeps its
@@ -2354,17 +2371,17 @@ def _flush_agents_row(
         bindings.setdefault(rule, set()).update(paths)
 
 
-def _agents_rule_coverage_problems(entries: list, agents: str) -> list[str]:
-    """Return rules whose AGENTS.md detector binding is absent from the mapping.
+def _agents_rule_coverage_problems(entries: list, index_text: str) -> list[str]:
+    """Return rules whose indexed detector binding is absent from the mapping.
 
     `_rule_check_entry_problems` validates the mapping in one direction: every
     entry names a real, invoked check.  Nothing there can notice a *missing*
     entry, so a blocking detector rule can stay unmapped forever.  This closes
-    that structural blind spot by enumerating the AGENTS.md rule rows that name
+    that structural blind spot by enumerating the rule index rows that name
     a harness detector and requiring each of them in `rule_checks`.
     """
     mapped_rules, mapped_checks = _mapped_rule_bindings(entries)
-    bindings = _agents_detector_rules(agents)
+    bindings = _agents_detector_rules(index_text)
     problems: list[str] = []
     for rule, paths in sorted(bindings.items(), key=lambda kv: int(kv[0])):
         problem = _unmapped_rule_problem(rule, paths, mapped_rules, mapped_checks)
@@ -2395,7 +2412,7 @@ def _mapped_rule_bindings(entries: list) -> tuple[set[str], set[object]]:
 def _unmapped_rule_problem(
     rule: str, paths: set[str], mapped_rules: set[str], mapped_checks: set[object]
 ) -> str | None:
-    """Return why one AGENTS.md-bound rule is unmapped, or no problem.
+    """Return why an indexed rule is unmapped, or no problem.
 
     A rule the mapping already lists, and a rule whose every bound detector
     path appears as some entry's check, are both covered: the first by rule
@@ -2407,7 +2424,7 @@ def _unmapped_rule_problem(
     if not unmapped:
         return None
     return (
-        f"rule {rule}: AGENTS.md names {', '.join(unmapped)} but the mapping "
+        f"rule {rule}: rule index names {', '.join(unmapped)} but the mapping "
         f"has no entry for it; a blocking detector rule that is not mapped "
         f"can go unwired without the mapping noticing"
     )
@@ -2428,16 +2445,24 @@ def _check_agents_map() -> CheckResult:
             "docs/harness/routing-manifest.json": (
                 r"`docs/harness/routing-manifest\.json`"
             ),
+            **{path: rf"\]\({re.escape(path)}\)" for path in RULE_LINKS},
             "Codex-first": r"\bCodex-first\b",
         },
     )
     if missing:
         return _result(
-            "agents-map",
+            AGENTS_MAP,
             FAIL,
             f"AGENTS.md is missing harness map references: {', '.join(missing)}",
         )
-    return _result("agents-map", PASS, "AGENTS.md points at the harness entrypoints")
+    size = AGENTS_PATH.stat().st_size
+    if size > AGENTS_MAX_BYTES:
+        return _result(
+            AGENTS_MAP, FAIL,
+            f"AGENTS.md uses {size}/{AGENTS_MAX_BYTES} bytes. "
+            "Move domain details to docs/harness/rules/ and link them.",
+        )
+    return _result(AGENTS_MAP, PASS, f"AGENTS.md links verified ({size}/{AGENTS_MAX_BYTES} bytes)")
 
 
 def _check_e2e_harness_contract() -> CheckResult:
