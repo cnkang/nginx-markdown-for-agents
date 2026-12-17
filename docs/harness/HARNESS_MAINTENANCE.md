@@ -41,14 +41,19 @@ tracked contract instead of inventing one.
 
 ## Startup instructions
 
-Keep `AGENTS.md` within the repository budget of 16 KiB. This leaves half
-of the [default Codex project instruction budget](https://developers.openai.com/codex/guides/agents-md/)
-for more specific instructions. Keep shared safety constraints and workflow
-steps at the root. Put domain details in [rules](rules/README.md).
+Keep cross-domain safeguards and mandatory verification triggers in
+`AGENTS.md`. Leave room for more specific instructions within the
+[default Codex project instruction budget](https://developers.openai.com/codex/guides/agents-md/)
+of 32 KiB. Put domain details in [rules](rules/README.md).
 
-Update the [rule index](rules/rule-index.md) when rules change.
-`make harness-check` checks the root budget and links. It also checks
-detector bindings against the routing manifest in both directions.
+Keep rule IDs and owners consistent across the [rule index](rules/rule-index.md),
+domain map, YAML frontmatter and rule headings. Each ID must have one owner.
+Keep retired IDs with their historical rules. Use one row per rule in the
+index or a bounded range such as `FUZZ-001..007` for a fuzz rule family.
+
+`make harness-check` verifies the root size, links, rule ownership and
+detector bindings. It cannot verify that a summary preserves the intent
+of a rule. Review changes to mandatory language against the domain text.
 
 ## Normal Maintenance Workflow
 
