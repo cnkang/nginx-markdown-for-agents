@@ -13,6 +13,9 @@ Historical issues: repeated branch fixes around CWE-22/S2083 in tooling paths
 that were not routed to focused security verification families.
 
 Required:
+- Keep root instructions within 16 KiB. Link the domain map, rule index,
+  and checklist from `AGENTS.md`. Keep detector paths in the rule index
+  so the sync check can compare them with the manifest. Run `make harness-check`.
 - When `main...HEAD` shows repeated fixes in tooling path-safety classes
   (path traversal, write-path validation, command-injection guardrails),
   update `docs/harness/routing-manifest.json` in the same changeset so touched

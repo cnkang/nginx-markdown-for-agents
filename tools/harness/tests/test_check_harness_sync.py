@@ -16,7 +16,6 @@ from pathlib import Path
 import pytest
 
 from tools.harness import check_harness_sync as sync
-from tools.lib.path_validation import validate_read_path
 
 
 def test_collect_results_skips_missing_kiro(tmp_path, monkeypatch):
@@ -779,6 +778,7 @@ def _write_repo_fixture(repo: Path, *, with_kiro: bool, kiro_has_links: bool = T
                 "- `docs/harness/core.md` defines the execution loop.",
                 "- `docs/harness/routing-manifest.json` is the canonical route source.",
                 "- Codex-first semantics apply.",
+                *(f"[rule]({path})" for path in sync.RULE_LINKS),
             ]
         )
         + "\n",
@@ -904,8 +904,8 @@ def test_rule_checks_reject_an_unknown_stage() -> None:
     assert result.status == sync.FAIL
 
 
-def test_rule_checks_reject_a_rule_absent_from_agents_md() -> None:
-    """A rule number that AGENTS.md dropped cannot be routed to a check."""
+def test_rule_checks_reject_a_rule_absent_from_index() -> None:
+    """A rule number missing from the index cannot be routed to a check."""
     entry = _rule_check_entry(rule="9999")
 
     result = sync._check_rule_checks({"rule_checks": [entry]})
@@ -998,13 +998,53 @@ def test_a_check_only_passed_as_an_argument_is_not_invoked() -> None:
     assert sync._is_invoked("tools/harness/detect_pool_free.sh", wiring) is False
 
 
-def test_agent_entrypoint_fits_default_project_instruction_limit() -> None:
-    """Keep the complete repository contract entrypoint available at startup."""
-    guide = validate_read_path(sync.AGENTS_PATH, purpose="agent instructions")
-    assert guide.stat().st_size <= 32 * 1024
-    checklist = "docs/harness/rules/checklist.md"
-    assert checklist in guide.read_text(encoding="utf-8")
-    assert (sync.REPO_ROOT / checklist).is_file()
+def test_agent_entrypoint_fits_repository_budget() -> None:
+    """Reserve half the default project budget for more specific instructions."""
+    assert sync.AGENTS_MAX_BYTES == 16 * 1024
+    assert sync._check_agents_map().status == sync.PASS
+    assert all((sync.REPO_ROOT / path).is_file() for path in sync.RULE_LINKS)
+    assert not sync.AGENTS_RULE_ROW.search(sync.AGENTS_PATH.read_text(encoding="utf-8"))
+
+
+def test_agent_budget_counts_utf8_bytes(tmp_path, monkeypatch):
+    """Accept the exact boundary and reject a single extra byte."""
+    guide = tmp_path / "AGENTS.md"
+    data = sync.AGENTS_PATH.read_bytes() + "规则".encode()
+    monkeypatch.setattr(sync, "AGENTS_PATH", guide)
+    padded = data.ljust(sync.AGENTS_MAX_BYTES)
+    guide.write_bytes(padded)
+    assert sync._check_agents_map().status == sync.PASS
+    guide.write_bytes(padded + b"x")
+    result = sync._check_agents_map()
+    assert result.status == sync.FAIL
+    assert "16385/16384" in result.detail
+
+
+@pytest.mark.parametrize("path", sync.RULE_LINKS)
+def test_agent_map_requires_rule_links(path, tmp_path, monkeypatch):
+    """A missing route must fail even when the target still exists."""
+    guide = tmp_path / "AGENTS.md"
+    root = sync.AGENTS_PATH.read_text(encoding="utf-8")
+    guide.write_text(root.replace(path, "other.md"), encoding="utf-8")
+    monkeypatch.setattr(sync, "AGENTS_PATH", guide)
+    result = sync._check_agents_map()
+    assert result.status == sync.FAIL
+    assert path in result.detail
+
+
+@pytest.mark.parametrize("data", [None, b"", b"no table", b"\xff"])
+def test_invalid_rule_index_fails_both_directions(data, tmp_path, monkeypatch):
+    """Root instructions must never substitute for a missing rule table."""
+    monkeypatch.setattr(sync, "REPO_ROOT", tmp_path)
+    index = tmp_path / sync.RULE_INDEX
+    if data is not None:
+        index.parent.mkdir(parents=True)
+        index.write_bytes(data)
+    manifest = {"rule_checks": [_rule_check_entry()]}
+    for check in (sync._check_rule_checks, sync._check_agents_rule_coverage):
+        result = check(manifest)
+        assert result.status == sync.FAIL
+        assert sync.RULE_INDEX in result.detail
 
 
 def test_skill_changes_reach_router_tests_in_ci() -> None:
@@ -1290,7 +1330,7 @@ def test_a_wildcard_run_stays_linear_on_a_long_path() -> None:
 
 
 def test_missing_mapping_entry_is_a_structural_blind_spot() -> None:
-    """AGENTS.md rule rows naming a detector must appear in the mapping.
+    """Rule index rows naming a detector must appear in the mapping.
 
     Removing an entry from a copy of the shipped mapping has to fail: the
     forward validator can only judge entries that exist, so without reverse
@@ -1304,15 +1344,13 @@ def test_missing_mapping_entry_is_a_structural_blind_spot() -> None:
 
     bound = {
         path
-        for paths in sync._agents_detector_rules(
-            sync.AGENTS_PATH.read_text(encoding="utf-8")
-        ).values()
+        for paths in sync._agents_detector_rules(sync._read_rule_index()).values()
         for path in paths
     }
     tested = 0
     for entry in manifest["rule_checks"]:
         if entry["check"] not in bound:
-            # Only the AGENTS.md-bound detector entries are under test.
+            # Only the index-bound detector entries are under test.
             continue
         tested += 1
         reduced = [
@@ -1326,7 +1364,7 @@ def test_missing_mapping_entry_is_a_structural_blind_spot() -> None:
 
 
 def test_reverse_coverage_ignores_rows_that_do_not_name_a_detector() -> None:
-    """Only AGENTS.md rows with a literal tool path are bindings.
+    """Only rule index rows with a literal tool path are bindings.
 
     A rule row that describes a check without naming a tool must not fail the
     mapping: its binding is a Makefile target or a hook id, which this check

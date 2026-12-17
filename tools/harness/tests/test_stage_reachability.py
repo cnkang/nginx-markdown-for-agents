@@ -33,7 +33,7 @@ def write(path: Path, text: str) -> None:
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     """Provide real entry files and leave every parsing function intact."""
-    write(tmp_path / "AGENTS.md", "| 56 | build-safety | test |\n")
+    write(tmp_path / sync.RULE_INDEX, "| 56 | build-safety | test |\n")
     write(tmp_path / CHECK, "# fixture detector\n")
     write(tmp_path / PROFILE, "# profile endpoint; runner is behavior-tested separately\n")
     write(tmp_path / "Makefile", MAKEFILE)
@@ -42,7 +42,6 @@ def repo(tmp_path, monkeypatch):
     gate = dict(name="local", command=["make", "root"], needs_c_change=False, requires_nginx=False)
     write(tmp_path / "tools/ci/pre_push_gates.json", json.dumps([gate]))
     monkeypatch.setattr(sync, "REPO_ROOT", tmp_path)
-    monkeypatch.setattr(sync, "AGENTS_PATH", tmp_path / "AGENTS.md")
     return tmp_path
 
 

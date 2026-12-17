@@ -10,6 +10,9 @@
       "docs/harness/core.md",
       "docs/harness/routing-manifest.md",
       "docs/harness/routing-manifest.json",
+      "docs/harness/rules/README.md",
+      "docs/harness/rules/checklist.md",
+      "docs/harness/rules/rule-index.md",
       "docs/harness/risk-packs/README.md"
     ],
     "canonical_docs": [

@@ -39,6 +39,17 @@ When you change harness behavior, update repo-owned truth first:
 Optional local files may summarize or refine behavior, but they must follow the
 tracked contract instead of inventing one.
 
+## Startup instructions
+
+Keep `AGENTS.md` within the repository budget of 16 KiB. This leaves half
+of the [default Codex project instruction budget](https://developers.openai.com/codex/guides/agents-md/)
+for more specific instructions. Keep shared safety constraints and workflow
+steps at the root. Put domain details in [rules](rules/README.md).
+
+Update the [rule index](rules/rule-index.md) when rules change.
+`make harness-check` checks the root budget and links. It also checks
+detector bindings against the routing manifest in both directions.
+
 ## Normal Maintenance Workflow
 
 1. Bind the change to a concrete task or spec when possible.
