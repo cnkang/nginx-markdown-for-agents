@@ -6,7 +6,7 @@ from shutil import copytree
 import pytest
 
 from tools.harness import check_harness_sync as sync
-from tools.harness.rule_catalog import _expand
+from tools.harness.rule_catalog import _expand, validate_rule_catalog
 
 
 @pytest.fixture
@@ -68,6 +68,35 @@ def test_rule_ids_reject_unicode_digits():
     for value in ("2\u0665", "FUZZ-\uff10\uff10\uff11..\uff10\uff10\uff13"):
         with pytest.raises(ValueError, match="invalid rule ID"):
             _expand(value)
+
+
+def test_escaped_rules_directory_fails_catalog_and_detectors(tmp_path, monkeypatch):
+    """An ancestor symlink must not let an external catalog pass either check."""
+    relative = Path(sync.RULE_INDEX).parent
+    external = tmp_path / "external"
+    checkout = tmp_path / "checkout"
+    copytree(sync.REPO_ROOT / relative, external / relative.name)
+    (checkout / relative.parent).mkdir(parents=True)
+    (checkout / relative).symlink_to(external / relative.name, target_is_directory=True)
+    monkeypatch.setattr(sync, "REPO_ROOT", checkout)
+
+    catalog = sync._check_rule_catalog()
+    assert catalog.status == sync.FAIL
+    assert "outside" in catalog.detail
+    assert sync._read_rule_index() == ""
+    manifest = {"rule_checks": [{"rule": "1"}]}
+    for check in (sync._check_rule_checks, sync._check_agents_rule_coverage):
+        result = check(manifest)
+        assert result.status == sync.FAIL
+        assert sync.RULE_INDEX in result.detail
+
+
+def test_literal_backslash_directory_stays_inside_the_checkout(tmp_path):
+    """A POSIX directory named with backslashes is not a traversal component."""
+    relative = Path(sync.RULE_INDEX).parent
+    root = tmp_path / "\\..\\" / "repo"
+    copytree(sync.REPO_ROOT / relative, root / relative)
+    assert validate_rule_catalog(root / sync.RULE_INDEX) > 0
 
 
 def test_unlisted_domain_fails(rules):
