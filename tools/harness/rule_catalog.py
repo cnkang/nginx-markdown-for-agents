@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 import yaml
 
-from tools.lib.path_validation import validate_read_path
+# The release gate also imports this file by absolute path outside the checkout.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from tools.lib.path_validation import validate_read_path  # noqa: E402
 
 RULE_ID = r"(?:[1-9][0-9]*[a-z]?|FUZZ-[0-9]{3})"
 RULE_HEADING = re.compile(
