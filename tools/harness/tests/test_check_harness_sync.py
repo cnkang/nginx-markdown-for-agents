@@ -1398,6 +1398,39 @@ def test_reverse_coverage_ignores_rows_that_do_not_name_a_detector() -> None:
     assert bindings == {"1": {"tools/harness/detect_example.sh"}}
 
 
+def test_reverse_coverage_requires_lettered_detector_rules() -> None:
+    """A letter suffix is a rule ID, so its detector cannot stay unmapped."""
+    index = "\n".join(
+        [
+            "| 8 | observability-metrics | `python3 tools/harness/detect_base.py` |",
+            "| 8b | observability-metrics | `python3 tools/harness/detect_letter.py` |",
+            "| 8c | observability-metrics | describes a check without naming a tool |",
+        ]
+    )
+
+    bindings = sync._agents_detector_rules(index)
+
+    assert bindings == {
+        "8": {"tools/harness/detect_base.py"},
+        "8b": {"tools/harness/detect_letter.py"},
+    }
+    problems = sync._agents_rule_coverage_problems(
+        [{"rule": "8", "check": "tools/harness/detect_base.py"}],
+        index,
+    )
+    assert len(problems) == 1
+    assert "rule 8b" in problems[0]
+    assert "tools/harness/detect_letter.py" in problems[0]
+    covered = sync._agents_rule_coverage_problems(
+        [
+            {"rule": "8", "check": "tools/harness/detect_base.py"},
+            {"rule": "8b", "check": "tools/harness/detect_letter.py"},
+        ],
+        index,
+    )
+    assert covered == []
+
+
 def test_a_removed_packaging_filter_is_a_must_fail_regression(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
