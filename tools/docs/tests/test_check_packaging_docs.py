@@ -57,8 +57,8 @@ class TestSectionText:
     def test_handles_extra_whitespace_in_heading(self):
         """Verify headings with extra whitespace between number and title are matched."""
         self._assert_section_contains(
-            "## 4.  Primary: Install Script\nContent\n## 5. Next\n",
-            r"4\.\s+Primary.*Install Script",
+            "## 4.  Secondary: Install Script\nContent\n## 5. Next\n",
+            r"4\.\s+Secondary.*Install Script",
             "Content",
         )
 
@@ -240,7 +240,7 @@ class TestCheckTierLabels:
     def test_correct_tier_passes(self):
         """Verify no errors when Primary/Secondary tiers match their headings."""
         text = (
-            "## 4. Primary: Install Script\n**Tier: Primary**\n"
+            "## 4. Secondary: Install Script\n**Tier: Secondary**\n"
             "## 5. Secondary: Docker Source Build\n**Tier: Secondary**\n"
             "## 6. Secondary: Manual Source Build\n**Tier: Secondary**\n"
             "## 7. Next\n"
@@ -250,17 +250,17 @@ class TestCheckTierLabels:
     def test_wrong_tier_fails(self):
         """Verify an error when a section's tier label does not match its heading."""
         self._assert_tier_error(
-            "## 4. Primary: Install Script\n**Tier: Convenience**\n"
+            "## 4. Secondary: Install Script\n**Tier: Convenience**\n"
             "## 5. Secondary: Docker Source Build\n**Tier: Secondary**\n"
             "## 6. Secondary: Manual Source Build\n**Tier: Secondary**\n"
             "## 7. Next\n",
-            "expected 'Primary'",
+            "expected 'Secondary'",
         )
 
     def test_missing_tier_label_fails(self):
         """Verify an error when a section is missing its tier label entirely."""
         self._assert_tier_error(
-            "## 4. Primary: Install Script\nNo tier here\n"
+            "## 4. Secondary: Install Script\nNo tier here\n"
             "## 5. Secondary: Docker Source Build\n**Tier: Secondary**\n"
             "## 6. Secondary: Manual Source Build\n**Tier: Secondary**\n"
             "## 7. Next\n",
