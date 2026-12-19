@@ -83,14 +83,28 @@ sudo nginx -t && sudo systemctl restart nginx
 
 Without systemd, read the effective `pid` path from `nginx -T`. Resolve a
 relative path against the configured prefix from `nginx -V`, or use the
-compiled default when no `pid` directive exists. Stop NGINX, wait until that
-PID file disappears, then start NGINX:
+compiled default when no `pid` directive exists. Add the same nondefault
+`-c` and `-p` options that the running master uses. Stop NGINX, wait up to ten
+seconds for that PID file to disappear, and start NGINX only after the stop
+succeeds:
 
 ```bash
+NGINX_CMD=(nginx)  # Add the master's effective -c and -p options when used.
 PID_FILE="<resolved-pid-file>"
-sudo nginx -s stop
-while sudo test -e "$PID_FILE"; do sleep 0.2; done
-sudo nginx
+attempt=0
+if sudo "${NGINX_CMD[@]}" -s stop; then
+    while sudo test -e "$PID_FILE" && [ "$attempt" -lt 50 ]; do
+        sleep 0.2
+        attempt=$((attempt + 1))
+    done
+    if sudo test -e "$PID_FILE"; then
+        echo "NGINX master did not stop. Do not start a second master." >&2
+    else
+        sudo "${NGINX_CMD[@]}"
+    fi
+else
+    echo "NGINX stop failed. Do not start a second master." >&2
+fi
 ```
 
 If the previous module cannot load, remove the module load directive and every

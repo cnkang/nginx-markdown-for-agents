@@ -708,6 +708,9 @@ authenticated requests, session cookies, previews and private pages.
 
 Run these GET requests on the origin if NGINX listens on loopback with HTTPS.
 Use the actual origin address and port if they differ. Keep certificate verification enabled.
+These checks assume `markdown_filter on` with `markdown_accept strict`. For a
+bot-targeted location or a location that sets `markdown_accept force` globally,
+use the bot-targeted checks below or expect Markdown for every eligible request.
 
 ```bash
 for format in html markdown; do

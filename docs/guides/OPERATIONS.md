@@ -820,7 +820,7 @@ proxy_cache_key "$scheme$request_method$host$request_uri";
 If the upstream varies on Accept, or you cannot confirm that it is invariant:
 
 ```nginx
-proxy_cache_key "$scheme$request_method$host$request_uri$http_accept";
+proxy_cache_key "$scheme$request_method$host$request_uri|$http_accept";
 ```
 
 For a CDN, the vendor rule must honor `Vary: Accept` or add `Accept` to its
