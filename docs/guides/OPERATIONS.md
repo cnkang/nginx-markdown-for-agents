@@ -867,10 +867,20 @@ done
 ```
 
 Repeat the requests in the same order after each cold-cache run and check the
-provider cache status header. For bot-targeted locations, also test one
-explicit bot User-Agent and one browser User-Agent. Both representations must
-keep their own `Content-Type` and list `Vary: Accept` when the module handles
-the request.
+provider cache status header. For a bot-targeted location, test one explicit
+bot User-Agent and one browser User-Agent. Both representations must keep
+their own `Content-Type` and list `Vary: Accept` when the module handles the
+request.
+
+Test both User-Agents against the same cache state before you purge again:
+
+1. Purge the URL. Request the bot User-Agent and then the browser User-Agent
+   for both formats without another purge. Check each response type, the
+   cache status and `Vary: Accept` where the module handles it.
+2. Purge again and repeat with the browser User-Agent first and the bot
+   User-Agent second. A response reused across the two User-Agents indicates
+   a cache-key or forwarded-selector problem. With a cache bypass rule, expect
+   a bypass status and the correct representation for each agent.
 
 ---
 

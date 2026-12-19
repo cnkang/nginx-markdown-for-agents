@@ -43,7 +43,7 @@ not match the installed NGINX, rebuild and verify it before restoring service.
    restored module:
 
    ```bash
-   # Add the systemd unit's effective -c and -p options to nginx when they are not defaults.
+   # Add the systemd unit's effective -c, -g, and -p options to nginx when they are not defaults.
    NGINX_CMD=(nginx)
    sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
    ```
@@ -70,7 +70,7 @@ not match the installed NGINX, rebuild and verify it before restoring service.
    ```bash
    rpm -q --qf '%{VERSION}-%{RELEASE}\n' nginx-module-markdown-for-agents
    rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' nginx
-   # Add the systemd unit's effective -c and -p options to nginx when they are not defaults.
+   # Add the systemd unit's effective -c, -g, and -p options to nginx when they are not defaults.
    NGINX_CMD=(nginx)
    sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
    ```
@@ -82,20 +82,21 @@ test the configuration and restart NGINX so a fresh master loads the restored
 module:
 
 ```bash
-# Add the systemd unit's effective -c and -p options to nginx when they are not defaults.
+# Add the systemd unit's effective -c, -g, and -p options to nginx when they are not defaults.
 NGINX_CMD=(nginx)
 sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
 ```
 
 Without systemd, read the effective `pid` path from `nginx -T`. Resolve a
-relative path against the configured prefix from `nginx -V`, or use the
-compiled default when no `pid` directive exists. Add the same nondefault
-`-c` and `-p` options that the running master uses. Test the configuration
-with those options, then stop NGINX, wait up to ten seconds for that PID file
-to disappear, and start NGINX only after the stop succeeds:
+relative path against the effective `-p` prefix when you supply one.
+Otherwise use the compiled prefix from `nginx -V`. When no `pid` directive
+exists, use the compiled default. Add the same nondefault `-c`, `-g`, and
+`-p` options that the running master uses. Test the configuration with those
+options, then stop NGINX, wait up to ten seconds for that PID file to
+disappear, and start NGINX only after the stop succeeds:
 
 ```bash
-NGINX_CMD=(nginx)  # Add the master's effective -c and -p options when used.
+NGINX_CMD=(nginx)  # Add the master's effective -c, -g, and -p options when used.
 PID_FILE="<resolved-pid-file>"
 attempt=0
 if ! sudo "${NGINX_CMD[@]}" -t; then
