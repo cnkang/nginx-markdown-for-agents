@@ -63,6 +63,13 @@ curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 
 `Accept: text/markdown` 请求返回 `Content-Type: text/markdown` 和 Markdown 内容。`Accept: text/html` 请求返回原始 HTML。两个响应都带 `Vary: Accept`。
 
+需要直接确认正文时，可以查看响应体：
+
+```bash
+curl -s -H 'Accept: text/markdown' http://localhost/ | head -20
+curl -s -H 'Accept: text/html' http://localhost/ | head -20
+```
+
 如果 NGINX 前面有 CDN 或共享缓存，请按[CDN 与共享缓存配置](docs/guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)分别缓存 HTML 和 Markdown，并验证边缘节点的两种格式。
 
 ## 配置要点

@@ -760,6 +760,12 @@ User-Agent.
 3. Add **Vary**. Select **Bypass cache** as the default for unlisted headers.
    Under the per-header settings, add the rows below. Deploy the rule.
 
+   For a bot-targeted location that uses `markdown_filter $var` and
+   `markdown_accept force`, the default cache key is insufficient. Add the bot
+   selector or forwarded User-Agent to the cache key, or bypass cache for that
+   location, before you enable the rule. Also forward the viewer's User-Agent
+   or an equivalent trusted selector to the origin.
+
 | Request header | Action | Reason |
 |---|---|---|
 | `accept` | Use raw request header value (`passthrough`) | Preserve media types and quality weights for NGINX. |

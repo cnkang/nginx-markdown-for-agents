@@ -799,11 +799,15 @@ curl -fsS -H "Accept: text/markdown" "$UPSTREAM_URL" | sha256sum
 ```
 
 Compare the status, `Content-Type`, `Vary` and body digest between the two
-responses. If the upstream returns different responses for those Accept
-values, keep `$http_accept` in the cache key, even when it omits
-`Vary: Accept`. Another explicit partition can separate those responses. Do
-not clear the cache and repopulate one entry while two upstream variants need
-separate storage.
+responses. These two probes can show a difference, but matching responses do
+not prove that Accept never affects the upstream response. Before you remove
+`$http_accept`, confirm from the upstream configuration or another
+authoritative check that covers all accepted request values. If the upstream
+varies on Accept, or you cannot confirm that it is invariant, keep
+`$http_accept` in the cache key, even when the upstream omits `Vary: Accept`.
+Another explicit partition can separate those responses. Do not clear the
+cache and repopulate one entry while two upstream variants need separate
+storage.
 
 4. **Fix the correct layer:**
 ```nginx

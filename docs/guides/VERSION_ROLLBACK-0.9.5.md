@@ -78,11 +78,12 @@ test the configuration and restart NGINX so a fresh master loads the restored
 module:
 
 ```bash
-sudo nginx -t
-sudo systemctl restart nginx
+sudo nginx -t && sudo systemctl restart nginx
 # Without systemd:
+# PID_FILE="$(sudo nginx -T 2>/dev/null | awk '/^[[:space:]]*pid[[:space:]]+/ {gsub(/;/,"",$2); print $2; exit}')"
+# PID_FILE="${PID_FILE:-/run/nginx.pid}"
 # sudo nginx -s stop
-# while sudo test -e /run/nginx.pid; do sleep 0.2; done
+# while sudo test -e "$PID_FILE"; do sleep 0.2; done
 # sudo nginx
 ```
 

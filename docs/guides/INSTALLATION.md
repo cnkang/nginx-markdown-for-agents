@@ -1543,20 +1543,13 @@ nginx.org NGINX on Ubuntu 26.04, use the
 For other nginx.org builds, select the matching signed DEB or RPM there.
 
 Use the [signed installer](#4-secondary-install-script) as a Secondary option
-when you want automatic loader wiring on a supported nginx.org build. It runs
-with `sudo` and detects glibc. Do not execute a mutable branch copy. The
-published v0.9.5 installer rejects the Rust coreutils `basename` path on
-Ubuntu 26.04. Use `SOURCE=deb` there.
-
-When you choose the installer, run it after the authenticated release-bound
-download and verification:
-
-```bash
-# After completing the authenticated release-bound download and verification:
-RELEASE_TAG="<published-release-tag>"
-INSTALLER="nginx-markdown-for-agents-installer-${RELEASE_TAG}.sh"
-sudo env VERSION="${RELEASE_TAG}" bash "${INSTALLER}"
-```
+when you want automatic loader wiring on a supported nginx.org build. Its
+[verified Usage block](#4-secondary-install-script) downloads, verifies, runs,
+and cleans up the installer in one authenticated sequence. Do not rerun an
+installer from a deleted working directory. The installer runs with `sudo`
+and detects glibc. Do not execute a mutable branch copy. The published v0.9.5
+installer rejects the Rust coreutils `basename` path on Ubuntu 26.04. Use
+`SOURCE=deb` there.
 
 ### Alpine Linux (musl)
 
