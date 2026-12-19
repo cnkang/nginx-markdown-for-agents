@@ -14,7 +14,7 @@ INSTALL_SECTION_PATTERNS: list[str] = [
     r"1\.\s+Overview",
     r"2\.\s+Shortest Success Path",
     r"3\.\s+Install Path Tiers",
-    r"4\.\s+Primary.*Install Script",
+    r"4\.\s+Secondary.*Install Script",
     r"5\.\s+Secondary.*Docker Source Build",
     r"6\.\s+Secondary.*Manual Source Build",
     r"7\.\s+Compatibility Matrix",
@@ -56,7 +56,7 @@ SOP_EXPECTED_CATEGORIES: dict[str, str] = {
 # ---------------------------------------------------------------------------
 
 TIER_SECTIONS: list[tuple[str, str]] = [
-    (r"4\.\s+Primary", "Primary"),
+    (r"4\.\s+Secondary.*Install Script", "Secondary"),
     (r"5\.\s+Secondary.*Docker", "Secondary"),
     (r"6\.\s+Secondary.*Manual", "Secondary"),
 ]

@@ -18,9 +18,9 @@ in v0.9.5.
 1. [Overview](#1-overview)
 2. [Shortest Success Path](#2-shortest-success-path)
 3. [Install Path Tiers](#3-install-path-tiers)
-4. [Primary: Install Script](#4-primary-install-script)
+4. [Secondary: Install Script](#4-secondary-install-script)
 4.1 [Convenience: Homebrew Tap (macOS)](#41-convenience-homebrew-tap-macos)
-4.2 [Linux Package Artifacts](#42-linux-package-artifacts)
+4.2 [Primary: Linux Package Artifacts](#42-primary-linux-package-artifacts)
 5. [Secondary: Docker Source Build](#5-secondary-docker-source-build)
 6. [Secondary: Manual Source Build](#6-secondary-manual-source-build)
 7. [Compatibility Matrix](#7-compatibility-matrix)
@@ -49,61 +49,24 @@ This guide covers every supported installation method. Methods range from a sing
 
 ## 2. Shortest Success Path
 
-> **Release publication note:** This sequence targets the official `v0.9.5` release tag. Verify each artifact against `SHA256SUMS` and `SHA256SUMS.asc` as shown.
+On Linux with an existing NGINX, use the [Linux quick start](PACKAGE_INSTALLATION.md#linux-quick-start). That guide selects the package from the NGINX source, version, and architecture. It verifies the signed manifest, installs the package, loads the module, and checks both representations.
 
-On Linux, choose one installation method for your existing NGINX server.
+For an existing installation, follow the package [upgrade](PACKAGE_INSTALLATION.md#upgrade) or [rollback](PACKAGE_INSTALLATION.md#rollback) procedure. Restart NGINX after a module replacement.
 
-- If `nginx -v` ends in `(Ubuntu)`, run `SOURCE=ubuntu` and follow the
-  [signed DEB procedure](PACKAGE_INSTALLATION.md#download-and-install).
-  [Verify the loader](PACKAGE_INSTALLATION.md#serve-your-first-markdown-page) before enabling the filter.
-- For nginx.org NGINX on Ubuntu 26.04, set `SOURCE=deb` and use the
-  [signed nginx.org DEB](PACKAGE_INSTALLATION.md#download-and-install)
-  until a fixed installer ships.
-- For nginx.org DEB or RPM packages, follow the [Linux quick start](PACKAGE_INSTALLATION.md#linux-quick-start).
-- For automatic configuration on other supported nginx.org builds, run the
-  [signed installer](#4-primary-install-script). It can restart NGINX.
-
-After setup, replace the URLs below with a page that returns HTML.
+Verify the result with an HTML page in the configured location:
 
 ```bash
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
 
-Expected output for the Markdown request:
-
-```http
-HTTP/1.1 200 OK
-Content-Type: text/markdown; charset=utf-8
-Vary: Accept
-...
-```
-
-Expected output for the HTML request:
-
-```http
-HTTP/1.1 200 OK
-Content-Type: text/html
-...
-```
-
-The install script auto-enables `markdown_filter on` and wires the `load_module` directive. When automatic wiring completes successfully, you do not need to edit the configuration manually. If the installer reports manual actions, follow its instructions to finish the wiring. The NGINX default welcome page (`/usr/share/nginx/html/index.html`) serves as the demo content source — no upstream or proxy configuration needed.
-
-The installation host must provide Bash, curl, tar, python3, and the standard
-release-verification utilities used by the script, including `awk`, `gpg`,
-and `tar`. Debian/Ubuntu hosts can install `gawk` and `gnupg2`. Alpine hosts
-can install `gawk`, `gnupg`, and `python3`. The installer validates these
-commands before it performs any privileged operation.
-
-> **Note:** If you need a standalone demo configuration file, see [`examples/nginx-configs/00-minimal-demo.conf`](../../examples/nginx-configs/00-minimal-demo.conf).
-
----
+The first response returns `Content-Type: text/markdown` and `Vary: Accept`. The second returns `Content-Type: text/html` and also lists `Vary: Accept`.
 
 ## 2.1 Test the 1.0 prerelease on Linux
 
 Use `v1.0.0-rc.3` for staging only. Follow the
 [Linux quick start](PACKAGE_INSTALLATION.md#linux-quick-start) and change
-`VERSION=0.9.5` to `VERSION=1.0.0-rc.3` in the download block.
+`VERSION=0.9.5` to `VERSION=1.0.0-rc.3` in the block in Appendix A.
 Confirm the signing subkey for that tag before installation.
 Check both response types after enabling the filter.
 For an existing installation, follow the [upgrade](PACKAGE_INSTALLATION.md#upgrade)
@@ -113,24 +76,21 @@ or [rollback](PACKAGE_INSTALLATION.md#rollback) procedure and restart NGINX.
 
 ## 3. Install Path Tiers
 
-Each installation method falls into a tier that sets expectations for friction and support level.
+| Tier | Meaning | Example |
+|------|---------|---------|
+| **Primary** | Recommended path for an existing NGINX installation | Signed DEB/RPM artifact from the [Package Installation Guide](PACKAGE_INSTALLATION.md#linux-quick-start) |
+| **Secondary** | Supported path with more steps or automatic setup | `tools/install.sh`, Docker source build, manual source build |
+| **Convenience** | Not part of the project CI pipeline | Homebrew tap (macOS) |
 
-| Tier | Meaning | CI-Verified | Example |
-|------|---------|-------------|---------|
-| **Primary** | Recommended, lowest friction | Yes | `tools/install.sh` |
-| **Secondary** | Supported, more steps required | Yes | Linux package artifacts, Docker source build, manual source build |
-| **Convenience** | Available, not officially recommended | Partial | Homebrew tap (macOS) |
-
-- **Primary** — Recommended for most users. Pre-built binary, automated configuration, and CI verification across the full platform matrix.
-- **Secondary** — Fully supported but requires more manual steps. Use when the primary path does not cover your platform or you need a custom NGINX build.
-- **Convenience** — Community-contributed methods that are not part of the project's CI pipeline. Use at your own discretion.
-  - Homebrew tap publication and post-release verification are available through repository workflows, but this path remains convenience-tier.
+- **Primary** — Use the signed package for the exact NGINX version, platform, and architecture. The package guide covers artifact selection, signature checks, installation, loader setup, verification, upgrade, and rollback.
+- **Secondary** — Use `tools/install.sh` when you want automatic loader wiring on a supported nginx.org build. It can restart NGINX. On Ubuntu 26.04 with nginx.org NGINX, use `SOURCE=deb` and the package guide instead. The published v0.9.5 installer rejects the Rust coreutils `basename` path there. Use a source build when no package matches the exact NGINX version or architecture.
+- **Convenience** — Homebrew support remains experimental.
 
 ---
 
-## 4. Primary: Install Script
+## 4. Secondary: Install Script
 
-**Tier: Primary**
+**Tier: Secondary**
 
 On Ubuntu 26.04, the published v0.9.5 installer rejects the Rust coreutils
 path for `basename`. For nginx.org NGINX there, use `SOURCE=deb` with the
@@ -349,9 +309,9 @@ If you need deterministic control over compiler flags or local patching, use [Ma
 
 ---
 
-## 4.2 Linux Package Artifacts
+## 4.2 Primary: Linux Package Artifacts
 
-**Tier: Secondary** (release gate)
+**Tier: Primary** (release gate)
 
 For DEB/RPM availability, exact artifact naming, authenticated checksum and
 signature verification, supported distributions, installation, upgrade, and
@@ -1138,7 +1098,7 @@ The default configuration uses `markdown_error_policy pass` (fail-open). This me
 
 ## 10. Troubleshooting
 
-This section contains structured Standard Operating Procedures (SOPs) for common installation and runtime failures. SOPs 1–6 use the same error categories as the install script's structured output. SOPs 7–9 cover runtime and configuration issues.
+This section contains structured Standard Operating Procedures (SOPs) for common installation, loader, and runtime failures. SOPs 1–6 use the same error categories as the install script's structured output. SOPs 7–9 cover runtime and configuration issues. Source-build-only failures are in [Build Troubleshooting](#build-troubleshooting-source-builds).
 
 ### Standard Operating Procedures
 
@@ -1189,7 +1149,7 @@ The `load_module` directive is missing from `nginx.conf`, or the path to the `.s
    ```
    If `MODULES_PATH` is empty, resolve the path first (see the error message above) before continuing with the steps below.
 2. If the file is missing, repeat the authenticated release-bound sequence in
-   [signed installer](#4-primary-install-script).
+   [signed installer](#4-secondary-install-script).
 3. If the file exists, confirm the `load_module` directive is present at the top of `nginx.conf` (before the `http {}` block):
    ```bash
    # If your NGINX uses a custom --conf-path, replace /etc/nginx/nginx.conf accordingly
@@ -1262,10 +1222,10 @@ still enabled in config.
    sudo nginx -t
    ```
 6. Re-run the installer only after cleanup, using the authenticated
-   release-bound sequence in [signed installer](#4-primary-install-script).
+   release-bound sequence in [signed installer](#4-secondary-install-script).
 7. For automated cleanup during reinstall, set
    `AUTO_DISABLE_STALE_MODULE=1` on the verified installer invocation from
-   [Primary: Install Script](#4-primary-install-script).
+   [Secondary: Install Script](#4-secondary-install-script).
    This mode renames matched loader snippets to `*.disabled` before exiting with
    `version_mismatch` when no prebuilt binary exists for your exact NGINX version.
 
@@ -1348,7 +1308,7 @@ The user installed a glibc-linked binary on a musl-based system (for example Alp
    - **glibc**: output references `libc.so.6` and `/lib/x86_64-linux-gnu/` (or similar)
    - **musl**: output references `ld-musl-*.so.1` or shows "statically linked"
 4. Re-run the install script — it auto-detects the libc type from `nginx -V`
-   metadata. Use the authenticated release-bound sequence in [signed installer](#4-primary-install-script).
+   metadata. Use the authenticated release-bound sequence in [signed installer](#4-secondary-install-script).
 5. If the auto-detection fails, build from source using the [Manual Source Build](#6-secondary-manual-source-build) instructions to make sure that the build uses native libc linkage.
 
 ---
@@ -1395,7 +1355,7 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
    Transfer the repository copy along with the other files, and confirm the
    key's fingerprint through an independently authenticated channel before
    importing it.
-   Use manual download only for air-gapped or troubleshooting scenarios. Prefer the [install script](#4-primary-install-script) for normal installations.
+   Use manual download only for air-gapped or troubleshooting scenarios. Prefer the [Linux package path](PACKAGE_INSTALLATION.md#linux-quick-start) for normal installations. Use the [install script](#4-secondary-install-script) for automatic loader wiring on a supported nginx.org build.
    ```bash
    set -euo pipefail
    # Set these values from a GitHub Release that lists both assets.
@@ -1452,10 +1412,10 @@ The SHA-256 hash of the downloaded binary does not match the expected checksum f
 **Resolution:**
 
 1. Remove the cached download and repeat the authenticated release-bound
-   sequence in [signed installer](#4-primary-install-script).
+   sequence in [signed installer](#4-secondary-install-script).
 2. If the failure persists, do not substitute a standalone checksum file or
    bypass the signed manifest. Repeat the authenticated release-bound sequence
-   from [signed installer](#4-primary-install-script), and report the
+   from [signed installer](#4-secondary-install-script), and report the
    release-gate failure if verification of the signed manifest still fails.
 3. If the checksum still fails, try downloading from a different network or machine to rule out a network intermediary.
 4. If the issue persists, report it on the project's GitHub issue tracker. The release artifact can require re-publication.
@@ -1574,9 +1534,9 @@ The upstream server sends a compressed response (gzip, brotli, or deflate). The 
 
 ### Bare-Metal Linux (glibc)
 
-For Ubuntu archive NGINX, use the [Ubuntu-native package](PACKAGE_INSTALLATION.md#deb-artifacts-ubuntu-debian).
+For Ubuntu archive NGINX, use the [Ubuntu-native package](PACKAGE_INSTALLATION.md#linux-quick-start).
 For nginx.org on Ubuntu 26.04, use [the signed DEB](PACKAGE_INSTALLATION.md#download-and-install) with `SOURCE=deb`.
-For other supported nginx.org builds, use the [signed installer](#4-primary-install-script).
+For other supported nginx.org builds, use the [signed installer](#4-secondary-install-script).
 It runs with `sudo` and detects glibc. Do not execute a mutable branch copy.
 
 ```bash
@@ -1630,9 +1590,9 @@ The [`install-verify.yml`](../../.github/workflows/install-verify.yml) CI workfl
 
 ---
 
-## Build Troubleshooting
+## Build Troubleshooting (source builds)
 
-This section covers common issues when building from source. For install-script failures, see the [Troubleshooting](#10-troubleshooting) section.
+This section covers problems that occur during a source build. For installation, loader, and runtime failures, use [Troubleshooting](#10-troubleshooting) and [OPERATIONS.md](OPERATIONS.md).
 
 ### Issue: "markdown_converter.h: No such file or directory"
 
@@ -1865,6 +1825,7 @@ If you encounter issues not covered in this guide:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-18 | Hermes | Made Linux package installation the primary path and renumbered the install tiers. |
 | 1.0.0-rc.1 | 2026-11-25 | Hermes | Recorded the candidate identity; v0.9.4 remains the published release. |
 | 0.9.4 | 2026-11-22 | Codex | Recorded the published v0.9.4 release and refreshed install examples. |
 | 0.9.3 | 2026-11-02 | Hermes | Recorded the v0.9.3 release and Ubuntu-native install path. |
