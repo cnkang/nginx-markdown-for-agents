@@ -319,7 +319,8 @@ shared-cache contract and verification steps.
 
 ### NGINX Proxy Cache
 
-When using NGINX as a reverse proxy with caching:
+When using NGINX as a reverse proxy with caching, keep the Accept partition
+until you confirm that the upstream is Accept-invariant:
 
 ```nginx
 proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=my_cache:10m;
@@ -329,7 +330,7 @@ server {
         markdown_filter on;
 
         proxy_cache my_cache;
-        proxy_cache_key "$scheme$request_method$host$request_uri";
+        proxy_cache_key "$scheme$request_method$host$request_uri|$http_accept";
         proxy_cache_valid 200 10m;
 
         proxy_pass http://backend;
@@ -342,9 +343,11 @@ runs. The cache holds the original HTML. A cache hit replays that HTML through
 the filter, and the module converts it again for the current request. The
 cache therefore does not serve a pre-converted Markdown representation.
 
-Include `$http_accept` in `proxy_cache_key` only when the upstream response
-or another cache rule varies on Accept. An unconditional Accept key adds
-duplicate entries for the same HTML body. The
+Remove the `$http_accept` component only after the upstream configuration or
+another authoritative check confirms Accept invariance across all accepted
+request values. Keep the partition when the upstream varies on Accept or when
+you cannot confirm invariance. An unconditional Accept key adds duplicate
+entries for an Accept-invariant HTML body. The
 [filter ordering guide](../architecture/filter-ordering.md) documents the
 storage order and the cache-validation interaction.
 

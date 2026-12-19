@@ -686,9 +686,11 @@ enough when the edge sends one fixed User-Agent to the origin.
 
 This topology differs from a CDN. `proxy_cache` stores the upstream HTML
 before the markdown output filter runs. A cache hit replays that HTML through
-the filter, which converts it again. Such a cache does not need
-`$http_accept` in its key when the upstream response does not vary on
-Accept. Do not add it unconditionally. See the
+the filter, which converts it again. Keep an existing `$http_accept` partition
+when the upstream varies on Accept or you cannot confirm that it is
+Accept-invariant. Remove `$http_accept` from the key only after confirming
+that invariance from the upstream configuration or another authoritative
+check that covers all accepted request values. See the
 [filter ordering guide](../architecture/filter-ordering.md) for the storage
 order and the conditions for an Accept-aware key.
 
