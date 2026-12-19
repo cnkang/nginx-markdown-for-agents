@@ -840,28 +840,30 @@ before your first request. The final content type must match on every request.
 Purge again and reverse the order to test a Markdown request first.
 
 For a bot-targeted location, verify the bot and browser paths through
-Cloudflare in both request orders. Purge the URL, then run one order. Purge
-again and set `ORDER` to the reverse value for the second order. If the cache
-rule keys on the bot selector, request the URL twice for each agent. Expect a
-cache miss on the first request and a cache hit on the second. If the rule
-bypasses cache for that location, expect a cache bypass on both requests:
+Cloudflare in both request orders. Purge the URL, then set `ORDER` to
+`bot-first` or `browser-first` and run one order. Purge again before you
+switch `ORDER` for the second order. If the cache rule keys on the bot
+selector, request the URL twice for each agent. Expect a cache miss on the
+first request and a cache hit on the second. If the rule bypasses cache for
+that location, expect a cache bypass on both requests:
 
 ```bash
 set -o pipefail
 BOT_UA="ClaudeBot/1.0"
 BROWSER_UA="Mozilla/5.0"
-# Purge the URL before this run, then run the reverse order after another purge.
-for first in "$BOT_UA" "$BROWSER_UA"; do
-    for second in "$BOT_UA" "$BROWSER_UA"; do
-        [ "$first" = "$second" ] && continue
-        for agent in "$first" "$second"; do
-            for round in 1 2; do
-                printf '\nOrder: %s %s, Round %s, Agent: %s\n' "$first" "$second" "$round" "$agent"
-                curl -fsS -A "$agent" -D - -o /dev/null -H "Accept: text/html" \
-                    https://example.com/docs/guide/ |
-                    grep -Ei '^(HTTP/|content-type:|vary:|cf-cache-status:|age:)'
-            done
-        done
+# Purge the URL before this run. To test the reverse order, purge again and change ORDER.
+ORDER="bot-first"  # or: ORDER="browser-first"
+case "$ORDER" in
+    bot-first) agents=("$BOT_UA" "$BROWSER_UA") ;;
+    browser-first) agents=("$BROWSER_UA" "$BOT_UA") ;;
+    *) echo "Set ORDER to bot-first or browser-first." >&2; exit 1 ;;
+esac
+for agent in "${agents[@]}"; do
+    for round in 1 2; do
+        printf '\nOrder: %s, Round %s, Agent: %s\n' "$ORDER" "$round" "$agent"
+        curl -fsS -A "$agent" -D - -o /dev/null -H "Accept: text/html" \
+            https://example.com/docs/guide/ |
+            grep -Ei '^(HTTP/|content-type:|vary:|cf-cache-status:|age:)'
     done
 done
 ```

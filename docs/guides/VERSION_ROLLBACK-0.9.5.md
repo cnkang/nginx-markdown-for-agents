@@ -108,9 +108,9 @@ case "$PID" in
     ''|*[!0-9]*) echo "PID file does not contain a numeric PID. NGINX was not stopped." >&2; exit 1 ;;
 esac
 if sudo test -r "/proc/$PID/cmdline"; then
-    MASTER_CMD="$(sudo tr '\0' ' ' < "/proc/$PID/cmdline")"
+    MASTER_CMD="$(sudo cat "/proc/$PID/cmdline" | tr '\0' ' ')"
 else
-    MASTER_CMD="$(ps -p "$PID" -o args=)" || exit 1
+    MASTER_CMD="$(sudo ps -p "$PID" -o args=)" || exit 1
 fi
 printf '%s\n' "$MASTER_CMD"
 case "$MASTER_CMD" in
