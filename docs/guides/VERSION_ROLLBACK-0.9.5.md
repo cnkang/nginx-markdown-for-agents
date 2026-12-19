@@ -103,6 +103,10 @@ NGINX only after the stop succeeds:
 ```bash
 NGINX_CMD=("/usr/sbin/nginx")  # Use the master's executable; add its effective -c, -g, and -p options.
 PID_FILE="<resolved-pid-file>"
+if ! sudo test -e "$PID_FILE"; then
+    echo "PID file is missing or cannot be checked. NGINX was not stopped." >&2
+    exit 1
+fi
 PID="$(sudo cat "$PID_FILE")" || exit 1
 case "$PID" in
     ''|*[!0-9]*) echo "PID file does not contain a numeric PID. NGINX was not stopped." >&2; exit 1 ;;
@@ -134,13 +138,16 @@ if ! sudo "${NGINX_CMD[@]}" -t; then
 elif sudo "${NGINX_CMD[@]}" -s stop; then
     attempt=0
     while :; do
-        pid_check=0
-        sudo sh -c 'if [ -e "$1" ]; then exit 10; else exit 11; fi' sh "$PID_FILE" || pid_check=$?
-        if [ "$pid_check" -eq 11 ]; then
+        if sudo test -e "$PID_FILE"; then
+            pid_check=0
+        else
+            pid_check=$?
+        fi
+        if [ "$pid_check" -eq 1 ]; then
             sudo "${NGINX_CMD[@]}" || exit 1
             break
         fi
-        if [ "$pid_check" -ne 10 ]; then
+        if [ "$pid_check" -ne 0 ]; then
             echo "PID file check failed with exit $pid_check. Do not start NGINX." >&2
             exit 1
         fi
