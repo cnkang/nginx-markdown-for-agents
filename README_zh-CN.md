@@ -61,7 +61,7 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
 
-`Accept: text/markdown` 请求返回 `Content-Type: text/markdown` 和 Markdown 内容。`Accept: text/html` 请求返回原始 HTML。两个响应都带 `Vary: Accept`。
+先确认实际生效的 Accept 策略。默认 `markdown_accept strict` 下，`Accept: text/markdown` 请求返回 `Content-Type: text/markdown` 和 Markdown 内容，`Accept: text/html` 请求返回原始 HTML。如果该 location 使用 `markdown_accept force`，符合条件的 HTML 对两种请求都会转换为 Markdown。当该 location 协商或转换响应时，两个响应都带 `Vary: Accept`。以上结果假定页面是符合条件的 HTML 且不带 `Cache-Control: no-transform`。带 `no-transform` 的响应会跳过转换，也不添加 `Vary: Accept`。
 
 需要直接确认正文时，可以查看响应体：
 

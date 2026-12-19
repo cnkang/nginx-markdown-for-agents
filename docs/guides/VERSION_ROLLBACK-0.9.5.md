@@ -79,12 +79,18 @@ module:
 
 ```bash
 sudo nginx -t && sudo systemctl restart nginx
-# Without systemd:
-# PID_FILE="$(sudo nginx -T 2>/dev/null | awk '/^[[:space:]]*pid[[:space:]]+/ {gsub(/;/,"",$2); print $2; exit}')"
-# PID_FILE="${PID_FILE:-/run/nginx.pid}"
-# sudo nginx -s stop
-# while sudo test -e "$PID_FILE"; do sleep 0.2; done
-# sudo nginx
+```
+
+Without systemd, read the effective `pid` path from `nginx -T`. Resolve a
+relative path against the configured prefix from `nginx -V`, or use the
+compiled default when no `pid` directive exists. Stop NGINX, wait until that
+PID file disappears, then start NGINX:
+
+```bash
+PID_FILE="<resolved-pid-file>"
+sudo nginx -s stop
+while sudo test -e "$PID_FILE"; do sleep 0.2; done
+sudo nginx
 ```
 
 If the previous module cannot load, remove the module load directive and every
