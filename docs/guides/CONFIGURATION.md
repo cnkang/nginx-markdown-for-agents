@@ -25,8 +25,8 @@ http {
     markdown_streaming auto;
     markdown_auto_decompress on;
     markdown_error_policy pass;
-    markdown_limits conversion_memory=64m conversion_timeout=10s
-        parser_budget=32m parser_timeout=5s streaming_buffer=2m
+    markdown_limits conversion_memory=64m conversion_timeout=30s
+        parser_budget=32m parser_timeout=10s streaming_buffer=2m
         decompressed_size=10m decompression_ratio=100 max_inflight=64;
 
     server {
@@ -38,7 +38,8 @@ http {
 }
 ```
 
-Always validate changes with `nginx -t` before reload. The authoritative
+The example uses the frozen default timeouts: `conversion_timeout=30s` and
+`parser_timeout=10s`. Always validate changes with `nginx -t` before reload. The authoritative
 machine-readable surface is
 [`docs/harness/public-surface-inventory.json`](../harness/public-surface-inventory.json).
 
@@ -97,7 +98,7 @@ Example (the `max_inflight` key is valid only in `http`):
 
 ```nginx
 http {
-    markdown_limits conversion_timeout=10s parser_timeout=5s
+    markdown_limits conversion_timeout=30s parser_timeout=10s
         conversion_memory=64m parser_budget=32m streaming_buffer=2m
         decompressed_size=10m decompression_ratio=100 max_inflight=64;
 }

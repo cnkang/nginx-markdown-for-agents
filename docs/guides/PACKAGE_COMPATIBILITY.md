@@ -331,10 +331,12 @@ the module from source against your local NGINX installation.
 
 ---
 
-> **Current candidate qualification:** This matrix describes the current
-> candidate line, not the published v0.9.4 asset inventory. For a published
-> v0.9.4 install, use only assets present in that release. The 1.30.8 and
-> 1.31.10 packages are not in v0.9.4.
+> **Current qualification:** This matrix describes the current qualification
+> line, not the published v0.9.5 asset inventory. For a published v0.9.5
+> install, use only assets present in that release. The 1.30.8 and 1.31.10
+> packages are not in v0.9.5. The published v0.9.5 release does include the
+> Ubuntu-native packages for Ubuntu 24.04 and 26.04, even while their matrix
+> rows remain `pending`.
 
 <!-- BEGIN:release-matrix:compatibility-matrix -->
 
@@ -418,6 +420,7 @@ the module from source against your local NGINX installation.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-18 | Hermes | Updated the qualification note to v0.9.5 and explained pending Ubuntu-native rows. |
 | 1.0.0-rc.1 | 2026-12-02 | Hermes | Recorded the candidate identity and current qualification matrix. v0.9.4 remains the published asset set. |
 | 0.9.4 | 2026-11-22 | Codex | Regenerated the compatibility matrix for the v0.9.4 release. |
 | 0.9.3 | 2026-11-02 | Hermes | Regenerated the compatibility matrix for the v0.9.3 release. |
