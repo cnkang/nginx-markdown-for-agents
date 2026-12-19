@@ -1365,21 +1365,21 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
    OS_TYPE="<glibc-or-musl>"
    ARCH="<arch>"
    ARCHIVE="ngx_http_markdown_filter_module-${NGINX_VERSION}-${OS_TYPE}-${ARCH}.tar.gz"
+   ARCHIVE_PATH="$PWD/${ARCHIVE}"
    # The release also publishes a copy of the key; use the repository copy
    # and authenticate the fingerprint independently.
-   RELEASE_KEY_PATH="$(mktemp)"
-   trap 'rm -f "$RELEASE_KEY_PATH"' EXIT
-   wget -O "$RELEASE_KEY_PATH" \
+   TMP_RELEASE_KEY_PATH="$(mktemp)"
+   trap 'rm -f "$TMP_RELEASE_KEY_PATH"' EXIT
+   wget -O "$TMP_RELEASE_KEY_PATH" \
      "https://raw.githubusercontent.com/cnkang/nginx-markdown-for-agents/${RELEASE_TAG}/packaging/nginx-markdown-for-agents-release.asc"
    BASE_URL="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"
-   wget "${BASE_URL}/${ARCHIVE}"
+   wget -O "$ARCHIVE_PATH" "${BASE_URL}/${ARCHIVE}"
    wget "${BASE_URL}/SHA256SUMS"
    wget "${BASE_URL}/SHA256SUMS.asc"
-   : "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to packaging/nginx-markdown-for-agents-release.asc from git repository}"
    # Copy of the canonical value in docs/guides/GPG_KEY_MANAGEMENT.md;
    # independently authenticate any replacement before changing this value.
    TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75
-   gpg --import "${RELEASE_KEY_PATH}"
+   gpg --import "$TMP_RELEASE_KEY_PATH"
    VALIDSIG="$(gpg --status-fd=1 --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
      | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"
    [[ "$VALIDSIG" == "$TRUSTED_FINGERPRINT" ]] || exit 1
@@ -1387,7 +1387,7 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
      '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' SHA256SUMS)"
    printf '%s\n' "${CHECKSUM_LINE}" | sha256sum -c -
    ```
-   Run this block in the current shell without a subshell or directory change. It leaves `NGINX_VERSION`, `OS_TYPE`, `ARCH`, and `$ARCHIVE` in place and removes only the temporary key file on exit.
+   Run this block in the current shell without a subshell or directory change. It leaves `NGINX_VERSION`, `OS_TYPE`, `ARCH`, `ARCHIVE`, and `ARCHIVE_PATH` in place. The trap removes only `TMP_RELEASE_KEY_PATH` on exit.
 5. Transfer the verified archive and other files to the target system, then install manually or use the [Manual Source Build](#6-secondary-manual-source-build) instructions.
 
 ---

@@ -95,10 +95,10 @@ directive exists, use the compiled default. A `pid` supplied through `-g` may
 not appear in the dump, so use the PID file of the master you are stopping. A
 `pid` path alone does not prove ownership. Before you send a stop signal,
 read the PID and check `/proc/<pid>/cmdline` to confirm that it names the
-intended NGINX master with the same effective options. Test the configuration
-with those options, then stop NGINX only after this check succeeds, wait up to
-ten seconds for that PID file to disappear, and start NGINX only after the
-stop succeeds:
+intended NGINX master with the same effective options. The procedure then
+waits for an explicit `yes` confirmation before it tests the configuration and
+stops NGINX. Wait up to ten seconds for that PID file to disappear, and start
+NGINX only after the stop succeeds:
 
 ```bash
 NGINX_CMD=("/usr/sbin/nginx")  # Use the master's executable; add its effective -c, -g, and -p options.
@@ -118,6 +118,11 @@ case "$MASTER_CMD" in
     *) echo "PID file does not name an NGINX master. NGINX was not stopped." >&2; exit 1 ;;
 esac
 # Confirm MASTER_CMD shows the intended binary and the same effective options.
+read -r -p "Does PID $PID match the intended NGINX master with the same options? [yes/no] " CONFIRM
+if [ "$CONFIRM" != "yes" ]; then
+    echo "PID not confirmed. NGINX was not stopped." >&2
+    exit 1
+fi
 attempt=0
 if ! sudo "${NGINX_CMD[@]}" -t; then
     echo "Configuration test failed. NGINX was not stopped." >&2
