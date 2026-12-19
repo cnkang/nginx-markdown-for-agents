@@ -101,13 +101,15 @@ session. The first path needs Bash, curl, GnuPG, awk, sha256sum, and sudo.
 
 Run `nginx -v`, then confirm the installed package source. The same NGINX
 version can come from nginx.org, a distribution archive, or a local source
-build, and those builds have different ABIs.
+build, and those builds have different ABIs. In `apt-cache policy nginx`, read
+the source lines under the installed version marked `***`, not the
+`Candidate:` line.
 
 | What you see | Package source | Path |
 | --- | --- | --- |
 | `nginx -v` ends in `(Ubuntu)` | Ubuntu archive NGINX on 24.04 or 26.04 | Set `SOURCE=ubuntu` and install the Ubuntu-native DEB. Skip the generic installer. |
-| `apt-cache policy nginx` shows nginx.org | nginx.org DEB on Debian or Ubuntu | Set `SOURCE=deb` and install the signed DEB. |
-| `dpkg-query -W nginx` shows a Debian archive package | Debian archive NGINX | Use the [source build](INSTALLATION.md#6-secondary-manual-source-build). |
+| The installed version in `apt-cache policy nginx` comes from a Debian archive mirror | Debian archive NGINX | Use the [source build](INSTALLATION.md#6-secondary-manual-source-build). The `SOURCE=deb` block expects an nginx.org package. |
+| The installed version in `apt-cache policy nginx` comes from an nginx.org repository | nginx.org DEB on Debian or Ubuntu | Set `SOURCE=deb` and install the signed DEB. |
 | `rpm -qi nginx` shows nginx.org | nginx.org RPM on RHEL, AlmaLinux, or Amazon Linux | Set `SOURCE=rpm` and install the signed RPM. |
 | `nginx -V` shows a musl build, or you run Alpine | musl-based system | Use the release dynamic-module tarball for the exact NGINX version. Verify it with the [manual tarball checks](INSTALLATION.md#sop-5-network-download-failure), then follow [Enable Module](#enable-module) for the Alpine loader rows. If no tarball matches, [build from source](INSTALLATION.md#6-secondary-manual-source-build). |
 | `nginx -V` shows a custom prefix or a self-compiled build | Self-compiled NGINX | Use the [source build](INSTALLATION.md#6-secondary-manual-source-build). |
