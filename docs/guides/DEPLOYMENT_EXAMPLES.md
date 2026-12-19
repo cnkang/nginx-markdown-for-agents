@@ -668,8 +668,9 @@ force`, both eligible requests can return Markdown. Check the final `200`
 response from both formats at the origin and through the CDN. Under
 `markdown_accept strict`, a correct pair has different `Content-Type` values
 and both responses list `Accept` in `Vary` (or the CDN reports a distinct
-cache key). Under `markdown_accept force`, both eligible requests return
-Markdown, and that is the success criterion. Record cache status headers
+cache key). Under `markdown_accept force`, both eligible requests return Markdown, but
+that alone does not prove the cached bodies match the origin. Compare the
+bodies as described below. Record cache status headers
 when the provider exposes them. If the edge returns the wrong format on a
 cache hit, compare the origin response and the CDN key first. Then purge.
 
@@ -680,9 +681,28 @@ sends a default User-Agent that takes only the non-bot path. The examples use
 `-A "ClaudeBot/1.0"` as matched and `-A "Mozilla/5.0"` as unmatched. Confirm
 those values against your map. Test them through the origin and the CDN in
 both request orders. Expect Markdown for the matched agent and HTML for the
-unmatched agent. The edge must forward the viewer's User-Agent or a trusted
-selector that the origin reads. A cache key that names the selector is not
-enough when the edge sends one fixed User-Agent to the origin.
+unmatched agent. The edge must forward the viewer's User-Agent or a trusted selector that the
+origin reads. A cache key that names the selector is not enough when the edge
+sends one fixed User-Agent to the origin.
+
+For `markdown_accept force`, compare response bodies, not only `Content-Type`.
+Choose one matched and one unmatched User-Agent, purge before each order, and
+compare both edge requests with the origin body for both Accept values:
+
+```bash
+ORIGIN_URL="<origin-url>"
+EDGE_URL="https://example.com/docs/guide/"
+ORDER="text/html text/markdown"  # After a purge, use "text/markdown text/html".
+for agent in "ClaudeBot/1.0" "Mozilla/5.0"; do
+    for accept in $ORDER; do
+        origin_body="$(curl -fsS -A "$agent" -H "Accept: $accept" "$ORIGIN_URL" | sha256sum)"
+        edge_first="$(curl -fsS -A "$agent" -H "Accept: $accept" "$EDGE_URL" | sha256sum)"
+        edge_second="$(curl -fsS -A "$agent" -H "Accept: $accept" "$EDGE_URL" | sha256sum)"
+        [ "$origin_body" = "$edge_first" ] && [ "$origin_body" = "$edge_second" ] ||
+            echo "body mismatch for $agent ($accept)" >&2
+    done
+done
+```
 
 ### NGINX proxy cache on the same instance
 
@@ -735,8 +755,9 @@ done
 
 Check the final `200` response for each request. Under `markdown_accept strict`,
 expect `text/html` and `text/markdown`, respectively. Under
-`markdown_accept force`, both eligible requests return Markdown, and that is
-the success criterion. Under strict negotiation, **both responses must list
+`markdown_accept force`, both eligible requests return Markdown. Also compare
+the edge bodies with the origin bodies as described in Edge verification.
+Under strict negotiation, **both responses must list
 `Accept` in `Vary`.** For example, `Vary: Accept-Encoding, Accept` works. If
 either response lacks `Accept`, fix the origin or upstream cache before
 enabling shared caching. Cloudflare uses the fields the origin lists for each
