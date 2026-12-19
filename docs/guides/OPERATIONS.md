@@ -810,16 +810,21 @@ cache and repopulate one entry while two upstream variants need separate
 storage.
 
 4. **Fix the correct layer:**
+
+If the upstream is Accept-invariant:
+
 ```nginx
-# Local proxy_cache: use one entry when the upstream does not vary on Accept.
 proxy_cache_key "$scheme$request_method$host$request_uri";
-
-# Keep the existing partition when the upstream varies on Accept, for example:
-# proxy_cache_key "$scheme$request_method$host$request_uri$http_accept";
-
-# CDN only: the vendor rule must honor Vary: Accept or add Accept to its key.
-# Add the bot selector or User-Agent for markdown_accept force locations.
 ```
+
+If the upstream varies on Accept, or you cannot confirm that it is invariant:
+
+```nginx
+proxy_cache_key "$scheme$request_method$host$request_uri$http_accept";
+```
+
+For a CDN, the vendor rule must honor `Vary: Accept` or add `Accept` to its
+key. Add the bot selector or User-Agent for `markdown_accept force` locations.
 
 5. **Purge and clear:**
 ```bash

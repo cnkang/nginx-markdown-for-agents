@@ -167,10 +167,13 @@ line inside the block to install another release.
   first.
 - **RPM from nginx.org** — `SOURCE=rpm`. This covers RHEL, AlmaLinux, Amazon
   Linux, and compatible systems whose NGINX comes from nginx.org.
-- **Alpine or another musl host** — download and verify the tarball with the
+- **Alpine or another musl host** — select the exact
+  `ngx_http_markdown_filter_module-<nginx_version>-musl-<arch>.tar.gz` for
+  the installed NGINX version and architecture. Verify that same file against
+  the signed `SHA256SUMS` manifest and checksum with the
   [manual tarball checks](INSTALLATION.md#sop-5-network-download-failure).
-  Extract the verified `ngx_http_markdown_filter_module.so` into
-  `/usr/lib/nginx/modules`, for example:
+  Package-only checks do not verify the tarball. Extract the verified archive
+  into `/usr/lib/nginx/modules`, for example:
 
   ```bash
   sudo mkdir -p /usr/lib/nginx/modules

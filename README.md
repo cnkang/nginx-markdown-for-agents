@@ -83,9 +83,15 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
 
-The `Accept: text/markdown` request returns `Content-Type: text/markdown` and
-Markdown content. The `Accept: text/html` request returns the original HTML.
-Both responses include `Vary: Accept`.
+Check the effective Accept policy first. With the default
+`markdown_accept strict`, the `Accept: text/markdown` request returns
+`Content-Type: text/markdown` and Markdown content. The `Accept: text/html`
+request returns the original HTML. If the location uses `markdown_accept
+force`, eligible HTML converts to Markdown for both requests. Both responses
+include `Vary: Accept` when the location negotiates or converts the response.
+These results assume an eligible HTML page without `Cache-Control:
+no-transform`. A `no-transform` response skips conversion and does not add
+`Vary: Accept`.
 
 Inspect the response bodies directly when you need to confirm the content:
 

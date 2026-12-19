@@ -813,9 +813,10 @@ Purge again and reverse the order to test a Markdown request first.
 
 For a bot-targeted location, verify the bot and browser paths through
 Cloudflare in both request orders. Purge the URL, then run one order. Purge
-again and set `ORDER` to the reverse value for the second order. For each
-agent, request the URL twice and expect a cache miss on the first request and a
-cache hit on the second request:
+again and set `ORDER` to the reverse value for the second order. If the cache
+rule keys on the bot selector, request the URL twice for each agent. Expect a
+cache miss on the first request and a cache hit on the second. If the rule
+bypasses cache for that location, expect a cache bypass on both requests:
 
 ```bash
 set -o pipefail
@@ -832,9 +833,11 @@ done
 ```
 
 Expect `text/markdown` for `ClaudeBot/1.0` and `text/html` for `Mozilla/5.0`
-in both orders. If both agents receive the same representation, check that
-Cloudflare forwards the viewer's User-Agent or a trusted selector to the
-origin. Also check that the cache key separates the two paths.
+in both orders on either cache path. A cache-bypass rule returns a bypass
+status and must still return the correct representation for each agent. If
+both agents receive the same representation, check that Cloudflare forwards
+the viewer's User-Agent or a trusted selector to the origin. Also check that
+the cache key separates the two paths.
 
 - **Wrong format on a HIT** — Compare both origin responses with the edge.
   Check for an old entry without `Vary: Accept`, a conflicting rule or a Worker.

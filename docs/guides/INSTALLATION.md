@@ -1358,10 +1358,11 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
    Use manual download only for air-gapped or troubleshooting scenarios. Prefer the [Linux package path](PACKAGE_INSTALLATION.md#linux-quick-start) for normal installations. Use the [install script](#4-secondary-install-script) for automatic loader wiring on a supported nginx.org build.
    ```bash
    set -euo pipefail
-   # Set these values from a GitHub Release that lists both assets.
+   # Set these values for the exact tarball selected for extraction.
+   # For Alpine, set OS_TYPE=musl.
    RELEASE_TAG="<published-release-tag>"
    NGINX_VERSION="<nginx-version>"
-   OS_TYPE="<os-type>"
+   OS_TYPE="<glibc-or-musl>"
    ARCH="<arch>"
    # The release also publishes a copy of the key; use the repository copy
    # and authenticate the fingerprint independently.
