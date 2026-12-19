@@ -1,5 +1,7 @@
 # Version Rollback: 1.0.0-rc.1
 
+> **Historical:** This page records 1.0.0-rc.1 guidance and is not current. For the current prerelease, use [UPGRADE-TO-1.0.0-rc.3.md](UPGRADE-TO-1.0.0-rc.3.md) and [VERSION_ROLLBACK-1.0.0-rc.3.md](VERSION_ROLLBACK-1.0.0-rc.3.md).
+
 The project publishes the 1.0.0-rc.1 release candidate as a prerelease. v0.9.4
 remains the latest public stable release.
 
