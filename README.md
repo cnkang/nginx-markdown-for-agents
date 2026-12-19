@@ -87,6 +87,13 @@ The `Accept: text/markdown` request returns `Content-Type: text/markdown` and
 Markdown content. The `Accept: text/html` request returns the original HTML.
 Both responses include `Vary: Accept`.
 
+Inspect the response bodies directly when you need to confirm the content:
+
+```bash
+curl -s -H 'Accept: text/markdown' http://localhost/ | head -20
+curl -s -H 'Accept: text/html' http://localhost/ | head -20
+```
+
 If you put a CDN or shared cache in front of NGINX,
 [cache HTML and Markdown separately](docs/guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)
 and verify both formats through the edge.
