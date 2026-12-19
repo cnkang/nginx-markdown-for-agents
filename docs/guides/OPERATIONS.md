@@ -811,13 +811,18 @@ storage.
 
 4. **Fix the correct layer:**
 
-If the upstream is Accept-invariant:
+Keep every existing cache-key dimension, such as scheme, host, URI, cookies
+or method. Remove only the `$http_accept` component when the upstream is
+Accept-invariant.
+
+If the upstream is Accept-invariant, for example:
 
 ```nginx
 proxy_cache_key "$scheme$request_method$host$request_uri";
 ```
 
-If the upstream varies on Accept, or you cannot confirm that it is invariant:
+If the upstream varies on Accept, or you cannot confirm that it is invariant,
+keep the Accept partition. For example:
 
 ```nginx
 proxy_cache_key "$scheme$request_method$host$request_uri|$http_accept";
