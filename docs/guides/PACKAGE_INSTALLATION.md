@@ -109,7 +109,7 @@ build, and those builds have different ABIs.
 | `apt-cache policy nginx` shows nginx.org | nginx.org DEB on Debian or Ubuntu | Set `SOURCE=deb` and install the signed DEB. |
 | `dpkg-query -W nginx` shows a Debian archive package | Debian archive NGINX | Use the [source build](INSTALLATION.md#6-secondary-manual-source-build). |
 | `rpm -qi nginx` shows nginx.org | nginx.org RPM on RHEL, AlmaLinux, or Amazon Linux | Set `SOURCE=rpm` and install the signed RPM. |
-| `nginx -V` shows a musl build, or you run Alpine | musl-based system | Use the release dynamic-module tarball for the exact NGINX version or [build from source](INSTALLATION.md#6-secondary-manual-source-build). |
+| `nginx -V` shows a musl build, or you run Alpine | musl-based system | Use the release dynamic-module tarball for the exact NGINX version. Verify it with the [manual tarball checks](INSTALLATION.md#sop-5-network-download-failure), then follow [Enable Module](#enable-module) for the Alpine loader rows. If no tarball matches, [build from source](INSTALLATION.md#6-secondary-manual-source-build). |
 | `nginx -V` shows a custom prefix or a self-compiled build | Self-compiled NGINX | Use the [source build](INSTALLATION.md#6-secondary-manual-source-build). |
 | `nginx` comes from the macOS Homebrew tap | macOS | See the [Homebrew tap](INSTALLATION.md#41-convenience-homebrew-tap-macos) or the source build. |
 
@@ -122,23 +122,42 @@ before installation. It is not the nginx.org package.
 The download block verifies release packages against the signing-subkey
 fingerprint `15C792438EAA762B421E60D21E8D41E7D19A8A75`. Confirm this value
 through an independently authenticated channel before you trust a package.
-For a local public-key file, inspect the fingerprint with:
+
+The repository contains the public key at
+`packaging/nginx-markdown-for-agents-release.asc`. Get that file from a
+checkout or another channel you trust. The project does not publish a separate
+live keyserver or APT/YUM repository URL today. Inspect the key and compare
+the signing-subkey fingerprint with the published value:
 
 ```bash
 gpg --show-keys --with-fingerprint --with-subkey-fingerprint packaging/nginx-markdown-for-agents-release.asc
 ```
 
-The download block checks that `SHA256SUMS.asc` names this exact fingerprint.
-The [GPG key management guide](GPG_KEY_MANAGEMENT.md) documents the public key.
-A key downloaded from the same release is not an independent trust anchor.
+The output lists the primary key fingerprint
+`7A3743687FEEE0313128355038724643EA12C02A` and the signing-subkey fingerprint
+`15C792438EAA762B421E60D21E8D41E7D19A8A75`. The download block checks that
+`SHA256SUMS.asc` names the signing-subkey fingerprint. A key downloaded from
+the same release is not an independent trust anchor. If you cannot obtain the
+key through an authenticated channel, do not treat it as proof of identity.
 
 Set `RELEASE_KEY_PATH` to an authenticated local public-key file when one is
 available. The block uses the tagged repository key when you omit it.
 
 ### Download and install
 
-Choose `SOURCE` in `deb`, `ubuntu`, or `rpm`, and set `VERSION=0.9.5` without
-the leading `v`.
+Set `SOURCE` in the same shell session before you run the Appendix A block:
+
+```bash
+# nginx.org DEB on Debian or Ubuntu
+SOURCE=deb
+# Ubuntu-native DEB
+# SOURCE=ubuntu
+# nginx.org RPM
+# SOURCE=rpm
+```
+
+The Appendix A block sets `VERSION=0.9.5` without the leading `v`. Change that
+line inside the block to install another release.
 
 - **DEB from nginx.org** — `SOURCE=deb`. This covers Debian and Ubuntu hosts
   whose NGINX comes from nginx.org.
@@ -148,6 +167,9 @@ the leading `v`.
   first.
 - **RPM from nginx.org** — `SOURCE=rpm`. This covers RHEL, AlmaLinux, Amazon
   Linux, and compatible systems whose NGINX comes from nginx.org.
+- **Alpine or another musl host** — use the [manual tarball checks](INSTALLATION.md#sop-5-network-download-failure)
+  and the Alpine loader rows in [Enable Module](#enable-module). The package
+  block in Appendix A does not install the tarball.
 
 Run the verified download, signature, checksum, and install block in
 [Appendix A](#appendix-a-verified-package-installation-block).

@@ -70,3 +70,23 @@ not match the installed NGINX, rebuild and verify it before restoring service.
    rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' nginx
    sudo nginx -t && sudo systemctl restart nginx
    ```
+
+## Restore a source installation
+
+Install the previous module built for the exact installed NGINX version, then
+test the configuration and restart NGINX so a fresh master loads the restored
+module:
+
+```bash
+sudo nginx -t
+sudo systemctl restart nginx
+# Without systemd:
+# sudo nginx -s stop
+# while sudo test -e /run/nginx.pid; do sleep 0.2; done
+# sudo nginx
+```
+
+If the previous module cannot load, remove the module load directive and every
+`markdown_*` directive before starting NGINX without the module. Keep the
+original configuration file so you can restore it after installing a verified
+module.

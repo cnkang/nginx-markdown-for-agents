@@ -4,8 +4,10 @@
 > navigation entry point for older links and as the package documentation
 > layout contract (`/usr/share/doc/nginx-markdown-for-agents/INSTALL.md`).
 > It is NOT an installation guide. Do not extend it with install content.
-> The canonical installation documentation is
-> [INSTALLATION.md](INSTALLATION.md).
+> For an existing Linux NGINX installation, the canonical path is
+> [PACKAGE_INSTALLATION.md](PACKAGE_INSTALLATION.md). For source builds,
+> Docker, the automated install script, Homebrew, and other environments,
+> use [INSTALLATION.md](INSTALLATION.md).
 
 The installation instructions now have one canonical document per audience:
 
