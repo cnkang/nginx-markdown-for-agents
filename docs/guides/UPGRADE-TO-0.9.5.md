@@ -69,23 +69,38 @@ load. Use only rows marked `verified` in the published matrix.
    esac
    # Confirm MASTER_CMD shows the intended binary and the same effective options.
    read -r -p "Does PID $PID match the intended NGINX master with the same options? [yes/no] " CONFIRM
+   ```
+
+   Answer the prompt with `yes` or `no`. Paste the next block only after the
+   prompt returns. The configuration test and stop run only after you confirm:
+
+   ```bash
    if [ "$CONFIRM" != "yes" ]; then
        echo "PID not confirmed. NGINX was not stopped." >&2
        exit 1
    fi
-   attempt=0
    if ! sudo "${NGINX_CMD[@]}" -t; then
        echo "Configuration test failed. NGINX was not stopped." >&2
    elif sudo "${NGINX_CMD[@]}" -s stop; then
-       while sudo test -e "$PID_FILE" && [ "$attempt" -lt 50 ]; do
+       attempt=0
+       while :; do
+           sudo test -e "$PID_FILE"
+           pid_check=$?
+           if [ "$pid_check" -eq 1 ]; then
+               sudo "${NGINX_CMD[@]}" || exit 1
+               break
+           fi
+           if [ "$pid_check" -ne 0 ]; then
+               echo "PID file check failed with exit $pid_check. Do not start NGINX." >&2
+               exit 1
+           fi
+           if [ "$attempt" -ge 50 ]; then
+               echo "NGINX master did not stop. Do not start a second master." >&2
+               exit 1
+           fi
            sleep 0.2
            attempt=$((attempt + 1))
        done
-       if sudo test -e "$PID_FILE"; then
-           echo "NGINX master did not stop. Do not start a second master." >&2
-       else
-           sudo "${NGINX_CMD[@]}"
-       fi
    else
        echo "NGINX stop failed. Do not start a second master." >&2
    fi
