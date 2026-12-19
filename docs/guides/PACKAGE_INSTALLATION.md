@@ -180,10 +180,14 @@ line inside the block to install another release.
   current shell without a subshell or directory change. It leaves
   `NGINX_VERSION`, `ARCH`, `ARCHIVE`, and `ARCHIVE_PATH` in place. Its trap
   removes only `TMP_RELEASE_KEY_PATH`. Reuse `ARCHIVE_PATH` to name the
-  verified archive, then extract it into `/usr/lib/nginx/modules`, for example:
+  verified archive, then extract it into `/usr/lib/nginx/modules`, for example.
+  On an air-gapped target, the connected machine's shell variables and
+  `ARCHIVE_PATH` do not transfer. Set `ARCHIVE_PATH` on the target to the
+  transferred verified archive before extraction:
 
   ```bash
-  # ARCHIVE_PATH from the SOP 5 block names the verified archive.
+  # On an air-gapped target, set ARCHIVE_PATH to the transferred archive first.
+  # Otherwise, ARCHIVE_PATH from the SOP 5 block names the verified archive.
   sudo mkdir -p /usr/lib/nginx/modules
   sudo tar -xzf "$ARCHIVE_PATH" -C /usr/lib/nginx/modules
   ```

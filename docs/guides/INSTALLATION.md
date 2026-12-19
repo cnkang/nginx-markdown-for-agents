@@ -1388,7 +1388,7 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
    printf '%s\n' "${CHECKSUM_LINE}" | sha256sum -c -
    ```
    Run this block in the current shell without a subshell or directory change. It leaves `NGINX_VERSION`, `OS_TYPE`, `ARCH`, `ARCHIVE`, and `ARCHIVE_PATH` in place. The trap removes only `TMP_RELEASE_KEY_PATH` on exit.
-5. Transfer the verified archive and other files to the target system, then install manually or use the [Manual Source Build](#6-secondary-manual-source-build) instructions.
+5. For an air-gapped host, the shell variables and `ARCHIVE_PATH` from the connected machine do not transfer. Transfer the verified `$ARCHIVE` file, set `ARCHIVE_PATH` on the target to its transferred path, then install manually or use the [Manual Source Build](#6-secondary-manual-source-build) instructions.
 
 ---
 
