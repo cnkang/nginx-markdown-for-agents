@@ -54,12 +54,14 @@ markdown_filter on;
 sudo nginx -t && sudo nginx -s reload
 ```
 
-验证两种表示：
+验证两种响应。把下面的 URL 换成该 location 中实际存在的 HTML 页面：
 
 ```bash
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
+
+`Accept: text/markdown` 请求返回 `Content-Type: text/markdown` 和 Markdown 内容。`Accept: text/html` 请求返回原始 HTML。两个响应都带 `Vary: Accept`。
 
 如果 NGINX 前面有 CDN 或共享缓存，请按[CDN 与共享缓存配置](docs/guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)分别缓存 HTML 和 Markdown，并验证边缘节点的两种格式。
 
@@ -298,6 +300,7 @@ BSD 2-Clause "Simplified" License。详见 [LICENSE](LICENSE)。
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| 1.0.0-rc.3 | 2026-12-19 | 恢复快速上手中的 URL 替换说明和两种响应的预期结果。 |
 | 1.0.0-rc.3 | 2026-12-18 | 用发布说明链接替换历史变更摘要，并说明矩阵中 `pending` 状态的含义。 |
 | 1.0.0-rc.3 | 2026-12-15 | 发布 RC.3 预发布版，并记录资格认证、观察与发布后核验结果。 |
 | 1.0.0-rc.1 | 2026-11-25 | 记录候选版本身份与 1.0 系列的发布状态文档。 |

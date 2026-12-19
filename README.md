@@ -75,12 +75,17 @@ upgrade.
 sudo nginx -t && sudo nginx -s reload
 ```
 
-Verify both representations:
+Verify both representations. Replace the URLs below with an HTML page in that
+location:
 
 ```bash
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
+
+The `Accept: text/markdown` request returns `Content-Type: text/markdown` and
+Markdown content. The `Accept: text/html` request returns the original HTML.
+Both responses include `Vary: Accept`.
 
 If you put a CDN or shared cache in front of NGINX,
 [cache HTML and Markdown separately](docs/guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)
@@ -336,6 +341,7 @@ BSD 2-Clause "Simplified" License. See [LICENSE](LICENSE).
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.0-rc.3 | 2026-12-19 | Restored quick-start URL replacement and expected response results for both representations. |
 | 1.0.0-rc.3 | 2026-12-18 | Replaced historical change summaries with release links and clarified the pending matrix rows. |
 | 1.0.0-rc.3 | 2026-12-15 | Published the RC.3 prerelease and recorded its qualification, observation, and post-publication verification. |
 | 1.0.0-rc.1 | 2026-11-25 | Recorded the candidate identity and the release-state documents for the 1.0 line. |
