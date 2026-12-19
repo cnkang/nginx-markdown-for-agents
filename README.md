@@ -55,8 +55,8 @@ The same URL can continue to serve HTML to browsers.
 On Linux with an existing NGINX, follow the
 [Linux package quick start](docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start).
 It selects the package from `nginx -v` and the package source, verifies the
-signature, installs and loads the module, enables conversion, and verifies both
-representations.
+signature, installs and loads `ngx_http_markdown_filter_module.so`, enables
+conversion, and verifies both representations.
 
 For a source build, Docker, the automated install script, or macOS with
 Homebrew, use the [Installation Guide](docs/guides/INSTALLATION.md#2-shortest-success-path).

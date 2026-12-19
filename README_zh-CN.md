@@ -38,7 +38,7 @@ token 使用量，也让页面结构更容易理解。同一个 URL 仍然可以
 
 ## 快速上手
 
-Linux 已有 NGINX 时，请按 [Linux 软件包快速安装](docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start) 操作。该流程根据 `nginx -v` 与软件包来源选择安装包，验签、安装并加载模块，启用转换，并验证两种响应。
+Linux 已有 NGINX 时，请按 [Linux 软件包快速安装](docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start) 操作。该流程根据 `nginx -v` 与软件包来源选择安装包，验签、安装并加载 `ngx_http_markdown_filter_module.so`，启用转换，并验证两种响应。
 
 从源码构建、Docker、自动安装脚本或 macOS Homebrew 安装时，请使用[安装指南](docs/guides/INSTALLATION.md#2-shortest-success-path)。
 
