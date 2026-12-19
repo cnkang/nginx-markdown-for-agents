@@ -43,7 +43,9 @@ not match the installed NGINX, rebuild and verify it before restoring service.
    restored module:
 
    ```bash
-   sudo nginx -t && sudo systemctl restart nginx
+   # Add the systemd unit's effective -c and -p options to nginx when they are not defaults.
+   NGINX_CMD=(nginx)
+   sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
    ```
 
 ## Restore an RPM package
@@ -68,7 +70,9 @@ not match the installed NGINX, rebuild and verify it before restoring service.
    ```bash
    rpm -q --qf '%{VERSION}-%{RELEASE}\n' nginx-module-markdown-for-agents
    rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' nginx
-   sudo nginx -t && sudo systemctl restart nginx
+   # Add the systemd unit's effective -c and -p options to nginx when they are not defaults.
+   NGINX_CMD=(nginx)
+   sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
    ```
 
 ## Restore a source installation
@@ -78,21 +82,25 @@ test the configuration and restart NGINX so a fresh master loads the restored
 module:
 
 ```bash
-sudo nginx -t && sudo systemctl restart nginx
+# Add the systemd unit's effective -c and -p options to nginx when they are not defaults.
+NGINX_CMD=(nginx)
+sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
 ```
 
 Without systemd, read the effective `pid` path from `nginx -T`. Resolve a
 relative path against the configured prefix from `nginx -V`, or use the
 compiled default when no `pid` directive exists. Add the same nondefault
-`-c` and `-p` options that the running master uses. Stop NGINX, wait up to ten
-seconds for that PID file to disappear, and start NGINX only after the stop
-succeeds:
+`-c` and `-p` options that the running master uses. Test the configuration
+with those options, then stop NGINX, wait up to ten seconds for that PID file
+to disappear, and start NGINX only after the stop succeeds:
 
 ```bash
 NGINX_CMD=(nginx)  # Add the master's effective -c and -p options when used.
 PID_FILE="<resolved-pid-file>"
 attempt=0
-if sudo "${NGINX_CMD[@]}" -s stop; then
+if ! sudo "${NGINX_CMD[@]}" -t; then
+    echo "Configuration test failed. NGINX was not stopped." >&2
+elif sudo "${NGINX_CMD[@]}" -s stop; then
     while sudo test -e "$PID_FILE" && [ "$attempt" -lt 50 ]; do
         sleep 0.2
         attempt=$((attempt + 1))

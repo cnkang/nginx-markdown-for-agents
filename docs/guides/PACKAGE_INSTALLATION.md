@@ -167,7 +167,8 @@ line inside the block to install another release.
   first.
 - **RPM from nginx.org** — `SOURCE=rpm`. This covers RHEL, AlmaLinux, Amazon
   Linux, and compatible systems whose NGINX comes from nginx.org.
-- **Alpine or another musl host** — select the exact
+- **Alpine or another musl host** — skip the Appendix A package block and
+  continue with the steps below. Select the exact
   `ngx_http_markdown_filter_module-<nginx_version>-musl-<arch>.tar.gz` for
   the installed NGINX version and architecture. Verify that same file against
   the signed `SHA256SUMS` manifest and checksum with the
@@ -181,10 +182,11 @@ line inside the block to install another release.
       -C /usr/lib/nginx/modules
   ```
 
-  Then follow the Alpine loader rows in [Enable Module](#enable-module). The
-  package block in Appendix A does not install the tarball.
+  Then follow the Alpine loader rows in [Enable Module](#enable-module).
+  Appendix A does not install the tarball.
 
-Run the verified download, signature, checksum, and install block in
+For the DEB, Ubuntu-native DEB, and RPM paths, run the verified download,
+signature, checksum, and install block in
 [Appendix A](#appendix-a-verified-package-installation-block).
 
 The block detects the NGINX version and architecture, downloads `SHA256SUMS`

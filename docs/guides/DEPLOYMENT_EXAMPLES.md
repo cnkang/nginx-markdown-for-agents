@@ -612,7 +612,10 @@ tells the cache and on which request headers the cache uses in its key.
   insufficient when the edge sends one fixed `User-Agent` to the origin. A
   cache keyed only on Accept can also reuse a bot Markdown response for an
   ordinary browser or an HTML response for a bot. Purge old cached entries
-  after the selector or cache rule changes.
+  after the selector or cache rule changes. Choose one User-Agent that your
+  selector matches and one that it does not. The examples use `ClaudeBot/1.0`
+  as matched and `Mozilla/5.0` as unmatched. Confirm those values against
+  your map.
 - **`markdown_accept force`.** A request selected by `markdown_filter`
   converts eligible HTML to Markdown without checking its `Accept` value.
   When `markdown_filter on` selects every request in the location, every
@@ -657,7 +660,9 @@ tells the cache and on which request headers the cache uses in its key.
 ### Edge verification
 
 Use the origin check in the [Cloudflare CDN](#cloudflare-cdn) section for any
-provider. Replace `example.com` with your hostname. Check the final `200`
+provider. Replace `example.com` with your hostname. These expectations assume
+`markdown_filter on` with `markdown_accept strict`. With `markdown_accept
+force`, both eligible requests can return Markdown. Check the final `200`
 response from both formats at the origin and through the CDN. A correct pair
 has different `Content-Type` values and both responses list `Accept` in
 `Vary` (or the CDN reports a distinct cache key). Record cache status headers
@@ -665,13 +670,15 @@ when the provider exposes them. If the edge returns the wrong format on a
 cache hit, compare the origin response and the CDN key first. Then purge.
 
 For a bot-targeted location with `markdown_filter $var` and
-`markdown_accept force`, send explicit User-Agent values. curl otherwise sends
-a default User-Agent that takes only the non-bot path. Test
-`-A "ClaudeBot/1.0"` and `-A "Mozilla/5.0"` through the origin and the CDN in
-both request orders. Expect Markdown for the bot and HTML for the browser.
-The edge must forward the viewer's User-Agent or a trusted selector that the
-origin reads. A cache key that names the selector is not enough when the edge
-sends one fixed User-Agent to the origin.
+`markdown_accept force`, send explicit User-Agent values. Choose one
+User-Agent that your selector matches and one that it does not. curl otherwise
+sends a default User-Agent that takes only the non-bot path. The examples use
+`-A "ClaudeBot/1.0"` as matched and `-A "Mozilla/5.0"` as unmatched. Confirm
+those values against your map. Test them through the origin and the CDN in
+both request orders. Expect Markdown for the matched agent and HTML for the
+unmatched agent. The edge must forward the viewer's User-Agent or a trusted
+selector that the origin reads. A cache key that names the selector is not
+enough when the edge sends one fixed User-Agent to the origin.
 
 ### NGINX proxy cache on the same instance
 
@@ -729,7 +736,8 @@ Cloudflare uses the fields the origin lists for each response.
 The explicit `Mozilla/5.0` User-Agent selects the non-bot path when a location
 uses a bot map. For a bot-targeted location with `markdown_filter $var` and
 `markdown_accept force`, check the bot and browser paths explicitly in both
-request orders:
+request orders. Choose one User-Agent that your map matches and one that it
+does not. The examples use `ClaudeBot/1.0` as matched and `Mozilla/5.0` as unmatched. Confirm those values against your map:
 
 ```bash
 for order in "ClaudeBot/1.0 Mozilla/5.0" "Mozilla/5.0 ClaudeBot/1.0"; do
