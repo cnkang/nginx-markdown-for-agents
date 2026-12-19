@@ -1,5 +1,7 @@
 # Upgrade to 0.9.3
 
+> **Historical:** This page records v0.9.3 guidance and is not current. For the current stable release, use [UPGRADE-TO-0.9.5.md](UPGRADE-TO-0.9.5.md) and [VERSION_ROLLBACK-0.9.5.md](VERSION_ROLLBACK-0.9.5.md).
+
 0.9.3 was a compatibility maintenance release, published 2026-11-02.
 Use the release-tag downloads. An existing 0.9.2
 configuration works without a change. This guide covers the artifact choice,
@@ -69,9 +71,9 @@ A line that ends with `(Ubuntu)` identifies the Ubuntu package.
    in the filename must match your installed NGINX.
 
    For RPM packages, follow the [RPM checksum and upgrade
-   steps](PACKAGE_INSTALLATION.md#rpm-artifacts-almalinux-amazon-linux-rhel).
+   steps](PACKAGE_INSTALLATION.md#linux-quick-start).
    For musl module tarballs, follow the [authenticated install-script
-   sequence](INSTALLATION.md#4-primary-install-script). It selects and verifies
+   sequence](INSTALLATION.md#4-secondary-install-script). It selects and verifies
    the module for your NGINX version, libc, and architecture.
 
 7. Test and reload:

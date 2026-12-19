@@ -1,5 +1,7 @@
 # Migrate to 0.9.3
 
+> **Historical:** This page records an earlier migration path and is not current. For current stable migration, see [MIGRATION-0.9.2.md](MIGRATION-0.9.2.md). For the current prerelease, see [MIGRATION-1.0.0-rc.3.md](MIGRATION-1.0.0-rc.3.md).
+
 0.9.3 needs no configuration migration. A configuration file that passes
 `nginx -t` on 0.9.2 passes on 0.9.3.
 

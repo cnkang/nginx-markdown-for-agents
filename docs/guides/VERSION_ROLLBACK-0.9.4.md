@@ -1,5 +1,7 @@
 # Version Rollback: 0.9.4
 
+> **Historical:** This page records v0.9.4 guidance and is not current. For the current stable release, use [UPGRADE-TO-0.9.5.md](UPGRADE-TO-0.9.5.md) and [VERSION_ROLLBACK-0.9.5.md](VERSION_ROLLBACK-0.9.5.md).
+
 v0.9.4 is the published compatibility maintenance release. Keep the previous
 module package before upgrading so you can restore the matching module if
 validation fails.

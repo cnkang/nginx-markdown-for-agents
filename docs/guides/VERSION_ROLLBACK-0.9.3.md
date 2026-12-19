@@ -1,5 +1,7 @@
 # Version Rollback: 0.9.3
 
+> **Historical:** This page records v0.9.3 guidance and is not current. For the current stable release, use [UPGRADE-TO-0.9.5.md](UPGRADE-TO-0.9.5.md) and [VERSION_ROLLBACK-0.9.5.md](VERSION_ROLLBACK-0.9.5.md).
+
 This guide returns a host from 0.9.3 to the previous module version. The project
 published 0.9.3 on 2026-11-02. Verify the module against the
 exact NGINX package revision before restoring service.
