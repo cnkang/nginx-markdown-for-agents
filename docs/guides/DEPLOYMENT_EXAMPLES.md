@@ -609,24 +609,28 @@ tells the cache and on which request headers the cache uses in its key.
   viewer's `User-Agent` to NGINX or pass an equivalent trusted selector that
   the origin reads. A shared cache must also key on the same User-Agent rule or
   normalized selector, for example `$markdown_for_bot`. A cache key alone is
-  insufficient when the edge sends one fixed `User-Agent` to the origin.
+  insufficient when the edge sends one fixed `User-Agent` to the origin. A
+  cache keyed only on Accept can also reuse a bot Markdown response for an
+  ordinary browser or an HTML response for a bot. Purge old cached entries
+  after the selector or cache rule changes.
 - **`markdown_accept force`.** A request selected by `markdown_filter`
   converts eligible HTML to Markdown without checking its `Accept` value.
-  Clients that send `Accept: text/html` also receive Markdown from that
-  location. A cache that keys only on Accept stores repeated Markdown copies
-  and can keep serving Markdown where a deploy expects HTML. Do not use
-  `force` on a public URL that must serve both representations unless the
-  selector restricts conversion to an approved client set.
+  When `markdown_filter on` selects every request in the location, every
+  eligible response is Markdown and does not vary on Accept. When
+  `markdown_filter $var` selects a subset, the selector controls the split.
+  See Bot targeting above for the cache requirement.
 - **Streaming and validators.** Committed streaming responses emit no `ETag`
   and do not answer `If-None-Match`. A cache cannot revalidate them with an
   ETag. `markdown_cache_validation full` forces full-buffer conversion and
   generates a Markdown-derived ETag. `markdown_streaming force` with
   `markdown_cache_validation full` fails `nginx -t`.
-- **Authenticated requests.** The default `markdown_auth_policy deny` skips
-  conversion for authenticated requests and returns the upstream HTML. With
-  `markdown_auth_policy allow`, the module rewrites shared `Cache-Control`
-  values to `private` on forwarded responses. Keep authenticated traffic out of
-  shared caches and keep bypass rules active for cookies and sessions.
+- **Authenticated requests.** The module rewrites shared `Cache-Control`
+  values to `private` on every forwarded response that it identifies as
+  authenticated. Under the default `markdown_auth_policy deny`, those requests
+  skip conversion and pass through as the upstream HTML. The rewrite still
+  applies. Under `markdown_auth_policy allow`, the module can convert them and
+  still rewrites the cache control. Keep authenticated traffic out of shared
+  caches and keep bypass rules active for cookies and sessions.
 - **Compression.** The module decompresses upstream `gzip`, `deflate`, and
   Brotli responses when `markdown_auto_decompress on` (the default), then
   converts them. NGINX or the CDN may compress the returned Markdown.
@@ -851,6 +855,7 @@ Complete troubleshooting guide: [OPERATIONS.md](OPERATIONS.md#troubleshooting)
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-19 | Hermes | Corrected authenticated Cache-Control rewriting and moved bot-targeting cache risk to the selector case |
 | 1.0.0-rc.3 | 2026-12-19 | Hermes | Required forwarding the viewer User-Agent for bot-targeted CDN checks and added explicit bot and browser verification loops |
 | 1.0.0-rc.3 | 2026-12-18 | Hermes | Added the CDN and shared-cache contract, Vary coverage, bot-targeting risks, and edge checks. |
 | 0.9.2 | 2026-09-17 | Hermes | Presets moved max_inflight into the http block; the module accepts it there only |
