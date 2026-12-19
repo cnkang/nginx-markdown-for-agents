@@ -777,36 +777,46 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/test | grep 
 # Should include: Vary: Accept
 ```
 
-3. **Check cache key:**
+3. **Check the cache topology:**
 ```bash
-nginx -T | grep proxy_cache_key
-# Should include: $http_accept
+nginx -T | grep -n "proxy_cache\\|proxy_cache_key"
 ```
+Record whether the cache sits before the markdown filter on the same NGINX
+instance or in a CDN that stores the final response. A local `proxy_cache`
+holds upstream HTML and replays it through the filter. A CDN holds the final
+representation and must key on `Accept`. For a bot-targeted location, also
+check the selector or User-Agent key.
 
-4. **Fix cache key if needed:**
+4. **Fix the correct layer:**
 ```nginx
-proxy_cache_key "$scheme$request_method$host$request_uri$http_accept";
+# Local proxy_cache: keep the upstream HTML in one entry.
+proxy_cache_key "$scheme$request_method$host$request_uri";
+
+# CDN only: the vendor rule must honor Vary: Accept or add Accept to its key.
+# Add the bot selector or User-Agent for markdown_accept force locations.
 ```
 
-5. **Clear cache:**
+5. **Purge and clear:**
 ```bash
+# Local NGINX cache only:
 rm -rf /var/cache/nginx/markdown/*
 nginx -s reload
+# CDN: purge the URL with the provider's cache-purge operation.
 ```
 
-6. **Verify fix:**
+6. **Verify both formats at the cache boundary:**
 ```bash
-# Request Markdown (cache miss)
+# Request Markdown from a cold cache.
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/test
 
-# Request Markdown again (cache hit)
+# Request Markdown again and check the cache status header.
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/test
 
-# Request HTML (cache miss)
+# Request HTML and check that it stays HTML.
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/test
-
-# All should return correct Content-Type
 ```
+Both responses must keep their own `Content-Type` and list `Vary: Accept` when
+the module handles the request.
 
 ---
 
@@ -1385,6 +1395,7 @@ plain-text metric fields are part of the 0.9.2 contract.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-18 | Hermes | Runbook 4 now separates a local proxy_cache from a CDN cache. |
 | 0.9.2 | 2026-09-17 | Hermes | The improvement-monitoring watch command matches the quoted outcome label syntax the metrics renderer emits |
 | 0.9.2 | 2026-09-17 | Hermes | The improvement-monitoring loop now matches every failed outcome plus aborted, the same set the earlier diagnostic step uses |
 | 0.9.2 | 2026-09-01 | Hermes | Align failed-outcome queries and outcome field with aborted; memory_budget_exceeded refers only to conversion_memory; parser_budget maps to budget_exceeded |

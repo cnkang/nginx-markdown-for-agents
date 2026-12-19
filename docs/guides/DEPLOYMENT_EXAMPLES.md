@@ -8,8 +8,9 @@ This document contains detailed NGINX configuration examples, verification steps
 2. [Explicit Deployment Presets](#explicit-deployment-presets-v092)
 3. [Quick Verification (curl)](#quick-verification-curl)
 4. [Common Deployment Notes](#common-deployment-notes)
-5. [Cloudflare CDN](#cloudflare-cdn)
-6. [Common Issues Quick Reference](#common-issues-quick-reference)
+5. [CDN and Shared Caches](#cdn-and-shared-caches)
+6. [Cloudflare CDN](#cloudflare-cdn)
+7. [Common Issues Quick Reference](#common-issues-quick-reference)
 
 ---
 
@@ -586,6 +587,96 @@ location ~* \.md$ {
 
 ---
 
+## CDN and Shared Caches
+
+A CDN in front of NGINX caches the final HTML or Markdown response. The
+module runs at the origin. Correct shared caching depends on what the origin
+tells the cache and on which request headers the cache uses in its key.
+
+### What the origin sends
+
+- **`Vary: Accept`.** The module adds `Vary: Accept` when it selects a
+  representation through Accept negotiation. This covers converted Markdown,
+  negotiated HTML, `HEAD`, `304`, and `412` responses. It appends `Accept` to
+  an existing `Vary` value and leaves `Vary: *` unchanged. Skip paths do not
+  add the header: `markdown_filter off`, ineligible responses, authenticated
+  pass-through under the default `markdown_auth_policy deny`, and
+  `Cache-Control: no-transform`.
+- **Bot targeting.** `markdown_filter $var` with `markdown_accept force`
+  converts selected User-Agent values. Unmatched requests skip the module, so
+  their responses carry no `Vary: Accept`, but the response still depends on
+  User-Agent. The module never adds `Vary: User-Agent`. A shared cache must key
+  on the same User-Agent rule or normalized selector, for example
+  `$markdown_for_bot`, and must separate bot and non-bot entries.
+- **`markdown_accept force`.** A request selected by `markdown_filter`
+  converts eligible HTML to Markdown without checking its `Accept` value.
+  Clients that send `Accept: text/html` also receive Markdown from that
+  location. A cache that keys only on Accept stores repeated Markdown copies
+  and can keep serving Markdown where a deploy expects HTML. Do not use
+  `force` on a public URL that must serve both representations unless the
+  selector restricts conversion to an approved client set.
+- **Streaming and validators.** Committed streaming responses emit no `ETag`
+  and do not answer `If-None-Match`. A cache cannot revalidate them with an
+  ETag. `markdown_cache_validation full` forces full-buffer conversion and
+  generates a Markdown-derived ETag. `markdown_streaming force` with
+  `markdown_cache_validation full` fails `nginx -t`.
+- **Authenticated requests.** The default `markdown_auth_policy deny` skips
+  conversion for authenticated requests and returns the upstream HTML. With
+  `markdown_auth_policy allow`, the module rewrites shared `Cache-Control`
+  values to `private` on forwarded responses. Keep authenticated traffic out of
+  shared caches and keep bypass rules active for cookies and sessions.
+- **Compression.** The module decompresses upstream `gzip`, `deflate`, and
+  Brotli responses when `markdown_auto_decompress on` (the default), then
+  converts them. NGINX or the CDN may compress the returned Markdown.
+  `Vary: Accept-Encoding` is separate from `Vary: Accept`. Test one compressed
+  and one identity response to confirm the path.
+
+### CDN configuration
+
+1. Forward `Accept` from the edge to the origin. Do not normalize it to a
+   single media type before the origin sees it.
+2. Cache by the response `Vary` value, or add `Accept` to the cache key. A
+   cache that keys only on the URL mixes HTML and Markdown.
+3. For bot-targeted conversion, add the bot selector or User-Agent to the key.
+   Do not rely on module-emitted `Vary: User-Agent`, because the module does
+   not emit it.
+4. Keep authenticated traffic, previews, and session cookies on a bypass rule.
+5. Purge the URL after you change a cache rule. A rule change does not evict
+   existing entries.
+6. Verify both formats through the edge in both request orders. Repeat after
+   a purge and check for cache `HIT` on the second request.
+
+### Edge verification
+
+Use the origin check in the [Cloudflare CDN](#cloudflare-cdn) section for any
+provider. Replace `example.com` with your hostname. Check the final `200`
+response from both formats at the origin and through the CDN. A correct pair
+has different `Content-Type` values and both responses list `Accept` in
+`Vary` (or the CDN reports a distinct cache key). Record cache status headers
+when the provider exposes them. If the edge returns the wrong format on a
+cache hit, compare the origin response and the CDN key first. Then purge.
+
+### NGINX proxy cache on the same instance
+
+This topology differs from a CDN. `proxy_cache` stores the upstream HTML
+before the markdown output filter runs. A cache hit replays that HTML through
+the filter, which converts it again. Such a cache does not need
+`$http_accept` in its key when the upstream response does not vary on
+Accept. Do not add it unconditionally. See the
+[filter ordering guide](../architecture/filter-ordering.md) for the storage
+order and the conditions for an Accept-aware key.
+
+### Other CDN providers
+
+The [Cloudflare CDN](#cloudflare-cdn) section documents one provider with
+current official references. For Amazon CloudFront, Fastly, Akamai, and other
+providers, confirm the current provider documentation for `Vary` handling and
+cache-key configuration. This project does not test provider-specific rules.
+Use the generic checks above and treat provider configuration as unverified
+until the edge passes both formats.
+
+---
+
 ## Cloudflare CDN
 
 Use one public URL for both formats. A browser can then reuse cached HTML
@@ -697,6 +788,7 @@ Complete troubleshooting guide: [OPERATIONS.md](OPERATIONS.md#troubleshooting)
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-18 | Hermes | Added the CDN and shared-cache contract, Vary coverage, bot-targeting risks, and edge checks. |
 | 0.9.2 | 2026-09-17 | Hermes | Presets moved max_inflight into the http block; the module accepts it there only |
 | 0.9.2 | 2026-08-24 | Kang | Bot-targeted verification block now sends an explicit non-bot User-Agent and explains why HTML passes through |
 | 0.9.2 | 2026-08-18 | Hermes | Split long sentence in bot-list management guidance |
