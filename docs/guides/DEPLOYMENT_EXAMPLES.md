@@ -686,20 +686,30 @@ origin reads. A cache key that names the selector is not enough when the edge
 sends one fixed User-Agent to the origin.
 
 For `markdown_accept force`, compare response bodies, not only `Content-Type`.
-Choose one matched and one unmatched User-Agent, purge before each order, and
-compare both edge requests with the origin body for both Accept values:
+Choose one matched and one unmatched User-Agent. Purge before each run. Test
+both agent orders with `ORDER=bot-first` or `ORDER=browser-first`, and both
+Accept orders with `ACCEPT_ORDER` in either direction:
 
 ```bash
+set -o pipefail
 ORIGIN_URL="<origin-url>"
 EDGE_URL="https://example.com/docs/guide/"
-ORDER="text/html text/markdown"  # After a purge, use "text/markdown text/html".
-for agent in "ClaudeBot/1.0" "Mozilla/5.0"; do
-    for accept in $ORDER; do
-        origin_body="$(curl -fsS -A "$agent" -H "Accept: $accept" "$ORIGIN_URL" | sha256sum)"
-        edge_first="$(curl -fsS -A "$agent" -H "Accept: $accept" "$EDGE_URL" | sha256sum)"
-        edge_second="$(curl -fsS -A "$agent" -H "Accept: $accept" "$EDGE_URL" | sha256sum)"
+ORDER="bot-first"  # Also run with browser-first after a purge.
+ACCEPT_ORDER="text/html text/markdown"  # Reverse after a purge.
+BOT_UA="ClaudeBot/1.0"
+BROWSER_UA="Mozilla/5.0"
+case "$ORDER" in
+    bot-first) agents=("$BOT_UA" "$BROWSER_UA") ;;
+    browser-first) agents=("$BROWSER_UA" "$BOT_UA") ;;
+    *) echo "Set ORDER to bot-first or browser-first." >&2; exit 1 ;;
+esac
+for agent in "${agents[@]}"; do
+    for accept in $ACCEPT_ORDER; do
+        origin_body="$(curl -fsS -A "$agent" -H "Accept: $accept" "$ORIGIN_URL" | sha256sum)" || exit 1
+        edge_first="$(curl -fsS -A "$agent" -H "Accept: $accept" "$EDGE_URL" | sha256sum)" || exit 1
+        edge_second="$(curl -fsS -A "$agent" -H "Accept: $accept" "$EDGE_URL" | sha256sum)" || exit 1
         [ "$origin_body" = "$edge_first" ] && [ "$origin_body" = "$edge_second" ] ||
-            echo "body mismatch for $agent ($accept)" >&2
+            { echo "body mismatch for $agent ($accept)" >&2; exit 1; }
     done
 done
 ```
