@@ -111,7 +111,8 @@ Index: [project/README.md](project/README.md)
 
 Per-version release notes and release checklists (one file per release line).
 
-- release notes and checklists for 0.9.2, 0.9.3, 0.9.4, and 1.0.0-rc.1
+- release notes, checklists, and deployment records for the current 0.9.5 stable release
+- release notes, deployment recommendation, and upgrade-and-rollback record for the 1.0.0-rc.3 prerelease, plus the [1.0.0-rc.3 qualification record](development/1.0.0-rc.3-qualification.md)
 - policy matrix source: [`tools/release-matrix.json`](../tools/release-matrix.json)
   (the sole manually maintained support and artifact policy source)
 - generated release-contract projection:
@@ -157,6 +158,8 @@ For duplication policy and mirrored-doc rules, see [DOCUMENTATION_DUPLICATION_PO
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-19 | Hermes | Distinguished the 1.0.0-rc.3 release records from the 0.9.5 checklist and linked the RC.3 qualification record |
+| 1.0.0-rc.3 | 2026-12-18 | Hermes | Refreshed the release records description for the current 0.9.5 and 1.0.0-rc.3 lines |
 | 0.9.2 | 2026-08-28 | Hermes | Moved harness maintenance to docs/harness/; added WRITING_GUIDE entry; refreshed guide index |
 | 0.6.2 | 2026-05-08 | Kang | Unified version narrative to 0.6.2 current release line |
 | 0.5.0 | 2026-04-21 | docs-standardization | Added update tracking section |

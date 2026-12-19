@@ -62,7 +62,7 @@ Yes. Use the [Linux quick start](guides/PACKAGE_INSTALLATION.md#linux-quick-star
 for signed DEB and RPM packages. Check the NGINX package source first.
 Ubuntu archive builds require the Ubuntu-native module for the installed revision.
 For automatic configuration on supported official builds, use the
-[signed installer](guides/INSTALLATION.md#4-primary-install-script).
+[signed installer](guides/INSTALLATION.md#4-secondary-install-script).
 
 However, NGINX dynamic modules are version-specific:
 - The binary must match your `nginx -v` version exactly
@@ -231,10 +231,18 @@ If you want the simplest first rollout, you can temporarily disable upstream com
 
 ### Does it work with CDNs?
 
-Yes. Do these steps when necessary:
-1. Make sure that the CDN passes through the `Accept` header
-2. Configure the CDN to cache different variants based on `Accept`
-3. The module automatically handles upstream compression from CDNs
+Yes, when the CDN forwards `Accept` and separates the two representations.
+1. Make sure that the CDN passes the `Accept` header to the origin.
+2. Configure the CDN to honor `Vary: Accept` or include `Accept` in its cache
+   key. A URL-only cache mixes HTML and Markdown.
+3. For bot-targeted conversion with `markdown_filter $var` and
+   `markdown_accept force`, also include the bot selector or User-Agent in the
+   key. The module does not emit `Vary: User-Agent`.
+4. The module handles upstream compression from the origin. Keep
+   `Vary: Accept-Encoding` separate from `Vary: Accept`.
+
+See [CDN and Shared Caches](guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)
+for the full contract, purge steps, and verification commands.
 
 ### What about compressed responses?
 
@@ -330,13 +338,23 @@ Common issues:
 
 ### Why is caching not working correctly?
 
-Make sure that your cache key includes the `Accept` header:
+The fix depends on where the cache sits.
 
-```nginx
-proxy_cache_key "$scheme$request_method$host$request_uri$http_accept";
-```
+- **NGINX `proxy_cache` in the same server as the module:** `proxy_cache`
+  stores the upstream HTML before the markdown output filter runs. A cache hit
+  replays that HTML and the module converts it again. The cache key does not
+  need `$http_accept` when the upstream response does not vary on Accept.
+  Check the actual response headers and the cache configuration first.
+- **A CDN or other cache of the final response:** the cache must forward
+  `Accept` and must honor `Vary: Accept` or include `Accept` in its key.
+  Otherwise HTML and Markdown share one entry. Bot-targeted conversion with
+  `markdown_accept force` also needs the User-Agent selector in the key.
+  Purge the URL after you change the rule.
 
-Also verify the `Vary: Accept` header is present in responses.
+Both HTML and Markdown responses selected through Accept negotiation include
+`Vary: Accept`. A skip path can omit the header. See
+[CDN and Shared Caches](guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)
+for the full cache contract.
 
 ---
 
@@ -563,6 +581,7 @@ Check the repository for sponsorship information (if available).
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-18 | Hermes | Clarified CDN caching requirements and separated local proxy_cache from CDN caching. |
 | 0.9.2 | 2026-08-18 | Hermes | Require exact NGINX source tree + matching configure options for custom source builds |
 | 0.9.1 | 2026-07-13 | Kang | Align legacy directive references with 0.9.0 Config V2 implementation (markdown_limits, markdown_error_policy, markdown_accept, markdown_cache_validation; retire markdown_large_body_threshold) |
 | 0.7.0 | 2026-05-19 | Kang | Added decompression budget guidance, v0.7.0 error codes and directives |

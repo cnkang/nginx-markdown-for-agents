@@ -38,69 +38,44 @@ token 使用量，也让页面结构更容易理解。同一个 URL 仍然可以
 
 ## 快速上手
 
-### 1. 安装模块
+Linux 已有 NGINX 时，请按 [Linux 软件包快速安装](docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start) 操作。该流程根据 `nginx -v` 与软件包来源选择安装包，验签、安装并加载 `ngx_http_markdown_filter_module.so`，启用转换，并验证两种响应。
 
-**Linux** 先运行 `nginx -v`。Debian 和 Ubuntu 用户还需运行
-`apt-cache policy nginx`，确认已安装的 NGINX 来自哪个软件源。
-按 [Linux 快速安装](docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start) 选择对应的软件包并验签安装。
+从源码构建、Docker、自动安装脚本或 macOS Homebrew 安装时，请使用[安装指南](docs/guides/INSTALLATION.md#2-shortest-success-path)。
 
-| 已安装的 NGINX | 在 Bash 中运行 |
-|---|---|
-| Debian / Ubuntu 上的 nginx.org 包 | `SOURCE=deb` |
-| Ubuntu 24.04 / 26.04 官方仓库包 | `SOURCE=ubuntu` |
-| RHEL 系列的 nginx.org 包 | `SOURCE=rpm` |
-
-如果 `nginx -v` 以 `(Ubuntu)` 结尾，请在 Bash 中运行 `SOURCE=ubuntu`，
-然后在同一终端执行[原生 DEB 安装命令](docs/guides/PACKAGE_INSTALLATION.md#download-and-install)。
-跳过通用安装器。Ubuntu 原生包会自动加载模块，无需再添加 `load_module`。
-即使 NGINX 版本号相同，Ubuntu 原生包与 nginx.org 包也不能混用。
-其他环境请参阅[安装指南](docs/guides/INSTALLATION.md#2-shortest-success-path)。
-
-macOS 用户可以使用项目 Homebrew tap 安装基于 release tag 的软件包：
-
-```bash
-brew tap cnkang/nginx-markdown
-brew install cnkang/nginx-markdown/nginx-markdown-module
-```
-
-动态模块必须与加载它的 NGINX 精确版本一致。选择安装包或从源码构建前，
-请使用 `nginx -v` 检查版本。
-
-### 2. 在一个 location 上启用 Markdown
-
-先按[软件包加载说明](docs/guides/PACKAGE_INSTALLATION.md#serve-your-first-markdown-page)确认只加载一次 `ngx_http_markdown_filter_module.so`。
-在已有的 HTML 页面对应的 `location` 中加入以下指令，保留原来的 `root` 或 `proxy_pass`。
+模块加载后，在已有的 HTML `location` 中加入以下指令，并保留原来的 `root` 或 `proxy_pass`：
 
 ```nginx
 markdown_filter on;
 ```
 
-首次安装时，检查配置并重载正在运行的 NGINX。升级模块需要重启。
+检查配置并重载服务。升级模块后需要重启 NGINX。
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
 ```
 
-将下方地址换成该位置实际提供的 HTML 页面。
-
-### 3. 验证两种表示
+验证两种响应。把下面的 URL 换成该 location 中实际存在的 HTML 页面：
 
 ```bash
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
 
-第一个请求应返回 `Content-Type: text/markdown`。第二个请求应保留上游的
-HTML 响应。如果结果不符合预期，请查看[安装故障排查指南](docs/guides/INSTALLATION.md#10-troubleshooting)。
+先确认实际生效的 Accept 策略。默认 `markdown_accept strict` 下，`Accept: text/markdown` 请求返回 `Content-Type: text/markdown` 和 Markdown 内容，`Accept: text/html` 请求返回原始 HTML。如果该 location 使用 `markdown_accept force`，符合条件的 HTML 对两种请求都会转换为 Markdown。当该 location 协商或转换响应时，两个响应都带 `Vary: Accept`。以上结果假定页面是符合条件的 HTML 且不带 `Cache-Control: no-transform`。带 `no-transform` 的响应会跳过转换，也不添加 `Vary: Accept`。
 
-如果使用 Cloudflare，请按[CDN 配置指南](docs/guides/DEPLOYMENT_EXAMPLES.md#cloudflare-cdn)分别缓存 HTML 和 Markdown，并验证两种格式的缓存命中情况。
+需要直接确认正文时，可以查看响应体：
 
-## 0.9.2 配置要点
+```bash
+curl -s -H 'Accept: text/markdown' http://localhost/ | head -20
+curl -s -H 'Accept: text/html' http://localhost/ | head -20
+```
 
-0.9.2 将公共配置冻结为 20 条有效指令。已移除的指令会使 `nginx -t`
-报告 NGINX 标准的 `unknown directive` 错误。
-请按照[迁移指南](docs/guides/MIGRATION-0.9.2.md)替换这些指令。
-请显式配置行为，使 `nginx -T` 能展示你选择的设置。
+如果 NGINX 前面有 CDN 或共享缓存，请按[CDN 与共享缓存配置](docs/guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)分别缓存 HTML 和 Markdown，并验证边缘节点的两种格式。
+
+## 配置要点
+
+公共配置包含 20 条有效指令。已移除的指令会使 `nginx -t` 报告 NGINX 标准的
+`unknown directive` 错误。请显式配置行为，使 `nginx -T` 能展示你选择的设置。
 
 ```nginx
 http {
@@ -129,8 +104,8 @@ http {
   `force`。
 - `markdown_error_policy` 决定转换失败时透传原响应，或返回指定状态码。
 
-完整指令表见[配置参考](docs/guides/CONFIGURATION.md)。修改现有 0.9.1
-配置前，请先阅读[0.9.2 迁移指南](docs/guides/MIGRATION-0.9.2.md)。
+完整指令表见[配置参考](docs/guides/CONFIGURATION.md)。从 0.9.1 升级时，
+请按[0.9.2 迁移指南](docs/guides/MIGRATION-0.9.2.md)操作。
 
 ## 针对指定 bot
 
@@ -167,34 +142,6 @@ curl -sS -D - -o /dev/null \
 [Bot 定向示例](examples/nginx-configs/06-bot-targeted-conversion.conf)包含
 更完整的 User-Agent map。状态码、Content-Type、大小和其他准入检查仍然生效。
 
-## 0.9.3 的变化
-
-0.9.3 是兼容性维护发布。0.9.2 的配置无需修改即可使用，本版本不新增、不移除、也不重命名任何指令。
-
-- 0.9.3 面向 nginx.org 当时的 stable 1.30.6 与 mainline 1.31.8，覆盖 glibc 与 musl、amd64 与 arm64。发布工作流记录构建、加载与请求证据后，对应条目才成为 supported。
-- 在 v0.9.3 中，1.30.5 与 1.31.6 的动态模块目标，以及对应 Debian 12 与 AlmaLinux 9 软件包目标，从 supported 降为 best-effort。这些目标不再阻塞发布。1.30.4 仍为 supported，并因性能基线要求继续阻塞发布。
-- 本项目通过 `nginx-module-markdown-for-agents-ubuntu` 包支持 Ubuntu 24.04 LTS 与 Ubuntu 26.04 LTS 的原生 NGINX，覆盖 amd64 与 arm64。该包依赖 Ubuntu 的 ABI，因此安全更新改变 ABI 时，模块不会被继续加载到不兼容的二进制上。
-- 新增的晋升流程把 supported 条目与证据文件绑定。每周的自动发现任务仍把新版本记为 best-effort 与 pending。
-
-请阅读 [0.9.3 发布说明](docs/releases/0.9.3-release-notes.md)。[Ubuntu 兼容指南](docs/guides/UBUNTU-LTS-NGINX-COMPATIBILITY.md)说明发行版原生构建，[兼容支持政策](docs/guides/COMPATIBILITY-SUPPORT-POLICY.md)定义支持合同。
-
-## 0.9.2 的变化
-
-0.9.2 是破坏性发布。升级前请阅读[发布说明](docs/releases/0.9.2-release-notes.md)。
-
-- profile、OTel、按路径指标、shadow mode 和已退役指令不再属于有效配置。
-  [迁移指南](docs/guides/MIGRATION-0.9.2.md)列出了旧设置的替换方式。
-  迁移后运行 `nginx -t`。
-- 运行时动态配置文件、watcher、dry-run 提升和 last-known-good 快照已移除。
-  请把需要的值迁移到静态指令，再通过验证后的 reload 或 restart 应用。
-- Diagnostics 使用只读 JSON schema v3，并且只接受 `GET` 和 `HEAD`。
-  内置访问边界仅允许 loopback。Prometheus 指标使用冻结的 v1 合同。
-- 内部 C/Rust FFI ABI 升级到 v3。请同时重新构建模块和转换器。
-  FFI 只供内部使用，不保证跨版本兼容。
-
-[升级指南](docs/guides/UPGRADE-TO-0.9.2.md)介绍二进制替换、配置迁移、服务
-重启和升级后检查。需要降级时请使用[回滚指南](docs/guides/VERSION_ROLLBACK-0.9.2.md)。
-
 ## 核心能力
 
 | 能力 | 说明 |
@@ -212,8 +159,9 @@ curl -sS -D - -o /dev/null \
 下面的矩阵由 release policy 源文件生成，列出经过测试的 NGINX 版本、
 平台、制品和支持级别。安装细节请参阅[软件包兼容性指南](docs/guides/PACKAGE_COMPATIBILITY.md)。
 
-支持矩阵描述当前发布版本的资格认证结果。已发布的 v0.9.5 包含
-1.30.9 与 1.31.11 安装包。请只使用目标 release 中实际存在的资产。
+该矩阵记录当前资格认证线。状态为 `pending` 的行表示该线尚未记录证据，
+即使已发布版本包含相应制品。已发布的 v0.9.5 包含签名 DEB、RPM 和 Ubuntu
+原生包，其中包括 Ubuntu 24.04 与 26.04。请只使用目标 release 中实际存在的资产。
 
 <!-- BEGIN:release-matrix:support-matrix -->
 
@@ -284,10 +232,10 @@ curl -sS -D - -o /dev/null \
 
 | 需求 | 规范文档 |
 |------|----------|
-| 安装或构建 | [安装指南](docs/guides/INSTALLATION.md)、[构建说明](docs/guides/BUILD_INSTRUCTIONS.md) |
+| 安装或构建 | [Linux 软件包安装](docs/guides/PACKAGE_INSTALLATION.md)、[安装指南](docs/guides/INSTALLATION.md)、[构建说明](docs/guides/BUILD_INSTRUCTIONS.md) |
 | 配置指令 | [配置参考](docs/guides/CONFIGURATION.md) |
 | 部署与运维 | [部署示例](docs/guides/DEPLOYMENT_EXAMPLES.md)、[运维指南](docs/guides/OPERATIONS.md) |
-| 升级或回滚 | [0.9.5 升级](docs/guides/UPGRADE-TO-0.9.5.md)、[0.9.5 回滚](docs/guides/VERSION_ROLLBACK-0.9.5.md)、[0.9.4 升级](docs/guides/UPGRADE-TO-0.9.4.md)、[0.9.4 回滚](docs/guides/VERSION_ROLLBACK-0.9.4.md)、[0.9.2 迁移](docs/guides/MIGRATION-0.9.2.md) |
+| 升级或回滚 | [0.9.5 升级](docs/guides/UPGRADE-TO-0.9.5.md)、[0.9.5 回滚](docs/guides/VERSION_ROLLBACK-0.9.5.md)、[0.9.2 迁移](docs/guides/MIGRATION-0.9.2.md) |
 | 1.0.0-rc.3 预发布版 | [升级](docs/guides/UPGRADE-TO-1.0.0-rc.3.md)、[迁移](docs/guides/MIGRATION-1.0.0-rc.3.md)、[回滚](docs/guides/VERSION_ROLLBACK-1.0.0-rc.3.md) |
 | 了解功能 | [功能索引](docs/features/README.md)、[解压缩](docs/features/DECOMPRESSION.md)、[流式转换](docs/features/STREAMING_COMPATIBILITY.md) |
 | 了解架构 | [架构索引](docs/architecture/README.md)、[系统架构](docs/architecture/SYSTEM_ARCHITECTURE.md) |
@@ -334,12 +282,16 @@ make pre-push-check
 
 从源码构建需要 Rust 1.98.1（MSRV 1.98，由 `rust-toolchain.toml` 固定）。
 
-## 较早版本
+## 版本历史
 
-0.9.1 是 0.9.2 的直接兼容性基线。升级时请使用
-[0.9.2 迁移指南](docs/guides/MIGRATION-0.9.2.md)。
-0.9.0 及更早版本请查看 [CHANGELOG](CHANGELOG.md) 和对应的版本迁移指南。
-本 README 不重复维护历史版本日志。
+当前稳定版本为 v0.9.5，当前预发布版本为 1.0.0-rc.3。近期变更请阅读
+[0.9.5 发布说明](docs/releases/0.9.5-release-notes.md)、
+[1.0.0-rc.3 发布说明](docs/releases/1.0.0-rc.3-release-notes.md) 和
+[CHANGELOG](CHANGELOG.md)。
+
+0.9.3 与 0.9.2 发布说明及[0.9.2 迁移指南](docs/guides/MIGRATION-0.9.2.md)
+涵盖较早的发布线。0.9.1 是 0.9.2 的直接兼容性基线。0.9.0 及更早版本请查看
+CHANGELOG 和对应的版本迁移指南。本 README 不重复维护历史版本日志。
 
 ## 路线图
 
@@ -355,6 +307,8 @@ BSD 2-Clause "Simplified" License。详见 [LICENSE](LICENSE)。
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| 1.0.0-rc.3 | 2026-12-19 | 恢复快速上手中的 URL 替换说明和两种响应的预期结果。 |
+| 1.0.0-rc.3 | 2026-12-18 | 用发布说明链接替换历史变更摘要，并说明矩阵中 `pending` 状态的含义。 |
 | 1.0.0-rc.3 | 2026-12-15 | 发布 RC.3 预发布版，并记录资格认证、观察与发布后核验结果。 |
 | 1.0.0-rc.1 | 2026-11-25 | 记录候选版本身份与 1.0 系列的发布状态文档。 |
 | 0.9.5 | 2026-12-15 | 发布 v0.9.5 兼容性维护版本，并记录发布后核验结果。 |

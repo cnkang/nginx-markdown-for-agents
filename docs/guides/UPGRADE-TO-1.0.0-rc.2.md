@@ -1,5 +1,7 @@
 # Upgrade to 1.0.0-rc.2
 
+> **Historical:** This page records 1.0.0-rc.2 guidance and is not current. For the current prerelease, use [UPGRADE-TO-1.0.0-rc.3.md](UPGRADE-TO-1.0.0-rc.3.md) and [VERSION_ROLLBACK-1.0.0-rc.3.md](VERSION_ROLLBACK-1.0.0-rc.3.md).
+
 The project published 1.0.0-rc.2 as a prerelease on 2026-12-14.
 
 1. Save the current package and back up the NGINX configuration and module

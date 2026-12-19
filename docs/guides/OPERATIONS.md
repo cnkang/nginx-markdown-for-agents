@@ -777,36 +777,110 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/test | grep 
 # Should include: Vary: Accept
 ```
 
-3. **Check cache key:**
+3. **Inspect the cache topology and upstream variation:**
 ```bash
-nginx -T | grep proxy_cache_key
-# Should include: $http_accept
+nginx -T | grep -n "proxy_cache\\|proxy_cache_key"
+```
+Record whether the cache sits before the markdown filter on the same NGINX
+instance or in a CDN that stores the final response. A local `proxy_cache`
+stores upstream HTML and replays it through the filter. A CDN stores the final
+representation and must key on `Accept`.
+
+Before you remove `$http_accept` from an existing local `proxy_cache_key`,
+check the upstream. Send one request with `Accept: text/html` and one with
+`Accept: text/markdown` directly to the upstream, or read its configuration.
+
+```bash
+UPSTREAM_URL=http://backend/docs/page
+curl -sD - -o /dev/null -H "Accept: text/html" "$UPSTREAM_URL"
+curl -sD - -o /dev/null -H "Accept: text/markdown" "$UPSTREAM_URL"
+curl -fsS -H "Accept: text/html" "$UPSTREAM_URL" | sha256sum
+curl -fsS -H "Accept: text/markdown" "$UPSTREAM_URL" | sha256sum
 ```
 
-4. **Fix cache key if needed:**
+Compare the status, `Content-Type`, `Vary` and body digest between the two
+responses. These two probes can show a difference, but matching responses do
+not prove that Accept never affects the upstream response. Before you remove
+`$http_accept`, confirm from the upstream configuration or another
+authoritative check that covers all accepted request values. If the upstream
+varies on Accept, or you cannot confirm that it is invariant, keep
+`$http_accept` in the cache key, even when the upstream omits `Vary: Accept`.
+Another explicit partition can separate those responses. Do not clear the
+cache and repopulate one entry while two upstream variants need separate
+storage.
+
+4. **Fix the correct layer:**
+
+Keep every existing cache-key dimension, such as scheme, host, URI, cookies
+or method. Remove only the `$http_accept` component when the upstream is
+Accept-invariant.
+
+If the upstream is Accept-invariant, for example:
+
 ```nginx
-proxy_cache_key "$scheme$request_method$host$request_uri$http_accept";
+proxy_cache_key "$scheme$request_method$host$request_uri";
 ```
 
-5. **Clear cache:**
+If the upstream varies on Accept, or you cannot confirm that it is invariant,
+keep the Accept partition. For example:
+
+```nginx
+proxy_cache_key "$scheme$request_method$host$request_uri|$http_accept";
+```
+
+For a CDN, the vendor rule must honor `Vary: Accept` or add `Accept` to its
+key. Add the bot selector or User-Agent for `markdown_accept force` locations.
+
+5. **Purge and clear:**
 ```bash
+# Local NGINX cache only:
 rm -rf /var/cache/nginx/markdown/*
 nginx -s reload
+# CDN: purge the URL with the provider's cache-purge operation.
 ```
 
-6. **Verify fix:**
+6. **Verify both formats at the cache boundary:**
+
+For local NGINX proxy caching, request from `localhost`:
 ```bash
-# Request Markdown (cache miss)
+# Request Markdown from a cold cache.
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/test
 
-# Request Markdown again (cache hit)
+# Request Markdown again and check the cache status header.
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/test
 
-# Request HTML (cache miss)
+# Request HTML and check that it stays HTML.
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/test
-
-# All should return correct Content-Type
 ```
+
+For a CDN cache, purge the URL, then run one order against the public edge URL.
+Purge again and set `ORDER` to the reverse value for the second order:
+
+```bash
+EDGE_URL=https://example.com/test
+# Purge the URL before this run, then set ORDER and purge again for the reverse order.
+ORDER="markdown html"  # or: ORDER="html markdown"
+for format in $ORDER; do
+    printf '\nAccept: text/%s\n' "$format"
+    curl -sD - -o /dev/null -H "Accept: text/$format" "$EDGE_URL"
+done
+```
+
+Repeat the requests in the same order after each cold-cache run and check the
+provider cache status header. For a bot-targeted location, test one explicit
+bot User-Agent and one browser User-Agent. Both representations must keep
+their own `Content-Type` and list `Vary: Accept` when the module handles the
+request.
+
+Test both User-Agents against the same cache state before you purge again:
+
+1. Purge the URL. Request the bot User-Agent and then the browser User-Agent
+   for both formats without another purge. Check each response type, the
+   cache status and `Vary: Accept` where the module handles it.
+2. Purge again and repeat with the browser User-Agent first and the bot
+   User-Agent second. A response reused across the two User-Agents indicates
+   a cache-key or forwarded-selector problem. With a cache bypass rule, expect
+   a bypass status and the correct representation for each agent.
 
 ---
 
@@ -1385,6 +1459,8 @@ plain-text metric fields are part of the 0.9.2 contract.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-19 | Hermes | Runbook 4 checks upstream Accept variation before changing the local cache key and adds CDN edge checks in both request orders. |
+| 1.0.0-rc.3 | 2026-12-18 | Hermes | Runbook 4 now separates a local proxy_cache from a CDN cache. |
 | 0.9.2 | 2026-09-17 | Hermes | The improvement-monitoring watch command matches the quoted outcome label syntax the metrics renderer emits |
 | 0.9.2 | 2026-09-17 | Hermes | The improvement-monitoring loop now matches every failed outcome plus aborted, the same set the earlier diagnostic step uses |
 | 0.9.2 | 2026-09-01 | Hermes | Align failed-outcome queries and outcome field with aborted; memory_budget_exceeded refers only to conversion_memory; parser_budget maps to budget_exceeded |

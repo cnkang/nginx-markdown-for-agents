@@ -1,5 +1,7 @@
 # Version Rollback Guide: 0.9.2
 
+> **Historical:** This page records v0.9.2 guidance and is not current. For the current stable release, use [UPGRADE-TO-0.9.5.md](UPGRADE-TO-0.9.5.md) and [VERSION_ROLLBACK-0.9.5.md](VERSION_ROLLBACK-0.9.5.md).
+
 This document covers **version downgrade** from 0.9.2 to an older binary and
 its matching configuration. For the faster operational response that disables
 or narrowly scopes conversion **without replacing the binary**, see

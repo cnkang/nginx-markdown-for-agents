@@ -404,8 +404,8 @@ _CHECK_CHECKSUMS_EXISTS = "checksums:exists"
 
 PACKAGE_DOC_REQUIRED_SNIPPETS = {
     INSTALLATION_DOC: [
-        "## 4.2 Linux Package Artifacts",
-        "**Tier: Secondary** (release gate)",
+        "## 4.2 Primary: Linux Package Artifacts",
+        "**Tier: Primary** (release gate)",
         "Package Installation Guide](PACKAGE_INSTALLATION.md)",
         CANONICAL_MODULE_SO,
     ],

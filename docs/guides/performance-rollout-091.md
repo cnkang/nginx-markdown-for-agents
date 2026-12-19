@@ -1,5 +1,7 @@
 # Performance Rollout and Rollback Guide — 0.9.1 Optimizations
 
+> **Historical:** This page records v0.9.1 guidance and is not current. For the current stable release, use [UPGRADE-TO-0.9.5.md](UPGRADE-TO-0.9.5.md) and [VERSION_ROLLBACK-0.9.5.md](VERSION_ROLLBACK-0.9.5.md).
+
 > **Superseded in 0.9.2.** This document applies only to the 0.9.1 release
 > line. The directives removed in 0.9.2 — `markdown_streaming_zero_copy`,
 > `markdown_profile`, and the other removed directives referenced below —

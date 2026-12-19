@@ -52,73 +52,63 @@ The same URL can continue to serve HTML to browsers.
 
 ## Quick Start
 
-### 1. Install the module
+On Linux with an existing NGINX, follow the
+[Linux package quick start](docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start).
+It selects the package from `nginx -v` and the package source, verifies the
+signature, installs and loads `ngx_http_markdown_filter_module.so`, enables
+conversion, and verifies both representations.
 
-**Linux** — Run `nginx -v`. On Debian and Ubuntu, also check
-`apt-cache policy nginx` for the installed package source. Follow the
-[Linux quick start](docs/guides/PACKAGE_INSTALLATION.md#linux-quick-start) to verify and install the matching package.
+For a source build, Docker, the automated install script, or macOS with
+Homebrew, use the [Installation Guide](docs/guides/INSTALLATION.md#2-shortest-success-path).
 
-| Installed NGINX | Run in Bash |
-|---|---|
-| nginx.org on Debian or Ubuntu | `SOURCE=deb` |
-| Ubuntu archive on 24.04 or 26.04 | `SOURCE=ubuntu` |
-| nginx.org on RHEL or compatible systems | `SOURCE=rpm` |
-
-If `nginx -v` ends in `(Ubuntu)`, use `SOURCE=ubuntu` with the
-[signed DEB instructions](docs/guides/PACKAGE_INSTALLATION.md#download-and-install).
-Skip the generic installer and the manual `load_module` line.
-Ubuntu and nginx.org builds can have different ABIs at the same version.
-For other environments, see the [Installation Guide](docs/guides/INSTALLATION.md#2-shortest-success-path).
-
-For macOS, the project Homebrew tap provides a release-tag package:
-
-```bash
-brew tap cnkang/nginx-markdown
-brew install cnkang/nginx-markdown/nginx-markdown-module
-```
-
-Dynamic modules must match the exact NGINX version they load into. Check
-`nginx -v` before selecting a package or building from source.
-
-### 2. Enable Markdown on a location
-
-[Load the module](docs/guides/PACKAGE_INSTALLATION.md#serve-your-first-markdown-page)
-`ngx_http_markdown_filter_module.so` only once.
-Add this directive inside an existing HTML location. Keep its `root` or `proxy_pass`.
+After the module loads, add this directive inside an existing HTML `location`
+and keep its `root` or `proxy_pass`:
 
 ```nginx
 markdown_filter on;
 ```
 
-For a first install, check the configuration and reload the running server. Restart NGINX after a module upgrade.
+Check the configuration and reload the server. Restart NGINX after a module
+upgrade.
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
 ```
 
-Replace the URLs below with an HTML page in that location.
-
-### 3. Verify both representations
+Verify both representations. Replace the URLs below with an HTML page in that
+location:
 
 ```bash
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
 
-The first request returns `Content-Type: text/markdown`. The second
-request keeps the upstream HTML response. Use the
-[installation troubleshooting guide](docs/guides/INSTALLATION.md#10-troubleshooting)
-when the result differs.
+Check the effective Accept policy first. With the default
+`markdown_accept strict`, the `Accept: text/markdown` request returns
+`Content-Type: text/markdown` and Markdown content. The `Accept: text/html`
+request returns the original HTML. If the location uses `markdown_accept
+force`, eligible HTML converts to Markdown for both requests. Both responses
+include `Vary: Accept` when the location negotiates or converts the response.
+These results assume an eligible HTML page without `Cache-Control:
+no-transform`. A `no-transform` response skips conversion and does not add
+`Vary: Accept`.
 
-If you use Cloudflare, [cache HTML and Markdown separately](docs/guides/DEPLOYMENT_EXAMPLES.md#cloudflare-cdn)
-and verify both formats through the CDN.
+Inspect the response bodies directly when you need to confirm the content:
 
-## 0.9.2 configuration essentials
+```bash
+curl -s -H 'Accept: text/markdown' http://localhost/ | head -20
+curl -s -H 'Accept: text/html' http://localhost/ | head -20
+```
 
-0.9.2 freezes the public configuration at 20 active directives. Removed
-directives fail `nginx -t` with NGINX's standard `unknown directive` error.
-Use the [migration guide](docs/guides/MIGRATION-0.9.2.md) to replace them.
-Configure behavior explicitly so `nginx -T` shows your selected settings.
+If you put a CDN or shared cache in front of NGINX,
+[cache HTML and Markdown separately](docs/guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)
+and verify both formats through the edge.
+
+## Configuration essentials
+
+The public configuration has 20 active directives. Removed directives fail
+`nginx -t` with NGINX's standard `unknown directive` error. Configure behavior
+explicitly so `nginx -T` shows your selected settings.
 
 ```nginx
 http {
@@ -151,8 +141,8 @@ http {
   return a configured status.
 
 See the [Configuration Reference](docs/guides/CONFIGURATION.md) for the full
-directive table. Use the [0.9.2 migration guide](docs/guides/MIGRATION-0.9.2.md)
-before changing an existing 0.9.1 configuration.
+directive table. If you upgrade from 0.9.1, follow the
+[0.9.2 migration guide](docs/guides/MIGRATION-0.9.2.md).
 
 ## Target selected bots
 
@@ -190,55 +180,6 @@ The [bot-targeted example](examples/nginx-configs/06-bot-targeted-conversion.con
 contains a larger User-Agent map. Status, content-type, size, and other
 eligibility checks still apply.
 
-## What changed in 0.9.3
-
-0.9.3 is a compatibility maintenance release. An existing 0.9.2 configuration
-keeps working without a change. The release does not add, remove, or rename a
-directive.
-
-- 0.9.3 targeted stable 1.30.6 and mainline 1.31.8 for glibc and musl,
-  on amd64 and arm64. A row becomes supported when the release workflow
-  records build, load, and request evidence for it.
-- NGINX 1.30.5 and 1.31.6 dynamic-module targets and their Debian 12 and
-  AlmaLinux 9 package targets move from supported to best-effort. These rows
-  no longer block releases. NGINX 1.30.4 remained supported and release-blocking
-  for performance baselines at that time.
-- The project supports Ubuntu 24.04 LTS and Ubuntu 26.04 LTS native NGINX on
-  amd64 and arm64 through the `nginx-module-markdown-for-agents-ubuntu` package.
-  That package depends on the Ubuntu ABI. An ABI-changing security update cannot
-  leave the module loaded against an incompatible binary.
-- A new promotion path ties a supported row to a recorded evidence file. The
-  weekly discovery job still adds a new version as best-effort and pending.
-
-Read the [0.9.3 release notes](docs/releases/0.9.3-release-notes.md). The
-[Ubuntu compatibility guide](docs/guides/UBUNTU-LTS-NGINX-COMPATIBILITY.md)
-covers the distro build, and the
-[compatibility support policy](docs/guides/COMPATIBILITY-SUPPORT-POLICY.md)
-defines the support contracts.
-
-## What changed in 0.9.2
-
-0.9.2 is a breaking release. Read the
-[release notes](docs/releases/0.9.2-release-notes.md) before upgrading.
-
-- Profiles, OTel, per-path metrics, shadow mode, and retired directives no
-  longer exist in the active configuration. The
-  [migration guide](docs/guides/MIGRATION-0.9.2.md) maps removed settings to
-  replacements. Run `nginx -t` after migration.
-- The convergence removed runtime dynamic configuration files, watchers,
-  dry-run promotion, and last-known-good snapshots. Move desired values to static
-  directives and apply them through a validated reload or restart.
-- Diagnostics uses read-only JSON schema v3 and accepts only `GET` and `HEAD`.
-  Its built-in access boundary is loopback-only. Prometheus metrics use the
-  frozen v1 contract.
-- The internal C/Rust FFI ABI advances to v3. Rebuild the module and converter
-  together. The FFI is an internal surface and has no cross-version guarantee.
-
-Use the [upgrade guide](docs/guides/UPGRADE-TO-0.9.2.md) for binary replacement,
-configuration migration, service restart, and post-upgrade checks. Use the
-[rollback guide](docs/guides/VERSION_ROLLBACK-0.9.2.md) when you need to
-downgrade.
-
 ## Capabilities
 
 | Capability | Summary |
@@ -258,9 +199,11 @@ tested NGINX versions, platforms, artifacts, and support tiers. See the
 [package compatibility guide](docs/guides/PACKAGE_COMPATIBILITY.md) for
 installation-specific details.
 
-The support matrix describes the current release qualification. The
-published v0.9.5 release contains the 1.30.9 and 1.31.11 packages. Use only
-assets present in a release.
+The matrix records the current qualification line. A `pending` row has no
+recorded evidence for that line, even when a published release includes the
+artifact. The published v0.9.5 release contains signed DEB, RPM, and
+Ubuntu-native packages, including Ubuntu 24.04 and 26.04. Use only assets
+present in the target release.
 
 <!-- BEGIN:release-matrix:support-matrix -->
 
@@ -331,10 +274,10 @@ assets present in a release.
 
 | Need | Canonical documentation |
 |------|-------------------------|
-| Install or build | [Installation](docs/guides/INSTALLATION.md), [Build Instructions](docs/guides/BUILD_INSTRUCTIONS.md) |
+| Install or build | [Linux package install](docs/guides/PACKAGE_INSTALLATION.md), [Installation](docs/guides/INSTALLATION.md), [Build Instructions](docs/guides/BUILD_INSTRUCTIONS.md) |
 | Configure directives | [Configuration Reference](docs/guides/CONFIGURATION.md) |
 | Deploy and operate | [Deployment Examples](docs/guides/DEPLOYMENT_EXAMPLES.md), [Operations](docs/guides/OPERATIONS.md) |
-| Upgrade or roll back | [0.9.5 upgrade](docs/guides/UPGRADE-TO-0.9.5.md), [0.9.5 rollback](docs/guides/VERSION_ROLLBACK-0.9.5.md), [0.9.4 upgrade](docs/guides/UPGRADE-TO-0.9.4.md), [0.9.4 rollback](docs/guides/VERSION_ROLLBACK-0.9.4.md), [0.9.2 migration](docs/guides/MIGRATION-0.9.2.md) |
+| Upgrade or roll back | [0.9.5 upgrade](docs/guides/UPGRADE-TO-0.9.5.md), [0.9.5 rollback](docs/guides/VERSION_ROLLBACK-0.9.5.md), [0.9.2 migration](docs/guides/MIGRATION-0.9.2.md) |
 | 1.0.0-rc.3 prerelease | [Upgrade](docs/guides/UPGRADE-TO-1.0.0-rc.3.md), [Migration](docs/guides/MIGRATION-1.0.0-rc.3.md), [Rollback](docs/guides/VERSION_ROLLBACK-1.0.0-rc.3.md) |
 | Understand features | [Features index](docs/features/README.md), [Decompression](docs/features/DECOMPRESSION.md), [Streaming](docs/features/STREAMING_COMPATIBILITY.md) |
 | Understand architecture | [Architecture index](docs/architecture/README.md), [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) |
@@ -383,13 +326,18 @@ Runtime integration and native E2E checks require a real NGINX binary. Set
 Building from source requires Rust 1.98.1 (MSRV 1.98, pinned in
 `rust-toolchain.toml`).
 
-## Earlier releases
+## Release history
 
-The 0.9.1 line is the immediate compatibility baseline for 0.9.2. Use the
-[0.9.2 migration guide](docs/guides/MIGRATION-0.9.2.md) for that upgrade.
-For 0.9.0 and older releases, use the [CHANGELOG](CHANGELOG.md) and the
-versioned migration guides. This README intentionally does not duplicate
-historical release logs.
+The current stable release is v0.9.5, and the current prerelease is
+1.0.0-rc.3. Read the [0.9.5 release notes](docs/releases/0.9.5-release-notes.md),
+the [1.0.0-rc.3 release notes](docs/releases/1.0.0-rc.3-release-notes.md), and
+the [CHANGELOG](CHANGELOG.md) for recent changes.
+
+The 0.9.3 and 0.9.2 release notes and the
+[0.9.2 migration guide](docs/guides/MIGRATION-0.9.2.md) cover earlier release
+lines. The 0.9.1 line is the immediate compatibility baseline for 0.9.2. For
+0.9.0 and older releases, use the CHANGELOG and the versioned migration
+guides. This README does not duplicate historical release logs.
 
 ## Roadmap
 
@@ -406,6 +354,8 @@ BSD 2-Clause "Simplified" License. See [LICENSE](LICENSE).
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.0.0-rc.3 | 2026-12-19 | Restored quick-start URL replacement and expected response results for both representations. |
+| 1.0.0-rc.3 | 2026-12-18 | Replaced historical change summaries with release links and clarified the pending matrix rows. |
 | 1.0.0-rc.3 | 2026-12-15 | Published the RC.3 prerelease and recorded its qualification, observation, and post-publication verification. |
 | 1.0.0-rc.1 | 2026-11-25 | Recorded the candidate identity and the release-state documents for the 1.0 line. |
 | 0.9.5 | 2026-12-15 | Published the v0.9.5 compatibility maintenance release and recorded its post-publication verification. |

@@ -31,11 +31,15 @@ class InstallerBootstrapExamplesTest(unittest.TestCase):
     def test_ubuntu_recipes_check_for_loaders_before_apt(self):
         for name, marker in (
             ("INSTALLATION.md", "# Step 1: Download"),
-            ("PACKAGE_INSTALLATION.md", "### Download and install"),
+            ("PACKAGE_INSTALLATION.md", "## Appendix A: Verified package installation block"),
         ):
             with self.subTest(guide=name):
                 guide = (ROOT / "docs/guides" / name).read_text()
-                recipe = guide.split(marker, 1)[1].split("```\n", 1)[0]
+                if name == "PACKAGE_INSTALLATION.md":
+                    body = guide.split(marker, 1)[1]
+                    recipe = body.split("```bash\n", 1)[1].split("```", 1)[0]
+                else:
+                    recipe = guide.split(marker, 1)[1].split("```\n", 1)[0]
                 install = recipe.index("as_root apt install")
                 self.assertIn("dpkg-query -W", recipe[:install])
                 self.assertIn("as_root nginx -T", recipe[:install])
