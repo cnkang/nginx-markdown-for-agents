@@ -43,8 +43,8 @@ not match the installed NGINX, rebuild and verify it before restoring service.
    restored module:
 
    ```bash
-   # Add the systemd unit's effective -c, -g, and -p options to nginx when they are not defaults.
-   NGINX_CMD=(nginx)
+   # Use the executable configured by the systemd unit; /usr/sbin/nginx is an example.
+   NGINX_CMD=("/usr/sbin/nginx")  # Add the unit's effective -c, -g, and -p options.
    sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
    ```
 
@@ -70,8 +70,8 @@ not match the installed NGINX, rebuild and verify it before restoring service.
    ```bash
    rpm -q --qf '%{VERSION}-%{RELEASE}\n' nginx-module-markdown-for-agents
    rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' nginx
-   # Add the systemd unit's effective -c, -g, and -p options to nginx when they are not defaults.
-   NGINX_CMD=(nginx)
+   # Use the executable configured by the systemd unit; /usr/sbin/nginx is an example.
+   NGINX_CMD=("/usr/sbin/nginx")  # Add the unit's effective -c, -g, and -p options.
    sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
    ```
 
@@ -82,8 +82,8 @@ test the configuration and restart NGINX so a fresh master loads the restored
 module:
 
 ```bash
-# Add the systemd unit's effective -c, -g, and -p options to nginx when they are not defaults.
-NGINX_CMD=(nginx)
+# Use the executable configured by the systemd unit; /usr/sbin/nginx is an example.
+NGINX_CMD=("/usr/sbin/nginx")  # Add the unit's effective -c, -g, and -p options.
 sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
 ```
 
@@ -101,10 +101,17 @@ ten seconds for that PID file to disappear, and start NGINX only after the
 stop succeeds:
 
 ```bash
-NGINX_CMD=(nginx)  # Add the master's effective -c, -g, and -p options when used.
+NGINX_CMD=("/usr/sbin/nginx")  # Use the master's executable; add its effective -c, -g, and -p options.
 PID_FILE="<resolved-pid-file>"
 PID="$(sudo cat "$PID_FILE")" || exit 1
-MASTER_CMD="$(sudo tr '\0' ' ' < "/proc/$PID/cmdline")"
+case "$PID" in
+    ''|*[!0-9]*) echo "PID file does not contain a numeric PID. NGINX was not stopped." >&2; exit 1 ;;
+esac
+if sudo test -r "/proc/$PID/cmdline"; then
+    MASTER_CMD="$(sudo tr '\0' ' ' < "/proc/$PID/cmdline")"
+else
+    MASTER_CMD="$(ps -p "$PID" -o args=)" || exit 1
+fi
 printf '%s\n' "$MASTER_CMD"
 case "$MASTER_CMD" in
     *"nginx: master process"*) ;;

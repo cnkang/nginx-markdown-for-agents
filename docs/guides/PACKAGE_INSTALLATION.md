@@ -176,13 +176,14 @@ line inside the block to install another release.
   Package-only checks do not verify the tarball. Set `NGINX_VERSION` and
   `ARCH` to the installed values and `OS_TYPE=musl` in that block. It checks
   `SHA256SUMS.asc` against the trusted signing-subkey fingerprint and verifies
-  the exact archive checksum before extraction. Extract the verified archive
-  into `/usr/lib/nginx/modules`, for example:
+  the exact archive checksum before extraction. Reuse those values to name the
+  verified archive, then extract it into `/usr/lib/nginx/modules`, for example:
 
   ```bash
+  # Reuse NGINX_VERSION and ARCH from the SOP 5 block.
+  ASSET="ngx_http_markdown_filter_module-${NGINX_VERSION}-musl-${ARCH}.tar.gz"
   sudo mkdir -p /usr/lib/nginx/modules
-  sudo tar -xzf ngx_http_markdown_filter_module-<nginx_version>-musl-<arch>.tar.gz \
-      -C /usr/lib/nginx/modules
+  sudo tar -xzf "$ASSET" -C /usr/lib/nginx/modules
   ```
 
   Then follow the Alpine loader rows in [Enable Module](#enable-module).

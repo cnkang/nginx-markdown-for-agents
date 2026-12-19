@@ -1359,11 +1359,12 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
    ```bash
    set -euo pipefail
    # Set these values for the exact tarball selected for extraction.
-   # For Alpine, set OS_TYPE=musl.
+   # For Alpine, set OS_TYPE=musl. Keep the verified archive for extraction.
    RELEASE_TAG="<published-release-tag>"
    NGINX_VERSION="<nginx-version>"
    OS_TYPE="<glibc-or-musl>"
    ARCH="<arch>"
+   ARCHIVE="ngx_http_markdown_filter_module-${NGINX_VERSION}-${OS_TYPE}-${ARCH}.tar.gz"
    # The release also publishes a copy of the key; use the repository copy
    # and authenticate the fingerprint independently.
    RELEASE_KEY_PATH="$(mktemp)"
@@ -1371,7 +1372,7 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
    wget -O "$RELEASE_KEY_PATH" \
      "https://raw.githubusercontent.com/cnkang/nginx-markdown-for-agents/${RELEASE_TAG}/packaging/nginx-markdown-for-agents-release.asc"
    BASE_URL="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"
-   wget "${BASE_URL}/ngx_http_markdown_filter_module-${NGINX_VERSION}-${OS_TYPE}-${ARCH}.tar.gz"
+   wget "${BASE_URL}/${ARCHIVE}"
    wget "${BASE_URL}/SHA256SUMS"
    wget "${BASE_URL}/SHA256SUMS.asc"
    : "${RELEASE_KEY_PATH:?set RELEASE_KEY_PATH to packaging/nginx-markdown-for-agents-release.asc from git repository}"
@@ -1382,11 +1383,11 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
    VALIDSIG="$(gpg --status-fd=1 --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
      | awk '$2 == "VALIDSIG" { print toupper($3); exit }')"
    [[ "$VALIDSIG" == "$TRUSTED_FINGERPRINT" ]] || exit 1
-   CHECKSUM_LINE="$(awk -v file="ngx_http_markdown_filter_module-${NGINX_VERSION}-${OS_TYPE}-${ARCH}.tar.gz" \
+   CHECKSUM_LINE="$(awk -v file="$ARCHIVE" \
      '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' SHA256SUMS)"
    printf '%s\n' "${CHECKSUM_LINE}" | sha256sum -c -
    ```
-5. Transfer the files to the target system and install manually, or use the [Manual Source Build](#6-secondary-manual-source-build) instructions.
+5. Transfer the verified archive and other files to the target system, then install manually or use the [Manual Source Build](#6-secondary-manual-source-build) instructions.
 
 ---
 

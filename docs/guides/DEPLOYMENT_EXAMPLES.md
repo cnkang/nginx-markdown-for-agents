@@ -618,10 +618,12 @@ tells the cache and on which request headers the cache uses in its key.
   your map.
 - **`markdown_accept force`.** A request selected by `markdown_filter`
   converts eligible HTML to Markdown without checking its `Accept` value.
-  When `markdown_filter on` selects every request in the location, every
-  eligible response is Markdown and does not vary on Accept. When
-  `markdown_filter $var` selects a subset, the selector controls the split.
-  See Bot targeting above for the cache requirement.
+  Every eligible response converts to Markdown regardless of the request
+  Accept value. `force` makes only the conversion decision independent of
+  Accept. It does not make the upstream response or the resulting Markdown
+  Accept-invariant. Force alone does not justify removing an Accept cache
+  partition. When `markdown_filter $var` selects a subset, the selector
+  controls the split. See Bot targeting above for the cache requirement.
 - **Streaming and validators.** Committed streaming responses emit no `ETag`
   and do not answer `If-None-Match`. A cache cannot revalidate them with an
   ETag. `markdown_cache_validation full` forces full-buffer conversion and
@@ -747,14 +749,19 @@ request orders. Choose one User-Agent that your map matches and one that it
 does not. The examples use `ClaudeBot/1.0` as matched and `Mozilla/5.0` as unmatched. Confirm those values against your map:
 
 ```bash
-for order in "ClaudeBot/1.0 Mozilla/5.0" "Mozilla/5.0 ClaudeBot/1.0"; do
-    for agent in $order; do
-        for format in html markdown; do
-            printf '\nAgent: %s, Accept: text/%s\n' "$agent" "$format"
-            curl -fsS --resolve example.com:443:127.0.0.1 \
-                -A "$agent" -H "Accept: text/$format" -D - -o /dev/null \
-                https://example.com/docs/guide/ |
-                grep -Ei '^(HTTP/|content-type:|vary:)'
+BOT_UA="ClaudeBot/1.0"
+BROWSER_UA="Mozilla/5.0"
+for first in "$BOT_UA" "$BROWSER_UA"; do
+    for second in "$BOT_UA" "$BROWSER_UA"; do
+        [ "$first" = "$second" ] && continue
+        for agent in "$first" "$second"; do
+            for format in html markdown; do
+                printf '\nAgent: %s, Accept: text/%s\n' "$agent" "$format"
+                curl -fsS --resolve example.com:443:127.0.0.1 \
+                    -A "$agent" -H "Accept: text/$format" -D - -o /dev/null \
+                    https://example.com/docs/guide/ |
+                    grep -Ei '^(HTTP/|content-type:|vary:)'
+            done
         done
     done
 done
@@ -841,14 +848,20 @@ bypasses cache for that location, expect a cache bypass on both requests:
 
 ```bash
 set -o pipefail
-# Purge the URL before this run, then set ORDER and purge again for the reverse order.
-ORDER="ClaudeBot/1.0 Mozilla/5.0"  # or: ORDER="Mozilla/5.0 ClaudeBot/1.0"
-for agent in $ORDER; do
-    for round in 1 2; do
-        printf '\nOrder: %s, Round %s, Agent: %s\n' "$ORDER" "$round" "$agent"
-        curl -fsS -A "$agent" -D - -o /dev/null -H "Accept: text/html" \
-            https://example.com/docs/guide/ |
-            grep -Ei '^(HTTP/|content-type:|vary:|cf-cache-status:|age:)'
+BOT_UA="ClaudeBot/1.0"
+BROWSER_UA="Mozilla/5.0"
+# Purge the URL before this run, then run the reverse order after another purge.
+for first in "$BOT_UA" "$BROWSER_UA"; do
+    for second in "$BOT_UA" "$BROWSER_UA"; do
+        [ "$first" = "$second" ] && continue
+        for agent in "$first" "$second"; do
+            for round in 1 2; do
+                printf '\nOrder: %s %s, Round %s, Agent: %s\n' "$first" "$second" "$round" "$agent"
+                curl -fsS -A "$agent" -D - -o /dev/null -H "Accept: text/html" \
+                    https://example.com/docs/guide/ |
+                    grep -Ei '^(HTTP/|content-type:|vary:|cf-cache-status:|age:)'
+            done
+        done
     done
 done
 ```
