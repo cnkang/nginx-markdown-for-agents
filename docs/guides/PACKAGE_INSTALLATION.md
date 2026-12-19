@@ -176,8 +176,11 @@ line inside the block to install another release.
   Package-only checks do not verify the tarball. Set `NGINX_VERSION` and
   `ARCH` to the installed values and `OS_TYPE=musl` in that block. It checks
   `SHA256SUMS.asc` against the trusted signing-subkey fingerprint and verifies
-  the exact archive checksum before extraction. Reuse those values to name the
-  verified archive, then extract it into `/usr/lib/nginx/modules`, for example:
+  the exact archive checksum before extraction. Run that SOP 5 block in the
+  current shell without a subshell or directory change. It leaves
+  `NGINX_VERSION`, `ARCH`, and the verified archive in place. Its trap removes
+  only the temporary key file. Reuse those values to name the verified
+  archive, then extract it into `/usr/lib/nginx/modules`, for example:
 
   ```bash
   # Reuse NGINX_VERSION and ARCH from the SOP 5 block.

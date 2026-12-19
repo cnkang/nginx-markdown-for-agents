@@ -1387,6 +1387,7 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
      '$2 == file { print; count++ } END { exit count == 1 ? 0 : 1 }' SHA256SUMS)"
    printf '%s\n' "${CHECKSUM_LINE}" | sha256sum -c -
    ```
+   Run this block in the current shell without a subshell or directory change. It leaves `NGINX_VERSION`, `OS_TYPE`, `ARCH`, and `$ARCHIVE` in place and removes only the temporary key file on exit.
 5. Transfer the verified archive and other files to the target system, then install manually or use the [Manual Source Build](#6-secondary-manual-source-build) instructions.
 
 ---
