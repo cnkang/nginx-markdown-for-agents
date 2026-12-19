@@ -703,7 +703,7 @@ case "$ORDER" in
     *) echo "Set ORDER to bot-first or browser-first." >&2; exit 1 ;;
 esac
 hash_200() {
-    local url="$1" body_file status
+    local url="$1" body_file status hash_status
     body_file="$(mktemp)" || return 1
     status="$(curl -sS -A "$agent" -H "Accept: $accept" -o "$body_file" -w '%{http_code}' "$url")" || {
         rm -f "$body_file"
@@ -715,7 +715,9 @@ hash_200() {
         return 1
     fi
     sha256sum < "$body_file"
+    hash_status=$?
     rm -f "$body_file"
+    return "$hash_status"
 }
 for agent in "${agents[@]}"; do
     for accept in $ACCEPT_ORDER; do

@@ -84,13 +84,13 @@ load. Use only rows marked `verified` in the published matrix.
    elif sudo "${NGINX_CMD[@]}" -s stop; then
        attempt=0
        while :; do
-           sudo test -e "$PID_FILE"
-           pid_check=$?
-           if [ "$pid_check" -eq 1 ]; then
+           pid_check=0
+           sudo sh -c 'if [ -e "$1" ]; then exit 10; else exit 11; fi' sh "$PID_FILE" || pid_check=$?
+           if [ "$pid_check" -eq 11 ]; then
                sudo "${NGINX_CMD[@]}" || exit 1
                break
            fi
-           if [ "$pid_check" -ne 0 ]; then
+           if [ "$pid_check" -ne 10 ]; then
                echo "PID file check failed with exit $pid_check. Do not start NGINX." >&2
                exit 1
            fi
