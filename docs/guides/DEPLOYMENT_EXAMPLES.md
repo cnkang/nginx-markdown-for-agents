@@ -802,21 +802,21 @@ before your first request. The final content type must match on every request.
 Purge again and reverse the order to test a Markdown request first.
 
 For a bot-targeted location, verify the bot and browser paths through
-Cloudflare in both request orders. Purge the URL before each order. For each
+Cloudflare in both request orders. Purge the URL, then run one order. Purge
+again and set `ORDER` to the reverse value for the second order. For each
 agent, request the URL twice and expect a cache miss on the first request and a
 cache hit on the second request:
 
 ```bash
 set -o pipefail
-for order in "ClaudeBot/1.0 Mozilla/5.0" "Mozilla/5.0 ClaudeBot/1.0"; do
-    printf '\nPurge the URL before order: %s\n' "$order"
-    for agent in $order; do
-        for round in 1 2; do
-            printf '\nOrder: %s, Round %s, Agent: %s\n' "$order" "$round" "$agent"
-            curl -fsS -A "$agent" -D - -o /dev/null -H "Accept: text/html" \
-                https://example.com/docs/guide/ |
-                grep -Ei '^(HTTP/|content-type:|vary:|cf-cache-status:|age:)'
-        done
+# Purge the URL before this run, then set ORDER and purge again for the reverse order.
+ORDER="ClaudeBot/1.0 Mozilla/5.0"  # or: ORDER="Mozilla/5.0 ClaudeBot/1.0"
+for agent in $ORDER; do
+    for round in 1 2; do
+        printf '\nOrder: %s, Round %s, Agent: %s\n' "$ORDER" "$round" "$agent"
+        curl -fsS -A "$agent" -D - -o /dev/null -H "Accept: text/html" \
+            https://example.com/docs/guide/ |
+            grep -Ei '^(HTTP/|content-type:|vary:|cf-cache-status:|age:)'
     done
 done
 ```

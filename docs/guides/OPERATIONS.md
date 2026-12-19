@@ -839,24 +839,24 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/test
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/test
 ```
 
-For a CDN cache, run checks against the public edge URL in both request
-orders after the rule change and after a purge:
+For a CDN cache, purge the URL, then run one order against the public edge URL.
+Purge again and set `ORDER` to the reverse value for the second order:
 
 ```bash
 EDGE_URL=https://example.com/test
-for order in "markdown html" "html markdown"; do
-    printf '\nPurge the URL first. Order: %s\n' "$order"
-    for format in $order; do
-        printf '\nAccept: text/%s\n' "$format"
-        curl -sD - -o /dev/null -H "Accept: text/$format" "$EDGE_URL"
-    done
+# Purge the URL before this run, then set ORDER and purge again for the reverse order.
+ORDER="markdown html"  # or: ORDER="html markdown"
+for format in $ORDER; do
+    printf '\nAccept: text/%s\n' "$format"
+    curl -sD - -o /dev/null -H "Accept: text/$format" "$EDGE_URL"
 done
 ```
 
-Run each order after a purge, then repeat the requests and check the provider
-cache status header. For bot-targeted locations, also test one explicit bot
-User-Agent and one browser User-Agent. Both representations must keep their
-own `Content-Type` and list `Vary: Accept` when the module handles the request.
+Repeat the requests in the same order after each cold-cache run and check the
+provider cache status header. For bot-targeted locations, also test one
+explicit bot User-Agent and one browser User-Agent. Both representations must
+keep their own `Content-Type` and list `Vary: Accept` when the module handles
+the request.
 
 ---
 

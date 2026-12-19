@@ -39,10 +39,11 @@ not match the installed NGINX, rebuild and verify it before restoring service.
    sudo apt-get install --allow-downgrades ./<previous-module-package>.deb
    ```
 
-3. Test the configuration, then reload or restart NGINX:
+3. Test the configuration, then restart NGINX so a fresh master loads the
+   restored module:
 
    ```bash
-   sudo nginx -t && sudo systemctl reload-or-restart nginx
+   sudo nginx -t && sudo systemctl restart nginx
    ```
 
 ## Restore an RPM package
@@ -61,10 +62,11 @@ not match the installed NGINX, rebuild and verify it before restoring service.
    ```
 
 3. Verify the installed module version and the NGINX package, then test the
-   configuration and reload or restart NGINX:
+   configuration and restart NGINX so a fresh master loads the restored
+   module:
 
    ```bash
    rpm -q --qf '%{VERSION}-%{RELEASE}\n' nginx-module-markdown-for-agents
    rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' nginx
-   sudo nginx -t && sudo systemctl reload-or-restart nginx
+   sudo nginx -t && sudo systemctl restart nginx
    ```
