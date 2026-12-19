@@ -605,9 +605,11 @@ tells the cache and on which request headers the cache uses in its key.
 - **Bot targeting.** `markdown_filter $var` with `markdown_accept force`
   converts selected User-Agent values. Unmatched requests skip the module, so
   their responses carry no `Vary: Accept`, but the response still depends on
-  User-Agent. The module never adds `Vary: User-Agent`. A shared cache must key
-  on the same User-Agent rule or normalized selector, for example
-  `$markdown_for_bot`, and must separate bot and non-bot entries.
+  User-Agent. The module never adds `Vary: User-Agent`. A CDN must forward the
+  viewer's `User-Agent` to NGINX or pass an equivalent trusted selector that
+  the origin reads. A shared cache must also key on the same User-Agent rule or
+  normalized selector, for example `$markdown_for_bot`. A cache key alone is
+  insufficient when the edge sends one fixed `User-Agent` to the origin.
 - **`markdown_accept force`.** A request selected by `markdown_filter`
   converts eligible HTML to Markdown without checking its `Accept` value.
   Clients that send `Accept: text/html` also receive Markdown from that
@@ -637,9 +639,11 @@ tells the cache and on which request headers the cache uses in its key.
    single media type before the origin sees it.
 2. Cache by the response `Vary` value, or add `Accept` to the cache key. A
    cache that keys only on the URL mixes HTML and Markdown.
-3. For bot-targeted conversion, add the bot selector or User-Agent to the key.
-   Do not rely on module-emitted `Vary: User-Agent`, because the module does
-   not emit it.
+3. For bot-targeted conversion, forward the viewer's `User-Agent` to the
+   origin, or pass an equivalent trusted selector that the origin reads. Add
+   that selector or User-Agent to the cache key too. A cache key alone is
+   insufficient when the CDN sends a fixed `User-Agent`. Do not rely on
+   module-emitted `Vary: User-Agent`, because the module does not emit it.
 4. Keep authenticated traffic, previews, and session cookies on a bypass rule.
 5. Purge the URL after you change a cache rule. A rule change does not evict
    existing entries.
@@ -655,6 +659,15 @@ has different `Content-Type` values and both responses list `Accept` in
 `Vary` (or the CDN reports a distinct cache key). Record cache status headers
 when the provider exposes them. If the edge returns the wrong format on a
 cache hit, compare the origin response and the CDN key first. Then purge.
+
+For a bot-targeted location with `markdown_filter $var` and
+`markdown_accept force`, send explicit User-Agent values. curl otherwise sends
+a default User-Agent that takes only the non-bot path. Test
+`-A "ClaudeBot/1.0"` and `-A "Mozilla/5.0"` through the origin and the CDN in
+both request orders. Expect Markdown for the bot and HTML for the browser.
+The edge must forward the viewer's User-Agent or a trusted selector that the
+origin reads. A cache key that names the selector is not enough when the edge
+sends one fixed User-Agent to the origin.
 
 ### NGINX proxy cache on the same instance
 
@@ -695,7 +708,8 @@ Use the actual origin address and port if they differ. Keep certificate verifica
 ```bash
 for format in html markdown; do
     curl -fsS --resolve example.com:443:127.0.0.1 \
-        -H "Accept: text/$format" -D - -o /dev/null https://example.com/docs/guide/
+        -A "Mozilla/5.0" -H "Accept: text/$format" -D - -o /dev/null \
+        https://example.com/docs/guide/
 done
 ```
 
@@ -704,6 +718,29 @@ Check the final `200` response for each request. Expect `text/html` and
 For example, `Vary: Accept-Encoding, Accept` works. If either response lacks
 `Accept`, fix the origin or upstream cache before enabling shared caching.
 Cloudflare uses the fields the origin lists for each response.
+
+The explicit `Mozilla/5.0` User-Agent selects the non-bot path when a location
+uses a bot map. For a bot-targeted location with `markdown_filter $var` and
+`markdown_accept force`, check the bot and browser paths explicitly in both
+request orders:
+
+```bash
+for order in "ClaudeBot/1.0 Mozilla/5.0" "Mozilla/5.0 ClaudeBot/1.0"; do
+    for agent in $order; do
+        for format in html markdown; do
+            printf '\nAgent: %s, Accept: text/%s\n' "$agent" "$format"
+            curl -fsS --resolve example.com:443:127.0.0.1 \
+                -A "$agent" -H "Accept: text/$format" -D - -o /dev/null \
+                https://example.com/docs/guide/ |
+                grep -Ei '^(HTTP/|content-type:|vary:)'
+        done
+    done
+done
+```
+
+Expect `text/markdown` for `ClaudeBot/1.0` and `text/html` for `Mozilla/5.0`
+with either Accept value. The origin selects the bot path from the forwarded
+User-Agent.
 
 ### Configure the cache rule
 
@@ -745,7 +782,8 @@ set -o pipefail
 for round in 1 2; do
     for format in html markdown; do
         printf '\nRound %s, Accept: text/%s\n' "$round" "$format"
-        curl -fsS -D - -o /dev/null -H "Accept: text/$format" \
+        curl -fsS -A "Mozilla/5.0" -D - -o /dev/null \
+            -H "Accept: text/$format" \
             https://example.com/docs/guide/ |
             grep -Ei '^(HTTP/|content-type:|vary:|cf-cache-status:|age:)'
     done
@@ -762,6 +800,31 @@ On a quiet page at one Cloudflare location, expect the following sequence.
 Ignore interim `103 Early Hints` responses. Other visitors can warm the cache
 before your first request. The final content type must match on every request.
 Purge again and reverse the order to test a Markdown request first.
+
+For a bot-targeted location, verify the bot and browser paths through
+Cloudflare in both request orders. Purge the URL before each order. For each
+agent, request the URL twice and expect a cache miss on the first request and a
+cache hit on the second request:
+
+```bash
+set -o pipefail
+for order in "ClaudeBot/1.0 Mozilla/5.0" "Mozilla/5.0 ClaudeBot/1.0"; do
+    printf '\nPurge the URL before order: %s\n' "$order"
+    for agent in $order; do
+        for round in 1 2; do
+            printf '\nOrder: %s, Round %s, Agent: %s\n' "$order" "$round" "$agent"
+            curl -fsS -A "$agent" -D - -o /dev/null -H "Accept: text/html" \
+                https://example.com/docs/guide/ |
+                grep -Ei '^(HTTP/|content-type:|vary:|cf-cache-status:|age:)'
+        done
+    done
+done
+```
+
+Expect `text/markdown` for `ClaudeBot/1.0` and `text/html` for `Mozilla/5.0`
+in both orders. If both agents receive the same representation, check that
+Cloudflare forwards the viewer's User-Agent or a trusted selector to the
+origin. Also check that the cache key separates the two paths.
 
 - **Wrong format on a HIT** — Compare both origin responses with the edge.
   Check for an old entry without `Vary: Accept`, a conflicting rule or a Worker.
@@ -788,6 +851,7 @@ Complete troubleshooting guide: [OPERATIONS.md](OPERATIONS.md#troubleshooting)
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-19 | Hermes | Required forwarding the viewer User-Agent for bot-targeted CDN checks and added explicit bot and browser verification loops |
 | 1.0.0-rc.3 | 2026-12-18 | Hermes | Added the CDN and shared-cache contract, Vary coverage, bot-targeting risks, and edge checks. |
 | 0.9.2 | 2026-09-17 | Hermes | Presets moved max_inflight into the http block; the module accepts it there only |
 | 0.9.2 | 2026-08-24 | Kang | Bot-targeted verification block now sends an explicit non-bot User-Agent and explains why HTML passes through |

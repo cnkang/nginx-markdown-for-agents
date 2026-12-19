@@ -777,20 +777,41 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/test | grep 
 # Should include: Vary: Accept
 ```
 
-3. **Check the cache topology:**
+3. **Inspect the cache topology and upstream variation:**
 ```bash
 nginx -T | grep -n "proxy_cache\\|proxy_cache_key"
 ```
 Record whether the cache sits before the markdown filter on the same NGINX
 instance or in a CDN that stores the final response. A local `proxy_cache`
-holds upstream HTML and replays it through the filter. A CDN holds the final
-representation and must key on `Accept`. For a bot-targeted location, also
-check the selector or User-Agent key.
+stores upstream HTML and replays it through the filter. A CDN stores the final
+representation and must key on `Accept`.
+
+Before you remove `$http_accept` from an existing local `proxy_cache_key`,
+check the upstream. Send one request with `Accept: text/html` and one with
+`Accept: text/markdown` directly to the upstream, or read its configuration.
+
+```bash
+UPSTREAM_URL=http://backend/docs/page
+curl -sD - -o /dev/null -H "Accept: text/html" "$UPSTREAM_URL"
+curl -sD - -o /dev/null -H "Accept: text/markdown" "$UPSTREAM_URL"
+curl -fsS -H "Accept: text/html" "$UPSTREAM_URL" | sha256sum
+curl -fsS -H "Accept: text/markdown" "$UPSTREAM_URL" | sha256sum
+```
+
+Compare the status, `Content-Type`, `Vary` and body digest between the two
+responses. If the upstream returns different responses for those Accept
+values, keep `$http_accept` in the cache key, even when it omits
+`Vary: Accept`. Another explicit partition can separate those responses. Do
+not clear the cache and repopulate one entry while two upstream variants need
+separate storage.
 
 4. **Fix the correct layer:**
 ```nginx
-# Local proxy_cache: keep the upstream HTML in one entry.
+# Local proxy_cache: use one entry when the upstream does not vary on Accept.
 proxy_cache_key "$scheme$request_method$host$request_uri";
+
+# Keep the existing partition when the upstream varies on Accept, for example:
+# proxy_cache_key "$scheme$request_method$host$request_uri$http_accept";
 
 # CDN only: the vendor rule must honor Vary: Accept or add Accept to its key.
 # Add the bot selector or User-Agent for markdown_accept force locations.
@@ -805,6 +826,8 @@ nginx -s reload
 ```
 
 6. **Verify both formats at the cache boundary:**
+
+For local NGINX proxy caching, request from `localhost`:
 ```bash
 # Request Markdown from a cold cache.
 curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/test
@@ -815,8 +838,25 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/test
 # Request HTML and check that it stays HTML.
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/test
 ```
-Both responses must keep their own `Content-Type` and list `Vary: Accept` when
-the module handles the request.
+
+For a CDN cache, run checks against the public edge URL in both request
+orders after the rule change and after a purge:
+
+```bash
+EDGE_URL=https://example.com/test
+for order in "markdown html" "html markdown"; do
+    printf '\nPurge the URL first. Order: %s\n' "$order"
+    for format in $order; do
+        printf '\nAccept: text/%s\n' "$format"
+        curl -sD - -o /dev/null -H "Accept: text/$format" "$EDGE_URL"
+    done
+done
+```
+
+Run each order after a purge, then repeat the requests and check the provider
+cache status header. For bot-targeted locations, also test one explicit bot
+User-Agent and one browser User-Agent. Both representations must keep their
+own `Content-Type` and list `Vary: Accept` when the module handles the request.
 
 ---
 
@@ -1395,6 +1435,7 @@ plain-text metric fields are part of the 0.9.2 contract.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-19 | Hermes | Runbook 4 checks upstream Accept variation before changing the local cache key and adds CDN edge checks in both request orders. |
 | 1.0.0-rc.3 | 2026-12-18 | Hermes | Runbook 4 now separates a local proxy_cache from a CDN cache. |
 | 0.9.2 | 2026-09-17 | Hermes | The improvement-monitoring watch command matches the quoted outcome label syntax the metrics renderer emits |
 | 0.9.2 | 2026-09-17 | Hermes | The improvement-monitoring loop now matches every failed outcome plus aborted, the same set the earlier diagnostic step uses |
