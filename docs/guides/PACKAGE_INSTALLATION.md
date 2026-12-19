@@ -125,7 +125,7 @@ through an independently authenticated channel before you trust a package.
 For a local public-key file, inspect the fingerprint with:
 
 ```bash
-gpg --show-keys --with-fingerprint packaging/nginx-markdown-for-agents-release.asc
+gpg --show-keys --with-fingerprint --with-subkey-fingerprint packaging/nginx-markdown-for-agents-release.asc
 ```
 
 The download block checks that `SHA256SUMS.asc` names this exact fingerprint.
