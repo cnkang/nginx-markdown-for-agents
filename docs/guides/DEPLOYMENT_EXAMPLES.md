@@ -663,9 +663,11 @@ Use the origin check in the [Cloudflare CDN](#cloudflare-cdn) section for any
 provider. Replace `example.com` with your hostname. These expectations assume
 `markdown_filter on` with `markdown_accept strict`. With `markdown_accept
 force`, both eligible requests can return Markdown. Check the final `200`
-response from both formats at the origin and through the CDN. A correct pair
-has different `Content-Type` values and both responses list `Accept` in
-`Vary` (or the CDN reports a distinct cache key). Record cache status headers
+response from both formats at the origin and through the CDN. Under
+`markdown_accept strict`, a correct pair has different `Content-Type` values
+and both responses list `Accept` in `Vary` (or the CDN reports a distinct
+cache key). Under `markdown_accept force`, both eligible requests return
+Markdown, and that is the success criterion. Record cache status headers
 when the provider exposes them. If the edge returns the wrong format on a
 cache hit, compare the origin response and the CDN key first. Then purge.
 
@@ -727,11 +729,14 @@ for format in html markdown; do
 done
 ```
 
-Check the final `200` response for each request. Expect `text/html` and
-`text/markdown`, respectively. **Both responses must list `Accept` in `Vary`.**
-For example, `Vary: Accept-Encoding, Accept` works. If either response lacks
-`Accept`, fix the origin or upstream cache before enabling shared caching.
-Cloudflare uses the fields the origin lists for each response.
+Check the final `200` response for each request. Under `markdown_accept strict`,
+expect `text/html` and `text/markdown`, respectively. Under
+`markdown_accept force`, both eligible requests return Markdown, and that is
+the success criterion. Under strict negotiation, **both responses must list
+`Accept` in `Vary`.** For example, `Vary: Accept-Encoding, Accept` works. If
+either response lacks `Accept`, fix the origin or upstream cache before
+enabling shared caching. Cloudflare uses the fields the origin lists for each
+response.
 
 The explicit `Mozilla/5.0` User-Agent selects the non-bot path when a location
 uses a bot map. For a bot-targeted location with `markdown_filter $var` and
@@ -811,7 +816,10 @@ for round in 1 2; do
 done
 ```
 
-On a quiet page at one Cloudflare location, expect the following sequence.
+On a quiet page at one Cloudflare location with `markdown_filter on` and
+`markdown_accept strict`, expect the following sequence. A
+`markdown_accept force` location returns Markdown for both requests. In the
+second round, expect a hit for each request entry.
 
 | Request | Final Content-Type | First round | Second round |
 |---|---|---|---|

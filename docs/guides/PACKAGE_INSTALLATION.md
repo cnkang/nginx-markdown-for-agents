@@ -173,7 +173,10 @@ line inside the block to install another release.
   the installed NGINX version and architecture. Verify that same file against
   the signed `SHA256SUMS` manifest and checksum with the
   [manual tarball checks](INSTALLATION.md#sop-5-network-download-failure).
-  Package-only checks do not verify the tarball. Extract the verified archive
+  Package-only checks do not verify the tarball. Set `NGINX_VERSION` and
+  `ARCH` to the installed values and `OS_TYPE=musl` in that block. It checks
+  `SHA256SUMS.asc` against the trusted signing-subkey fingerprint and verifies
+  the exact archive checksum before extraction. Extract the verified archive
   into `/usr/lib/nginx/modules`, for example:
 
   ```bash
