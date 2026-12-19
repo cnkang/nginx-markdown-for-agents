@@ -28,11 +28,16 @@ load. Use only rows marked `verified` in the published matrix.
    documented in [PACKAGE_INSTALLATION.md](PACKAGE_INSTALLATION.md).
 3. Install the package that matches the NGINX origin and exact version. Keep
    the previous module package for rollback.
-4. Test and reload NGINX:
+4. Test and restart NGINX. A reload keeps the previously loaded module, so
+   restart after replacing the module package:
 
    ```bash
    sudo nginx -t
-   sudo systemctl reload-or-restart nginx
+   sudo systemctl restart nginx
+   # Without systemd:
+   # sudo nginx -s stop
+   # while sudo test -e /run/nginx.pid; do sleep 0.2; done
+   # sudo nginx
    ```
 
 5. Send a request with `Accept: text/markdown` and confirm the response has

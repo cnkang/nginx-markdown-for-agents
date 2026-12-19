@@ -1534,10 +1534,22 @@ The upstream server sends a compressed response (gzip, brotli, or deflate). The 
 
 ### Bare-Metal Linux (glibc)
 
-For Ubuntu archive NGINX, use the [Ubuntu-native package](PACKAGE_INSTALLATION.md#linux-quick-start).
-For nginx.org on Ubuntu 26.04, use [the signed DEB](PACKAGE_INSTALLATION.md#download-and-install) with `SOURCE=deb`.
-For other supported nginx.org builds, use the [signed installer](#4-secondary-install-script).
-It runs with `sudo` and detects glibc. Do not execute a mutable branch copy.
+For an existing glibc Linux NGINX installation, start with the signed package
+in the [Linux quick start](PACKAGE_INSTALLATION.md#linux-quick-start). For
+Ubuntu archive NGINX, use the
+[Ubuntu-native package](PACKAGE_INSTALLATION.md#linux-quick-start). For
+nginx.org NGINX on Ubuntu 26.04, use the
+[signed DEB](PACKAGE_INSTALLATION.md#download-and-install) with `SOURCE=deb`.
+For other nginx.org builds, select the matching signed DEB or RPM there.
+
+Use the [signed installer](#4-secondary-install-script) as a Secondary option
+when you want automatic loader wiring on a supported nginx.org build. It runs
+with `sudo` and detects glibc. Do not execute a mutable branch copy. The
+published v0.9.5 installer rejects the Rust coreutils `basename` path on
+Ubuntu 26.04. Use `SOURCE=deb` there.
+
+When you choose the installer, run it after the authenticated release-bound
+download and verification:
 
 ```bash
 # After completing the authenticated release-bound download and verification:
@@ -1825,6 +1837,7 @@ If you encounter issues not covered in this guide:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-19 | Hermes | Aligned the Bare-Metal Linux section with the package-first Linux path. |
 | 1.0.0-rc.3 | 2026-12-18 | Hermes | Made Linux package installation the primary path and renumbered the install tiers. |
 | 1.0.0-rc.1 | 2026-11-25 | Hermes | Recorded the candidate identity; v0.9.4 remains the published release. |
 | 0.9.4 | 2026-11-22 | Codex | Recorded the published v0.9.4 release and refreshed install examples. |
