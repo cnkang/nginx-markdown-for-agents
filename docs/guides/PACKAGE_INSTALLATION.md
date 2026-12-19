@@ -244,10 +244,11 @@ curl -fsSi -H 'Accept: text/markdown' "$URL"
 curl -fsSi -H 'Accept: text/html' "$URL"
 ```
 
-Expect `Content-Type: text/markdown`, `Vary: Accept` and a Markdown body
-for the first request. The second request returns `Content-Type: text/html`.
-Both responses include `Vary: Accept` because the module selects the HTML
-representation through Accept negotiation. If either check fails, review the
+Expect `Content-Type: text/markdown` and a Markdown body for the first request.
+The second request returns `Content-Type: text/html`. For both responses,
+`Vary` must include `Accept` or be `*`. A `Vary` value such as `Vary: Accept`
+or `Vary: Accept-Encoding, Accept` passes this check. `Vary: *` also prevents
+shared-cache reuse and passes this check. If either check fails, review the
 loader paths below and [troubleshooting](#troubleshooting).
 
 ## Go Live and Tune

@@ -691,7 +691,6 @@ both agent orders with `ORDER=bot-first` or `ORDER=browser-first`, and both
 Accept orders with `ACCEPT_ORDER` in either direction:
 
 ```bash
-set -o pipefail
 ORIGIN_URL="<origin-url>"
 EDGE_URL="https://example.com/docs/guide/"
 ORDER="bot-first"  # Also run with browser-first after a purge.
@@ -703,11 +702,26 @@ case "$ORDER" in
     browser-first) agents=("$BROWSER_UA" "$BOT_UA") ;;
     *) echo "Set ORDER to bot-first or browser-first." >&2; exit 1 ;;
 esac
+hash_200() {
+    local url="$1" body_file status
+    body_file="$(mktemp)" || return 1
+    status="$(curl -sS -A "$agent" -H "Accept: $accept" -o "$body_file" -w '%{http_code}' "$url")" || {
+        rm -f "$body_file"
+        return 1
+    }
+    if [ "$status" != "200" ]; then
+        echo "Expected HTTP 200 from $url, got $status" >&2
+        rm -f "$body_file"
+        return 1
+    fi
+    sha256sum < "$body_file"
+    rm -f "$body_file"
+}
 for agent in "${agents[@]}"; do
     for accept in $ACCEPT_ORDER; do
-        origin_body="$(curl -fsS -A "$agent" -H "Accept: $accept" "$ORIGIN_URL" | sha256sum)" || exit 1
-        edge_first="$(curl -fsS -A "$agent" -H "Accept: $accept" "$EDGE_URL" | sha256sum)" || exit 1
-        edge_second="$(curl -fsS -A "$agent" -H "Accept: $accept" "$EDGE_URL" | sha256sum)" || exit 1
+        origin_body="$(hash_200 "$ORIGIN_URL")" || exit 1
+        edge_first="$(hash_200 "$EDGE_URL")" || exit 1
+        edge_second="$(hash_200 "$EDGE_URL")" || exit 1
         [ "$origin_body" = "$edge_first" ] && [ "$origin_body" = "$edge_second" ] ||
             { echo "body mismatch for $agent ($accept)" >&2; exit 1; }
     done
