@@ -50,6 +50,10 @@ Use these documents when you need decisions and procedures you can act on direct
 | [0.9.5-breaking-changes.md](0.9.5-breaking-changes.md) | Current stable breaking-change summary |
 | [1.0.0-rc.3-breaking-changes.md](1.0.0-rc.3-breaking-changes.md) | Current prerelease breaking-change summary |
 
+An upgrade from before 0.9.2 that crosses 0.9.2 must also complete
+[MIGRATION-0.9.2.md](MIGRATION-0.9.2.md), even when the target is 0.9.5 or
+1.0.0-rc.3.
+
 ## Historical Version Guides
 
 These guides stay for traceability. They are not current guidance, and each
@@ -69,6 +73,7 @@ Use these guides for maintained how-to documentation. For deeper implementation 
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.0-rc.3 | 2026-12-19 | Hermes | Pointed current stable migration links to 0.9.5 and noted that 0.9.2 migrations still apply when crossing 0.9.2. |
 | 1.0.0-rc.3 | 2026-12-18 | Hermes | Made the Linux package path primary, marked older versioned guides historical, and refreshed the guide index |
 | 0.9.2 | 2026-08-29 | Hermes | Retained INSTALL.md as the legacy-link and package-layout compatibility stub (INSTALLATION.md remains canonical); moved HARNESS_MAINTENANCE to ../harness/; added rollback/upgrade/migration/rollout index rows |
 | 0.6.2 | 2026-05-08 | Kang | Unified version narrative to 0.6.2 current release line |

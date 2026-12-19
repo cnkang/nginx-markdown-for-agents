@@ -1,6 +1,6 @@
 # Migration to 1.0.0-rc.1
 
-> **Historical:** This page records an earlier migration path and is not current. For the current prerelease, use [MIGRATION-1.0.0-rc.3.md](MIGRATION-1.0.0-rc.3.md). For current stable migration, see [MIGRATION-0.9.2.md](MIGRATION-0.9.2.md).
+> **Historical:** This page records an earlier migration path and is not current. For the current prerelease, use [MIGRATION-1.0.0-rc.3.md](MIGRATION-1.0.0-rc.3.md). For current stable migration, see [MIGRATION-0.9.5.md](MIGRATION-0.9.5.md). An upgrade from before 0.9.2 that crosses 0.9.2 must also complete [MIGRATION-0.9.2.md](MIGRATION-0.9.2.md).
 
 The candidate needs no configuration migration.
 
