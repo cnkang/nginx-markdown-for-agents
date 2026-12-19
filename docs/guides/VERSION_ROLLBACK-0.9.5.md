@@ -87,13 +87,15 @@ NGINX_CMD=(nginx)
 sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
 ```
 
-Without systemd, read the effective `pid` path from `nginx -T`. Resolve a
-relative path against the effective `-p` prefix when you supply one.
-Otherwise use the compiled prefix from `nginx -V`. When no `pid` directive
-exists, use the compiled default. Add the same nondefault `-c`, `-g`, and
-`-p` options that the running master uses. Test the configuration with those
-options, then stop NGINX, wait up to ten seconds for that PID file to
-disappear, and start NGINX only after the stop succeeds:
+Without systemd, run `nginx -T` with the same nondefault `-c`, `-g`, and `-p`
+options that the running master uses. Read the effective `pid` path from that
+output. Resolve a relative path against the effective `-p` prefix when you
+supply one. Otherwise use the compiled prefix from `nginx -V`. When no `pid`
+directive exists, use the compiled default. A `pid` supplied through `-g` may
+not appear in the dump, so use the PID file of the master you are stopping.
+Test the configuration with those options, then stop NGINX, wait up to ten
+seconds for that PID file to disappear, and start NGINX only after the stop
+succeeds:
 
 ```bash
 NGINX_CMD=(nginx)  # Add the master's effective -c, -g, and -p options when used.
