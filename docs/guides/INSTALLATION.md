@@ -583,6 +583,12 @@ second NGINX binary.
    `markdown_filter` edits before rerunning the test. Do not reload or restart
    until the test succeeds. The running master has not loaded the new file.
 
+   An interrupted Step 4 or Step 6 can leave unvalidated bytes in `MODULE_SO`.
+   Before retrying Step 4, reconcile the state recorded for the first attempt.
+   On a first install, remove `MODULE_SO` even if a stale `.previous` exists.
+   On an upgrade, restore `MODULE_SO.previous` over `MODULE_SO`. Do not let a
+   retry copy the unvalidated `MODULE_SO` into `.previous`.
+
    For a non-systemd server, test with the same options, apply the same
    `MODULE_WAS_PRESENT` restore logic, remove the backup after the service
    action succeeds, and run
