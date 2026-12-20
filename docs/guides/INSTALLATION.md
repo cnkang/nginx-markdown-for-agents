@@ -490,10 +490,12 @@ second NGINX binary.
    `$MODULES_DIR/ngx_http_markdown_filter_module.so`. When no
    `--modules-path` appears, use the absolute `prefix/modules` path. Create
    the directory. If a module already exists at `MODULE_SO`, retain it as
-   `MODULE_SO.previous` before you install the new file. Keep an existing
-   `.previous` backup from an interrupted run instead of overwriting it with
-   an unvalidated replacement. Stop if the backup copy fails. Replace
-   `MODULE_SO` so the existing loader and the installed file match. Before
+   `MODULE_SO.previous` before you install the new file. Each upgrade replaces
+   an existing `.previous` with a fresh backup of the current module. An
+   interrupted run leaves `$STATE_FILE` in place until reconciliation, so a
+   retry cannot overwrite the known-working backup with unvalidated bytes.
+   Stop if the backup copy fails. Replace `MODULE_SO` so the existing loader
+   and the installed file match. Before
    changing module files, Step 4 writes `$STATE_FILE` with `0` for a first
    install or `1` for an upgrade. If that file exists, stop and reconcile the
    interrupted attempt before retrying.
@@ -521,7 +523,7 @@ second NGINX binary.
            return 1
        fi
        rm -f "$state_tmp"
-       if [ "$MODULE_WAS_PRESENT" -eq 1 ] && ! sudo test -e "$MODULE_SO.previous"; then
+       if [ "$MODULE_WAS_PRESENT" -eq 1 ]; then
            tmp="$(sudo mktemp "$MODULE_SO.previous.XXXXXX")" || return 1
            if ! sudo cp -p "$MODULE_SO" "$tmp"; then
                sudo rm -f "$tmp"
@@ -590,7 +592,6 @@ second NGINX binary.
            else
                sudo rm -f "$MODULE_SO" || return 1
            fi
-           sudo rm -f "$STATE_FILE"
            echo "Restore the previous module configuration, then rerun the test." >&2
            return 1
        fi
@@ -608,19 +609,20 @@ second NGINX binary.
 
    If `nginx -t` fails, the block reads `MODULE_WAS_PRESENT` from `STATE_FILE`
    and restores `MODULE_SO.previous` only when it is 1. On a first install it
-   removes the new file even if a stale `.previous` file exists. It removes
-   `STATE_FILE` after recovery or a successful service action. Revert your
-   `load_module` and `markdown_filter` edits before rerunning the test. Do not
-   reload or restart until the test succeeds. The running master has not
-   loaded the new file.
+   removes the new file even if a stale `.previous` file exists. Revert your
+   `load_module` and `markdown_filter` edits, run `nginx -t`, and restart
+   NGINX before treating the rollback as complete. Only then remove
+   `STATE_FILE`. Do not reload or restart until the test succeeds. The running
+   master has not loaded the new file.
 
    If an attempt stops partway, reconcile from `STATE_FILE` rather than from
    current files. With state `0`, remove `MODULE_SO` even if a stale
-   `.previous` exists, then remove `STATE_FILE`. With state `1` and
-   `.previous` present, restore `.previous` over `MODULE_SO` and remove
-   `STATE_FILE`. With state `1` and no `.previous`, the backup was not
-   created, so preserve the intact original `MODULE_SO` and remove
-   `STATE_FILE`. Retry Step 4 only after this reconciliation.
+   `.previous` exists. With state `1` and `.previous` present, restore
+   `.previous` over `MODULE_SO`, revert your configuration edits, run
+   `nginx -t`, and restart NGINX before treating the rollback as complete.
+   With state `1` and no `.previous`, the backup was not created, so preserve
+   the intact original `MODULE_SO`. Remove `STATE_FILE` only after those steps,
+   then retry Step 4.
 
    For a non-systemd server, test with the same options, apply the same
    `STATE_FILE` state and restore logic, remove the backup and `STATE_FILE`
