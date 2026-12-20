@@ -490,21 +490,27 @@ second NGINX binary.
    `$MODULES_DIR/ngx_http_markdown_filter_module.so`. When no
    `--modules-path` appears, use the absolute `prefix/modules` path. Create
    the directory. If a module already exists at `MODULE_SO`, retain it as
-   `MODULE_SO.previous` before you install the new file. Replace that same
-   path so the existing loader and the installed file match.
+   `MODULE_SO.previous` before you install the new file. Keep an existing
+   `.previous` backup from an interrupted run instead of overwriting it with
+   an unvalidated replacement. Stop if the backup copy fails. Replace
+   `MODULE_SO` so the existing loader and the installed file match.
 
    ```bash
-   # First install: set MODULES_DIR from nginx -V and use the derived MODULE_SO.
-   # Upgrade: set MODULE_SO to the existing loader's absolute path instead.
-   MODULES_DIR="/usr/lib/nginx/modules"  # Absolute path; resolve relative values against --prefix.
-   MODULE_SO="$MODULES_DIR/ngx_http_markdown_filter_module.so"
+   # Preserve an operator-supplied MODULE_SO. Defaults derive from nginx -V.
+   MODULES_DIR="${MODULES_DIR:-/usr/lib/nginx/modules}"  # Absolute path; resolve relative values against --prefix.
+   MODULE_SO="${MODULE_SO:-$MODULES_DIR/ngx_http_markdown_filter_module.so}"
    MODULE_WAS_PRESENT=0
    sudo install -d "$(dirname "$MODULE_SO")"
    if sudo test -e "$MODULE_SO"; then
        MODULE_WAS_PRESENT=1
-       sudo cp -p "$MODULE_SO" "$MODULE_SO.previous"
+       if ! sudo test -e "$MODULE_SO.previous"; then
+           if ! sudo cp -p "$MODULE_SO" "$MODULE_SO.previous"; then
+               echo "Could not back up the existing module. It was not replaced." >&2
+               exit 1
+           fi
+       fi
    fi
-   sudo install -m 0644 objs/ngx_http_markdown_filter_module.so "$MODULE_SO"
+   sudo install -m 0644 objs/ngx_http_markdown_filter_module.so "$MODULE_SO" || exit 1
    ```
 
 5. On an upgrade, retain the existing module loader and its `load_module`
@@ -540,13 +546,14 @@ second NGINX binary.
    NGINX_ARGS=()  # Add the service's effective -c and -p options when used.
    if sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -t; then
        if [ "$MODULE_WAS_PRESENT" -eq 1 ]; then
-           sudo systemctl restart "$UNIT"
+           sudo systemctl restart "$UNIT" || exit 1
        else
-           sudo systemctl reload "$UNIT"
+           sudo systemctl reload "$UNIT" || exit 1
        fi
+       sudo rm -f "$MODULE_SO.previous"
    else
-       if sudo test -e "$MODULE_SO.previous"; then
-           sudo cp -p "$MODULE_SO.previous" "$MODULE_SO"
+       if [ "$MODULE_WAS_PRESENT" -eq 1 ]; then
+           sudo cp -p "$MODULE_SO.previous" "$MODULE_SO" || exit 1
        else
            sudo rm -f "$MODULE_SO"
        fi
@@ -554,15 +561,16 @@ second NGINX binary.
    fi
    ```
 
-   If `nginx -t` fails, the block restores the previous module file when a
-   backup exists, or removes the new file on a first install. Revert your
-   `load_module` and `markdown_filter` edits before rerunning the test. Do not
-   reload or restart until the test succeeds. The running master has not
-   loaded the new file.
+   If `nginx -t` fails, the block restores `MODULE_SO.previous` only when
+   `MODULE_WAS_PRESENT` is 1. On a first install it removes the new file even
+   if a stale `.previous` file exists. Revert your `load_module` and
+   `markdown_filter` edits before rerunning the test. Do not reload or restart
+   until the test succeeds. The running master has not loaded the new file.
 
    For a non-systemd server, test with the same options, apply the same
-   restore logic on failure, and apply the same `MODULE_WAS_PRESENT` choice.
-   Use `sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -s reload` for a first install.
+   `MODULE_WAS_PRESENT` restore logic, remove the backup after the service
+   action succeeds, and run
+   `sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -s reload` for a first install.
    Stop and start the same installed master when replacing an already present
    module.
 
