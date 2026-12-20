@@ -394,9 +394,12 @@ to load it.
 
 ## Uninstall
 
-1. Remove `markdown_filter` and the other `markdown_*` directives from the
-   configuration. Remove the `load_module` line or disable the package loader
-   snippet.
+1. For a musl tarball, first run `sudo nginx -T` with the service's effective
+   `-c` and `-p` options. Record the absolute path from its `load_module`
+   directive as `MODULE_SO`, resolving a relative path against the NGINX
+   prefix. Then remove `markdown_filter` and the other `markdown_*` directives
+   from the configuration. Remove the `load_module` line or disable the
+   package loader snippet.
 2. Run `sudo nginx -t` and restart NGINX. Confirm that the configuration no
    longer references the module.
 3. Remove the package with the package manager for its family:
@@ -404,8 +407,8 @@ to load it.
    - Ubuntu-native DEB: `sudo apt remove nginx-module-markdown-for-agents-ubuntu`
    - RPM: `sudo rpm -e nginx-module-markdown-for-agents`
    - musl tarball: after disabling its NGINX loader and restarting NGINX in
-     Step 2, remove the extracted module:
-     `sudo rm /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so`
+     Step 2, remove the file at the path recorded in Step 1:
+     `sudo rm -- "$MODULE_SO"`
 4. Run `sudo nginx -t` once more.
 
 

@@ -109,8 +109,11 @@ before starting NGINX:
 ```bash
 NGINX_CMD=("/usr/sbin/nginx")  # Use the master's executable; add its effective -c, -g, and -p options.
 PID_FILE="<resolved-pid-file>"
-sudo sh -c 'if [ -e "$1" ]; then exit 10; else exit 11; fi' sh "$PID_FILE"
-pid_preflight=$?
+if sudo sh -c 'if [ -e "$1" ]; then exit 10; else exit 11; fi' sh "$PID_FILE"; then
+    pid_preflight=0
+else
+    pid_preflight=$?
+fi
 if [ "$pid_preflight" -ne 10 ]; then
     echo "PID file is missing or cannot be checked. NGINX was not stopped." >&2
     exit 1
@@ -129,10 +132,13 @@ case "$MASTER_CMD" in
     *"nginx: master process"*) ;;
     *) echo "PID file does not name an NGINX master. NGINX was not stopped." >&2; exit 1 ;;
 esac
-MASTER_OUTPUT="$(sudo ps -p "$PID" -o stat= 2>&1)"
-master_state_rc=$?
-MASTER_STATE="${MASTER_OUTPUT//[[:space:]]/}"
-if [ "$master_state_rc" -ne 0 ] || [ -z "$MASTER_STATE" ] || [[ "$MASTER_STATE" == *Z* ]]; then
+if MASTER_STATE="$(sudo ps -p "$PID" -o stat= 2>/dev/null)"; then
+    master_state_rc=0
+else
+    master_state_rc=$?
+fi
+MASTER_STATE="${MASTER_STATE//[[:space:]]/}"
+if [ "$master_state_rc" -ne 0 ] || [ -z "$MASTER_STATE" ] || [[ "$MASTER_STATE" == Z* ]]; then
     echo "Cannot confirm a running master process. NGINX was not stopped." >&2
     exit 1
 fi
@@ -153,18 +159,34 @@ if ! sudo "${NGINX_CMD[@]}" -t; then
 elif sudo "${NGINX_CMD[@]}" -s stop; then
     attempt=0
     while :; do
-        sudo sh -c 'if [ -e "$1" ]; then exit 10; else exit 11; fi' sh "$PID_FILE"
-        file_check=$?
-        PROCESS_OUTPUT="$(sudo ps -p "$PID" -o stat= 2>&1)"
-        process_check=$?
-        PROCESS_STATE="${PROCESS_OUTPUT//[[:space:]]/}"
+        if sudo sh -c 'if [ -e "$1" ]; then exit 10; else exit 11; fi' sh "$PID_FILE"; then
+            file_check=0
+        else
+            file_check=$?
+        fi
+        if PROCESS_STATE="$(sudo ps -p "$PID" -o stat= 2>/dev/null)"; then
+            process_check=0
+        else
+            process_check=$?
+        fi
+        PROCESS_STATE="${PROCESS_STATE//[[:space:]]/}"
         process_gone=0
-        if [ "$process_check" -eq 1 ] && [ -z "$PROCESS_STATE" ]; then
-            process_gone=1
-        elif [ "$process_check" -eq 0 ] && [ -n "$PROCESS_STATE" ]; then
-            if [[ "$PROCESS_STATE" == *Z* ]]; then
+        if [ "$process_check" -eq 0 ] && [ -n "$PROCESS_STATE" ]; then
+            if [[ "$PROCESS_STATE" == Z* ]]; then
                 process_gone=1
             fi
+        elif [ "$process_check" -eq 1 ] && [ -z "$PROCESS_STATE" ]; then
+            if PS_PROBE="$(sudo ps -p "$$" -o stat= 2>/dev/null)"; then
+                probe_check=0
+            else
+                probe_check=$?
+            fi
+            PS_PROBE="${PS_PROBE//[[:space:]]/}"
+            if [ "$probe_check" -ne 0 ] || [ -z "$PS_PROBE" ]; then
+                echo "Process check failed: cannot run ps. Do not start NGINX." >&2
+                exit 1
+            fi
+            process_gone=1
         else
             echo "Process check failed with exit $process_check. Do not start NGINX." >&2
             exit 1
@@ -188,6 +210,10 @@ else
     echo "NGINX stop failed. Do not start a second master." >&2
 fi
 ```
+
+A `Z` process state counts as exited. The loop starts NGINX only after the PID
+file is absent and `ps` confirms the old master is absent or a zombie. A failed
+`ps` check stops the procedure.
 
 If the previous module cannot load, remove the module load directive and every
 `markdown_*` directive before starting NGINX without the module. Keep the
