@@ -479,18 +479,27 @@ second NGINX binary.
    Do not run `make install`. That target installs files into the source
    tree's prefix and can replace the existing server binary or configuration.
 
-4. Set absolute `MODULES_DIR` from `--modules-path` in `nginx -V`. If that
-   path is relative, resolve it against the server's `--prefix`. For example,
-   `--prefix=/opt/nginx --modules-path=modules` gives `/opt/nginx/modules`.
-   When no `--modules-path` appears, use the absolute `prefix/modules` path.
-   Create the directory. If a module already exists at `MODULE_SO`, retain it
-   as `MODULE_SO.previous` before you install the new file.
+4. Before you choose the destination, inspect the installed server's
+   configuration with `"$NGINX_BIN" -T` and the service's effective `-c` and
+   `-p` options. Look for an existing `load_module` directive that names
+   `ngx_http_markdown_filter_module.so`. If one exists, set `MODULE_SO` to
+   that directive's absolute path, even outside `MODULES_DIR`. Resolve a
+   relative `load_module` path against the NGINX prefix. When no loader
+   exists, set absolute `MODULES_DIR` from `--modules-path` in `nginx -V`,
+   resolving a relative value against `--prefix`, and use
+   `$MODULES_DIR/ngx_http_markdown_filter_module.so`. When no
+   `--modules-path` appears, use the absolute `prefix/modules` path. Create
+   the directory. If a module already exists at `MODULE_SO`, retain it as
+   `MODULE_SO.previous` before you install the new file. Replace that same
+   path so the existing loader and the installed file match.
 
    ```bash
+   # First install: set MODULES_DIR from nginx -V and use the derived MODULE_SO.
+   # Upgrade: set MODULE_SO to the existing loader's absolute path instead.
    MODULES_DIR="/usr/lib/nginx/modules"  # Absolute path; resolve relative values against --prefix.
    MODULE_SO="$MODULES_DIR/ngx_http_markdown_filter_module.so"
    MODULE_WAS_PRESENT=0
-   sudo install -d "$MODULES_DIR"
+   sudo install -d "$(dirname "$MODULE_SO")"
    if sudo test -e "$MODULE_SO"; then
        MODULE_WAS_PRESENT=1
        sudo cp -p "$MODULE_SO" "$MODULE_SO.previous"
@@ -520,9 +529,10 @@ second NGINX binary.
 6. Identify the systemd unit that runs the installed master. Assign its name
    to `UNIT` and check that `ExecStart` uses `$NGINX_BIN`. Use the same
    effective `-c` and `-p` options as that unit when you test the
-   configuration. On success, restart `$UNIT` when the module was already
-   present before this install. Reload `$UNIT` when loading it for the first
-   time.
+   configuration. On success, restart `$UNIT` when the running master already
+   loads this module path before this install. Reload `$UNIT` when loading it
+   for the first time. A reload cannot replace a module the master maps, so
+   when `$MODULE_WAS_PRESENT` is 1, require a restart.
 
    ```bash
    UNIT="<unit-name>"  # Unit whose ExecStart uses $NGINX_BIN.
