@@ -83,12 +83,16 @@ load. Use only rows marked `verified` in the published matrix.
        *) echo "PID file does not name an NGINX master. NGINX was not stopped." >&2; exit 1 ;;
    esac
    PS_ERR_FILE="$(mktemp)" || { echo "Cannot allocate process-check diagnostics. NGINX was not stopped." >&2; exit 1; }
-   if MASTER_STATE="$(sudo ps -p "$PID" -o stat= 2>"$PS_ERR_FILE")"; then
+   if MASTER_STATE="$(sudo ps -p "$PID" -o stat= 2>|"$PS_ERR_FILE")"; then
        master_state_rc=0
    else
        master_state_rc=$?
    fi
-   MASTER_ERROR="$(cat "$PS_ERR_FILE")"
+   if ! MASTER_ERROR="$(cat "$PS_ERR_FILE")"; then
+       rm -f "$PS_ERR_FILE"
+       echo "Cannot read process-check diagnostics. NGINX was not stopped." >&2
+       exit 1
+   fi
    rm -f "$PS_ERR_FILE"
    MASTER_STATE="${MASTER_STATE//[[:space:]]/}"
    MASTER_ERROR="${MASTER_ERROR//[[:space:]]/}"
@@ -119,12 +123,16 @@ load. Use only rows marked `verified` in the published matrix.
                file_check=$?
            fi
            PS_ERR_FILE="$(mktemp)" || { echo "Cannot allocate process-check diagnostics. Do not start NGINX." >&2; exit 1; }
-           if PROCESS_STATE="$(sudo ps -p "$PID" -o stat= 2>"$PS_ERR_FILE")"; then
+           if PROCESS_STATE="$(sudo ps -p "$PID" -o stat= 2>|"$PS_ERR_FILE")"; then
                process_check=0
            else
                process_check=$?
            fi
-           PROCESS_ERROR="$(cat "$PS_ERR_FILE")"
+           if ! PROCESS_ERROR="$(cat "$PS_ERR_FILE")"; then
+               rm -f "$PS_ERR_FILE"
+               echo "Cannot read process-check diagnostics. Do not start NGINX." >&2
+               exit 1
+           fi
            rm -f "$PS_ERR_FILE"
            PROCESS_STATE="${PROCESS_STATE//[[:space:]]/}"
            PROCESS_ERROR="${PROCESS_ERROR//[[:space:]]/}"
