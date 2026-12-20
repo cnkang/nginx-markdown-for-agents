@@ -457,7 +457,12 @@ second NGINX binary.
    library. Then build only the dynamic module from the matching NGINX source
    tree. Use every exact configure argument reported by `nginx -V`, preserve
    quoting, and append only `--add-dynamic-module`. Keep `--with-compat` only
-   when the installed server reports it.
+   when the installed server reports it. `NGX_MARKDOWN_RUST_FEATURES=default`
+   matches Step 2's Cargo default features (`prune_noise_regions` and
+   `streaming`). If you built Rust with `--no-default-features` or another
+   feature set, set `NGX_MARKDOWN_RUST_FEATURES` to that exact
+   comma-separated list (`none` when no features) so the C build matches the
+   library.
 
    ```bash
    cd /path/to/matching-nginx-source
@@ -473,36 +478,55 @@ second NGINX binary.
    Do not run `make install`. That target installs files into the source
    tree's prefix and can replace the existing server binary or configuration.
 
-4. Set `MODULES_DIR` from `--modules-path` in `nginx -V`. Install only the
-   module file into that directory. Use `<prefix>/modules` only when the
-   installed server reports no `--modules-path`.
+4. Set absolute `MODULES_DIR` from `--modules-path` in `nginx -V`. If that
+   path is relative, resolve it against the server's `--prefix`. For example,
+   `--prefix=/opt/nginx --modules-path=modules` gives `/opt/nginx/modules`.
+   When no `--modules-path` appears, use the absolute `prefix/modules` path.
+   Create the directory and install only the module file.
 
    ```bash
-   MODULES_DIR="<installed-modules-path>"
+   MODULES_DIR="/usr/lib/nginx/modules"  # Absolute path; resolve relative values against --prefix.
+   sudo install -d "$MODULES_DIR"
    sudo install -m 0644 objs/ngx_http_markdown_filter_module.so \
        "$MODULES_DIR/ngx_http_markdown_filter_module.so"
    ```
 
-5. Add the module to the existing server configuration at the main context,
-   using the installed module path. Keep the existing HTTP settings.
+5. Add the module at the main context and enable the filter with
+   `markdown_filter` in the intended HTTP context (`http`, `server`, or
+   `location`). Keep the existing HTTP settings and server blocks.
 
    ```nginx
    load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+
+   http {
+       # Keep the existing HTTP settings and server blocks.
+       markdown_filter on;
+   }
    ```
 
-   Replace the example path with
+   Replace the load path with the absolute
    `$MODULES_DIR/ngx_http_markdown_filter_module.so`.
 
-6. Test and restart the existing server with its installed binary. A reload
-   does not load the new dynamic module into the running master.
+6. Identify the systemd unit that runs the installed master. Assign its name
+   to `UNIT` and check that `ExecStart` uses `$NGINX_BIN`. Use the same
+   effective `-c` and `-p` options as that unit when you test the
+   configuration. After the test succeeds, a reload loads a newly configured
+   dynamic module. Use restart when replacing the file behind an already
+   loaded module.
 
    ```bash
-   sudo "$NGINX_BIN" -t
-   sudo systemctl restart nginx
+   UNIT="<unit-name>"  # Unit whose ExecStart uses $NGINX_BIN.
+   systemctl show -p ExecStart "$UNIT"
+   NGINX_ARGS=()  # Add the service's effective -c and -p options when used.
+   sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -t
+   sudo systemctl reload "$UNIT"
+   # Use restart when replacing an already loaded module:
+   # sudo systemctl restart "$UNIT"
    ```
 
-   For a non-systemd server, stop and start the same installed master with its
-   documented options.
+   For a non-systemd server, test with the same options and run
+   `sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -s reload`. Stop and start the same
+   installed master only when replacing an already loaded module.
 
 7. Verify a location that has `markdown_filter on` through the running
    server. Expect `Content-Type: text/markdown` for `Accept: text/markdown`,
