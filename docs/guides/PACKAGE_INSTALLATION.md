@@ -394,12 +394,12 @@ to load it.
 
 ## Uninstall
 
-1. For a musl tarball, first run `sudo nginx -T` with the service's effective
-   `-c` and `-p` options. Record the absolute path from its `load_module`
-   directive as `MODULE_SO`, resolving a relative path against the NGINX
-   prefix. Then remove `markdown_filter` and the other `markdown_*` directives
-   from the configuration. Remove the `load_module` line or disable the
-   package loader snippet.
+1. For a musl tarball only, first run `sudo nginx -T` with the service's
+   effective `-c` and `-p` options. Record the absolute path from its
+   `load_module` directive as `MODULE_SO`, resolving a relative path against
+   the NGINX prefix. Then, for every package type, remove `markdown_filter`
+   and the other `markdown_*` directives from the configuration. Remove the
+   `load_module` line or disable the package loader snippet.
 2. Run `sudo nginx -t` and restart NGINX. Confirm that the configuration no
    longer references the module.
 3. Remove the package with the package manager for its family:
