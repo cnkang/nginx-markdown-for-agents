@@ -60,7 +60,7 @@ curl -sD - -o /dev/null -H "Accept: text/markdown" http://localhost/
 curl -sD - -o /dev/null -H "Accept: text/html" http://localhost/
 ```
 
-The first response returns `Content-Type: text/markdown` and `Vary: Accept`. The second returns `Content-Type: text/html` and also lists `Vary: Accept`.
+The first response returns `Content-Type: text/markdown`. The second returns `Content-Type: text/html`. Both responses have a `Vary` value that lists `Accept` or is `*`. Do not require the upstream response's `Vary` header to change to `*`.
 
 ## 2.1 Test the 1.0 prerelease on Linux
 
@@ -453,16 +453,17 @@ second NGINX binary.
    not use an upstream tarball with different patches, or drop configure
    options, because the resulting module can have a different ABI.
 
-3. Follow Step 1 and Step 2 above to clone the repository and build the Rust
-   library. Then build only the dynamic module from the matching NGINX source
-   tree. Use every exact configure argument reported by `nginx -V`, preserve
-   quoting, and append only `--add-dynamic-module`. Keep `--with-compat` only
-   when the installed server reports it. `NGX_MARKDOWN_RUST_FEATURES=default`
-   matches Step 2's Cargo default features (`prune_noise_regions` and
-   `streaming`). If you built Rust with `--no-default-features` or another
-   feature set, set `NGX_MARKDOWN_RUST_FEATURES` to that exact
-   comma-separated list (`none` when no features) so the C build matches the
-   library.
+3. Follow [Step 1: Clone the Repository](#step-1-clone-the-repository) and
+   [Step 2: Build the Rust Library](#step-2-build-the-rust-library) below to
+   clone the repository and build the Rust library. Then build only the
+   dynamic module from the matching NGINX source tree. Use every exact
+   configure argument reported by `nginx -V`, preserve quoting, and append
+   only `--add-dynamic-module`. Keep `--with-compat` only when the installed
+   server reports it. `NGX_MARKDOWN_RUST_FEATURES=default` matches Step 2's
+   Cargo default features (`prune_noise_regions` and `streaming`). If you
+   built Rust with `--no-default-features` or another feature set, set
+   `NGX_MARKDOWN_RUST_FEATURES` to that exact comma-separated list (`none`
+   when no features) so the C build matches the library.
 
    ```bash
    cd /path/to/matching-nginx-source
@@ -482,13 +483,17 @@ second NGINX binary.
    path is relative, resolve it against the server's `--prefix`. For example,
    `--prefix=/opt/nginx --modules-path=modules` gives `/opt/nginx/modules`.
    When no `--modules-path` appears, use the absolute `prefix/modules` path.
-   Create the directory and install only the module file.
+   Create the directory. If a module already exists at `MODULE_SO`, retain it
+   as `MODULE_SO.previous` before you install the new file.
 
    ```bash
    MODULES_DIR="/usr/lib/nginx/modules"  # Absolute path; resolve relative values against --prefix.
+   MODULE_SO="$MODULES_DIR/ngx_http_markdown_filter_module.so"
    sudo install -d "$MODULES_DIR"
-   sudo install -m 0644 objs/ngx_http_markdown_filter_module.so \
-       "$MODULES_DIR/ngx_http_markdown_filter_module.so"
+   if sudo test -e "$MODULE_SO"; then
+       sudo cp -p "$MODULE_SO" "$MODULE_SO.previous"
+   fi
+   sudo install -m 0644 objs/ngx_http_markdown_filter_module.so "$MODULE_SO"
    ```
 
 5. Add the module at the main context and enable the filter with
@@ -518,15 +523,31 @@ second NGINX binary.
    UNIT="<unit-name>"  # Unit whose ExecStart uses $NGINX_BIN.
    systemctl show -p ExecStart "$UNIT"
    NGINX_ARGS=()  # Add the service's effective -c and -p options when used.
-   sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -t
-   sudo systemctl reload "$UNIT"
-   # Use restart when replacing an already loaded module:
-   # sudo systemctl restart "$UNIT"
+   if sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -t; then
+       sudo systemctl reload "$UNIT"
+       # Use restart when replacing an already loaded module:
+       # sudo systemctl restart "$UNIT"
+   else
+       if sudo test -e "$MODULE_SO.previous"; then
+           sudo cp -p "$MODULE_SO.previous" "$MODULE_SO"
+       else
+           sudo rm -f "$MODULE_SO"
+       fi
+       echo "Restore the previous module configuration, then rerun the test." >&2
+   fi
    ```
 
-   For a non-systemd server, test with the same options and run
-   `sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -s reload`. Stop and start the same
-   installed master only when replacing an already loaded module.
+   If `nginx -t` fails, the block restores the previous module file when a
+   backup exists, or removes the new file on a first install. Revert your
+   `load_module` and `markdown_filter` edits before rerunning the test. Do not
+   reload or restart until the test succeeds. The running master has not
+   loaded the new file.
+
+   For a non-systemd server, test with the same options, apply the same
+   restore logic on failure, and run
+   `sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -s reload` after a successful test.
+   Stop and start the same installed master only when replacing an already
+   loaded module.
 
 7. Verify a location that has `markdown_filter on` through the running
    server. Expect `Content-Type: text/markdown` for `Accept: text/markdown`,
