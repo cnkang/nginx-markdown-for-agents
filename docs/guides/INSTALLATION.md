@@ -499,18 +499,29 @@ second NGINX binary.
    # Preserve an operator-supplied MODULE_SO. Defaults derive from nginx -V.
    MODULES_DIR="${MODULES_DIR:-/usr/lib/nginx/modules}"  # Absolute path; resolve relative values against --prefix.
    MODULE_SO="${MODULE_SO:-$MODULES_DIR/ngx_http_markdown_filter_module.so}"
-   MODULE_WAS_PRESENT=0
-   sudo install -d "$(dirname "$MODULE_SO")"
-   if sudo test -e "$MODULE_SO"; then
-       MODULE_WAS_PRESENT=1
-       if ! sudo test -e "$MODULE_SO.previous"; then
-           if ! sudo cp -p "$MODULE_SO" "$MODULE_SO.previous"; then
-               echo "Could not back up the existing module. It was not replaced." >&2
-               exit 1
+   install_module() {
+       local tmp
+       MODULE_WAS_PRESENT=0
+       sudo install -d "$(dirname "$MODULE_SO")" || return 1
+       if sudo test -e "$MODULE_SO"; then
+           MODULE_WAS_PRESENT=1
+           if ! sudo test -e "$MODULE_SO.previous"; then
+               tmp="$(sudo mktemp "$MODULE_SO.previous.XXXXXX")" || return 1
+               if ! sudo cp -p "$MODULE_SO" "$tmp"; then
+                   sudo rm -f "$tmp"
+                   return 1
+               fi
+               if ! sudo mv -f "$tmp" "$MODULE_SO.previous"; then
+                   sudo rm -f "$tmp"
+                   return 1
+               fi
            fi
        fi
+       sudo install -m 0644 objs/ngx_http_markdown_filter_module.so "$MODULE_SO" || return 1
+   }
+   if ! install_module; then
+       echo "Module installation failed. Stop here and resolve the error before continuing." >&2
    fi
-   sudo install -m 0644 objs/ngx_http_markdown_filter_module.so "$MODULE_SO" || exit 1
    ```
 
 5. On an upgrade, retain the existing module loader and its `load_module`
@@ -544,20 +555,25 @@ second NGINX binary.
    UNIT="<unit-name>"  # Unit whose ExecStart uses $NGINX_BIN.
    systemctl show -p ExecStart "$UNIT"
    NGINX_ARGS=()  # Add the service's effective -c and -p options when used.
-   if sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -t; then
+   activate_module() {
+       if ! sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -t; then
+           if [ "$MODULE_WAS_PRESENT" -eq 1 ]; then
+               sudo cp -p "$MODULE_SO.previous" "$MODULE_SO" || return 1
+           else
+               sudo rm -f "$MODULE_SO" || return 1
+           fi
+           echo "Restore the previous module configuration, then rerun the test." >&2
+           return 1
+       fi
        if [ "$MODULE_WAS_PRESENT" -eq 1 ]; then
-           sudo systemctl restart "$UNIT" || exit 1
+           sudo systemctl restart "$UNIT" || return 1
        else
-           sudo systemctl reload "$UNIT" || exit 1
+           sudo systemctl reload "$UNIT" || return 1
        fi
        sudo rm -f "$MODULE_SO.previous"
-   else
-       if [ "$MODULE_WAS_PRESENT" -eq 1 ]; then
-           sudo cp -p "$MODULE_SO.previous" "$MODULE_SO" || exit 1
-       else
-           sudo rm -f "$MODULE_SO"
-       fi
-       echo "Restore the previous module configuration, then rerun the test." >&2
+   }
+   if ! activate_module; then
+       echo "Module activation failed. Stop here and resolve the error before continuing." >&2
    fi
    ```
 
