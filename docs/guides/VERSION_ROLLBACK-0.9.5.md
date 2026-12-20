@@ -96,9 +96,12 @@ not appear in the dump, so use the PID file of the master you are stopping. A
 `pid` path alone does not prove ownership. Before you send a stop signal,
 read the PID and check `/proc/<pid>/cmdline` to confirm that it names the
 intended NGINX master with the same effective options. These preflight checks
-require `sudo` permission for the installed executable, `cat`, `test`, `sh`,
-and `ps`. Grant only those commands when your policy restricts sudo. The
-procedure then waits for an explicit `yes` confirmation
+run `sudo` for `cat`, `test`, `sh`, `ps`, and the installed NGINX executable.
+If your policy does not already allow those operations, do not add broad
+sudoers rules for `sh`, `cat`, or the NGINX executable. Use a root-owned
+helper limited to reading the resolved PID file, checking this master, and
+stopping or starting the service, or ask an administrator to run the
+sequence. The procedure then waits for an explicit `yes` confirmation
 before it tests the configuration and stops NGINX. Wait up to ten seconds for
 the PID file to disappear and the confirmed old master to exit. Confirm both
 before starting NGINX:
@@ -126,9 +129,9 @@ case "$MASTER_CMD" in
     *"nginx: master process"*) ;;
     *) echo "PID file does not name an NGINX master. NGINX was not stopped." >&2; exit 1 ;;
 esac
-MASTER_STATE="$(sudo ps -p "$PID" -o stat= 2>/dev/null)"
+MASTER_OUTPUT="$(sudo ps -p "$PID" -o stat= 2>&1)"
 master_state_rc=$?
-MASTER_STATE="${MASTER_STATE//[[:space:]]/}"
+MASTER_STATE="${MASTER_OUTPUT//[[:space:]]/}"
 if [ "$master_state_rc" -ne 0 ] || [ -z "$MASTER_STATE" ] || [[ "$MASTER_STATE" == *Z* ]]; then
     echo "Cannot confirm a running master process. NGINX was not stopped." >&2
     exit 1
@@ -152,9 +155,9 @@ elif sudo "${NGINX_CMD[@]}" -s stop; then
     while :; do
         sudo sh -c 'if [ -e "$1" ]; then exit 10; else exit 11; fi' sh "$PID_FILE"
         file_check=$?
-        PROCESS_STATE="$(sudo ps -p "$PID" -o stat= 2>/dev/null)"
+        PROCESS_OUTPUT="$(sudo ps -p "$PID" -o stat= 2>&1)"
         process_check=$?
-        PROCESS_STATE="${PROCESS_STATE//[[:space:]]/}"
+        PROCESS_STATE="${PROCESS_OUTPUT//[[:space:]]/}"
         process_gone=0
         if [ "$process_check" -eq 1 ] && [ -z "$PROCESS_STATE" ]; then
             process_gone=1
