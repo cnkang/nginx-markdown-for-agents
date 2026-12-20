@@ -132,14 +132,18 @@ case "$MASTER_CMD" in
     *"nginx: master process"*) ;;
     *) echo "PID file does not name an NGINX master. NGINX was not stopped." >&2; exit 1 ;;
 esac
-if MASTER_STATE="$(sudo ps -p "$PID" -o stat= 2>/dev/null)"; then
+PS_ERR_FILE="$(mktemp)" || { echo "Cannot allocate process-check diagnostics. NGINX was not stopped." >&2; exit 1; }
+if MASTER_STATE="$(sudo ps -p "$PID" -o stat= 2>"$PS_ERR_FILE")"; then
     master_state_rc=0
 else
     master_state_rc=$?
 fi
+MASTER_ERROR="$(cat "$PS_ERR_FILE")"
+rm -f "$PS_ERR_FILE"
 MASTER_STATE="${MASTER_STATE//[[:space:]]/}"
-if [ "$master_state_rc" -ne 0 ] || [ -z "$MASTER_STATE" ] || [[ "$MASTER_STATE" == Z* ]]; then
-    echo "Cannot confirm a running master process. NGINX was not stopped." >&2
+MASTER_ERROR="${MASTER_ERROR//[[:space:]]/}"
+if [ "$master_state_rc" -ne 0 ] || [ -z "$MASTER_STATE" ] || [ -n "$MASTER_ERROR" ] || [[ "$MASTER_STATE" == Z* ]]; then
+    echo "Cannot confirm a running master process${MASTER_ERROR:+: $MASTER_ERROR}. NGINX was not stopped." >&2
     exit 1
 fi
 # Confirm MASTER_CMD shows the intended binary and the same effective options.
@@ -164,31 +168,25 @@ elif sudo "${NGINX_CMD[@]}" -s stop; then
         else
             file_check=$?
         fi
-        if PROCESS_STATE="$(sudo ps -p "$PID" -o stat= 2>/dev/null)"; then
+        PS_ERR_FILE="$(mktemp)" || { echo "Cannot allocate process-check diagnostics. Do not start NGINX." >&2; exit 1; }
+        if PROCESS_STATE="$(sudo ps -p "$PID" -o stat= 2>"$PS_ERR_FILE")"; then
             process_check=0
         else
             process_check=$?
         fi
+        PROCESS_ERROR="$(cat "$PS_ERR_FILE")"
+        rm -f "$PS_ERR_FILE"
         PROCESS_STATE="${PROCESS_STATE//[[:space:]]/}"
+        PROCESS_ERROR="${PROCESS_ERROR//[[:space:]]/}"
         process_gone=0
-        if [ "$process_check" -eq 0 ] && [ -n "$PROCESS_STATE" ]; then
+        if [ "$process_check" -eq 0 ] && [ -n "$PROCESS_STATE" ] && [ -z "$PROCESS_ERROR" ]; then
             if [[ "$PROCESS_STATE" == Z* ]]; then
                 process_gone=1
             fi
-        elif [ "$process_check" -eq 1 ] && [ -z "$PROCESS_STATE" ]; then
-            if PS_PROBE="$(sudo ps -p "$$" -o stat= 2>/dev/null)"; then
-                probe_check=0
-            else
-                probe_check=$?
-            fi
-            PS_PROBE="${PS_PROBE//[[:space:]]/}"
-            if [ "$probe_check" -ne 0 ] || [ -z "$PS_PROBE" ]; then
-                echo "Process check failed: cannot run ps. Do not start NGINX." >&2
-                exit 1
-            fi
+        elif [ "$process_check" -eq 1 ] && [ -z "$PROCESS_STATE" ] && [ -z "$PROCESS_ERROR" ]; then
             process_gone=1
         else
-            echo "Process check failed with exit $process_check. Do not start NGINX." >&2
+            echo "Process check failed with exit $process_check${PROCESS_ERROR:+: $PROCESS_ERROR}. Do not start NGINX." >&2
             exit 1
         fi
         if [ "$file_check" -eq 11 ] && [ "$process_gone" -eq 1 ]; then
