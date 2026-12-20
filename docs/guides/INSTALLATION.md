@@ -493,28 +493,43 @@ second NGINX binary.
    `MODULE_SO.previous` before you install the new file. Keep an existing
    `.previous` backup from an interrupted run instead of overwriting it with
    an unvalidated replacement. Stop if the backup copy fails. Replace
-   `MODULE_SO` so the existing loader and the installed file match.
+   `MODULE_SO` so the existing loader and the installed file match. Before
+   changing module files, Step 4 writes `$STATE_FILE` with `0` for a first
+   install or `1` for an upgrade. If that file exists, stop and reconcile the
+   interrupted attempt before retrying.
 
    ```bash
    # Preserve an operator-supplied MODULE_SO. Defaults derive from nginx -V.
    MODULES_DIR="${MODULES_DIR:-/usr/lib/nginx/modules}"  # Absolute path; resolve relative values against --prefix.
    MODULE_SO="${MODULE_SO:-$MODULES_DIR/ngx_http_markdown_filter_module.so}"
+   STATE_FILE="$MODULE_SO.install-state"
    install_module() {
-       local tmp
+       local tmp state_tmp
+       if sudo test -e "$STATE_FILE"; then
+           echo "Install state $STATE_FILE exists. Reconcile the interrupted attempt before retrying." >&2
+           return 1
+       fi
        MODULE_WAS_PRESENT=0
        sudo install -d "$(dirname "$MODULE_SO")" || return 1
        if sudo test -e "$MODULE_SO"; then
            MODULE_WAS_PRESENT=1
-           if ! sudo test -e "$MODULE_SO.previous"; then
-               tmp="$(sudo mktemp "$MODULE_SO.previous.XXXXXX")" || return 1
-               if ! sudo cp -p "$MODULE_SO" "$tmp"; then
-                   sudo rm -f "$tmp"
-                   return 1
-               fi
-               if ! sudo mv -f "$tmp" "$MODULE_SO.previous"; then
-                   sudo rm -f "$tmp"
-                   return 1
-               fi
+       fi
+       state_tmp="$(mktemp)" || return 1
+       printf '%s\n' "$MODULE_WAS_PRESENT" > "$state_tmp" || { rm -f "$state_tmp"; return 1; }
+       if ! sudo install -m 0644 "$state_tmp" "$STATE_FILE"; then
+           rm -f "$state_tmp"
+           return 1
+       fi
+       rm -f "$state_tmp"
+       if [ "$MODULE_WAS_PRESENT" -eq 1 ] && ! sudo test -e "$MODULE_SO.previous"; then
+           tmp="$(sudo mktemp "$MODULE_SO.previous.XXXXXX")" || return 1
+           if ! sudo cp -p "$MODULE_SO" "$tmp"; then
+               sudo rm -f "$tmp"
+               return 1
+           fi
+           if ! sudo mv -f "$tmp" "$MODULE_SO.previous"; then
+               sudo rm -f "$tmp"
+               return 1
            fi
        fi
        sudo install -m 0644 objs/ngx_http_markdown_filter_module.so "$MODULE_SO" || return 1
@@ -556,12 +571,26 @@ second NGINX binary.
    systemctl show -p ExecStart "$UNIT"
    NGINX_ARGS=()  # Add the service's effective -c and -p options when used.
    activate_module() {
+       if ! MODULE_WAS_PRESENT="$(sudo cat "$STATE_FILE")"; then
+           echo "Install state $STATE_FILE is missing. Do not start or reload yet." >&2
+           return 1
+       fi
+       case "$MODULE_WAS_PRESENT" in
+           0|1) ;;
+           *) echo "Install state $STATE_FILE is invalid. Do not start or reload." >&2; return 1 ;;
+       esac
        if ! sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -t; then
            if [ "$MODULE_WAS_PRESENT" -eq 1 ]; then
-               sudo cp -p "$MODULE_SO.previous" "$MODULE_SO" || return 1
+               if sudo test -e "$MODULE_SO.previous"; then
+                   sudo cp -p "$MODULE_SO.previous" "$MODULE_SO" || return 1
+               else
+                   echo "Upgrade backup is missing. Keep $STATE_FILE and reconcile manually." >&2
+                   return 1
+               fi
            else
                sudo rm -f "$MODULE_SO" || return 1
            fi
+           sudo rm -f "$STATE_FILE"
            echo "Restore the previous module configuration, then rerun the test." >&2
            return 1
        fi
@@ -570,28 +599,32 @@ second NGINX binary.
        else
            sudo systemctl reload "$UNIT" || return 1
        fi
-       sudo rm -f "$MODULE_SO.previous"
+       sudo rm -f "$STATE_FILE" "$MODULE_SO.previous"
    }
    if ! activate_module; then
        echo "Module activation failed. Stop here and resolve the error before continuing." >&2
    fi
    ```
 
-   If `nginx -t` fails, the block restores `MODULE_SO.previous` only when
-   `MODULE_WAS_PRESENT` is 1. On a first install it removes the new file even
-   if a stale `.previous` file exists. Revert your `load_module` and
-   `markdown_filter` edits before rerunning the test. Do not reload or restart
-   until the test succeeds. The running master has not loaded the new file.
+   If `nginx -t` fails, the block reads `MODULE_WAS_PRESENT` from `STATE_FILE`
+   and restores `MODULE_SO.previous` only when it is 1. On a first install it
+   removes the new file even if a stale `.previous` file exists. It removes
+   `STATE_FILE` after recovery or a successful service action. Revert your
+   `load_module` and `markdown_filter` edits before rerunning the test. Do not
+   reload or restart until the test succeeds. The running master has not
+   loaded the new file.
 
-   An interrupted Step 4 or Step 6 can leave unvalidated bytes in `MODULE_SO`.
-   Before retrying Step 4, reconcile the state recorded for the first attempt.
-   On a first install, remove `MODULE_SO` even if a stale `.previous` exists.
-   On an upgrade, restore `MODULE_SO.previous` over `MODULE_SO`. Do not let a
-   retry copy the unvalidated `MODULE_SO` into `.previous`.
+   If an attempt stops partway, reconcile from `STATE_FILE` rather than from
+   current files. With state `0`, remove `MODULE_SO` even if a stale
+   `.previous` exists, then remove `STATE_FILE`. With state `1` and
+   `.previous` present, restore `.previous` over `MODULE_SO` and remove
+   `STATE_FILE`. With state `1` and no `.previous`, the backup was not
+   created, so preserve the intact original `MODULE_SO` and remove
+   `STATE_FILE`. Retry Step 4 only after this reconciliation.
 
    For a non-systemd server, test with the same options, apply the same
-   `MODULE_WAS_PRESENT` restore logic, remove the backup after the service
-   action succeeds, and run
+   `STATE_FILE` state and restore logic, remove the backup and `STATE_FILE`
+   after the service action succeeds, and run
    `sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -s reload` for a first install.
    Stop and start the same installed master when replacing an already present
    module.
