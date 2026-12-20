@@ -418,12 +418,102 @@ curl -sD - -o /dev/null -H "Accept: text/html" http://127.0.0.1:8080/
 
 Compile the module from source when you use a custom NGINX build or a platform without pre-built binaries. This section covers the Rust library build, NGINX module compilation, and platform prerequisites. The manual path fits custom builds and unsupported platforms.
 
+**Existing NGINX server:** do not replace the installed server with the standalone `/usr/local/nginx` build below. Use [Build for an Existing NGINX Server](#build-for-an-existing-nginx-server) to build a dynamic module against that server's exact source and configuration. Steps 4 through 7 install and start a separate server and are not an upgrade path for an existing installation.
+
 ### Scope and Verification Notes
 
 - This section includes both Rust converter build steps and manual NGINX module compilation steps.
 - The top-level repository `Makefile` builds the Rust library and generated header, but does **not** compile NGINX itself.
 - NGINX compilation requires a local NGINX source tree and platform-specific build dependencies.
 - For local development builds and standalone test binaries, see `docs/guides/BUILD_INSTRUCTIONS.md`.
+
+### Build for an Existing NGINX Server
+
+Use this procedure when NGINX is already installed, including a distribution
+archive package. Build a dynamic module for that server and do not install a
+second NGINX binary.
+
+1. Record the installed server's identity and module directory. Point
+   `NGINX_BIN` at the executable used by the installed service, not a new
+   build.
+
+   ```bash
+   NGINX_BIN="$(command -v nginx)"  # Replace with the executable used by the installed service.
+   sudo "$NGINX_BIN" -v
+   sudo "$NGINX_BIN" -V
+   ```
+
+   The `-v` output gives the exact installed version. The `-V` output lists
+   the configure arguments and `--modules-path` that produced that binary.
+
+2. Obtain the source and build configuration that produced the installed
+   binary. For a distribution package, use the matching source package with
+   its patches and build rules. For an upstream or custom build, use the
+   matching source tree and the exact configure options from `nginx -V`. Do
+   not use an upstream tarball with different patches, or drop configure
+   options, because the resulting module can have a different ABI.
+
+3. Follow Step 1 and Step 2 above to clone the repository and build the Rust
+   library. Then build only the dynamic module from the matching NGINX source
+   tree. Use every exact configure argument reported by `nginx -V`, preserve
+   quoting, and append only `--add-dynamic-module`. Keep `--with-compat` only
+   when the installed server reports it.
+
+   ```bash
+   cd /path/to/matching-nginx-source
+   export MODULE_PATH=/path/to/nginx-markdown-for-agents/components/nginx-module
+   export NGX_MARKDOWN_RUST_FEATURES=default
+   # Example only: use the complete configure arguments from nginx -V.
+   ./configure --prefix=/etc/nginx --modules-path=/usr/lib/nginx/modules \
+       --with-compat --add-dynamic-module="$MODULE_PATH"
+   make -j"$(nproc)" modules
+   ls -lh objs/ngx_http_markdown_filter_module.so
+   ```
+
+   Do not run `make install`. That target installs files into the source
+   tree's prefix and can replace the existing server binary or configuration.
+
+4. Set `MODULES_DIR` from `--modules-path` in `nginx -V`. Install only the
+   module file into that directory. Use `<prefix>/modules` only when the
+   installed server reports no `--modules-path`.
+
+   ```bash
+   MODULES_DIR="<installed-modules-path>"
+   sudo install -m 0644 objs/ngx_http_markdown_filter_module.so \
+       "$MODULES_DIR/ngx_http_markdown_filter_module.so"
+   ```
+
+5. Add the module to the existing server configuration at the main context,
+   using the installed module path. Keep the existing HTTP settings.
+
+   ```nginx
+   load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
+   ```
+
+   Replace the example path with
+   `$MODULES_DIR/ngx_http_markdown_filter_module.so`.
+
+6. Test and restart the existing server with its installed binary. A reload
+   does not load the new dynamic module into the running master.
+
+   ```bash
+   sudo "$NGINX_BIN" -t
+   sudo systemctl restart nginx
+   ```
+
+   For a non-systemd server, stop and start the same installed master with its
+   documented options.
+
+7. Verify a location that has `markdown_filter on` through the running
+   server. Expect `Content-Type: text/markdown` for `Accept: text/markdown`,
+   HTML for `Accept: text/html`, and `Vary: Accept` or `Vary: *`.
+
+   ```bash
+   curl -sD - -o /dev/null -H "Accept: text/markdown" http://127.0.0.1/
+   ```
+
+   Replace the URL with the configured location. Do not start the standalone
+   `/usr/local/nginx/sbin/nginx` binary.
 
 ### Build Requirements
 
@@ -730,6 +820,12 @@ ls -lh objs/nginx
 ```
 
 ### Step 4: Install
+
+**Standalone path only:** this step and Steps 5 through 7 install and start a
+separate NGINX under `/usr/local/nginx`. For an existing NGINX server, use
+[Build for an Existing NGINX Server](#build-for-an-existing-nginx-server)
+instead. Do not run `make install` or start `/usr/local/nginx/sbin/nginx` for
+an existing installation.
 
 ```bash
 # From the NGINX source directory
