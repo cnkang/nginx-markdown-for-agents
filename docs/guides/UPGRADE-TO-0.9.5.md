@@ -46,14 +46,19 @@ load. Use only rows marked `verified` in the published matrix.
    you are stopping. A `pid` path alone does not prove ownership. Before you
    send a stop signal, read the PID and check `/proc/<pid>/cmdline` to confirm
    that it names the intended NGINX master with the same effective options.
-   The procedure then waits for an explicit `yes` confirmation before it tests
-   the configuration and stops NGINX. Wait up to ten seconds for that PID file
-   to disappear, and start NGINX only after the stop succeeds:
+   These preflight checks require `sudo` permission for the installed
+   executable, the read-only `sh` PID-file probe, and `kill -0`. Grant only
+   those commands when your policy restricts sudo. The procedure then waits
+   for an explicit `yes` confirmation before it tests the configuration and
+   stops NGINX. Wait up to ten seconds for the PID file to disappear and the
+   confirmed old master to exit. Confirm both before starting NGINX:
 
    ```bash
    NGINX_CMD=("/usr/sbin/nginx")  # Use the master's executable; add its effective -c, -g, and -p options.
    PID_FILE="<resolved-pid-file>"
-   if ! sudo test -e "$PID_FILE"; then
+   sudo sh -c 'if [ -e "$1" ]; then exit 10; else exit 11; fi' sh "$PID_FILE"
+   pid_preflight=$?
+   if [ "$pid_preflight" -ne 10 ]; then
        echo "PID file is missing or cannot be checked. NGINX was not stopped." >&2
        exit 1
    fi
@@ -71,6 +76,10 @@ load. Use only rows marked `verified` in the published matrix.
        *"nginx: master process"*) ;;
        *) echo "PID file does not name an NGINX master. NGINX was not stopped." >&2; exit 1 ;;
    esac
+   if ! sudo kill -0 "$PID"; then
+       echo "Cannot confirm the master process. NGINX was not stopped." >&2
+       exit 1
+   fi
    # Confirm MASTER_CMD shows the intended binary and the same effective options.
    read -r -p "Does PID $PID match the intended NGINX master with the same options? [yes/no] " CONFIRM
    ```
@@ -88,17 +97,20 @@ load. Use only rows marked `verified` in the published matrix.
    elif sudo "${NGINX_CMD[@]}" -s stop; then
        attempt=0
        while :; do
-           if sudo test -e "$PID_FILE"; then
-               pid_check=0
-           else
-               pid_check=$?
-           fi
-           if [ "$pid_check" -eq 1 ]; then
+           sudo sh -c 'if [ -e "$1" ]; then exit 10; else exit 11; fi' sh "$PID_FILE"
+           file_check=$?
+           sudo kill -0 "$PID" 2>/dev/null
+           process_check=$?
+           if [ "$file_check" -eq 11 ] && [ "$process_check" -eq 1 ]; then
                sudo "${NGINX_CMD[@]}" || exit 1
                break
            fi
-           if [ "$pid_check" -ne 0 ]; then
-               echo "PID file check failed with exit $pid_check. Do not start NGINX." >&2
+           if [ "$file_check" -ne 10 ] && [ "$file_check" -ne 11 ]; then
+               echo "PID file check failed with exit $file_check. Do not start NGINX." >&2
+               exit 1
+           fi
+           if [ "$process_check" -ne 0 ] && [ "$process_check" -ne 1 ]; then
+               echo "Process check failed with exit $process_check. Do not start NGINX." >&2
                exit 1
            fi
            if [ "$attempt" -ge 50 ]; then

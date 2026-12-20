@@ -333,8 +333,9 @@ The current stable release is v0.9.5, and the current prerelease is
 the [1.0.0-rc.3 release notes](docs/releases/1.0.0-rc.3-release-notes.md), and
 the [CHANGELOG](CHANGELOG.md) for recent changes.
 
-The 0.9.3 and 0.9.2 release notes and the
-[0.9.2 migration guide](docs/guides/MIGRATION-0.9.2.md) cover earlier release
+The [0.9.3 release notes](docs/releases/0.9.3-release-notes.md) and
+[0.9.2 release notes](docs/releases/0.9.2-release-notes.md), together with the
+[0.9.2 migration guide](docs/guides/MIGRATION-0.9.2.md), cover earlier release
 lines. The 0.9.1 line is the immediate compatibility baseline for 0.9.2. For
 0.9.0 and older releases, use the CHANGELOG and the versioned migration
 guides. This README does not duplicate historical release logs.

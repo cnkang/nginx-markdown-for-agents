@@ -489,18 +489,23 @@ second NGINX binary.
    ```bash
    MODULES_DIR="/usr/lib/nginx/modules"  # Absolute path; resolve relative values against --prefix.
    MODULE_SO="$MODULES_DIR/ngx_http_markdown_filter_module.so"
+   MODULE_WAS_PRESENT=0
    sudo install -d "$MODULES_DIR"
    if sudo test -e "$MODULE_SO"; then
+       MODULE_WAS_PRESENT=1
        sudo cp -p "$MODULE_SO" "$MODULE_SO.previous"
    fi
    sudo install -m 0644 objs/ngx_http_markdown_filter_module.so "$MODULE_SO"
    ```
 
-5. Add the module at the main context and enable the filter with
-   `markdown_filter` in the intended HTTP context (`http`, `server`, or
-   `location`). Keep the existing HTTP settings and server blocks.
+5. On an upgrade, retain the existing module loader and its `load_module`
+   directive. Do not add a second loader. On a first install, add the module
+   at the main context. Enable the filter with `markdown_filter` in the
+   intended HTTP context (`http`, `server`, or `location`). Keep the existing
+   HTTP settings and server blocks.
 
    ```nginx
+   # First install only: add this at the main context. On upgrade, keep the existing loader.
    load_module /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so;
 
    http {
@@ -510,23 +515,25 @@ second NGINX binary.
    ```
 
    Replace the load path with the absolute
-   `$MODULES_DIR/ngx_http_markdown_filter_module.so`.
+   `$MODULE_SO` when it is a first install.
 
 6. Identify the systemd unit that runs the installed master. Assign its name
    to `UNIT` and check that `ExecStart` uses `$NGINX_BIN`. Use the same
    effective `-c` and `-p` options as that unit when you test the
-   configuration. After the test succeeds, a reload loads a newly configured
-   dynamic module. Use restart when replacing the file behind an already
-   loaded module.
+   configuration. On success, restart `$UNIT` when the module was already
+   present before this install. Reload `$UNIT` when loading it for the first
+   time.
 
    ```bash
    UNIT="<unit-name>"  # Unit whose ExecStart uses $NGINX_BIN.
    systemctl show -p ExecStart "$UNIT"
    NGINX_ARGS=()  # Add the service's effective -c and -p options when used.
    if sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -t; then
-       sudo systemctl reload "$UNIT"
-       # Use restart when replacing an already loaded module:
-       # sudo systemctl restart "$UNIT"
+       if [ "$MODULE_WAS_PRESENT" -eq 1 ]; then
+           sudo systemctl restart "$UNIT"
+       else
+           sudo systemctl reload "$UNIT"
+       fi
    else
        if sudo test -e "$MODULE_SO.previous"; then
            sudo cp -p "$MODULE_SO.previous" "$MODULE_SO"
@@ -544,17 +551,19 @@ second NGINX binary.
    loaded the new file.
 
    For a non-systemd server, test with the same options, apply the same
-   restore logic on failure, and run
-   `sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -s reload` after a successful test.
-   Stop and start the same installed master only when replacing an already
-   loaded module.
+   restore logic on failure, and apply the same `MODULE_WAS_PRESENT` choice.
+   Use `sudo "$NGINX_BIN" "${NGINX_ARGS[@]}" -s reload` for a first install.
+   Stop and start the same installed master when replacing an already present
+   module.
 
 7. Verify a location that has `markdown_filter on` through the running
-   server. Expect `Content-Type: text/markdown` for `Accept: text/markdown`,
-   HTML for `Accept: text/html`, and `Vary: Accept` or `Vary: *`.
+   server. Send both Accept values. Expect `Content-Type: text/markdown` for
+   `Accept: text/markdown`, HTML for `Accept: text/html`, and `Vary: Accept` or
+   `Vary: *` on both responses.
 
    ```bash
    curl -sD - -o /dev/null -H "Accept: text/markdown" http://127.0.0.1/
+   curl -sD - -o /dev/null -H "Accept: text/html" http://127.0.0.1/
    ```
 
    Replace the URL with the configured location. Do not start the standalone
