@@ -403,6 +403,9 @@ to load it.
    - DEB from nginx.org: `sudo apt remove nginx-module-markdown-for-agents`
    - Ubuntu-native DEB: `sudo apt remove nginx-module-markdown-for-agents-ubuntu`
    - RPM: `sudo rpm -e nginx-module-markdown-for-agents`
+   - musl tarball: after disabling its NGINX loader and restarting NGINX in
+     Step 2, remove the extracted module:
+     `sudo rm /usr/lib/nginx/modules/ngx_http_markdown_filter_module.so`
 4. Run `sudo nginx -t` once more.
 
 

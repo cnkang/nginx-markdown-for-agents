@@ -289,8 +289,10 @@ make pre-push-check
 [1.0.0-rc.3 发布说明](docs/releases/1.0.0-rc.3-release-notes.md) 和
 [CHANGELOG](CHANGELOG.md)。
 
-0.9.3 与 0.9.2 发布说明及[0.9.2 迁移指南](docs/guides/MIGRATION-0.9.2.md)
-涵盖较早的发布线。0.9.1 是 0.9.2 的直接兼容性基线。0.9.0 及更早版本请查看
+[0.9.3 发布说明](docs/releases/0.9.3-release-notes.md) 与
+[0.9.2 发布说明](docs/releases/0.9.2-release-notes.md) 及
+[0.9.2 迁移指南](docs/guides/MIGRATION-0.9.2.md) 涵盖较早的发布线。0.9.1 是
+0.9.2 的直接兼容性基线。0.9.0 及更早版本请查看
 CHANGELOG 和对应的版本迁移指南。本 README 不重复维护历史版本日志。
 
 ## 路线图

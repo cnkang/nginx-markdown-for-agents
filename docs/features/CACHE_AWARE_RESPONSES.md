@@ -310,7 +310,11 @@ The CDN caches:
 - HTML variant (Accept: text/html)
 - Markdown variant (Accept: text/markdown)
 
-Separately, with different ETags. The CDN must forward `Accept` and must
+Separately, with representation-specific validators when the full-buffer path
+applies. A committed streaming Markdown response has no `ETag` and cannot
+answer `If-None-Match`. Use `markdown_cache_validation full` to enable a
+Markdown-derived `ETag`. Keep that distinction when configuring shared caches.
+The CDN must forward `Accept` and must
 honor `Vary: Accept` or include Accept in its cache key. Bot-targeted
 requests with `markdown_accept force` also depend on the selector that enables
 the filter, and the module does not emit `Vary: User-Agent`. See

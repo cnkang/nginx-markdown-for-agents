@@ -71,10 +71,13 @@ A line that ends with `(Ubuntu)` identifies the Ubuntu package.
    in the filename must match your installed NGINX.
 
    For RPM packages, follow the [RPM checksum and upgrade
-   steps](PACKAGE_INSTALLATION.md#linux-quick-start).
+   steps](PACKAGE_INSTALLATION.md#linux-quick-start). In that block, set
+   `VERSION=0.9.3` before running it.
    For musl module tarballs, follow the [authenticated install-script
-   sequence](INSTALLATION.md#4-secondary-install-script). It selects and verifies
-   the module for your NGINX version, libc, and architecture.
+   sequence](INSTALLATION.md#4-secondary-install-script) after replacing
+   `RELEASE_TAG=v0.9.5` with `RELEASE_TAG=v0.9.3`. The linked guide defaults
+   to the current stable release. This selects and verifies the module for
+   your NGINX version, libc, and architecture.
 
 7. Test and reload:
 
