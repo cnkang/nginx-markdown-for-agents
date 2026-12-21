@@ -37,8 +37,14 @@ load. Use only rows marked `verified` in the published matrix.
    sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
    ```
 
-   Without systemd, run `nginx -T` with the same nondefault `-c`, `-g`, and
-   `-p` options that the running master uses. Read the effective `pid` path
+   If a non-systemd supervisor such as runit, s6, OpenRC, or supervisord
+   manages the instance, test with the service's effective options and use
+   that supervisor's stop and start commands. Do not run the direct
+   `nginx -s stop` flow below for a supervised instance.
+
+   For a standalone master without systemd or another supervisor, run
+   `nginx -T` with the same nondefault `-c`, `-g`, and `-p` options that the
+   running master uses. Read the effective `pid` path
    from that output. Resolve a relative path against the effective `-p` prefix
    when you supply one. Otherwise use the compiled prefix from `nginx -V`.
    When no `pid` directive exists, use the compiled default. A `pid` supplied
