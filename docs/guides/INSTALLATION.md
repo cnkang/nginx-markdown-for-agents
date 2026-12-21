@@ -651,7 +651,9 @@ second NGINX binary.
    Then clear `$BACKUP_READY_FILE` and `STATE_FILE`, and retry Step 4. With
    state `1` and no `$BACKUP_READY_FILE`, the backup phase did not complete, so
    preserve the intact current `MODULE_SO`. Clear `STATE_FILE` only after
-   those steps, then retry Step 4.
+   those steps, then retry Step 4. Cleanup runs only after `nginx -t` and the
+   service action succeed, so a retry after an incomplete backup starts from
+   the intact working module and creates a fresh backup.
 
    For a non-systemd server, test with the same options, apply the same
    `STATE_FILE` / `$BACKUP_READY_FILE` state and restore logic, remove the
