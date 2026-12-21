@@ -513,8 +513,11 @@ second NGINX binary.
    BACKUP_READY_FILE="$MODULE_SO.backup-ready"
    install_module() {
        local tmp state_tmp ready_tmp
-       if sudo test -e "$STATE_FILE" || sudo test -e "$BACKUP_READY_FILE"; then
-           echo "Install state or backup-ready marker exists. Reconcile the interrupted attempt before retrying." >&2
+       if sudo test -e "$STATE_FILE"; then
+           echo "Install state $STATE_FILE exists. Reconcile the interrupted attempt before retrying." >&2
+           return 1
+       elif sudo test -e "$BACKUP_READY_FILE"; then
+           echo "Backup-ready marker $BACKUP_READY_FILE exists without STATE_FILE. Confirm MODULE_SO, remove the marker, then retry." >&2
            return 1
        fi
        MODULE_WAS_PRESENT=0
@@ -616,7 +619,7 @@ second NGINX binary.
        else
            sudo systemctl reload "$UNIT" || return 1
        fi
-       sudo rm -f "$STATE_FILE" "$BACKUP_READY_FILE" "$MODULE_SO.previous"
+       sudo rm -f "$BACKUP_READY_FILE" "$STATE_FILE" "$MODULE_SO.previous"
    }
    if ! activate_module; then
        echo "Module activation failed. Stop here and resolve the error before continuing." >&2
@@ -628,19 +631,27 @@ second NGINX binary.
    `$BACKUP_READY_FILE` exists. On a first install it removes the new file
    even if a stale `.previous` file exists. Revert your `load_module` and
    `markdown_filter` edits, run `nginx -t`, and restart NGINX before treating
-   the rollback as complete. Only then remove `STATE_FILE` and
-   `$BACKUP_READY_FILE`. Do not reload or restart until the test succeeds. The
-   running master has not loaded the new file.
+   the rollback as complete. Only then remove `$BACKUP_READY_FILE` and then
+   `STATE_FILE`. Do not reload or restart until the test succeeds. The running
+   master has not loaded the new file.
+
+   Cleanup removes `$BACKUP_READY_FILE` before `STATE_FILE`, so an interruption
+   keeps the state value available. If only `$BACKUP_READY_FILE` remains,
+   confirm `MODULE_SO` is the intended working module, remove the marker, then
+   retry.
 
    If an attempt stops partway, reconcile from `STATE_FILE` and
    `$BACKUP_READY_FILE` rather than from current files. With state `0`, remove
-   `MODULE_SO` even if a stale `.previous` exists. With state `1` and
+   `MODULE_SO` even if a stale `.previous` exists, revert the loader
+   configuration edits, run `nginx -t`, and restart NGINX before clearing
+   `$BACKUP_READY_FILE` and `STATE_FILE`, then retry Step 4. With state `1` and
    `$BACKUP_READY_FILE` present, the fresh backup committed, so restore
    `.previous` over `MODULE_SO`, revert your configuration edits, run
    `nginx -t`, and restart NGINX before treating the rollback as complete.
-   With state `1` and no `$BACKUP_READY_FILE`, the backup phase did not
-   complete, so preserve the intact current `MODULE_SO`. Remove `STATE_FILE`
-   and `$BACKUP_READY_FILE` only after those steps, then retry Step 4.
+   Then clear `$BACKUP_READY_FILE` and `STATE_FILE`, and retry Step 4. With
+   state `1` and no `$BACKUP_READY_FILE`, the backup phase did not complete, so
+   preserve the intact current `MODULE_SO`. Clear `STATE_FILE` only after
+   those steps, then retry Step 4.
 
    For a non-systemd server, test with the same options, apply the same
    `STATE_FILE` / `$BACKUP_READY_FILE` state and restore logic, remove the
