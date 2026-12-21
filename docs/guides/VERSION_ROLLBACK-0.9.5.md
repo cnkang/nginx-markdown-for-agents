@@ -88,8 +88,10 @@ sudo "${NGINX_CMD[@]}" -t && sudo systemctl restart nginx
 ```
 
 If a non-systemd supervisor such as runit, s6, OpenRC, or supervisord manages
-the instance, test with the service's effective options and use that
-supervisor's stop and start commands. Do not run the direct `nginx -s stop`
+the instance, test the configuration with the restored module. Run the
+service's NGINX executable with its effective options and `-t`. Use the
+supervisor's stop and start commands only if the test succeeds. If the test
+fails, do not stop or restart NGINX. Do not run the direct `nginx -s stop`
 flow below for a supervised instance.
 
 For a standalone master without systemd or another supervisor, run `nginx -T`

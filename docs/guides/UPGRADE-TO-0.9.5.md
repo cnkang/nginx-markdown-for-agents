@@ -38,9 +38,11 @@ load. Use only rows marked `verified` in the published matrix.
    ```
 
    If a non-systemd supervisor such as runit, s6, OpenRC, or supervisord
-   manages the instance, test with the service's effective options and use
-   that supervisor's stop and start commands. Do not run the direct
-   `nginx -s stop` flow below for a supervised instance.
+   manages the instance, test the replacement configuration with the service's
+   NGINX executable, its effective options, and `-t`. Use the supervisor's stop
+   and start commands only if the test succeeds. If the test fails, do not stop
+   or restart NGINX. Do not run the direct `nginx -s stop` flow below for a
+   supervised instance.
 
    For a standalone master without systemd or another supervisor, run
    `nginx -T` with the same nondefault `-c`, `-g`, and `-p` options that the
