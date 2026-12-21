@@ -183,7 +183,7 @@ into or distributed with the converter binary.
 
 --------------------------------------------------------------------------------
 
-12. brotli 9.1.5 (Rust crate)
+12. brotli 9.1.6 (Rust crate)
     https://github.com/dropbox/rust-brotli
     License: BSD-3-Clause OR MIT
     Copyright (c) 2016 Dropbox, Inc.
