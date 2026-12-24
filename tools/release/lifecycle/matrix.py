@@ -692,9 +692,10 @@ def _run_container(
 ) -> tuple[int, str]:
     """Run one container, persist its combined log, and clean up on timeout."""
     log_path.parent.mkdir(parents=True, exist_ok=True)
+    docker = resolve_docker()
     try:
         completed = subprocess.run(
-            command,
+            [docker, *command[1:]],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -710,7 +711,7 @@ def _run_container(
         output += f"\nlifecycle runner: target timed out after {timeout}s\n"
         returncode = 124
         subprocess.run(
-            [DOCKER_BIN, "rm", "-f", container_name],
+            [docker, "rm", "-f", container_name],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             timeout=60,

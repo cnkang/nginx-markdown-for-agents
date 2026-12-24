@@ -598,3 +598,22 @@ def test_rpm_payload_lookup_accepts_both_archive_name_styles():
     ).read_text(encoding="utf-8")
     assert 'local pattern="*${member##*/}"' in text
     assert '--to-stdout "${package_member}"' not in text
+
+
+def test_container_timeout_reuses_approved_docker(monkeypatch, tmp_path):
+    """Run and cleanup both use the resolved executable."""
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if len(calls) == 1:
+            raise matrix.subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(matrix, "resolve_docker", lambda: "/usr/bin/docker")
+    monkeypatch.setattr(matrix.subprocess, "run", run)
+    rc, _ = matrix._run_container(["docker", "run"], tmp_path / "log", "test", 1)
+    assert rc == 124
+    assert calls == [
+        ["/usr/bin/docker", "run"],
+        ["/usr/bin/docker", "rm", "-f", "test"],
+    ]
