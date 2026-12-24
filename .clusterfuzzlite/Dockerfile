@@ -12,7 +12,7 @@ ARG FUZZ_GID=1001
 RUN rustup toolchain install nightly --profile minimal
 
 # Install cargo-fuzz at the version pinned by the release workflow.
-RUN cargo +nightly install cargo-fuzz --version 0.13.2 --locked
+RUN CARGO_NET_RETRY=6 cargo +nightly install cargo-fuzz --version 0.13.2 --locked
 
 # Match the GitHub-hosted runner UID/GID used for ClusterFuzzLite bind mounts.
 # The OSS-Fuzz base image keeps /src, /work, and /out as its mount contract;
@@ -34,3 +34,13 @@ COPY --chown=fuzzer:fuzzer . /src
 COPY --chown=fuzzer:fuzzer --chmod=0755 .clusterfuzzlite/build.sh /src/build.sh
 
 USER fuzzer
+
+# Fetch with the same Cargo home and user that run the sanitizer build.
+# A transient registry outage during compile must not interrupt the batch.
+RUN CARGO_NET_RETRY=6 cargo +nightly fetch --locked \
+    --manifest-path components/rust-converter/fuzz/Cargo.toml
+
+ENV CARGO_NET_OFFLINE=true
+# Fail the image build if the locked dependency graph is incomplete.
+RUN cargo +nightly metadata --frozen --format-version 1 \
+    --manifest-path components/rust-converter/fuzz/Cargo.toml >/dev/null
