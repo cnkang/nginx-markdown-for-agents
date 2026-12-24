@@ -83,6 +83,20 @@ make test-rust-fuzz-smoke    # 5s quick check for all targets
 
 ---
 
+## ClusterFuzzLite dependency downloads
+
+Nightly Fuzz runs at 03:23 UTC. The batch workflow runs at 03:43 UTC.
+GitHub can delay either start.
+
+The image build fetches the dependencies in `components/rust-converter/fuzz/Cargo.lock`
+as the non-root build user. Cargo retries transient download failures up to
+six times. The image then checks the dependency graph with `cargo metadata --frozen`.
+Cargo stays offline during target compilation.
+
+If the fetch fails, check registry access before retrying the job. If the
+offline check fails, check the fuzz lockfile and Cargo cache in the image.
+Keep the lockfile check enabled. A build failure provides no fuzz coverage.
+
 ## Crash Analysis
 
 When a target crashes, cargo-fuzz saves the triggering input to

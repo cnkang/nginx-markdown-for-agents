@@ -2,7 +2,7 @@ name: Nightly Performance
 
 on:
   schedule:
-    - cron: '0 3 * * *'  # 03:00 UTC daily
+    - cron: '7 3 * * *'  # 03:07 UTC daily
   workflow_dispatch:
     inputs:
       bootstrap_baseline:
