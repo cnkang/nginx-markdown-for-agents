@@ -41,8 +41,8 @@ jobs:
         run: |
           set -euo pipefail
           catalogue=tools/release/lifecycle/targets/catalogue.json
-          targets=$(jq -er --arg arch "$ARCH" \
-            '[.targets[] | select(.arch == $arch) | .id] | select(length == 5) | join(",")' "$catalogue")
+          targets=$(jq -er \
+            '[.targets[] | select(.arch == env.ARCH) | .id] | select(length == 5) | join(",")' "$catalogue")
           rc=0
           bash tools/release/lifecycle/run_lifecycle_matrix.sh \
             --baseline-dir build/v0.9.4 --baseline-version 0.9.4 \
@@ -51,10 +51,10 @@ jobs:
           # Exit 3 includes the five intentional omissions on the other host.
           # Reject any omitted, blocked, failed or emulated target on this host.
           test "$rc" -eq 3
-          jq -e --arg arch "$ARCH" --arg targets "$targets" '
-            .host_arch == $arch and .summary.required == 10 and
+          jq -e --arg targets "$targets" '
+            .host_arch == env.ARCH and .summary.required == 10 and
             .summary.pass == 5 and .summary.not_run == 5 and
-            ([.targets[] | select(.arch == $arch and .state == "PASS" and
+            ([.targets[] | select(.arch == env.ARCH and .state == "PASS" and
               .execution_class == "native") | .target_id] | sort)
               == ($targets | split(",") | sort)' build/lifecycle/*/summary.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

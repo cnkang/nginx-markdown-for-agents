@@ -203,8 +203,14 @@ nginx_full_restart() {
     restart_count=$((restart_count + 1))
     return "${restart_status}"
 }
-nginx_master_pid() { printf '%s' "$((restart_count + 1))"; }
-result_assert() { printf '%s %s\n' "$1" "$2" >>"${TMP}/restart.events"; }
+nginx_master_pid() {
+    printf '%s' "$((restart_count + 1))"
+    return "$?"
+}
+result_assert() {
+    printf '%s %s\n' "$1" "$2" >>"${TMP}/restart.events"
+    return "$?"
+}
 
 lc_restart baseline || fail "baseline restart failed"
 lc_start_after_stop candidate 2 || fail "candidate restart failed"
