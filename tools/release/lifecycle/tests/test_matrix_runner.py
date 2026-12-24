@@ -544,6 +544,7 @@ def test_docker_path_shadowing_is_rejected(monkeypatch, tmp_path):
     )
 
     assert executable_validation.resolve_approved_executable("docker") is None
+    assert not matrix._docker_available()
 
 
 @pytest.mark.parametrize(
@@ -629,3 +630,45 @@ def test_ubuntu_replacement_pins_old_inode_for_both_transitions():
     for phase in ("CANDIDATE", "ROLLBACK"):
         assert f'replace_module_deb "${{PHASE_{phase}}}"' in body[1]
         assert f'lc_assert_inode_changed "${{PHASE_{phase}}}"' in body[1]
+
+
+def test_docker_refusal_blocks_only_one_target(monkeypatch, tmp_path):
+    """Preflight passes, the first launch is refused, and the next succeeds."""
+    docker = "/usr/bin/docker"
+    approvals = iter([docker, None, docker])
+    calls = []
+    refused = plan_for()
+    refused.target["id"] = "refused"
+    catalogue = catalogue_document(required_target_ids=["refused", "alpha"])
+    args = matrix.build_parser().parse_args(
+        ["--baseline-dir", str(tmp_path), "--candidate-dir", str(tmp_path)]
+    )
+
+    def run(command, **kwargs):
+        calls.append(command[:3])
+        if command[1] == "run":
+            output_dir, = tmp_path.iterdir()
+            (output_dir / "alpha.json").write_text(
+                json.dumps(passing_result()), encoding="utf-8"
+            )
+        return matrix.subprocess.CompletedProcess(command, 0, stdout="")
+
+    monkeypatch.setattr(matrix, "RESULTS_ROOT", tmp_path)
+    monkeypatch.setattr(matrix, "build_plans", lambda *args: [refused, plan_for()])
+    monkeypatch.setattr(
+        matrix, "build_docker_command", lambda plan, *args: ["docker", "run", plan.target_id]
+    )
+    monkeypatch.setattr(matrix, "resolve_approved_executable", lambda name: next(approvals))
+    monkeypatch.setattr(matrix.subprocess, "run", run)
+
+    assert matrix.run_matrix(args, catalogue) == 2
+    assert calls == [[docker, "info"], [docker, "run", "alpha"]]
+    summary_path, = tmp_path.glob("*/summary.json")
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    assert summary["state"] == "BLOCKED"
+    blocked, passed = summary["targets"]
+    assert blocked["state"] == "BLOCKED" and blocked["container_exit_code"] == 125
+    log = summary_path.parent / "refused.log"
+    assert blocked["log"] == str(log)
+    assert "approved location" in log.read_text(encoding="utf-8")
+    assert passed["state"] == "PASS"

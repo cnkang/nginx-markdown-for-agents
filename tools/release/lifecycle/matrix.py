@@ -679,7 +679,7 @@ def _docker_available() -> bool:
             timeout=30,
             check=False,
         )
-    except (OSError, subprocess.SubprocessError):
+    except (CatalogueError, OSError, subprocess.SubprocessError):
         return False
     return completed.returncode == 0
 
@@ -692,8 +692,8 @@ def _run_container(
 ) -> tuple[int, str]:
     """Run one container, persist its combined log, and clean up on timeout."""
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    docker = resolve_docker()
     try:
+        docker = resolve_docker()
         completed = subprocess.run(
             [docker, *command[1:]],
             stdout=subprocess.PIPE,
@@ -717,7 +717,7 @@ def _run_container(
             timeout=60,
             check=False,
         )
-    except OSError as exc:
+    except (CatalogueError, OSError) as exc:
         output = f"lifecycle runner: cannot execute docker: {exc}\n"
         returncode = 125
     log_path.write_text(output, encoding="utf-8")
