@@ -5,8 +5,10 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import sys
 from pathlib import Path
 
+_DOCKER_DESKTOP = Path("/Applications/Docker.app/Contents/Resources/bin/docker")
 _APPROVED_EXECUTABLES = frozenset(
     {"ab", "brotli", "cargo", "docker", "git", "ps", "rustc", "rustfmt"}
 )
@@ -355,6 +357,16 @@ def resolve_rustup_tool_shim(name: str) -> str | None:
     return str(shim)
 
 
+def _is_docker_desktop_cli(name: str, candidate: Path, resolved: Path) -> bool:
+    """Trust only the macOS CLI and its standard link, never the app directory."""
+    return (
+        sys.platform == "darwin"
+        and name == "docker"
+        and candidate in (_DOCKER_DESKTOP, Path("/usr/local/bin/docker"))
+        and resolved == _DOCKER_DESKTOP
+    )
+
+
 def resolve_approved_executable(name: str, *, cwd: Path | None = None) -> str | None:
     """Resolve an approved CLI to a canonical executable path.
 
@@ -392,6 +404,9 @@ def resolve_approved_executable(name: str, *, cwd: Path | None = None) -> str | 
         or not os.access(resolved, os.X_OK)
     ):
         return None
+
+    if _is_docker_desktop_cli(name, candidate, resolved):
+        return str(resolved)
 
     alias_ok = _is_trusted_opt_alias_candidate(candidate, resolved)
     candidate_is_trusted = _is_under(candidate, trusted_roots)

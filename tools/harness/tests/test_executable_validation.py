@@ -241,3 +241,21 @@ def test_rustup_shim_resolver_rejects_non_shim_tool(tmp_path: Path, monkeypatch)
     monkeypatch.setattr(module.Path, "home", lambda: tmp_path)
     with pytest.raises(ValueError):
         module.resolve_rustup_tool_shim("git")
+
+
+def test_docker_desktop_trusts_only_exact_macos_cli(tmp_path, monkeypatch):
+    cli = tmp_path / "Docker.app" / "docker"
+    cli.parent.mkdir()
+    cli.write_text("#!/bin/sh\n", encoding="utf-8")
+    cli.chmod(0o755)
+    alias = tmp_path / "docker"
+    alias.symlink_to(cli)
+    monkeypatch.setattr(module, "_DOCKER_DESKTOP", cli)
+    monkeypatch.setattr(module.sys, "platform", "darwin")
+    monkeypatch.setattr(module.shutil, "which", lambda name: str(cli))
+    assert module.resolve_approved_executable("docker") == str(cli)
+    monkeypatch.setattr(module.shutil, "which", lambda name: str(alias))
+    assert module.resolve_approved_executable("docker") is None
+    monkeypatch.setattr(module.shutil, "which", lambda name: str(cli))
+    monkeypatch.setattr(module.sys, "platform", "linux")
+    assert module.resolve_approved_executable("docker") is None

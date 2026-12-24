@@ -1,0 +1,65 @@
+name: RC.3 published lifecycle
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/rc3-lifecycle.yml'
+      - 'tools/release/lifecycle/**'
+      - 'tools/lib/executable_validation.py'
+      - 'packaging/nginx-markdown-for-agents-release.asc'
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch signed release inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for tag in v0.9.4 v1.0.0-rc.3; do
+            gh release download "$tag" --dir "build/$tag" \
+              -p 'SHA256SUMS*' -p '*nginx-1.30.7_*.deb' \
+              -p '*nginx1.30.7-1.*.rpm' -p '*ubuntu*.deb' \
+              -p '*1.26.3-glibc-x86_64.tar.gz' -p '*1.26.3-musl-aarch64.tar.gz'
+          done
+      - name: Verify signatures and exercise each native target
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          catalogue=tools/release/lifecycle/targets/catalogue.json
+          targets=$(jq -er --arg arch "$ARCH" \
+            '[.targets[] | select(.arch == $arch) | .id] | select(length == 5) | join(",")' "$catalogue")
+          rc=0
+          bash tools/release/lifecycle/run_lifecycle_matrix.sh \
+            --baseline-dir build/v0.9.4 --baseline-version 0.9.4 \
+            --candidate-dir build/v1.0.0-rc.3 --candidate-version 1.0.0-rc.3 \
+            --targets "$targets" --allow-partial --target-timeout 600 || rc=$?
+          # Exit 3 includes the five intentional omissions on the other host.
+          # Reject any omitted, blocked, failed or emulated target on this host.
+          test "$rc" -eq 3
+          jq -e --arg arch "$ARCH" --arg targets "$targets" '
+            .host_arch == $arch and .summary.required == 10 and
+            .summary.pass == 5 and .summary.not_run == 5 and
+            ([.targets[] | select(.arch == $arch and .state == "PASS" and
+              .execution_class == "native") | .target_id] | sort)
+              == ($targets | split(",") | sort)' build/lifecycle/*/summary.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rc3-lifecycle-${{ matrix.arch }}
+          path: build/lifecycle/
+          if-no-files-found: error
