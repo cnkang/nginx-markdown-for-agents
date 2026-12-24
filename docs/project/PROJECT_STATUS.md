@@ -65,11 +65,8 @@ Exact-SHA qualification runs `49516441555` and `49528981907` passed, the tag
 run `49574306899` passed, and post-publication verification passed for all 82
 assets. December 24 marks stability day 10 of 21 under the
 [calendar decision](1.0.0-lts-decision-package.md). The exact-SHA ledger
-covers December 15 only. Published
-RC.3 operator lifecycle qualification is **PARTIAL**: 4 native amd64 targets
-passed, the official-nginx amd64 attempt stalled in a driver restart, and the
-five arm64 targets did not run because the registry mirror refused arm64 image
-pulls. PR #401 fixes the runner defects found during qualification on `main`.
+covers December 15 only. The [December 24 lifecycle run](../evidence/1.0.0-rc.3/post-publication/lifecycle/README.md)
+passed all ten native targets and 495 assertions across amd64 and arm64.
 
 ### Published Release Line 1.0.0-rc.2
 
@@ -88,8 +85,8 @@ candidate-bound SBOM index. The ten-target operator lifecycle passed on five
 native and five emulated targets. The observation ledger covers 2026-12-14 and
 2026-12-15 (2 covered days of a 21-30 day window).
 
-GA is **NO-GO**. The open items are the RC.3 stability window, lifecycle
-coverage, final qualification, a conditional performance record, the LTS approval, and the maintainer decisions in the
+GA is **NO-GO**. The open items are the RC.3 stability window, final
+qualification, supplemental performance and the remaining approvals in the
 [LTS decision package](1.0.0-lts-decision-package.md).
 
 ### Published Release Line 0.9.5

@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "run_id": "20261224T104009Z",
+  "catalogue": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/tools/release/lifecycle/targets/catalogue.json",
+  "host_arch": "arm64",
+  "baseline_version": "0.9.4",
+  "candidate_version": "1.0.0-rc.3",
+  "baseline_dir": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/v0.9.4",
+  "candidate_dir": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/v1.0.0-rc.3",
+  "selected_targets": [
+    "debian12-nginx-org-deb-arm64",
+    "almalinux9-nginx-org-rpm-arm64",
+    "ubuntu2404-native-deb-arm64",
+    "alpine320-official-musl-arm64",
+    "ubuntu2604-native-deb-arm64"
+  ],
+  "summary": {
+    "required": 10,
+    "selected": 5,
+    "pass": 5,
+    "fail": 0,
+    "blocked": 0,
+    "not_run": 5
+  },
+  "state": "NOT_RUN",
+  "exit_code": 3,
+  "targets": [
+    {
+      "target_id": "debian12-nginx-org-deb-amd64",
+      "family": "nginx-org-deb",
+      "arch": "amd64",
+      "image": "debian:12",
+      "execution_class": "emulated",
+      "required_assertions": 44,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    },
+    {
+      "target_id": "debian12-nginx-org-deb-arm64",
+      "family": "nginx-org-deb",
+      "arch": "arm64",
+      "image": "debian:12",
+      "execution_class": "native",
+      "required_assertions": 44,
+      "state": "PASS",
+      "container_exit_code": 0,
+      "result_json": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/lifecycle/20261224T104009Z/debian12-nginx-org-deb-arm64.json",
+      "log": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/lifecycle/20261224T104009Z/debian12-nginx-org-deb-arm64.log"
+    },
+    {
+      "target_id": "almalinux9-nginx-org-rpm-amd64",
+      "family": "nginx-org-rpm",
+      "arch": "amd64",
+      "image": "almalinux:9",
+      "execution_class": "emulated",
+      "required_assertions": 51,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    },
+    {
+      "target_id": "almalinux9-nginx-org-rpm-arm64",
+      "family": "nginx-org-rpm",
+      "arch": "arm64",
+      "image": "almalinux:9",
+      "execution_class": "native",
+      "required_assertions": 51,
+      "state": "PASS",
+      "container_exit_code": 0,
+      "result_json": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/lifecycle/20261224T104009Z/almalinux9-nginx-org-rpm-arm64.json",
+      "log": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/lifecycle/20261224T104009Z/almalinux9-nginx-org-rpm-arm64.log"
+    },
+    {
+      "target_id": "ubuntu2404-native-deb-amd64",
+      "family": "ubuntu-native-deb",
+      "arch": "amd64",
+      "image": "ubuntu:24.04",
+      "execution_class": "emulated",
+      "required_assertions": 50,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    },
+    {
+      "target_id": "ubuntu2404-native-deb-arm64",
+      "family": "ubuntu-native-deb",
+      "arch": "arm64",
+      "image": "ubuntu:24.04",
+      "execution_class": "native",
+      "required_assertions": 50,
+      "state": "PASS",
+      "container_exit_code": 0,
+      "result_json": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/lifecycle/20261224T104009Z/ubuntu2404-native-deb-arm64.json",
+      "log": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/lifecycle/20261224T104009Z/ubuntu2404-native-deb-arm64.log"
+    },
+    {
+      "target_id": "ubuntu2604-native-deb-amd64",
+      "family": "ubuntu-native-deb",
+      "arch": "amd64",
+      "image": "ubuntu:26.04",
+      "execution_class": "emulated",
+      "required_assertions": 50,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    },
+    {
+      "target_id": "alpine320-official-musl-arm64",
+      "family": "official-nginx-tarball",
+      "arch": "arm64",
+      "image": "nginx:1.26.3-alpine3.20",
+      "execution_class": "native",
+      "required_assertions": 52,
+      "state": "PASS",
+      "container_exit_code": 0,
+      "result_json": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/lifecycle/20261224T104009Z/alpine320-official-musl-arm64.json",
+      "log": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/lifecycle/20261224T104009Z/alpine320-official-musl-arm64.log"
+    },
+    {
+      "target_id": "nginx-docker-1.26.3-amd64",
+      "family": "official-nginx-tarball",
+      "arch": "amd64",
+      "image": "nginx:1.26.3",
+      "execution_class": "emulated",
+      "required_assertions": 51,
+      "state": "NOT_RUN",
+      "reason": "not selected by operator (--allow-partial)"
+    },
+    {
+      "target_id": "ubuntu2604-native-deb-arm64",
+      "family": "ubuntu-native-deb",
+      "arch": "arm64",
+      "image": "ubuntu:26.04",
+      "execution_class": "native",
+      "required_assertions": 50,
+      "state": "PASS",
+      "container_exit_code": 0,
+      "result_json": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/lifecycle/20261224T104009Z/ubuntu2604-native-deb-arm64.json",
+      "log": "/home/runner/work/nginx-markdown-for-agents/nginx-markdown-for-agents/build/lifecycle/20261224T104009Z/ubuntu2604-native-deb-arm64.log"
+    }
+  ]
+}

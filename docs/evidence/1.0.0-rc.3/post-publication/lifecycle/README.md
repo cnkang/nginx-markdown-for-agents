@@ -1,6 +1,27 @@
 # Published RC.3 operator lifecycle qualification
 
-**Status:** PARTIAL. Four native amd64 targets passed. The remaining native amd64
+**Status on 2026-12-24:** PASS. All ten native targets passed 495 assertions.
+
+[Run 51567595033, attempt 1](https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/51567595033/attempts/1)
+tested the signed v0.9.4 and v1.0.0-rc.3 assets with PR head
+`f9e5573bcc238e52b50aa4893fd89a0349f68e33`. The driver now starts NGINX
+outside command substitution. This prevents container log descriptors from
+holding the capture pipe open. The Ubuntu driver keeps the old module open
+during replacement to prevent premature inode reuse after a full stop.
+
+| Native host | Summary | GitHub artifact | Archive SHA-256 |
+|---|---|---|---|
+| amd64 | [5 passed](native-20261224/amd64-summary.json) | `rc3-lifecycle-amd64` | `85ddfe282abd8ca708ffb3405b3aa6458f8403efe6c50e2db73fe4da029b8c9d` |
+| arm64 | [5 passed](native-20261224/arm64-summary.json) | `rc3-lifecycle-arm64` | `bba3011f30f0438248095d853bc5f1fc56d8255580d931ac024b325d7c9e66d4` |
+
+Each summary lists the five targets on the other host as `NOT_RUN`.
+The selected sets cover the catalogue exactly once. The adjacent target
+files record every assertion. Absolute paths refer to the original runners.
+These results cover module replacement with a fixed NGINX runtime.
+
+## Original run on 2026-12-15
+
+**Historical status:** PARTIAL. Four native amd64 targets passed. The remaining native amd64
 target and the five arm64 targets did not complete in this cycle.
 
 The run used the published `v1.0.0-rc.3` signed artifacts as the candidate and
@@ -42,6 +63,4 @@ The qualification reproduced these defects:
 7. The RPM payload helper assumed a `./` member prefix. Packages with
    `/usr/...` member names hashed empty input.
 
-PR #401 fixes all seven with regression tests. The official-nginx restart stall
-remains undiagnosed. The arm64 image pull failure is a registry-mirror
-environment limitation.
+PR #401 fixes all seven with regression tests. The December 24 rerun also resolves the restart stall and avoids the registry mirror.
