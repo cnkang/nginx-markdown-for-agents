@@ -193,6 +193,29 @@ for client in curl-minimal curl; do
     fi
 done
 
+# Official images log to stdout/stderr. Capturing a daemon start in a
+# command substitution waits forever for the inherited pipe to close.
+# shellcheck source=../lib/lifecycle_core.sh
+source "${ROOT}/tools/release/lifecycle/lib/lifecycle_core.sh"
+restart_count=0
+restart_status=0
+nginx_full_restart() {
+    restart_count=$((restart_count + 1))
+    return "${restart_status}"
+}
+nginx_master_pid() { printf '%s' "$((restart_count + 1))"; }
+result_assert() { printf '%s %s\n' "$1" "$2" >>"${TMP}/restart.events"; }
+
+lc_restart baseline || fail "baseline restart failed"
+lc_start_after_stop candidate 2 || fail "candidate restart failed"
+[[ "${restart_count}" -eq 2 ]] || fail "restart ran in a capture subshell"
+restart_status=1
+if lc_restart rollback || lc_start_after_stop candidate 3; then
+    fail "restart failure was ignored"
+fi
+grep -qx 'rollback_full_restart FAIL' "${TMP}/restart.events" || fail "lost restart failure"
+grep -qx 'candidate_full_restart FAIL' "${TMP}/restart.events" || fail "lost start failure"
+
 if [[ "${failures}" -ne 0 ]]; then
     echo "test_package_helpers: ${failures} failure(s)" >&2
     exit 1

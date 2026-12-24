@@ -171,13 +171,13 @@ lc_restart() {
     local phase="$1"
     local old_pid=""
     local new_pid=""
-    local output=""
 
     old_pid="$(nginx_master_pid 2>/dev/null)" || old_pid=""
-    if output="$(nginx_full_restart 2>&1)"; then
+    # A daemon can keep a command substitution pipe open via /dev/stderr.
+    if nginx_full_restart; then
         result_assert "${phase}_full_restart" PASS "full stop/start completed" || true
     else
-        result_assert "${phase}_full_restart" FAIL "${output}" || true
+        result_assert "${phase}_full_restart" FAIL "restart failed (exit $?), see driver log" || true
         return 1
     fi
     new_pid="$(nginx_master_pid 2>/dev/null)" || new_pid=""
@@ -214,12 +214,12 @@ lc_start_after_stop() {
     local phase="$1"
     local old_pid="$2"
     local new_pid=""
-    local output=""
 
-    if output="$(nginx_full_restart 2>&1)"; then
+    # A daemon can keep a command substitution pipe open via /dev/stderr.
+    if nginx_full_restart; then
         result_assert "${phase}_full_restart" PASS "start after deliberate stop" || true
     else
-        result_assert "${phase}_full_restart" FAIL "${output}" || true
+        result_assert "${phase}_full_restart" FAIL "restart failed (exit $?), see driver log" || true
         return 1
     fi
     new_pid="$(nginx_master_pid 2>/dev/null)" || new_pid=""
