@@ -667,7 +667,8 @@ def test_docker_refusal_blocks_only_one_target(monkeypatch, tmp_path):
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     assert summary["state"] == "BLOCKED"
     blocked, passed = summary["targets"]
-    assert blocked["state"] == "BLOCKED" and blocked["container_exit_code"] == 125
+    assert blocked["state"] == "BLOCKED"
+    assert blocked["container_exit_code"] == 125
     log = summary_path.parent / "refused.log"
     assert blocked["log"] == str(log)
     assert "approved location" in log.read_text(encoding="utf-8")
