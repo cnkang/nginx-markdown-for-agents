@@ -274,6 +274,13 @@ install_module_deb() {
     return 0
 }
 
+# The old master has stopped. Pin the old inode until apt installs the
+# replacement so immediate filesystem reuse cannot mimic an in-place write.
+replace_module_deb() {
+    apt-get remove -y "${PACKAGE_NAME}" >/dev/null || return 1
+    install_module_deb "$@"
+} 9<"${MODULE_PATH}"
+
 stop_before_replacement() {
     local phase="$1"
     local old_pid
@@ -372,8 +379,7 @@ lc_assert_representations "${PHASE_BASELINE}" "${URL}"
 printf '\n=== upgrade: baseline -> candidate ===\n' >&2
 OLD_PID="$(stop_before_replacement "${PHASE_CANDIDATE}")" \
     || lifecycle_fail "candidate deliberate stop"
-apt-get remove -y "${PACKAGE_NAME}" >/dev/null
-install_module_deb "${PHASE_CANDIDATE}" "${CANDIDATE_DEB}" "${CANDIDATE_SUMS}" \
+replace_module_deb "${PHASE_CANDIDATE}" "${CANDIDATE_DEB}" "${CANDIDATE_SUMS}" \
     "${CANDIDATE_SIGNATURE}" || lifecycle_fail "candidate install and verification"
 write_lifecycle_site_config "${SITE_CONF}" "/var/www/html" "${LISTEN_PORT}"
 CANDIDATE_INODE="$(module_file_inode "${MODULE_PATH}")"
@@ -399,8 +405,7 @@ lc_assert_representations "${PHASE_CANDIDATE}" "${URL}"
 printf '\n=== rollback: candidate -> baseline ===\n' >&2
 OLD_PID="$(stop_before_replacement "${PHASE_ROLLBACK}")" \
     || lifecycle_fail "rollback deliberate stop"
-apt-get remove -y "${PACKAGE_NAME}" >/dev/null
-install_module_deb "${PHASE_ROLLBACK}" "${BASELINE_DEB}" "${BASELINE_SUMS}" \
+replace_module_deb "${PHASE_ROLLBACK}" "${BASELINE_DEB}" "${BASELINE_SUMS}" \
     "${BASELINE_SIGNATURE}" || lifecycle_fail "rollback install and verification"
 write_lifecycle_site_config "${SITE_CONF}" "/var/www/html" "${LISTEN_PORT}"
 ROLLBACK_INODE="$(module_file_inode "${MODULE_PATH}")"
