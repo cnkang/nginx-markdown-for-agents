@@ -48,7 +48,7 @@ Actions Ubuntu runners, `darwin-arm64` for Apple Silicon macOS, and so on.
 
 ### Nightly Full (`nightly-perf.yml`)
 
-Runs on a daily schedule (03:00 UTC) and through `workflow_dispatch`. Executes
+Runs on a daily schedule (03:07 UTC) and through `workflow_dispatch`. Executes
 all sample tiers 3 times each, computes the median, and runs the threshold
 engine. Same artifact naming convention as PR Smoke.
 

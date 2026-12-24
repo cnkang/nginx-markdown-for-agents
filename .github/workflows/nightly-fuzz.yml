@@ -3,7 +3,7 @@ name: Nightly Fuzz
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 3 * * *"
+    - cron: "23 3 * * *"
 
 concurrency:
   group: nightly-fuzz-${{ github.ref }}
