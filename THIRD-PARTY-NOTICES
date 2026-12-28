@@ -244,7 +244,7 @@ into or distributed with the converter binary.
 
 --------------------------------------------------------------------------------
 
-17. libc 0.2.191 (development/test dependency only)
+17. libc 0.2.192 (development/test dependency only)
     https://github.com/rust-lang/libc
     License: MIT OR Apache-2.0
     Copyright (c) The Rust Project Developers
