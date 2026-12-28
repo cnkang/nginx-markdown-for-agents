@@ -4062,7 +4062,7 @@ jobs:
 
       - name: Upload to GitHub Release (tag push)
         if: github.event_name == 'push' && github.ref_type == 'tag'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
         with:
           files: release-assets/*
           body_path: ${{ steps.announcement.outputs.path }}
