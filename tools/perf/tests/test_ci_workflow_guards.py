@@ -447,6 +447,13 @@ def test_nightly_perf_uses_tracked_canonical_environment() -> None:
     assert "artifacts/" not in block
 
 
+def test_canonical_checkout_preserves_docs_merge_base() -> None:
+    """The nested docs gate resolves STYLE_BASE from origin/main history."""
+    steps = yaml.safe_load(_nightly_perf_text())["jobs"]["module-baseline-092"]["steps"]
+    checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
+    assert checkout["with"].get("fetch-depth") == 0
+
+
 def test_canonical_nginx_supports_representation_subrequests() -> None:
     """The canonical gate runs the Rust smoke suite against this NGINX."""
     block = _module_baseline_job(_nightly_perf_text())
