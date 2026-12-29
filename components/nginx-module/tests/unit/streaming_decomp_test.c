@@ -3451,6 +3451,8 @@ test_brotli_flush_bursts(void)
             &out, &out_len, &tp.pool, &test_log);
         TEST_ASSERT(rc == NGX_OK,
             "brotli flush burst should decompress successfully");
+        TEST_ASSERT(out_len == chunk_len && out != NULL,
+            "each flush must drain decoded bytes before the next feed");
         TEST_ASSERT(emitted + out_len <= source_len,
             "brotli flush output should stay within source size");
         if (out_len > 0) {
