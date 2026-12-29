@@ -63,9 +63,9 @@ Ubuntu-native package targets. See the
 [RC.3 qualification record](../development/1.0.0-rc.3-qualification.md).
 Exact-SHA qualification runs `49516441555` and `49528981907` passed, the tag
 run `49574306899` passed, and post-publication verification passed for all 82
-assets. December 24 marks stability day 10 of 21 under the
-[calendar decision](1.0.0-lts-decision-package.md). The exact-SHA ledger
-covers December 15 only. The [December 24 lifecycle run](../evidence/1.0.0-rc.3/post-publication/lifecycle/README.md)
+assets. The [GA assessment](../development/1.0.0-ga-readiness.md) separates
+calendar time from tag dispatches and records a streaming Brotli blocker.
+The [December 24 lifecycle run](../evidence/1.0.0-rc.3/post-publication/lifecycle/README.md)
 passed all ten native targets and 495 assertions across amd64 and arm64.
 
 ### Published Release Line 1.0.0-rc.2
