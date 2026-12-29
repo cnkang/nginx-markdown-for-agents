@@ -60,12 +60,9 @@ DEFAULT_INDEX = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "contracts", INDEX_FILE
 )
 DEFAULT_INDEX_RELATIVE = os.path.join("tools", "compatibility", "contracts", INDEX_FILE)
-# The checked-in index must audit this directed release pair and must compare a
-# candidate against the pair's newer maintenance tag.  Without both, a
-# self-comparison, a reversed pair, or a baseline that drifted to another anchor
-# would report DOCUMENTED with no evidence.
-DEFAULT_HISTORICAL_PAIR = ("v0.9.2", "v0.9.4")
-DEFAULT_MAINTENANCE_BASELINE = DEFAULT_HISTORICAL_PAIR[1]
+# Keep the audit chain intact when advancing the candidate baseline.
+DEFAULT_HISTORICAL_PAIRS = (("v0.9.2", "v0.9.4"), ("v0.9.4", "v0.9.5"))
+DEFAULT_MAINTENANCE_BASELINE = DEFAULT_HISTORICAL_PAIRS[-1][1]
 WORKTREE_TOKEN = "WORKTREE"
 
 
@@ -148,7 +145,7 @@ def _validate_anchor_fields(anchor: Dict[str, Any]) -> None:
 def _require_default_index_shape(
     index: Dict[str, Any], pairs: set, is_default: bool
 ) -> None:
-    """Require the checked-in index to audit the established release pair."""
+    """Require the checked-in index to audit each consecutive release pair."""
     if not is_default:
         return
     if index.get("baseline") != DEFAULT_MAINTENANCE_BASELINE:
@@ -157,12 +154,11 @@ def _require_default_index_shape(
                 DEFAULT_MAINTENANCE_BASELINE
             )
         )
-    if DEFAULT_HISTORICAL_PAIR not in pairs:
-        raise ContractError(
-            "the default anchor index must compare {} -> {}".format(
-                *DEFAULT_HISTORICAL_PAIR
+    for pair in DEFAULT_HISTORICAL_PAIRS:
+        if pair not in pairs:
+            raise ContractError(
+                "the default anchor index must compare {} -> {}".format(*pair)
             )
-        )
 
 
 def load_index(index_path: str, repo_root: str) -> Dict[str, Any]:

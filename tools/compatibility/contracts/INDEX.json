@@ -4,7 +4,7 @@
     "name": "compatibility-contract",
     "version": "1"
   },
-  "baseline": "v0.9.4",
+  "baseline": "v0.9.5",
   "policy": {
     "note": "Candidate comparisons fail closed on BREAKING, REVIEW_REQUIRED, and UNVERIFIED findings. Only an explicit --approvals file can waive an exact REVIEW_REQUIRED finding. A BREAKING finding is never waivable.",
     "blocking_verdicts": [
@@ -31,6 +31,15 @@
       "manifest": "nginx-markdown-0.9.4.json",
       "manifest_sha256": "sha256:d07ea771211c24d0c29764fdd6f0dc0a01a14e6f08884979a08b4747520160d7",
       "contract_digest": "sha256:2aaa25b0af8e3cf2e69be12c0a0851ffa9ebe2b3c4a0a3c0b6306ac6b62ab55a"
+    },
+    {
+      "tag": "v0.9.5",
+      "role": "maintenance-baseline",
+      "commit": "b703031a275cd39aab2596591c145804fdc251f6",
+      "tag_object": "46d004dd5cad1841c615208bdb8e1f917d657204",
+      "manifest": "nginx-markdown-0.9.5.json",
+      "manifest_sha256": "sha256:3ee57ff5a114a20a516e4e6630e4b6a98558b284bdcaf10660a0e5902a41c755",
+      "contract_digest": "sha256:bd0fd3cb8e85d9fd4c080f77b5ad7c626b1ffb14625f2814676b515e595955dc"
     }
   ],
   "comparisons": [
@@ -61,6 +70,13 @@
         "packaging:support-target-removed:1.31/rpm-package/almalinux9/glibc/amd64",
         "packaging:support-target-removed:1.31/rpm-package/almalinux9/glibc/arm64"
       ]
+    },
+    {
+      "from": "v0.9.4",
+      "to": "v0.9.5",
+      "expect": "contract_stable",
+      "rationale": "The signed v0.9.5 source archive matches the tag matrix. Eight new blocking dynamic-module rows cover 1.30.9 and 1.31.11 on glibc and musl for amd64 and arm64. All six other surface digests match v0.9.4.",
+      "documented_delta": []
     }
   ]
 }
