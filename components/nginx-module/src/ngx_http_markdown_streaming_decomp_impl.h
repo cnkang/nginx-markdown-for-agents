@@ -1629,7 +1629,15 @@ ngx_http_markdown_streaming_decomp_brotli_step(
         return NGX_HTTP_MARKDOWN_DECOMP_BUDGET_EXCEEDED;
     }
 
-    if (brc == BROTLI_DECODER_RESULT_NEEDS_MORE_OUTPUT) {
+    /*
+     * NEEDS_MORE_INPUT can leave decoded bytes in the ring buffer.
+     * Drain them now so the final feed cannot accumulate earlier bursts
+     * and exhaust the converter's per-feed output budget.
+     */
+    if (brc == BROTLI_DECODER_RESULT_NEEDS_MORE_OUTPUT
+        || (decomp->brotli.avail_out == 0
+            && BrotliDecoderHasMoreOutput(decomp->state.brotli)))
+    {
         return ngx_http_markdown_streaming_decomp_brotli_expand(
             decomp, buf_ptr, buf_size_ptr, out_produced,
             heap_buf_ptr, using_heap_ptr, log);
