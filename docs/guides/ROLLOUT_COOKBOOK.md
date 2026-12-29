@@ -1418,6 +1418,11 @@ the streaming counters.
 
 ### Streaming baseline
 
+On v0.9.5 and v1.0.0-rc.3, keep `markdown_streaming off;` on routes
+that receive Brotli from upstream. Override any `auto` or `force` setting
+below on those routes. Check the complete response because
+[truncated Markdown can still return HTTP 200](../development/1.0.0-ga-readiness.md#brotli-regression-and-replacement-decision).
+
 Keep `markdown_error_policy pass` during the initial streaming rollout so
 conversion errors that occur before headers commit can preserve the upstream
 response. After NGINX commits headers or converted bytes, the original HTML
