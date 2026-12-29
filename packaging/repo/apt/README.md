@@ -3,6 +3,7 @@
 > v0.9.5 was published on 2026-12-15 as the latest stable release. Use
 > release-tag downloads.
 > The project published 1.0.0-rc.3 as a prerelease on 2026-12-15.
+> The 1.0.0-rc.4 artifacts will become available after publication.
 > v0.9.4 was the previous stable release (2026-11-22).
 
 Use the v0.9.5 GitHub Release DEB artifacts as the source for this

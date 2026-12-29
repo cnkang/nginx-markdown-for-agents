@@ -17,6 +17,7 @@ English | [Simplified Chinese](README_zh-CN.md)
 
 > The project published 1.0.0-rc.3 as a prerelease on 2026-12-15. The stable
 > default remains v0.9.5.
+> The 1.0.0-rc.4 artifacts will become available after publication.
 
 > Release publication requires CI build, load, and request evidence for each
 > `verified` compatibility row, bound to the approved release commit and its

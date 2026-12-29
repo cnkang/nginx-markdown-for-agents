@@ -9,6 +9,10 @@ compatibility or release scope.
 
 ## Current Release State
 
+- 1.0.0-rc.4 is a release candidate. Publication pending. The
+  [qualification plan](../development/1.0.0-rc.4-qualification.md) requires
+  independent package checks and a new observation window.
+
 - v0.9.5 is the current published compatibility maintenance release
   (2026-12-15). Download its assets and checksums from the v0.9.5 tag.
 - v0.9.4 was the previous published compatibility maintenance release

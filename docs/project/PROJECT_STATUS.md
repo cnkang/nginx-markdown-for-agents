@@ -12,7 +12,7 @@ track that harness rather than private local steering files.
 
 ## Current Assessment
 
-As of **2026-12-15**, v1.0.0-rc.3 is the current release candidate and v0.9.5
+v1.0.0-rc.3 is the latest published prerelease and v0.9.5
 is the current stable release. The project includes
 bounded full-buffer conversion by default (`markdown_streaming off`) with
 explicit streaming opt-in. It provides Rust-first architecture modules for
@@ -34,8 +34,7 @@ harness maintenance.
 
 ### 1.0 Preparation
 
-**Status:** release candidate published. The `1.0.0-rc.3` identity is public
-as a prerelease. Two capabilities landed for the 1.0 line.
+**Status:** preparing `1.0.0-rc.4` for independent qualification. Two capabilities landed for the 1.0 line.
 
 - `make compatibility-contract-check` compares a candidate against frozen
   manifests of the published release tags. It catches a breaking change that a
@@ -50,7 +49,17 @@ verdict is in
 [1.0.0-rc1-readiness.md](../development/1.0.0-rc1-readiness.md). The 1.0.0
 stable release remains open.
 
-### Current Release Line 1.0.0-rc.3
+### Current Release Line 1.0.0-rc.4
+
+**Status:** Release candidate. Publication pending.
+
+The 1.0.0-rc.4 artifacts will become available after publication. See the
+[Brotli mitigation](../releases/1.0.0-rc.4-release-notes.md) and
+[qualification requirements](../development/1.0.0-rc.4-qualification.md).
+GA remains **NO-GO** pending independent validation, a new observation
+window after publication and maintainer approval.
+
+### Published Release Line 1.0.0-rc.3
 
 **Status:** Release candidate. Published as a prerelease on 2026-12-15. Not a
 stable release.
@@ -85,9 +94,8 @@ candidate-bound SBOM index. The ten-target operator lifecycle passed on five
 native and five emulated targets. The observation ledger covers 2026-12-14 and
 2026-12-15 (2 covered days of a 21-30 day window).
 
-GA is **NO-GO**. The open items are the RC.3 stability window, final
-qualification, supplemental performance and the remaining approvals in the
-[LTS decision package](1.0.0-lts-decision-package.md).
+The [GA assessment](../development/1.0.0-ga-readiness.md) records the
+Brotli truncation that disqualified RC.3. Its observation dates are historical.
 
 ### Published Release Line 0.9.5
 
