@@ -13,6 +13,9 @@ legacy="$enabled/50-ngx-http-markdown-filter-module.conf"
 touch "$snippet"
 sed -e "s|/etc/nginx/|$sandbox/etc/nginx/|g" \
     -e "s|/usr/share/nginx/|$sandbox/usr/share/nginx/|g" \
+    "$root/packaging/nfpm/scripts/ubuntu-preremove.sh" > "$sandbox/prerm"
+sed -e "s|/etc/nginx/|$sandbox/etc/nginx/|g" \
+    -e "s|/usr/share/nginx/|$sandbox/usr/share/nginx/|g" \
     "$root/packaging/nfpm/scripts/ubuntu-postinstall.sh" > "$sandbox/postinst"
 
 module=ngx_http_markdown_filter_module.so
@@ -37,8 +40,30 @@ printf '# load_module modules/%s;\nload_module modules/other.so; # %s;\n' \
 bash "$sandbox/postinst" configure
 bash "$sandbox/postinst" configure
 [[ "$(readlink "$link")" == "$snippet" ]]
+# Package-owned links follow upgrade, removal and reinstall.
+for action in upgrade remove; do
+    bash "$sandbox/prerm" "$action"
+    [[ ! -L "$link" && ! -e "$link" ]]
+    bash "$sandbox/postinst" configure
+    [[ "$(readlink "$link")" == "$snippet" ]]
+done
+bash "$sandbox/prerm" remove
+
+# A loader at the package path can also be a regular operator file.
+printf '# operator settings\nload_module modules/%s;\n' "$module" > "$link"
+cp "$link" "$sandbox/operator"
+bash "$sandbox/postinst" configure
+bash "$sandbox/prerm" remove
+cmp "$sandbox/operator" "$link"
+mv "$link" "$sandbox/custom-loader"
+ln -s "$sandbox/custom-loader" "$link"
+bash "$sandbox/postinst" configure
+bash "$sandbox/prerm" upgrade
+[[ "$(readlink "$link")" == "$sandbox/custom-loader" ]]
+cmp "$sandbox/operator" "$link"
 rm "$link"
 ln -s "$sandbox/missing" "$link"
 bash "$sandbox/postinst" configure
+bash "$sandbox/prerm" remove
 [[ "$(readlink "$link")" == "$sandbox/missing" ]]
 echo "PASS: Ubuntu package preserves existing NGINX loaders"
