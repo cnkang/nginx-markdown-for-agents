@@ -79,10 +79,15 @@ curl -s -H 'Accept: text/html' http://localhost/ | head -20
 公共配置包含 20 条有效指令。已移除的指令会使 `nginx -t` 报告 NGINX 标准的
 `unknown directive` 错误。请显式配置行为，使 `nginx -T` 能展示你选择的设置。
 
+v0.9.5 和 v1.0.0-rc.3 流式处理 Brotli 响应时，可能
+[返回 HTTP 200 但 Markdown 正文被截断](docs/development/1.0.0-ga-readiness.md#brotli-regression-and-replacement-decision)。
+受影响的路由请保持 `markdown_streaming off`。先执行 `nginx -t`，通过后再重载。
+检查失败时保持现有服务运行。核对源站正文完整性，并清除已截断的缓存副本。
+
 ```nginx
 http {
     markdown_cache_validation ims_only;
-    markdown_streaming auto;
+    markdown_streaming off;
     markdown_limits conversion_memory=64m conversion_timeout=30s
         parser_timeout=10s max_inflight=64;
 
