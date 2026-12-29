@@ -271,7 +271,9 @@ jobs:
 
       - name: Install release-gate tooling
         run: |
-          python3 -m pip install -r requirements-dev.txt -r requirements-perf.txt lizard complexipy
+          # Match the complexity tools used by the required CI gate.
+          python3 -m pip install -r requirements-dev.txt -r requirements-perf.txt \
+            lizard==1.23.0 complexipy==6.0.1
           if ! command -v cbindgen >/dev/null 2>&1 \
               || [[ "$(cbindgen --version)" != "cbindgen 0.29.4" ]]; then
             cargo install cbindgen --version 0.29.4 --locked
@@ -308,6 +310,7 @@ jobs:
           cd "${NGINX_SRC}"
           ./configure \
             --with-compat \
+            --with-http_auth_request_module \
             --add-dynamic-module="${GITHUB_WORKSPACE}/components/nginx-module"
           make -j"$(nproc)" build
           test -x "${NGINX_SRC}/objs/nginx"
