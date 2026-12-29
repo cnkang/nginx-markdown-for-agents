@@ -27,7 +27,7 @@ Usage:
         --build-dir dist/1.31.11-glibc-aarch64 \
         --ledger dist/1.31.11-glibc-aarch64/ledger.json \
         --nginx-version 1.31.11 --libc glibc --arch arm64 \
-        --out docs/evidence/0.9.5/compat/nginx.org-1.31.11-glibc-arm64.json \
+        --out docs/evidence/0.9.6/compat/nginx.org-1.31.11-glibc-arm64.json \
         [--source-sha SHA] [--verified-by local:maintainer] \
         [--workflow-run-url URL] \
         [--builder {build-release-dockerfile,release-packages-build}] \

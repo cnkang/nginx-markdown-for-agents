@@ -18,6 +18,11 @@ English | [Simplified Chinese](README_zh-CN.md)
 > workflow run. Check each target's state in the matrix. See the
 > [0.9.5 release notes](docs/releases/0.9.5-release-notes.md).
 
+> **Brotli streaming advisory** — v0.9.5 can return truncated Markdown with HTTP 200.
+> v0.9.6 is not yet published. Follow the [mitigation](docs/releases/0.9.6-release-notes.md).
+> Set `markdown_streaming off;` on affected routes, run `nginx -t` before reloading,
+> and verify the Markdown body length and SHA-256 against a complete reference.
+
 The v0.9.5 release prepares module artifacts for the patched NGINX stable
 1.30.9 and mainline 1.31.11 builds. The verification tooling introduced in
 v0.9.4 remains unchanged.

@@ -40,6 +40,14 @@ See the
 [0.9.3 release notes](../releases/0.9.3-release-notes.md) and the
 [compatibility support policy](../guides/COMPATIBILITY-SUPPORT-POLICY.md).
 
+### Current Release Line 0.9.6
+
+**Status:** Release candidate.
+
+v0.9.6 is not yet published. The [maintenance candidate](../releases/0.9.6-release-notes.md)
+addresses truncated Brotli streaming responses. v0.9.5 remains the latest
+published stable version.
+
 ### Current Release Line 0.9.5
 
 **Status:** Stable release. The release date is 2026-12-15. v0.9.4 preceded

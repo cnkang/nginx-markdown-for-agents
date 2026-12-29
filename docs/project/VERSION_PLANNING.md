@@ -1,5 +1,7 @@
 # Version Planning: v0.9.5 Release and v1.0 Freeze
 
+> v0.9.6 is not yet published. The [maintenance plan](../development/0.9.6-implementation-plan.md) covers Brotli streaming only.
+
 ## Purpose
 
 This document is the active version-planning contract for the final pre-v1.0

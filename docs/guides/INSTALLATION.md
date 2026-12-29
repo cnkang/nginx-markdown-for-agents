@@ -1,5 +1,7 @@
 # NGINX Markdown Filter Module — Installation Guide
 
+> v0.9.6 is not yet published. Keep streaming disabled on [affected routes](../releases/0.9.6-release-notes.md).
+
 > For a quick package-only install, see
 > [PACKAGE_INSTALLATION.md](PACKAGE_INSTALLATION.md).
 

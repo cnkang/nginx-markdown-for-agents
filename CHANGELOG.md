@@ -5,6 +5,14 @@ This file documents all notable changes to the project.
 This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.6] - Unreleased
+
+### Fixed
+
+- Drain retained Brotli output between streaming feeds to prevent truncated
+  Markdown responses with HTTP 200. Existing resource limits still apply.
+  See the [mitigation and upgrade instructions](docs/releases/0.9.6-release-notes.md).
+
 ## [0.9.5] - 2026-12-15
 
 Compatibility maintenance release for the patched NGINX 1.30.9 and 1.31.11

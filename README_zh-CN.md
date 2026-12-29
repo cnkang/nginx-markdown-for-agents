@@ -13,6 +13,10 @@
 
 > 正式发布要求兼容矩阵中每个标为 `verified` 的目标都有绑定到获批发布提交及其 workflow run 的 CI 构建、加载和请求证据。请查看各目标状态，并参阅 [0.9.5 发布说明](docs/releases/0.9.5-release-notes.md)。
 
+> **Brotli 流式转换提示** — v0.9.5 可能返回 HTTP 200，但 Markdown 正文被截断。
+> v0.9.6 尚未发布。参见[临时缓解方法](docs/releases/0.9.6-release-notes.md)，请在受影响的路由设置
+> `markdown_streaming off;`。执行 `nginx -t` 成功后再 reload，并与完整样本核对 Markdown 正文长度和 SHA-256。
+
 v0.9.5 为修补后的 NGINX 稳定版 1.30.9 与主线版 1.31.11 准备模块制品。v0.9.4 引入的验证工具保持不变。
 
 NGINX Markdown for Agents 为现有 HTML 页面增加适合机器消费的 Markdown

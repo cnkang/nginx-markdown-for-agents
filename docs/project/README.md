@@ -1,5 +1,7 @@
 # Project Documentation
 
+> v0.9.6 is not yet published. See the [Brotli mitigation](../releases/0.9.6-release-notes.md).
+
 > The project published v0.9.5 on 2026-12-15. Use release-tag downloads.
 > v0.9.4 was the previous release (2026-11-22). v0.9.2 remains the final
 > planned breaking release before v1.0.
