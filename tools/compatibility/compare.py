@@ -1346,13 +1346,31 @@ def _support_row_key(row: Dict[str, Any]) -> str:
     )
 
 
+def _compare_removed_blocking_rows(
+    result: Comparison,
+    old_rows: Dict[str, Dict[str, Any]],
+    new_rows: Dict[str, Dict[str, Any]],
+) -> None:
+    """Reject a missing blocking patch even if its minor line survives."""
+    for key in sorted(old_rows.keys() - new_rows.keys()):
+        if old_rows[key]["release_blocking"]:
+            result.add(
+                "packaging",
+                BREAKING,
+                f"row-release-blocking-removed:{key}",
+                f"release-blocking row {key} was removed",
+                old_rows[key],
+                None,
+            )
+
+
 def _compare_support_rows(
     result: Comparison, baseline: Dict[str, Any], candidate: Dict[str, Any]
 ) -> None:
-    """Compare the retained matrix rows one by one.
+    """Compare frozen matrix rows one by one.
 
-    A group aggregate would hide a demotion on one row whenever a sibling row
-    keeps the higher tier, so each retained row is compared on its own.
+    A group aggregate would hide a removal or demotion when a sibling
+    patch still provides the same tier.
     """
     old_rows = {
         _support_row_key(row): row for row in baseline["support"]["targets"]
@@ -1360,6 +1378,7 @@ def _compare_support_rows(
     new_rows = {
         _support_row_key(row): row for row in candidate["support"]["targets"]
     }
+    _compare_removed_blocking_rows(result, old_rows, new_rows)
     for key in sorted(set(old_rows) & set(new_rows)):
         old_row = old_rows[key]
         new_row = new_rows[key]

@@ -269,6 +269,20 @@ def test_negative_latest_stable_target_demoted(isolated_worktree):
     )
 
 
+def test_negative_latest_stable_target_removed(isolated_worktree):
+    """A retained sibling patch must not hide a missing frozen target."""
+    matrix = "tools/release-matrix.json"
+    document = json.loads(_read(isolated_worktree, matrix))
+    rows = document["entries"]
+    rows.remove(next(row for row in rows if row["nginx_version"] == "1.30.9"
+                     and row["arch"] == "amd64" and row["libc"] == "glibc"))
+    _write(isolated_worktree, matrix, json.dumps(document))
+    _assert_fails(
+        isolated_worktree,
+        "packaging:row-release-blocking-removed:1.30.9|dynamic-module|linux/glibc/amd64",
+    )
+
+
 def test_negative_manifest_tampered(isolated_worktree):
     """8a. Editing a frozen manifest must fail the digest check."""
     document = json.loads(_read(isolated_worktree, MANIFEST_094))
