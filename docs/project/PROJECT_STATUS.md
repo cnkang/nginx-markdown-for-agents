@@ -101,8 +101,9 @@ a compatibility-only maintenance release with no runtime source change. See
 the [0.9.5 release notes](../releases/0.9.5-release-notes.md), the
 [v0.9.5 plan](v0.9.5-compatibility-release-plan.md), and the
 [post-publication verification](../evidence/0.9.5/post-publication/README.md).
-Qualification runs `49450325467`, `49526954560`, and `49571067397` passed on
-all 48 release-blocking matrix rows.
+Run `49450325467` supplied target evidence but failed metadata validation.
+Final-metadata run `49526954560` and tag run `49571067397` passed at
+`b703031a` with 48 release-blocking rows.
 
 ### Published Release Line 1.0.0-rc.1
 

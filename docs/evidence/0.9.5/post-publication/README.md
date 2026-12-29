@@ -24,7 +24,9 @@ The published assets include 7 NGINX versions (1.24.0, 1.26.3, 1.28.3, 1.30.7,
 Ubuntu-native DEB targets for revisions `1.24.0-2ubuntu7.23` and
 `1.28.3-2ubuntu1.16`.
 
-Installation and module-loading qualification for v0.9.5 comes from the
-candidate qualification run `49450325467` and the final-metadata qualification
-run `49526954560` at the tagged commit. The tag run `49571067397` reused the
-same-SHA evidence and passed every release gate before publishing.
+Run `49450325467` at `c21c5cb1` supplied individual installation and loading
+results. Its Release Gate failed because the dispatch selected candidate
+mode for finalized metadata. Final-metadata run `49526954560` passed at
+`b703031a`. Tag run `49571067397` at the same commit repeated the full
+pipeline, including fuzz and soak, before publication. See the
+[run history](../../../development/1.0.0-week5-results.md).
