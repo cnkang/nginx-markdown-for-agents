@@ -42,12 +42,19 @@ http {{
         (19082, 1, "auto"),
         (19083, 4, "auto"),
         (19084, 16, "auto"),
+        (19085, 16, "auto"),
     ] {
+        let limit = if port > 19084 {
+            "markdown_limits streaming_buffer=32m;"
+        } else {
+            ""
+        };
         conf.push_str(&format!(
             r#"    server {{
         listen 127.0.0.1:{port};
         markdown_filter on;
         markdown_streaming {mode};
+        {limit}
         markdown_cache_validation ims_only;
         location / {{
             proxy_pass http://127.0.0.1:19080;
@@ -77,6 +84,8 @@ fn check(port: u16, encoding: &str) -> io::Result<()> {
             "30",
             "-H",
             "Accept: text/markdown",
+            "-D",
+            "/tmp/probe.headers",
             "-o",
             body,
             "-w",
@@ -88,7 +97,27 @@ fn check(port: u16, encoding: &str) -> io::Result<()> {
     let bytes = fs::metadata(body)?.len();
     let hash = digest(body)?;
     eprintln!("port={port} encoding={encoding} http={http} bytes={bytes} sha256={hash}");
-    if !reply.status.success()
+    let headers = fs::read_to_string("/tmp/probe.headers")?;
+    let encodings: Vec<_> = headers
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .filter(|(key, _)| key.eq_ignore_ascii_case("Content-Encoding"))
+        .map(|(_, value)| value.trim())
+        .collect();
+    if port == 19084 && reply.status.success() && http == "200 text/html" {
+        let original = format!("{ROOT}/{encoding}");
+        if encodings == [encoding]
+            && encoding != "identity"
+            && bytes == fs::metadata(&original)?.len()
+            && hash == digest(&original)?
+        {
+            eprintln!("complete compressed pass-through port={port} encoding={encoding}");
+            return Ok(());
+        }
+        return Err(io::Error::other("unexpected or incomplete fallback"));
+    }
+    if !encodings.is_empty()
+        || !reply.status.success()
         || http.split(';').next() != Some("200 text/markdown")
         || bytes != 3_898_799
         || hash != EXPECTED
@@ -113,7 +142,7 @@ fn main() -> io::Result<()> {
     let mut nginx = Command::new("/usr/sbin/nginx")
         .args(["-c", "/tmp/probe.conf"])
         .spawn()?;
-    let result = (19081..=19084).try_for_each(|port| {
+    let result = (19081..=19085).try_for_each(|port| {
         ["identity", "gzip", "deflate", "br"]
             .into_iter()
             .try_for_each(|encoding| check(port, encoding))
@@ -121,6 +150,8 @@ fn main() -> io::Result<()> {
     let _ = nginx.kill();
     nginx.wait()?;
     result?;
-    println!("16 complete bodies, 3898799 bytes each, sha256={EXPECTED}");
+    println!(
+        "16 complete Markdown bodies plus 4 default-budget checks, Markdown bytes=3898799 sha256={EXPECTED}"
+    );
     Ok(())
 }
