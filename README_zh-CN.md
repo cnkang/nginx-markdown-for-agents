@@ -48,7 +48,7 @@ Linux 已有 NGINX 时，请按 [Linux 软件包快速安装](docs/guides/PACKAG
 markdown_filter on;
 ```
 
-检查配置并重载服务。升级模块后需要重启 NGINX。
+仅修改配置时，请按下方命令检查并重载服务。替换模块后，请按[重启检查步骤](docs/guides/PACKAGE_INSTALLATION.md#upgrade)操作。配置检查失败时，保持 NGINX 运行。
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
@@ -71,6 +71,8 @@ curl -s -H 'Accept: text/html' http://localhost/ | head -20
 ```
 
 如果 NGINX 前面有 CDN 或共享缓存，请按[CDN 与共享缓存配置](docs/guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)分别缓存 HTML 和 Markdown，并验证边缘节点的两种格式。
+
+默认的 `markdown_flavor commonmark` 会把 HTML 表格展平为文本。需要管道符表格时使用 `markdown_flavor gfm`。请[监控上线情况](docs/guides/OPERATIONS.md)，必要时[关闭转换](docs/guides/OPERATIONAL_ROLLBACK.md)。
 
 ## 配置要点
 
@@ -159,9 +161,11 @@ curl -sS -D - -o /dev/null \
 下面的矩阵由 release policy 源文件生成，列出经过测试的 NGINX 版本、
 平台、制品和支持级别。安装细节请参阅[软件包兼容性指南](docs/guides/PACKAGE_COMPATIBILITY.md)。
 
-该矩阵记录当前资格认证线。状态为 `pending` 的行表示该线尚未记录证据，
-即使已发布版本包含相应制品。已发布的 v0.9.5 包含签名 DEB、RPM 和 Ubuntu
-原生包，其中包括 Ubuntu 24.04 与 26.04。请只使用目标 release 中实际存在的资产。
+`Blocking` 表示发布时必须通过的检查，`State` 表示本矩阵中的证据状态。
+四条 `pending` 的 Ubuntu 记录仍是发布必检项。
+[v0.9.5](docs/evidence/0.9.5/post-publication/README.md) 和
+[RC.3](docs/evidence/1.0.0-rc.3/post-publication/lifecycle/README.md)
+均已发布并测试 Ubuntu 24.04 与 26.04 原生包。请只使用所选版本中与实际 NGINX 构建完全匹配的制品。
 
 <!-- BEGIN:release-matrix:support-matrix -->
 

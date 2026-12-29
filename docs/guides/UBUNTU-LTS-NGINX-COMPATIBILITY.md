@@ -173,8 +173,7 @@ markdown_filter on;
 To confirm the result, run these commands:
 
 ```bash
-sudo nginx -t
-sudo systemctl reload nginx
+sudo nginx -t && sudo systemctl reload nginx
 curl -sD - -o /dev/null -H 'Accept: text/markdown' http://localhost/
 ```
 
@@ -355,8 +354,7 @@ or when you build your own NGINX package.
    d. Test before starting or reloading NGINX:
 
       ```bash
-      sudo nginx -t
-      sudo systemctl reload-or-restart nginx
+      sudo nginx -t && sudo systemctl reload-or-restart nginx
       ```
 
    e. Install or build a module for the new revision. Section 3 and

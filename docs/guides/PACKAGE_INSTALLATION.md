@@ -376,8 +376,17 @@ opt-in per location through `markdown_filter on;`.
 In the [download block](#download-and-install), replace `VERSION=0.9.5`
 with the target module version, without the leading `v`. Confirm the signing
 subkey fingerprint for that release. Run the block to verify the signed
-manifest and package checksum before installation. Restart NGINX after
-installation. A reload keeps the previously loaded module.
+manifest and package checksum before installation.
+
+After an upgrade or rollback, run `nginx -t` with the service executable and
+its effective options. If validation fails, leave the service running.
+Restore the matching package and configuration before testing again.
+Restart NGINX only after validation succeeds. A reload can retain the old module.
+
+On Linux, compare the module device and inode in the new master's
+`/proc/<pid>/maps` with the installed file. Investigate a mismatch or a
+`(deleted)` mapping before serving traffic. [Verify both responses](#verify-installation)
+on new connections.
 
 ## Rollback
 
@@ -389,8 +398,8 @@ In the [download block](#download-and-install), replace `VERSION=0.9.5`
 with the previous module version, without the leading `v`. Confirm that
 release's signing subkey fingerprint and check for a matching NGINX build.
 For an RPM downgrade, change `rpm -Uvh` to `rpm -Uvh --oldpackage` in the block.
-Run the block to verify and install the previous package. Restart NGINX
-to load it.
+Run the block to verify and install the previous package.
+Restore its matching configuration and follow the [restart checks](#upgrade).
 
 ## Uninstall
 
