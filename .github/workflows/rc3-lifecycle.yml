@@ -19,7 +19,7 @@ on:
         required: true
         default: '7de44d63b997114edfbe7b4213c35d9fa526df2a'
       candidate_run:
-        description: Unpublished only. Successful Release Packages dispatch ID on the same main commit
+        description: Unpublished only. Successful Release Packages dispatch ID on main or a pinned preparation commit
         type: string
   pull_request:
     paths:
@@ -56,8 +56,9 @@ jobs:
           python3 -c 'import sys; from tools.release.lifecycle.matrix import validate_upgrade; validate_upgrade(*sys.argv[1:])' "$BASELINE" "$CANDIDATE"
           [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
           if [[ -n "$CANDIDATE_RUN" ]]; then
-            [[ "$CANDIDATE_RUN" =~ ^[1-9][0-9]*$ && "$GITHUB_REF" == refs/heads/main ]]
-            [[ "$GITHUB_REPOSITORY" == cnkang/nginx-markdown-for-agents && "$GITHUB_SHA" == "$CANDIDATE_SHA" ]]
+            [[ "$CANDIDATE_RUN" =~ ^[1-9][0-9]*$ ]]
+            branch=$(python3 -c 'import sys; from tools.release.lifecycle.matrix import rehearsal_branch; print(rehearsal_branch(*sys.argv[1:]))' "$CANDIDATE" "$CANDIDATE_SHA")
+            echo "PACKAGE_BRANCH=$branch" >> "$GITHUB_ENV"
           fi
       - name: Fetch published releases
         env:
@@ -100,12 +101,16 @@ jobs:
           gh api "$api/runs/$CANDIDATE_RUN" > build/run.json
           jq -e '.event == "workflow_dispatch" and .conclusion == "success" and
             .path == ".github/workflows/release-packages.yml" and .run_attempt == 1 and
+            (.id | tostring) == env.CANDIDATE_RUN and .repository.full_name == env.GITHUB_REPOSITORY and
             .head_repository.full_name == env.GITHUB_REPOSITORY and
-            .head_branch == "main" and .head_sha == env.CANDIDATE_SHA' build/run.json
+            .head_branch == env.PACKAGE_BRANCH and .head_sha == env.CANDIDATE_SHA' build/run.json
           gh api "$api/runs/$CANDIDATE_RUN/artifacts?name=release-packages" |
             jq -e '.artifacts | select(length == 1) | .[0] |
               select(.name == "release-packages" and .expired == false and
-                .workflow_run.head_sha == env.CANDIDATE_SHA and
+                (.workflow_run.id | tostring) == env.CANDIDATE_RUN and
+                (.workflow_run.repository_id | tostring) == env.GITHUB_REPOSITORY_ID and
+                (.workflow_run.head_repository_id | tostring) == env.GITHUB_REPOSITORY_ID and
+                .workflow_run.head_branch == env.PACKAGE_BRANCH and .workflow_run.head_sha == env.CANDIDATE_SHA and
                 (.digest | test("^sha256:[a-f0-9]{64}$")))' > build/archive.json
           id=$(jq -er .id build/archive.json)
           digest=$(jq -er '.digest | split(":")[1]' build/archive.json)
@@ -114,15 +119,23 @@ jobs:
           dest="build/v$CANDIDATE"
           unzip -q -j build/packages.zip 'SHA256SUMS' 'release-manifest.json' '*.deb' '*.rpm' '*.tar.gz' -d "$dest"
           [[ -z "$(find "$dest" -type l -print -quit)" ]]
+          source tools/release/lifecycle/lib/artifact_verify.sh
+          verify_artifact_sha256 "$dest/SHA256SUMS" "$dest/release-manifest.json"
           jq -e '.version == env.CANDIDATE and .git.commit == env.CANDIDATE_SHA and
-            .git.repository == env.GITHUB_REPOSITORY and .workflow.ref == "refs/heads/main" and
+            .git.repository == env.GITHUB_REPOSITORY and .git.tag == null and
+            .workflow.workflow == "release-packages.yml" and .workflow.ref_type == "branch" and
+            .workflow.ref == ("refs/heads/" + env.PACKAGE_BRANCH) and
             (.workflow.run_id | tostring) == env.CANDIDATE_RUN' "$dest/release-manifest.json"
           sums=$(sha256sum "$dest/SHA256SUMS" | cut -d ' ' -f1)
           echo "VERIFIED_REHEARSAL_SUMS=$sums" >> "$GITHUB_ENV"
           mkdir -p build/lifecycle
           jq '{id, name, digest, workflow_run,
+            verifier_sha: env.GITHUB_SHA, verifier_ref: env.GITHUB_REF, version: env.CANDIDATE,
             attempt: 1, release_signature: "PENDING"}' build/archive.json \
             > build/lifecycle/unpublished-candidate.json
+      - name: Stage native Brotli body probe
+        if: inputs.candidate_run != ''
+        run: bash tools/release/lifecycle/stage_brotli_probe.sh
       - name: Verify artifacts and exercise each native target
         env:
           ARCH: ${{ matrix.arch }}

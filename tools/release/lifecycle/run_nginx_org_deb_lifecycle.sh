@@ -419,6 +419,13 @@ else
     lifecycle_fail "operator configuration was not preserved"
 fi
 assert_both_representations "${PHASE_CANDIDATE}"
+if [[ -n "${LIFECYCLE_REHEARSAL_SUMS:-}" ]]; then
+    if ! probe_result="$("/opt/lifecycle/build/probe")"; then
+        result_assert candidate_brotli_body FAIL "installed module body validation failed" || true
+        lifecycle_fail "candidate body integrity"
+    fi
+    result_assert candidate_brotli_body PASS "$probe_result"
+fi
 
 step "rollback: candidate -> baseline"
 disable_module_for_replacement

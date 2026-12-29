@@ -451,6 +451,8 @@ def build_plans(
             required = [item for item in target["required_assertions"]
                         if item not in ("candidate_signed_sums_signature_valid",
                                         "candidate_signed_sums_signer_identity")]
+            if target["driver"] == "run_nginx_org_deb_lifecycle.sh":
+                required.append("candidate_brotli_body")
             target = dict(target, required_assertions=required + ["candidate_dispatch_sums"])
         plan = TargetPlan(target=target, rehearsal_sums=rehearsal_sums)
         _plan_execution(plan, target, reference_host_arch)
@@ -1115,17 +1117,41 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# Unpublished package pins belong only on this independent verifier branch.
+# An unset pin disables that pair until the package source commit is reviewed.
+PREPARATION_PINS = {
+    "0.9.6": ("release/prepare-0.9.6", "a698a1e76e4bfc2e8608ef4bd97f3bae12c230bd"),
+    "1.0.0-rc.4": ("release/prepare-1.0.0-rc.4", "cb2b9122dc0ce614d8385efd2e2ab79300106337"),
+}
+
+
+def rehearsal_branch(version: str, sha: str) -> str:
+    """Return the only allowed package branch for the verifier and source SHA."""
+    if (os.environ.get("GITHUB_REPOSITORY") != "cnkang/nginx-markdown-for-agents"
+            or os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+            or not re.fullmatch("[0-9a-f]{40}", sha or "")):
+        raise ValueError("rehearsal requires a trusted workflow dispatch")
+    ref = os.environ.get("GITHUB_REF")
+    if ref == "refs/heads/main" and sha == os.environ.get("GITHUB_SHA"):
+        return "main"
+    if ref == "refs/heads/rehearsal/brotli-package-pairs":
+        branch, pin = PREPARATION_PINS.get(version, ("", None))
+        if sha == pin:
+            return branch
+    raise ValueError("rehearsal requires the candidate main commit or a pinned preparation commit")
+
+
 def _validate_rehearsal(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
-    # Only the main workflow's verified, unpublished archive may supply
-    # this digest. Missing signatures never select the rehearsal path.
+    # Missing signatures never select the rehearsal path.
     args.rehearsal_sums = os.environ.get("VERIFIED_REHEARSAL_SUMS", "")
-    if args.rehearsal_sums and not (
-        re.fullmatch("[0-9a-f]{64}", args.rehearsal_sums)
-        and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
-        and os.environ.get("GITHUB_REF") == "refs/heads/main"
-        and args.candidate_sha and args.candidate_sha == os.environ.get("GITHUB_SHA")
-    ):
-        parser.error("rehearsal requires a verified dispatch on the candidate main commit")
+    if not args.rehearsal_sums:
+        return
+    if not re.fullmatch("[0-9a-f]{64}", args.rehearsal_sums):
+        parser.error("invalid rehearsal checksum digest")
+    try:
+        rehearsal_branch(args.candidate_version, args.candidate_sha)
+    except ValueError as exc:
+        parser.error(str(exc))
 
 
 def main(argv: list[str] | None = None) -> int:

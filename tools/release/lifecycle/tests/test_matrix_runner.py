@@ -698,6 +698,7 @@ def test_rehearsal_never_weakens_published_plan(tmp_path):
     args = (catalogue, tmp_path, tmp_path, "0.9.5", "1.0.0", "arm64")
     plan = matrix.build_plans(*args, rehearsal_sums="a" * 64)[0]
     required = plan.target["required_assertions"]
+    assert "candidate_brotli_body" in required
     assert "candidate_dispatch_sums" in required
     assert "baseline_signed_sums_signature_valid" in required
     assert "rollback_signed_sums_signature_valid" in required
@@ -726,6 +727,7 @@ def test_rehearsal_requires_verified_dispatch(monkeypatch, field, value):
     parser = matrix.build_parser()
     args = parser.parse_args(["--candidate-sha", "a" * 40])
     monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "cnkang/nginx-markdown-for-agents")
     monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
     monkeypatch.setenv("GITHUB_SHA", "a" * 40)
     monkeypatch.setenv("VERIFIED_REHEARSAL_SUMS", "c" * 64)
@@ -734,3 +736,28 @@ def test_rehearsal_requires_verified_dispatch(monkeypatch, field, value):
     monkeypatch.setenv(field, value)
     with pytest.raises(SystemExit, match="2"):
         matrix._validate_rehearsal(args, parser)
+
+
+@pytest.mark.parametrize("version", ["0.9.6", "1.0.0-rc.4"])
+def test_preparation_rehearsal_requires_exact_pin(monkeypatch, version):
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "cnkang/nginx-markdown-for-agents")
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/rehearsal/brotli-package-pairs")
+    monkeypatch.setenv("GITHUB_SHA", "f" * 40)
+    branch = f"release/prepare-{version}"
+    monkeypatch.setitem(matrix.PREPARATION_PINS, version, (branch, None))
+    with pytest.raises(ValueError):
+        matrix.rehearsal_branch(version, "a" * 40)
+    monkeypatch.setitem(matrix.PREPARATION_PINS, version, (branch, "a" * 40))
+    assert matrix.rehearsal_branch(version, "a" * 40) == branch
+    for other_version, sha in ((version, "b" * 40), ("0.9.7", "a" * 40)):
+        with pytest.raises(ValueError):
+            matrix.rehearsal_branch(other_version, sha)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "other/repo")
+    with pytest.raises(ValueError):
+        matrix.rehearsal_branch(version, "a" * 40)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "cnkang/nginx-markdown-for-agents")
+    for ref in ("main", branch):
+        monkeypatch.setenv("GITHUB_REF", f"refs/heads/{ref}")
+        with pytest.raises(ValueError):
+            matrix.rehearsal_branch(version, "a" * 40)
