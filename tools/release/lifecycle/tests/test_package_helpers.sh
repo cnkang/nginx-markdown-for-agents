@@ -212,6 +212,35 @@ result_assert() {
     return "$?"
 }
 
+# Only an unsigned rehearsal candidate may use the archive digest.
+verify_signed_artifact() { return 1; }
+LIFECYCLE_REHEARSAL_SUMS="$(sha256sum "${TMP}/SHA256SUMS" | awk '{print $1}')"
+export LIFECYCLE_REHEARSAL_SUMS
+check_archive() {
+    lc_verify_signed_artifact "$1" "${TMP}/SHA256SUMS" "${TMP}/missing.asc" \
+        key fingerprint "${TMP}/artifact.bin"
+    return "$?"
+}
+check_archive candidate || fail "valid rehearsal digest rejected"
+grep -qx 'candidate_dispatch_sums PASS' "${TMP}/restart.events" || fail "missing archive proof"
+if check_archive baseline || check_archive rollback; then
+    fail "archive digest bypassed published verification"
+fi
+touch "${TMP}/missing.asc"
+if check_archive candidate; then
+    fail "accepted a signed asset as an unsigned rehearsal"
+fi
+mv "${TMP}/missing.asc" "${TMP}/present.asc"
+printf 'changed\n' >"${TMP}/artifact.bin"
+if check_archive candidate; then
+    fail "accepted modified package"
+fi
+printf 'changed\n' >>"${TMP}/SHA256SUMS"
+if check_archive candidate; then
+    fail "accepted modified checksums"
+fi
+unset LIFECYCLE_REHEARSAL_SUMS
+
 lc_restart baseline || fail "baseline restart failed"
 lc_start_after_stop candidate 2 || fail "candidate restart failed"
 [[ "${restart_count}" -eq 2 ]] || fail "restart ran in a capture subshell"
