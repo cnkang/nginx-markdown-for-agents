@@ -241,11 +241,10 @@ sudo nginx -t && sudo nginx -s reload
 
 ## Verify Installation
 
-For a first install, validate the configuration and reload the running server.
-Replace the URL with a public HTML page in that location.
+Complete the first-install reload or [upgrade restart](#upgrade) before
+testing. Replace the URL with a public HTML page in that location.
 
 ```bash
-sudo nginx -t && sudo nginx -s reload
 URL=http://localhost/
 curl -fsSi -H 'Accept: text/markdown' "$URL"
 curl -fsSi -H 'Accept: text/html' "$URL"
@@ -373,13 +372,20 @@ opt-in per location through `markdown_filter on;`.
 
 ## Upgrade
 
+For Ubuntu archive NGINX, follow the [Ubuntu loader checks](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package)
+before installation. APT hooks such as `needrestart` can restart NGINX
+before the post-installation check. Schedule a maintenance window, back up
+your configuration and check the host's automatic restart policy first.
+A pre-installation test cannot validate a loader added by the package.
+
 In the [download block](#download-and-install), replace `VERSION=0.9.5`
 with the target module version, without the leading `v`. Confirm the signing
 subkey fingerprint for that release. Run the block to verify the signed
 manifest and package checksum before installation.
 
 After an upgrade or rollback, run `nginx -t` with the service executable and
-its effective options. If validation fails, leave the service running.
+its effective options. If validation fails, do not stop or restart a
+running service. If a hook restarted NGINX, check its state and logs.
 Restore the matching package and configuration before testing again.
 Restart NGINX only after validation succeeds. A reload can retain the old module.
 
