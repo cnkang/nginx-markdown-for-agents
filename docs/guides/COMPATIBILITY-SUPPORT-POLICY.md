@@ -40,13 +40,13 @@ rule.
 
    ```bash
    python3 tools/release/matrix/promote_matrix.py \
-     --evidence docs/evidence/<release>/compat/<target>.json \
-     --demote-superseded
+     --evidence "docs/evidence/<release>/compat/<target>.json"
    ```
 
-   `--demote-superseded` moves older patches of the same minor track to
-   `best-effort`. The older row keeps its artifact history. The row stops
-   blocking a release.
+   On the 1.0 line, keep older blocking rows such as 1.30.7 and 1.31.9.
+   Do not use `--demote-superseded` on frozen targets.
+   The [contract gate](../architecture/PUBLIC_SURFACE_INVENTORY.md) rejects a
+   downgrade even when a newer patch passes.
 5. The maintainer regenerates the projections and runs the matrix gate:
 
    ```bash
@@ -59,6 +59,7 @@ rule.
 
    ```bash
    make compatibility-evidence-check
+   make compatibility-contract-check
    ```
 
 Discovery never promotes a version. Promotion always needs evidence.
@@ -91,7 +92,7 @@ compatibility signatures. A module built for one channel does not load on the
 other. Users must select the artifact that matches their NGINX distribution.
 The project does not imply cross-channel binary compatibility.
 
-The v0.9.5 and 1.0.0-rc.3 candidates target nginx.org stable 1.30.9 and
+The v0.9.5 release and 1.0.0-rc.3 prerelease cover nginx.org stable 1.30.9 and
 mainline 1.31.11. Ubuntu published `1.24.0-2ubuntu7.23` for 24.04 and
 `1.28.3-2ubuntu1.16` for 26.04 in
 [USN-9796-1](https://ubuntu.com/security/notices/USN-9796-1).
@@ -119,11 +120,11 @@ module.
 
 | Event | Action | Deadline |
 |---|---|---|
-| nginx.org publishes a new stable or mainline release | Run the release workflow, promote the version, demote the older patch | Before the next release |
+| nginx.org publishes a new stable or mainline release | Qualify the new patch and preserve frozen targets | Before the next release |
 | Ubuntu publishes a new NGINX revision in the same ABI | Update the revision in the matrix and the evidence | Before the next release |
 | Ubuntu publishes a revision with a new ABI | Rebuild the module, publish a new package, write an operations note | Before the next release |
 | A CVE affects the bundled decoder | Rebuild every artifact that links a decoder | Before the next release |
-| A supported row has no evidence record | Either produce a record or change the tier | Before the next release |
+| A supported row has no evidence record | Produce evidence for every frozen target before release | Before the next release |
 
 ## 6. What the project does not promise
 
@@ -173,8 +174,7 @@ that version. Each origin carries its patch level in a different field:
 | Project musl artifact | the nginx.org source version the build used |
 
 A distribution can keep one upstream version string for years and still ship a
-fixed binary, or ship an unfixed binary at a newer revision. A version-string
-match proves binary compatibility only.
+fixed binary, or ship an unfixed binary at a newer revision. A version string alone proves neither binary compatibility nor security status.
 
 ### Required operator action
 
@@ -237,6 +237,10 @@ Operator action per origin, as observed on 2026-12-14:
   digest. Some minor tags still resolve to images built in April and May.
 - **Project musl artifacts:** built from the nginx.org source tarball, so they
   carry exactly that source version's patch level.
+
+On 2026-12-29, [Ubuntu](https://ubuntu.com/security/CVE-2026-141135) still
+listed 26.04 as vulnerable and 24.04 as unaffected by CVE-2026-141135.
+Check HTTP/3 deployments that use OCSP before rollout.
 
 The dated observations above are evidence for that batch. Re-read the upstream
 advisory page and the distribution trackers before repeating them.

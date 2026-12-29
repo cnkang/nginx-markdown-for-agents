@@ -68,8 +68,9 @@ and keep its `root` or `proxy_pass`:
 markdown_filter on;
 ```
 
-Check the configuration and reload the server. Restart NGINX after a module
-upgrade.
+For configuration changes, test and reload as shown below.
+After replacing the module, follow the [restart checks](docs/guides/PACKAGE_INSTALLATION.md#upgrade).
+If validation fails, leave NGINX running.
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
@@ -103,6 +104,10 @@ curl -s -H 'Accept: text/html' http://localhost/ | head -20
 If you put a CDN or shared cache in front of NGINX,
 [cache HTML and Markdown separately](docs/guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)
 and verify both formats through the edge.
+
+The default `markdown_flavor commonmark` flattens HTML tables into text.
+Use `markdown_flavor gfm` for pipe tables. [Monitor the rollout](docs/guides/OPERATIONS.md)
+and [disable conversion](docs/guides/OPERATIONAL_ROLLBACK.md) if necessary.
 
 ## Configuration essentials
 
@@ -199,11 +204,12 @@ tested NGINX versions, platforms, artifacts, and support tiers. See the
 [package compatibility guide](docs/guides/PACKAGE_COMPATIBILITY.md) for
 installation-specific details.
 
-The matrix records the current qualification line. A `pending` row has no
-recorded evidence for that line, even when a published release includes the
-artifact. The published v0.9.5 release contains signed DEB, RPM, and
-Ubuntu-native packages, including Ubuntu 24.04 and 26.04. Use only assets
-present in the target release.
+`Blocking` identifies required release checks. `State` tracks evidence in
+this matrix. The four `pending` Ubuntu rows still block release.
+Both [v0.9.5](docs/evidence/0.9.5/post-publication/README.md) and
+[RC.3](docs/evidence/1.0.0-rc.3/post-publication/lifecycle/README.md)
+published and tested Ubuntu 24.04 and 26.04 packages.
+Use only assets from the selected release that match your exact NGINX build.
 
 <!-- BEGIN:release-matrix:support-matrix -->
 
