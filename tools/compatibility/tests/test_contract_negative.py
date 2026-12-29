@@ -254,6 +254,21 @@ def test_negative_coordinated_source_and_inventory_change(isolated_worktree):
     _assert_fails(isolated_worktree, "directives:default-changed:markdown_filter")
 
 
+def test_negative_latest_stable_target_demoted(isolated_worktree):
+    """A sibling patch cannot mask a demotion of a v0.9.5 target."""
+    matrix = "tools/release-matrix.json"
+    document = json.loads(_read(isolated_worktree, matrix))
+    for row in document["entries"]:
+        if row["nginx_version"] == "1.30.9" and row["arch"] == "amd64":
+            row.update(release_blocking=False, support_tier="best-effort")
+    _write(isolated_worktree, matrix, json.dumps(document))
+    _assert_fails(
+        isolated_worktree,
+        "packaging:row-tier-changed:1.30.9|dynamic-module|linux/glibc/amd64",
+        "packaging:row-release-blocking-dropped:1.30.9|dynamic-module|linux/musl/amd64",
+    )
+
+
 def test_negative_manifest_tampered(isolated_worktree):
     """8a. Editing a frozen manifest must fail the digest check."""
     document = json.loads(_read(isolated_worktree, MANIFEST_094))

@@ -1451,11 +1451,11 @@ def _index_with_pair(source: str, target: str) -> dict:
             "manifest_sha256": "sha256:" + "0" * 64,
             "contract_digest": "sha256:" + "1" * 64,
         }
-        for tag in ("v0.9.2", "v0.9.4")
+        for tag in ("v0.9.2", "v0.9.4", "v0.9.5")
     ]
     return {
         "index_schema": INDEX_SCHEMA,
-        "baseline": "v0.9.4",
+        "baseline": "v0.9.5",
         "anchors": anchors,
         "comparisons": [{"from": source, "to": target}],
     }
@@ -1472,10 +1472,12 @@ def test_default_index_requires_the_directed_historical_pair(tmp_path, monkeypat
         with pytest.raises(ContractError, match="v0.9.2 -> v0.9.4"):
             cli.load_index(str(INDEX), str(REPO))
 
-    monkeypatch.setattr(
-        cli, "_read_json", lambda *_: _index_with_pair("v0.9.2", "v0.9.4")
-    )
-    assert cli.load_index(str(INDEX), str(REPO))["baseline"] == "v0.9.4"
+    index = _index_with_pair("v0.9.2", "v0.9.4")
+    monkeypatch.setattr(cli, "_read_json", lambda *_: index)
+    with pytest.raises(ContractError, match="v0.9.4 -> v0.9.5"):
+        cli.load_index(str(INDEX), str(REPO))
+    index["comparisons"].append({"from": "v0.9.4", "to": "v0.9.5"})
+    assert cli.load_index(str(INDEX), str(REPO))["baseline"] == "v0.9.5"
 
     monkeypatch.setattr(
         cli, "_read_json", lambda *_: _index_with_pair("v0.9.4", "v0.9.4")
@@ -1511,13 +1513,14 @@ def test_default_index_requires_the_maintenance_baseline(tmp_path, monkeypatch):
     from tools.compatibility import cli
 
     index = _index_with_pair("v0.9.2", "v0.9.4")
-    index["baseline"] = "v0.9.2"
+    index["comparisons"].append({"from": "v0.9.4", "to": "v0.9.5"})
     monkeypatch.setattr(cli, "_read_json", lambda *_: index)
-    with pytest.raises(ContractError, match="v0.9.4"):
-        cli.load_index(str(INDEX), str(REPO))
-
-    custom = cli.load_index(str(tmp_path / "custom.json"), str(REPO))
-    assert custom["baseline"] == "v0.9.2"
+    for tag in ("v0.9.2", "v0.9.4"):
+        index["baseline"] = tag
+        with pytest.raises(ContractError, match="v0.9.5"):
+            cli.load_index(str(INDEX), str(REPO))
+        custom = cli.load_index(str(tmp_path / "custom.json"), str(REPO))
+        assert custom["baseline"] == tag
 
 
 def test_report_destination_cannot_alias_a_gate_input(tmp_path):
