@@ -115,10 +115,16 @@ The public configuration has 20 active directives. Removed directives fail
 `nginx -t` with NGINX's standard `unknown directive` error. Configure behavior
 explicitly so `nginx -T` shows your selected settings.
 
+On v0.9.5 and v1.0.0-rc.3, streaming Brotli responses can return
+[incomplete Markdown with HTTP 200](docs/development/1.0.0-ga-readiness.md#brotli-regression-and-replacement-decision).
+Keep `markdown_streaming off` on affected routes. Run `nginx -t` before
+reloading. If it fails, keep the running service in place. Check the
+complete response at the origin and purge any truncated cached copies.
+
 ```nginx
 http {
     markdown_cache_validation ims_only;
-    markdown_streaming auto;
+    markdown_streaming off;
     markdown_limits conversion_memory=64m conversion_timeout=30s
         parser_timeout=10s max_inflight=64;
 
