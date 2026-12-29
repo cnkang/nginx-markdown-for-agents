@@ -2,15 +2,36 @@ name: RC.3 published lifecycle
 
 on:
   workflow_dispatch:
+    inputs:
+      baseline_version:
+        description: Published baseline without v (use 0.9.4 for the original RC.3 run)
+        type: string
+        required: true
+        default: '0.9.5'
+      candidate_version:
+        description: Newer candidate without v
+        type: string
+        required: true
+        default: '1.0.0-rc.3'
+      candidate_sha:
+        description: Full candidate commit SHA
+        type: string
+        required: true
+        default: '7de44d63b997114edfbe7b4213c35d9fa526df2a'
+      candidate_run:
+        description: Unpublished only. Successful Release Packages dispatch ID on the same main commit
+        type: string
   pull_request:
     paths:
       - '.github/workflows/rc3-lifecycle.yml'
       - 'tools/release/lifecycle/**'
       - 'tools/lib/executable_validation.py'
+      - 'tools/lib/semver.py'
       - 'packaging/nginx-markdown-for-agents-release.asc'
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   lifecycle:
@@ -20,22 +41,89 @@ jobs:
         arch: [amd64, arm64]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 60
+    env:
+      BASELINE: ${{ inputs.baseline_version || '0.9.5' }}
+      CANDIDATE: ${{ inputs.candidate_version || '1.0.0-rc.3' }}
+      CANDIDATE_SHA: ${{ inputs.candidate_sha || '7de44d63b997114edfbe7b4213c35d9fa526df2a' }}
+      CANDIDATE_RUN: ${{ inputs.candidate_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Fetch signed release inputs
+      - name: Validate versions and candidate identity
+        run: |
+          set -euo pipefail
+          python3 -c 'import sys; from tools.release.lifecycle.matrix import validate_upgrade; validate_upgrade(*sys.argv[1:])' "$BASELINE" "$CANDIDATE"
+          [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          if [[ -n "$CANDIDATE_RUN" ]]; then
+            [[ "$CANDIDATE_RUN" =~ ^[1-9][0-9]*$ && "$GITHUB_REF" == refs/heads/main ]]
+            [[ "$GITHUB_REPOSITORY" == cnkang/nginx-markdown-for-agents && "$GITHUB_SHA" == "$CANDIDATE_SHA" ]]
+          fi
+      - name: Fetch published releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for tag in v0.9.4 v1.0.0-rc.3; do
+          source tools/release/lifecycle/lib/artifact_verify.sh
+          tags=("v$BASELINE")
+          if [[ -z "$CANDIDATE_RUN" ]]; then
+            tags+=("v$CANDIDATE")
+          fi
+          for tag in "${tags[@]}"; do
             gh release download "$tag" --dir "build/$tag" \
-              -p 'SHA256SUMS*' -p '*nginx-1.30.7_*.deb' \
+              -p 'SHA256SUMS*' -p release-manifest.json -p '*nginx-1.30.7_*.deb' \
               -p '*nginx1.30.7-1.*.rpm' -p '*ubuntu*.deb' \
               -p '*1.26.3-glibc-x86_64.tar.gz' -p '*1.26.3-musl-aarch64.tar.gz'
+            dir="build/$tag"
+            verify_signed_artifact --sums "$dir/SHA256SUMS" --signature "$dir/SHA256SUMS.asc" \
+              --key packaging/nginx-markdown-for-agents-release.asc \
+              --fingerprint "$(jq -er .release_artifacts.signer_fingerprint tools/release/lifecycle/targets/catalogue.json)" \
+              --artifact "$dir/release-manifest.json"
+            commit=$(gh api "repos/{owner}/{repo}/commits/refs/tags/$tag" --jq .sha)
+            if [[ "$tag" == "v$CANDIDATE" ]]; then
+              [[ "$commit" == "$CANDIDATE_SHA" ]]
+            fi
+            jq -e --arg tag "$tag" --arg commit "$commit" '
+              .git.tag == $tag and .git.commit == $commit and .version == ($tag | ltrimstr("v"))
+              and .git.repository == env.GITHUB_REPOSITORY' "$dir/release-manifest.json"
           done
-      - name: Verify signatures and exercise each native target
+      - name: Verify unpublished Release Packages archive
+        if: inputs.candidate_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A published candidate always requires the signed release path.
+          gh api "repos/{owner}/{repo}/git/matching-refs/tags/v$CANDIDATE" |
+            jq -e 'all(.[]; .ref != ("refs/tags/v" + env.CANDIDATE))'
+          api="repos/{owner}/{repo}/actions"
+          gh api "$api/runs/$CANDIDATE_RUN" > build/run.json
+          jq -e '.event == "workflow_dispatch" and .conclusion == "success" and
+            .path == ".github/workflows/release-packages.yml" and .run_attempt == 1 and
+            .head_repository.full_name == env.GITHUB_REPOSITORY and
+            .head_branch == "main" and .head_sha == env.CANDIDATE_SHA' build/run.json
+          gh api "$api/runs/$CANDIDATE_RUN/artifacts?name=release-packages" |
+            jq -e '.artifacts | select(length == 1) | .[0] |
+              select(.name == "release-packages" and .expired == false and
+                .workflow_run.head_sha == env.CANDIDATE_SHA and
+                (.digest | test("^sha256:[a-f0-9]{64}$")))' > build/archive.json
+          id=$(jq -er .id build/archive.json)
+          digest=$(jq -er '.digest | split(":")[1]' build/archive.json)
+          gh api "$api/artifacts/$id/zip" > build/packages.zip
+          printf '%s  build/packages.zip\n' "$digest" | sha256sum -c -
+          dest="build/v$CANDIDATE"
+          unzip -q -j build/packages.zip 'SHA256SUMS' 'release-manifest.json' '*.deb' '*.rpm' '*.tar.gz' -d "$dest"
+          [[ -z "$(find "$dest" -type l -print -quit)" ]]
+          jq -e '.version == env.CANDIDATE and .git.commit == env.CANDIDATE_SHA and
+            .git.repository == env.GITHUB_REPOSITORY and .workflow.ref == "refs/heads/main" and
+            (.workflow.run_id | tostring) == env.CANDIDATE_RUN' "$dest/release-manifest.json"
+          sums=$(sha256sum "$dest/SHA256SUMS" | cut -d ' ' -f1)
+          echo "VERIFIED_REHEARSAL_SUMS=$sums" >> "$GITHUB_ENV"
+          mkdir -p build/lifecycle
+          jq '{id, name, digest, workflow_run,
+            attempt: 1, release_signature: "PENDING"}' build/archive.json \
+            > build/lifecycle/unpublished-candidate.json
+      - name: Verify artifacts and exercise each native target
         env:
           ARCH: ${{ matrix.arch }}
         run: |
@@ -45,8 +133,9 @@ jobs:
             '[.targets[] | select(.arch == env.ARCH) | .id] | select(length == 5) | join(",")' "$catalogue")
           rc=0
           bash tools/release/lifecycle/run_lifecycle_matrix.sh \
-            --baseline-dir build/v0.9.4 --baseline-version 0.9.4 \
-            --candidate-dir build/v1.0.0-rc.3 --candidate-version 1.0.0-rc.3 \
+            --baseline-dir "build/v$BASELINE" --baseline-version "$BASELINE" \
+            --candidate-dir "build/v$CANDIDATE" --candidate-version "$CANDIDATE" \
+            --candidate-sha "$CANDIDATE_SHA" \
             --targets "$targets" --allow-partial --target-timeout 600 || rc=$?
           # Exit 3 includes the five intentional omissions on the other host.
           # Reject any omitted, blocked, failed or emulated target on this host.

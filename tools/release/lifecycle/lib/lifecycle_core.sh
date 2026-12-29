@@ -102,6 +102,23 @@ lc_verify_signed_artifact() {
     local artifact="$6"
     local output=""
 
+    # Bind only an unpublished candidate to the verified Actions archive.
+    # Baseline and rollback always use the project signing key.
+    if [[ "$phase" == candidate && -n "${LIFECYCLE_REHEARSAL_SUMS:-}" ]]; then
+        if [[ -e "$signature" || -L "$signature" ]] ||
+            [[ "$(sha256sum "$sums" | awk '{print $1}')" != "$LIFECYCLE_REHEARSAL_SUMS" ]]; then
+            result_assert candidate_dispatch_sums FAIL "unexpected signature or checksum mismatch"
+            return 1
+        fi
+        result_assert candidate_dispatch_sums PASS "release signature pending, sums=$LIFECYCLE_REHEARSAL_SUMS"
+        if ! verify_artifact_sha256 "$sums" "$artifact"; then
+            result_assert candidate_artifact_sha256 FAIL "dispatch artifact digest mismatch"
+            return 1
+        fi
+        result_assert candidate_artifact_sha256 PASS "artifact=${artifact##*/}"
+        return 0
+    fi
+
     if output="$(verify_signed_artifact --sums "${sums}" \
         --signature "${signature}" --key "${key}" \
         --fingerprint "${fingerprint}" --artifact "${artifact}" 2>&1)"; then

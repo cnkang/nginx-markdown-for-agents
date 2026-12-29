@@ -68,7 +68,7 @@ def test_repository_catalogue_is_valid():
     assert len(data["required_target_ids"]) == 10
 
 
-@pytest.mark.parametrize("baseline_release", ["0.9.4", "1.0.0-rc.1", "1.0.0-rc.2"])
+@pytest.mark.parametrize("baseline_release", ["0.9.4", "0.9.5", "1.0.0-rc.1", "1.0.0-rc.2", "1.0.0-rc.3"])
 def test_ubuntu_artifact_plan_uses_release_specific_revisions(tmp_path, baseline_release):
     catalogue = matrix.load_catalogue(Path(matrix.DEFAULT_CATALOGUE))
     baseline_dir, candidate_dir = tmp_path / "baseline", tmp_path / "candidate"
@@ -83,6 +83,8 @@ def test_ubuntu_artifact_plan_uses_release_specific_revisions(tmp_path, baseline
     }
     expected = {}
     for suite, (baseline_revision, candidate_revision) in revisions.items():
+        if baseline_release in ("0.9.5", "1.0.0-rc.3"):
+            baseline_revision = candidate_revision
         for arch in ("amd64", "arm64"):
             template = (
                 "nginx-module-markdown-for-agents-ubuntu_{release}"
@@ -673,3 +675,62 @@ def test_docker_refusal_blocks_only_one_target(monkeypatch, tmp_path):
     assert blocked["log"] == str(log)
     assert "approved location" in log.read_text(encoding="utf-8")
     assert passed["state"] == "PASS"
+
+@pytest.mark.parametrize("baseline,candidate", [
+    ("0.9.5", "1.0.0-rc.3"), ("1.0.0-rc.3", "1.0.0"),
+    ("1.0.0-rc.9", "1.0.0-rc.10"),
+])
+def test_upgrade_order(baseline, candidate):
+    matrix.validate_upgrade(baseline, candidate)
+    with pytest.raises(ValueError):
+        matrix.validate_upgrade(candidate, baseline)
+
+
+@pytest.mark.parametrize("version", ["../0.9.5", "1.0.0", "1.0.0-rc.01", "1.0.0+build"])
+def test_invalid_or_equal_baseline(version):
+    with pytest.raises(ValueError):
+        matrix.validate_upgrade(version, "1.0.0")
+
+
+def test_rehearsal_never_weakens_published_plan(tmp_path):
+    catalogue = matrix.load_catalogue(matrix.DEFAULT_CATALOGUE)
+    original = catalogue["targets"][0]["required_assertions"].copy()
+    args = (catalogue, tmp_path, tmp_path, "0.9.5", "1.0.0", "arm64")
+    plan = matrix.build_plans(*args, rehearsal_sums="a" * 64)[0]
+    required = plan.target["required_assertions"]
+    assert "candidate_dispatch_sums" in required
+    assert "baseline_signed_sums_signature_valid" in required
+    assert "rollback_signed_sums_signature_valid" in required
+    assert "candidate_artifact_sha256" in required
+    assert "candidate_signed_sums_signature_valid" not in required
+    assert any("baseline" in message and ".asc" in message for message in plan.errors)
+    (tmp_path / "SHA256SUMS.asc").touch()
+    plan = matrix.build_plans(*args, rehearsal_sums="a" * 64)[0]
+    assert any("unexpected signature" in message for message in plan.errors)
+    assert matrix.build_plans(*args)[0].target["required_assertions"] == original
+
+
+def test_artifact_must_be_a_flat_regular_file(tmp_path):
+    (tmp_path / "package").touch()
+    (tmp_path / "link").symlink_to(tmp_path / "package")
+    for name in ("link", "../package"):
+        with pytest.raises(matrix.ArtifactError):
+            matrix.resolve_artifact(tmp_path, name, "alpha")
+
+
+@pytest.mark.parametrize("field,value", [
+    ("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_REF", "refs/heads/other"),
+    ("GITHUB_SHA", "b" * 40), ("VERIFIED_REHEARSAL_SUMS", "invalid"),
+])
+def test_rehearsal_requires_verified_dispatch(monkeypatch, field, value):
+    parser = matrix.build_parser()
+    args = parser.parse_args(["--candidate-sha", "a" * 40])
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    monkeypatch.setenv("GITHUB_SHA", "a" * 40)
+    monkeypatch.setenv("VERIFIED_REHEARSAL_SUMS", "c" * 64)
+    matrix._validate_rehearsal(args, parser)
+    assert args.rehearsal_sums == "c" * 64
+    monkeypatch.setenv(field, value)
+    with pytest.raises(SystemExit, match="2"):
+        matrix._validate_rehearsal(args, parser)

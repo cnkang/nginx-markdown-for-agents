@@ -25,6 +25,7 @@ import argparse
 import datetime
 import glob
 import json
+import os
 import platform
 import re
 import shlex
@@ -40,6 +41,7 @@ from tools.lib.executable_validation import (  # noqa: E402
     resolve_approved_executable,
 )
 from tools.lib.path_validation import validate_read_path  # noqa: E402
+from tools.lib.semver import is_release_version  # noqa: E402
 
 LIFECYCLE_DIR = Path(__file__).resolve().parent
 DEFAULT_CATALOGUE = LIFECYCLE_DIR / "targets" / "catalogue.json"
@@ -74,6 +76,22 @@ class CatalogueError(ValueError):
 
 class ArtifactError(ValueError):
     """A required artifact cannot be resolved unambiguously."""
+
+
+def _version_key(version: str) -> tuple:
+    """Order numeric release components and SemVer prerelease identifiers."""
+    if not is_release_version(version) or len(version) > 128:
+        raise ValueError("invalid release version")
+    core, _, suffix = version.partition("-")
+    parts = tuple((0, int(item)) if item.isdigit() else (1, item)
+                  for item in suffix.split("."))
+    return tuple(map(int, core.split("."))), not suffix, parts
+
+
+def validate_upgrade(baseline: str, candidate: str) -> None:
+    """Reject invalid or reversed versions before downloads or glob expansion."""
+    if _version_key(baseline) >= _version_key(candidate):
+        raise ValueError("candidate must be newer than baseline")
 
 
 def utc_now() -> str:
@@ -321,6 +339,8 @@ def _expand_artifact_glob(
 
 def resolve_artifact(directory: Path, pattern: str, target_id: str) -> Path:
     """Resolve exactly one artifact; zero or many matches fail closed."""
+    if Path(pattern).name != pattern:
+        raise ArtifactError(f"{target_id}: expected a flat artifact name")
     matches = sorted(glob.glob(str(directory / pattern)))
     if not matches:
         raise ArtifactError(
@@ -332,7 +352,7 @@ def resolve_artifact(directory: Path, pattern: str, target_id: str) -> Path:
             + ", ".join(Path(match).name for match in matches)
         )
     resolved = Path(matches[0])
-    if not resolved.is_file():
+    if resolved.is_symlink() or not resolved.is_file():
         raise ArtifactError(f"{target_id}: artifact is not a file: {resolved}")
     return resolved
 
@@ -344,6 +364,7 @@ class TargetPlan:
     target: dict[str, Any]
     baseline_artifact: Path | None = None
     candidate_artifact: Path | None = None
+    rehearsal_sums: str = ""
     execution_class: str = ""
     errors: list[str] = field(default_factory=list)
 
@@ -388,13 +409,18 @@ def _plan_release_files(
     release: dict[str, Any],
     roots: tuple[tuple[str, Path], ...],
 ) -> None:
-    """Require the sums and signature files in both artifact directories."""
+    """Require signed sums except for the verified dispatch candidate."""
     target_id = plan.target["id"]
-    for sums_key in ("sums_filename", "signature_filename"):
-        filename = release[sums_key]
-        for label, directory in roots:
-            path = directory / filename
-            if not path.is_file():
+    for label, directory in roots:
+        signature = directory / release["signature_filename"]
+        required = [directory / release["sums_filename"]]
+        if label == "candidate" and plan.rehearsal_sums:
+            if signature.exists() or signature.is_symlink():
+                plan.errors.append(f"{target_id}: unexpected signature in rehearsal")
+        else:
+            required.append(signature)
+        for path in required:
+            if path.is_symlink() or not path.is_file():
                 plan.errors.append(f"{target_id} ({label}): missing {path}")
 
 
@@ -405,6 +431,7 @@ def build_plans(
     baseline_version: str,
     candidate_version: str,
     reference_host_arch: str,
+    rehearsal_sums: str = "",
 ) -> list[TargetPlan]:
     """Resolve every target without executing anything."""
     release = catalogue["release_artifacts"]
@@ -418,7 +445,14 @@ def build_plans(
     roots = (("baseline", baseline_dir), ("candidate", candidate_dir))
     plans: list[TargetPlan] = []
     for target in catalogue["targets"]:
-        plan = TargetPlan(target=target)
+        if rehearsal_sums:
+            # Keep the signed catalogue immutable. The dispatch archive has
+            # no release signature and cannot supply a signed qualification.
+            required = [item for item in target["required_assertions"]
+                        if item not in ("candidate_signed_sums_signature_valid",
+                                        "candidate_signed_sums_signer_identity")]
+            target = dict(target, required_assertions=required + ["candidate_dispatch_sums"])
+        plan = TargetPlan(target=target, rehearsal_sums=rehearsal_sums)
         _plan_execution(plan, target, reference_host_arch)
         _plan_artifacts(plan, directories)
         _plan_release_files(plan, release, roots)
@@ -520,6 +554,7 @@ def build_docker_command(
         "--platform", platform_value,
         "-e", "LIFECYCLE_CONTAINER=1",
         "-e", f"LIFECYCLE_IMAGE={target['image']}",
+        "-e", f"LIFECYCLE_REHEARSAL_SUMS={plan.rehearsal_sums}",
         "-v", f"{baseline_dir}:/artifacts/baseline:ro",
         "-v", f"{candidate_dir}:/artifacts/candidate:ro",
         "-v", f"{LIFECYCLE_DIR}:/opt/lifecycle:ro",
@@ -794,6 +829,8 @@ def write_blocked_summary(
         "host_arch": reference_arch,
         "baseline_version": args.baseline_version,
         "candidate_version": args.candidate_version,
+        "candidate_sha": args.candidate_sha,
+        "rehearsal_sums_sha256": args.rehearsal_sums or None,
         "targets": [
             {"target_id": target_id, "state": "BLOCKED"}
             for target_id in required_ids
@@ -922,6 +959,8 @@ def _write_matrix_summary(
         "host_arch": context["reference_arch"],
         "baseline_version": context["args"].baseline_version,
         "candidate_version": context["args"].candidate_version,
+        "candidate_sha": context["args"].candidate_sha,
+        "rehearsal_sums_sha256": context["args"].rehearsal_sums or None,
         "baseline_dir": str(context["baseline_dir"]),
         "candidate_dir": str(context["candidate_dir"]),
         "selected_targets": selected_ids,
@@ -964,6 +1003,7 @@ def run_matrix(args: argparse.Namespace, catalogue: dict[str, Any]) -> int:
         args.baseline_version,
         args.candidate_version,
         reference_arch,
+        args.rehearsal_sums,
     )
     plans_by_id = {plan.target_id: plan for plan in plans}
     required_ids = list(catalogue["required_target_ids"])
@@ -1052,6 +1092,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--candidate-dir", required=False)
     parser.add_argument("--baseline-version", required=False)
     parser.add_argument("--candidate-version", required=False)
+    parser.add_argument("--candidate-sha", help="candidate commit verified by the workflow")
+    parser.set_defaults(rehearsal_sums="")
     parser.add_argument(
         "--targets",
         default="",
@@ -1071,6 +1113,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="override host architecture for offline tests only",
     )
     return parser
+
+
+def _validate_rehearsal(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    # Only the main workflow's verified, unpublished archive may supply
+    # this digest. Missing signatures never select the rehearsal path.
+    args.rehearsal_sums = os.environ.get("VERIFIED_REHEARSAL_SUMS", "")
+    if args.rehearsal_sums and not (
+        re.fullmatch("[0-9a-f]{64}", args.rehearsal_sums)
+        and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        and os.environ.get("GITHUB_REF") == "refs/heads/main"
+        and args.candidate_sha and args.candidate_sha == os.environ.get("GITHUB_SHA")
+    ):
+        parser.error("rehearsal requires a verified dispatch on the candidate main commit")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1098,6 +1153,13 @@ def main(argv: list[str] | None = None) -> int:
     ]
     if missing:
         parser.error("required arguments missing: " + ", ".join(missing))
+    try:
+        validate_upgrade(args.baseline_version, args.candidate_version)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.candidate_sha is not None and not re.fullmatch("[0-9a-f]{40}", args.candidate_sha):
+        parser.error("expected a full candidate SHA")
+    _validate_rehearsal(args, parser)
     return run_matrix(args, catalogue)
 
 
