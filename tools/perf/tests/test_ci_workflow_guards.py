@@ -447,6 +447,14 @@ def test_nightly_perf_uses_tracked_canonical_environment() -> None:
     assert "artifacts/" not in block
 
 
+def test_canonical_nginx_supports_representation_subrequests() -> None:
+    """The canonical gate runs the Rust smoke suite against this NGINX."""
+    block = _module_baseline_job(_nightly_perf_text())
+    build = block.split("- name: Build module-enabled NGINX", 1)[1].split("- name:", 1)[0]
+    assert "--with-http_auth_request_module" in build
+    assert "make release-gates-check-092-canonical" in block
+
+
 def test_nightly_perf_generates_raw_baseline() -> None:
     """The workflow must generate the raw canonical baseline report."""
     block = _module_baseline_job(_nightly_perf_text())
