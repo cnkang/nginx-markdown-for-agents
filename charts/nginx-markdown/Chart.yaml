@@ -2,8 +2,8 @@ apiVersion: v2
 name: nginx-markdown
 description: NGINX module that converts HTML responses to Markdown for AI agents
 type: application
-version: 1.0.0-rc.3
-appVersion: "1.0.0-rc.3"
+version: 1.0.0-rc.4
+appVersion: "1.0.0-rc.4"
 home: https://github.com/cnkang/nginx-markdown-for-agents
 keywords:
   - nginx
