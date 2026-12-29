@@ -64,3 +64,34 @@ The qualification reproduced these defects:
    `/usr/...` member names hashed empty input.
 
 PR #401 fixes all seven with regression tests. The December 24 rerun also resolves the restart stall and avoids the registry mirror.
+
+## Coordinated runtime rehearsals on December 29
+
+Both tests used isolated Docker Desktop Linux arm64 containers on Apple
+silicon. The project key verified each release's signed checksums. The
+tarball digests matched those checksums. The baseline was v0.9.5 at
+`b703031a275cd39aab2596591c145804fdc251f6`. The candidate was RC.3 at
+`7de44d63b997114edfbe7b4213c35d9fa526df2a`.
+
+| glibc runtime and module | Module SHA-256 |
+|---|---|
+| 1.30.7 with v0.9.5 | `f56ae068ee86ab3a1d52ffca86413f44c84c421a9d8bd3cda0c7ea99874f64d6` |
+| 1.30.9 with RC.3 | `a5b64239c46ed345c3042f918b3aadfb9c4cc7d475570246579f9af44eacd9c9` |
+| 1.30.9 with v0.9.5 | `670ff09715f893491fedf77742bbf1144426de9b067b72bc87b78c8c9c6debf0` |
+| 1.31.11 with RC.3 | `3c4722257a383abfc55a91b6e9a8649de1963695af2777cffb90ae2f85dc3cf2` |
+
+- Official image replacement, 1.30.7 to 1.30.9 and back. The same
+  configuration passed on each matching pair. The mapped module inode
+  matched the file at each start. Both representations returned 200 and
+  `Vary: Accept`. Testing the old module with 1.30.9 failed with
+  `version 1030007 instead of 1030009`. The running 1.30.7 still served Markdown.
+- In-place binary replacement in the 1.30.9 image, using the 1.31.11
+  executable and the lifecycle helpers. The mismatched configuration
+  failed before shutdown and master 36 continued serving both representations.
+  The upgrade started master 216. Restoring the old executable and backup
+  module started master 311. Each check compared the running executable,
+  module mapping, payload digest and original configuration bytes.
+  Both HTML and Markdown passed before and after each transition.
+
+These samples cover module tarballs. They do not qualify a GA build or
+coordinated DEB, RPM or musl upgrades.
