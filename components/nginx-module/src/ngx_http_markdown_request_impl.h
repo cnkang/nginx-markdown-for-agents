@@ -13,6 +13,7 @@
  * evolve separately from payload buffering, decompression, and output shaping.
  */
 
+#include "ngx_http_markdown_reject_impl.h"
 #include "ngx_http_markdown_decompression_route.h"
 #include "ngx_http_markdown_payload_impl.h"
 #include "ngx_http_markdown_conversion_impl.h"

@@ -15,6 +15,7 @@
 
 #ifdef MARKDOWN_STREAMING_ENABLED
 
+#include "ngx_http_markdown_reject_impl.h"
 #include "ngx_http_markdown_streaming_decomp_impl.h"
 #include "ngx_http_markdown_durable_bypass.h"
 #include "ngx_http_markdown_inflight_impl.h"
