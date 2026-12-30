@@ -12,6 +12,7 @@
  * the Markdown response, and construct base_url when available.
  */
 
+#include "ngx_http_markdown_reject_impl.h"
 #include <limits.h>
 #include "ngx_http_markdown_diagnostics.h"
 
