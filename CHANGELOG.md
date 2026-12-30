@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Return the configured error response on pre-commit rejection. Abort a
+  committed stream on limit exhaustion so clients can detect an incomplete
+  transfer. Buffer close-delimited conversions to preserve error reporting.
 - Drain retained Brotli output between streaming feeds to prevent truncated
   Markdown responses with HTTP 200. Existing resource limits still apply.
   See the [mitigation and upgrade instructions](docs/releases/0.9.6-release-notes.md).

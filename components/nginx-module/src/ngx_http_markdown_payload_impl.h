@@ -121,19 +121,7 @@ ngx_http_markdown_reject_or_fail_open_buffered_response(
             ctx->effective_conf, conf)
         == NGX_HTTP_MARKDOWN_ON_ERROR_REJECT) {
         ngx_http_markdown_inflight_release(ctx);
-        /*
-         * Use ngx_http_filter_finalize_request to send the configured
-         * error status (429/503/502).  In the body filter, returning a
-         * positive HTTP status code directly is unreliable — NGINX's
-         * upstream body output path only special-cases NGX_ERROR.
-         * ngx_http_filter_finalize_request sets r->headers_out.status
-         * and routes through the finalizer to generate the correct
-         * error response.
-         */
-        return ngx_http_filter_finalize_request(r,
-            &ngx_http_markdown_filter_module,
-            (ngx_int_t) ngx_http_markdown_effective_error_status(
-                ctx->effective_conf, conf));
+        return ngx_http_markdown_reject_before_commit(r, ctx, conf);
     }
 
     rc = ngx_http_markdown_fail_open_buffered_response(
@@ -522,16 +510,7 @@ ngx_http_markdown_handle_buffer_init_failure(ngx_http_request_t *r,
     if (ngx_http_markdown_effective_error_policy(
             ctx->effective_conf, conf)
         == NGX_HTTP_MARKDOWN_ON_ERROR_REJECT) {
-        /* Use ngx_http_filter_finalize_request to send the configured
-         * error status (429/503/502), matching
-         * ngx_http_markdown_reject_or_fail_open_buffered_response: in the
-         * body filter, returning a positive HTTP status code directly is
-         * unreliable — NGINX's upstream body output path only
-         * special-cases NGX_ERROR. */
-        return ngx_http_filter_finalize_request(r,
-            &ngx_http_markdown_filter_module,
-            (ngx_int_t) ngx_http_markdown_effective_error_status(
-                ctx->effective_conf, conf));
+        return ngx_http_markdown_reject_before_commit(r, ctx, conf);
     }
 
     ngx_log_debug0(NGX_LOG_DEBUG_HTTP, r->connection->log, 0,
@@ -614,16 +593,7 @@ ngx_http_markdown_handle_buffer_append_failure(ngx_http_request_t *r,
     if (ngx_http_markdown_effective_error_policy(
             ctx->effective_conf, conf)
         == NGX_HTTP_MARKDOWN_ON_ERROR_REJECT) {
-        /* Use ngx_http_filter_finalize_request to send the configured
-         * error status (429/503/502), matching
-         * ngx_http_markdown_reject_or_fail_open_buffered_response: in the
-         * body filter, returning a positive HTTP status code directly is
-         * unreliable — NGINX's upstream body output path only
-         * special-cases NGX_ERROR. */
-        return ngx_http_filter_finalize_request(r,
-            &ngx_http_markdown_filter_module,
-            (ngx_int_t) ngx_http_markdown_effective_error_status(
-                ctx->effective_conf, conf));
+        return ngx_http_markdown_reject_before_commit(r, ctx, conf);
     }
 
     ngx_log_debug0(NGX_LOG_DEBUG_HTTP, r->connection->log, 0,

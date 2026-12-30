@@ -2442,9 +2442,70 @@ test_fallback_to_fullbuffer_paths(void)
     TEST_PASS("fallback branches covered");
 }
 
+/* A terminal chain would make a partial representation appear complete. */
+static void
+test_postcommit_limit_hard_abort(void)
+{
+    static const uint32_t errors[] = {
+        ERROR_MEMORY_LIMIT, ERROR_BUDGET_EXCEEDED,
+        ERROR_DECOMPRESSION_BUDGET_EXCEEDED, ERROR_PARSE_BUDGET_EXCEEDED,
+        ERROR_PARSE_TIMEOUT, ERROR_TIMEOUT, ERROR_POST_COMMIT,
+        ERROR_DECOMPRESSION_TRUNCATED_INPUT
+    };
+    ngx_http_request_t           r;
+    ngx_http_markdown_ctx_t      ctx;
+    ngx_http_markdown_conf_t     conf;
+    ngx_pool_t                   pool;
+    ngx_connection_t             conn;
+    ngx_log_t                    log;
+    ngx_event_t                  read_event;
+    ngx_http_markdown_metrics_t  metrics;
+    ngx_int_t                    rc;
+    size_t                       i;
+
+    TEST_SUBSECTION("post-commit limits never terminate a partial body");
+    for (i = 0; i < sizeof(errors) / sizeof(errors[0]); i++) {
+        reset_globals();
+        init_request_ctx_conf(&r, &ctx, &conf, &pool, &conn, &log,
+                              &read_event);
+        ngx_memzero(&metrics, sizeof(metrics));
+        ngx_http_markdown_metrics = &metrics;
+        ctx.stream_sm.state = NGX_HTTP_MD_STATE_COMMITTED;
+        ctx.stream_sm.headers_committed = 1;
+        ctx.streaming.commit_state = NGX_HTTP_MARKDOWN_STREAMING_COMMIT_POST;
+        ctx.streaming.handle = (struct StreamingConverterHandle *)
+            (uintptr_t) 0x3;
+        conf.routing.max_inflight = 1;
+        ngx_http_markdown_inflight_reset();
+        rc = ngx_http_markdown_inflight_try_increment(&r, &conf, &ctx);
+        TEST_ASSERT(rc == NGX_OK, "acquire conversion slot");
+
+        rc = ngx_http_markdown_streaming_handle_postcommit_error(
+            &r, &ctx, &conf, errors[i]);
+        TEST_ASSERT(rc == NGX_ERROR && g_next_body_filter_calls == 0
+                    && !ctx.streaming.main_terminal_sent,
+            "abort transport without a terminal buffer");
+        TEST_ASSERT(ctx.streaming.handle == NULL && g_abort_calls == 1
+                    && ngx_http_markdown_inflight_current() == 0,
+            "release the handle and inflight slot");
+        TEST_ASSERT(ctx.stream_sm.state == NGX_HTTP_MD_STATE_POST_COMMIT_ABORT
+                    && metrics.streaming.failed_total == 1
+                    && metrics.streaming.succeeded_total == 0
+                    && metrics.results.delivery_count == 0,
+            "record failure without converted delivery");
+        if (errors[i] == ERROR_DECOMPRESSION_BUDGET_EXCEEDED) {
+            TEST_ASSERT(metrics.streaming.budget_exceeded_total == 1
+                        && metrics.failures_resource_limit == 1,
+                "retain decompression budget classification");
+        }
+    }
+    TEST_PASS("post-commit hard aborts verified");
+}
+
+
 /*
  * Test postcommit and precommit error policy branches.  Verifies:
- * - postcommit error sends terminal chunk and records failure once;
+ * - recoverable postcommit error sends a terminal chunk once;
  *   memory-limit errors are classified as budget-exceeded
  * - precommit reject policy finalizes with NGX_ERROR (error_status set)
  * - precommit pass policy returns NGX_DECLINED (fail-open) and marks
@@ -2477,18 +2538,16 @@ test_postcommit_and_precommit_error_paths(void)
     ctx.stream_sm.headers_committed = 1;
     g_next_body_filter_rc = NGX_OK;
     rc = ngx_http_markdown_streaming_handle_postcommit_error(
-        &r, &ctx, &conf, ERROR_MEMORY_LIMIT);
-    TEST_ASSERT(rc == NGX_OK, "postcommit error should send terminal chunk");
+        &r, &ctx, &conf, ERROR_INTERNAL);
+    TEST_ASSERT(rc == NGX_OK, "recoverable error should send terminal chunk");
     TEST_ASSERT(ctx.streaming.completion.failure_recorded == 0,
         "successful safe-finish must not record a failed outcome");
-    TEST_ASSERT(metrics.streaming.budget_exceeded_total == 1,
-        "memory-limit postcommit should classify budget exceeded");
     TEST_ASSERT(metrics.streaming.succeeded_total == 1
                 && metrics.conversions_succeeded == 1
                 && metrics.results.delivery_count == 1,
         "successful safe-finish must record one converted outcome");
-    TEST_ASSERT(g_log_decision_calls == 2,
-        "postcommit safe-finish should log classification and terminal reason");
+    TEST_ASSERT(g_log_decision_calls == 1,
+        "postcommit safe-finish should log terminal reason");
     TEST_ASSERT(g_terminal_decision_calls == 1
         && g_last_terminal_reason != NULL
         && strcmp(g_last_terminal_reason, "converted") == 0
@@ -2500,7 +2559,7 @@ test_postcommit_and_precommit_error_paths(void)
         &r, &ctx, &conf);
     TEST_ASSERT(metrics.streaming.succeeded_total == 1,
         "repeated safe-finish success must not increment metrics");
-    TEST_ASSERT(g_log_decision_calls == 2,
+    TEST_ASSERT(g_log_decision_calls == 1,
         "repeated safe-finish success must not duplicate terminal reason");
     TEST_ASSERT(g_terminal_decision_calls == 1,
         "repeated safe-finish success must not duplicate diagnostics path");
@@ -4464,6 +4523,8 @@ test_process_chain_and_body_filter_deep_paths(void)
         &r, &ctx, &conf, &in, &last_buf, &fallback_cl);
     TEST_ASSERT(rc == NGX_ERROR,
         "replay append failure with reject policy finalizes with NGX_ERROR");
+    TEST_ASSERT(ctx.error.header_reject && ctx.eligible,
+        "the error page must bypass conversion without fail-open replay");
     g_buffer_append_rc = NGX_OK;
 
     /*
@@ -5597,12 +5658,12 @@ test_pending_input_production_lifecycle(void)
     TEST_ASSERT(rc == NGX_AGAIN,
         "post-commit enqueue failure must wait behind pending output");
     TEST_ASSERT(g_next_body_filter_calls == 0,
-        "post-commit safe finish must not overtake pending output");
+        "post-commit error must not overtake pending output");
     rc = ngx_http_markdown_streaming_handle_null_input(&r, &ctx, &conf);
-    TEST_ASSERT(rc == NGX_OK,
-        "deferred post-commit error should run after pending output drains");
-    TEST_ASSERT(g_next_body_filter_calls == 2,
-        "deferred post-commit error should drain old output before terminal send");
+    TEST_ASSERT(rc == NGX_ERROR,
+        "deferred post-commit limit aborts after pending output drains");
+    TEST_ASSERT(g_next_body_filter_calls == 1,
+        "drain old output without sending a terminal chain");
 
     ctx.streaming.pending_output = NULL;
     ngx_http_markdown_streaming_pending_input_clear(&ctx);
@@ -7346,7 +7407,7 @@ test_postcommit_terminal_immediate_failure_no_handle_no_retry(void)
 
     /* 4. call ngx_http_markdown_streaming_handle_postcommit_error() */
     rc = ngx_http_markdown_streaming_handle_postcommit_error(
-        &r, &ctx, &conf, ERROR_MEMORY_LIMIT);
+        &r, &ctx, &conf, ERROR_INTERNAL);
 
     /* 5. Assert body-filter call count is 1 */
     TEST_ASSERT(g_next_body_filter_calls == 1,
@@ -7400,7 +7461,7 @@ test_postcommit_terminal_immediate_failure_live_handle_no_retry(void)
 
     /* 4. call ngx_http_markdown_streaming_handle_postcommit_error() */
     rc = ngx_http_markdown_streaming_handle_postcommit_error(
-        &r, &ctx, &conf, ERROR_MEMORY_LIMIT);
+        &r, &ctx, &conf, ERROR_INTERNAL);
 
     /* 5. Assert body-filter call count is 1 */
     TEST_ASSERT(g_next_body_filter_calls == 1,
@@ -8496,6 +8557,7 @@ main(void)
     test_failopen_chain_declares_zero_pending_bytes();
     test_send_output_error_and_deferred_paths();
     test_fallback_to_fullbuffer_paths();
+    test_postcommit_limit_hard_abort();
     test_postcommit_and_precommit_error_paths();
     test_abort_passthrough_and_reentry_helpers();
     test_finalize_time_fallback_reentry();

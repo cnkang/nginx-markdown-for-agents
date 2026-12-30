@@ -25,9 +25,14 @@ pub fn fixture_spec(listen_port: u16) -> FixtureSpec {
     // Keep the fixture below the configured 10,000:1 ratio ceiling while
     // retaining enough output to exercise a slow-reader backpressure path.
     let pressure = html_document("Brotli Pressure", PRESSURE_END, PRESSURE_PARAGRAPHS);
+    // Varied paragraphs cross the commit boundary before the 64 KiB cap.
+    let limited = (0..8192u64)
+        .map(|i| format!("<p>{:016x}</p>", i.wrapping_mul(0x9e3779b97f4a7c15)))
+        .collect::<String>();
     FixtureSpec {
         listen_port: Some(listen_port),
         routes: vec![
+            brotli_route("/limit-br", limited, 4096, BrotliFault::None),
             brotli_route("/small-brotli", small.clone(), 16 * 1024, BrotliFault::None),
             brotli_route("/large-brotli", large, 16 * 1024, BrotliFault::None),
             brotli_route("/tiny-brotli", small.clone(), 1, BrotliFault::None),
@@ -138,6 +143,7 @@ pub fn run(ctx: ScenarioContext) -> Result<ScenarioReport> {
 
     append_fullbuffer_assertions(&base_url, &mut assertions)?;
     append_configuration_gate_assertions(&base_url, &mut assertions)?;
+    append_limit_assertions(&base_url, &mut assertions)?;
     append_fault_assertions(&base_url, &mut assertions)?;
     append_backpressure_assertions(&ctx, &base_url, &mut assertions)?;
 
@@ -242,6 +248,57 @@ fn append_fullbuffer_assertions(
         "two full-buffer conversion attempts",
         format!("before={attempts_before} after={attempts_after}"),
     );
+    Ok(())
+}
+
+fn append_limit_assertions(base: &str, assertions: &mut Vec<AssertionResult>) -> Result<()> {
+    let client = reqwest::blocking::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(10))
+        .build()?;
+    for (route, version, expected) in [
+        ("reject", reqwest::Version::HTTP_11, 502),
+        ("custom", reqwest::Version::HTTP_11, 429),
+        ("unframed", reqwest::Version::HTTP_11, 503),
+        ("limit", reqwest::Version::HTTP_10, 502),
+        ("limit", reqwest::Version::HTTP_11, 200),
+    ] {
+        let response = client
+            .get(format!("{base}/{route}/limit-br"))
+            .version(version)
+            .header("Accept", "text/markdown")
+            .send();
+        let name = format!("{route}_limit_{version:?}");
+        let Ok(mut reply) = response else {
+            push_assertion(
+                assertions,
+                &name,
+                false,
+                "valid response headers",
+                "missing response",
+            );
+            continue;
+        };
+        let status = reply.status().as_u16();
+        let encoded = reply.headers().contains_key("content-encoding");
+        let mut body = Vec::new();
+        let read = reply.read_to_end(&mut body);
+        let valid = if expected == 200 {
+            reply.headers().contains_key("transfer-encoding") && read.is_err() && !body.is_empty()
+        } else {
+            read.is_ok() && !body.is_empty()
+        };
+        push_assertion(
+            assertions,
+            &name,
+            status == expected && !encoded && valid,
+            format!("status={expected}, incomplete transfer only after commit"),
+            format!(
+                "status={status} encoded={encoded} bytes={} read={read:?}",
+                body.len()
+            ),
+        );
+    }
     Ok(())
 }
 

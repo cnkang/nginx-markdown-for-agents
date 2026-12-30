@@ -1351,7 +1351,7 @@ typedef struct {
         ngx_http_markdown_error_category_t    last_category;
         ngx_flag_t                           has_category;
         ngx_flag_t                           terminal_decision_recorded;
-        /* Header-phase rejection is being finalized; do not process the
+        /* A pre-commit rejection is being finalized; do not process the
          * generated error response as a new conversion request. */
         ngx_flag_t                           header_reject;
     } error;
@@ -1917,6 +1917,23 @@ void ngx_http_markdown_metrics_record_postcommit_safe_finish(void);
 
 /* Module declaration */
 extern ngx_module_t ngx_http_markdown_filter_module;
+
+/*
+ * The finalizer keeps our context and runs the error page through both
+ * filters again.  Bypass conversion before entering it so the attempted
+ * conversion cannot swallow the error body.  Keep eligibility unchanged:
+ * streaming uses !eligible to select fail-open replay on a feed failure.
+ */
+static ngx_inline ngx_int_t
+ngx_http_markdown_reject_before_commit(ngx_http_request_t *r,
+    ngx_http_markdown_ctx_t *ctx, const ngx_http_markdown_conf_t *conf)
+{
+    ctx->error.header_reject = 1;
+    return ngx_http_filter_finalize_request(r,
+        &ngx_http_markdown_filter_module,
+        (ngx_int_t) ngx_http_markdown_effective_error_status(
+            ctx->effective_conf, conf));
+}
 
 /* Forward declarations for FFI types used in public module interfaces */
 struct MarkdownConverterHandle;
