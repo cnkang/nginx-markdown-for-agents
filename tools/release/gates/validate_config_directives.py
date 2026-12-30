@@ -124,6 +124,7 @@ EXPECTED_H_SOURCES = [
     "ngx_http_markdown_payload_impl.h",
     "ngx_http_markdown_postcommit_metrics_impl.h",
     "ngx_http_markdown_product_version.h",
+    "ngx_http_markdown_reject_impl.h",
     "ngx_http_markdown_request_impl.h",
     "ngx_http_markdown_stream_commit.h",
     "ngx_http_markdown_stream_postcommit.h",
