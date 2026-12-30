@@ -247,7 +247,9 @@ def test_tag_release_job_supplies_module_enabled_nginx():
         "Build job must verify objs/nginx is executable"
     )
     assert 'cp "${NGINX_SRC}/objs/nginx" build/nginx' in workflow
-    assert "apache2-utils" in workflow
+    # HTTP/1.0 from ApacheBench exercises buffered fallback.
+    assert "hey" in workflow.split()
+    assert "--mount type=bind,src=/usr/bin/hey,dst=/usr/bin/hey,readonly" in workflow
     # The release gate must download a single canonical NGINX version's
     # artifact by exact name, NOT use a wildcard pattern with merge-multiple
     # (which causes filename collisions when multiple NGINX versions produce
@@ -359,7 +361,7 @@ def test_manual_module_baseline_workflow_uses_canonical_native_runtime():
     assert '[[ "$(uname -m)" == "x86_64" ]]' in workflow
     assert "Determine canonical benchmark NGINX version" in workflow
     assert "release/performance/canonical-environment.json" in workflow
-    assert "apache2-utils" in workflow
+    assert "hey" in workflow.split()
     assert "components: rustfmt,clippy" in workflow, (
         "Canonical job must install repository-required Rust components with "
         "the toolchain instead of deferring rustup to cargo install"
