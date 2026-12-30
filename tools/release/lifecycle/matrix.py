@@ -1120,8 +1120,8 @@ def build_parser() -> argparse.ArgumentParser:
 # Unpublished package pins belong only on this independent verifier branch.
 # An unset pin disables that pair until the package source commit is reviewed.
 PREPARATION_PINS = {
-    "0.9.6": ("release/prepare-0.9.6", "65478859a94075177b8864b395e0166274fe5a31"),
-    "1.0.0-rc.4": ("dev/wip-1.0.0-final-stabilization", "aeefb05771560289261fa9e9e3738f5763be1048"),
+    "0.9.6": ("release/prepare-0.9.6", "6837c69310018aed94f28fb1f4a2527aa80ec3ff"),
+    "1.0.0-rc.4": ("dev/wip-1.0.0-final-stabilization", "40b7835132daf64ac5851de64838ec0aed40ef8e"),
 }
 
 
