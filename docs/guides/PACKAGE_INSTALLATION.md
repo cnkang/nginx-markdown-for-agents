@@ -373,7 +373,10 @@ opt-in per location through `markdown_filter on;`.
 ## Upgrade
 
 For Ubuntu archive NGINX, follow the [Ubuntu loader checks](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package)
-before installation. APT hooks such as `needrestart` can restart NGINX
+before installation.
+
+For both Ubuntu archive and nginx.org DEB packages on Ubuntu, APT hooks
+such as `needrestart` can restart NGINX
 before the post-installation check. Schedule a maintenance window, back up
 your configuration and check the host's automatic restart policy first.
 A pre-installation test cannot validate a loader added by the package.
