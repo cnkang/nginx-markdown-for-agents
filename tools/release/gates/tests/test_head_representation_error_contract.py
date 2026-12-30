@@ -37,8 +37,7 @@ def test_head_snapshot_rollback_failure_is_terminal_system_failure() -> None:
     assert "NGX_HTTP_MARKDOWN_HEADER_SNAPSHOT_RESTORE_FAILED" in handler
     assert "ngx_http_markdown_record_system_failure(ctx)" in handler
     assert "NGX_HTTP_MARKDOWN_ERROR_SYSTEM" in handler
-    assert "ngx_http_filter_finalize_request" in handler
-    assert "ngx_http_markdown_effective_error_status" in handler
+    assert "return ngx_http_markdown_reject_before_commit(r, ctx, conf);" in handler
     assert "ngx_http_markdown_inflight_release(ctx)" in handler
 
 
@@ -88,6 +87,18 @@ def test_streaming_snapshot_failure_handler_is_system_terminal() -> None:
     assert "markdown_streaming_abort" in handler
     assert "ngx_http_markdown_record_system_failure(ctx)" in handler
     assert "NGX_HTTP_MARKDOWN_ERROR_SYSTEM" in handler
-    assert "ngx_http_filter_finalize_request" in handler
-    assert "ngx_http_markdown_effective_error_status" in handler
+    assert "return ngx_http_markdown_reject_before_commit(r, ctx, conf);" in handler
     assert "ngx_http_markdown_inflight_release(ctx)" in handler
+
+
+def test_rejection_bypasses_conversion_before_finalizing_error_page() -> None:
+    """NGINX re-enters the filters when generating the configured error."""
+    source = REQUEST_IMPL.with_name("ngx_http_markdown_reject_impl.h").read_text(
+        encoding="utf-8"
+    )
+    start = source.index("ngx_http_markdown_reject_before_commit(")
+    bypass = source.index("ctx->error.header_reject = 1;", start)
+    finalize = source.index("return ngx_http_filter_finalize_request(", start)
+    assert bypass < finalize
+    assert "ngx_http_markdown_effective_error_status(" in source[finalize:]
+    assert "ctx->effective_conf, conf" in source[finalize:]
