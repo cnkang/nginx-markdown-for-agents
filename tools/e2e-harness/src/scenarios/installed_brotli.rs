@@ -43,11 +43,25 @@ http {{
         (19083, 4, "auto"),
         (19084, 16, "auto"),
         (19085, 16, "auto"),
+        (19086, 4, "off"),
+        (19087, 4, "off"),
+        (19088, 4, "auto"),
+        (19089, 4, "auto"),
+        (19090, 4, "auto"),
+        (19091, 4, "auto"),
     ] {
-        let limit = if port > 19084 {
-            "markdown_limits streaming_buffer=32m;"
-        } else {
-            ""
+        let limit = match port {
+            19085 => "markdown_limits streaming_buffer=32m;",
+            19086 | 19090 => {
+                "markdown_limits decompressed_size=64k; markdown_error_policy fail_closed;"
+            }
+            19087 => "markdown_limits decompression_ratio=8; markdown_error_policy status 429;",
+            19088 => "markdown_limits decompressed_size=64k;",
+            19089 => {
+                "markdown_limits decompressed_size=64k; chunked_transfer_encoding off; markdown_error_policy status 503;"
+            }
+            19091 => "markdown_limits decompression_ratio=8; markdown_error_policy fail_closed;",
+            _ => "",
         };
         conf.push_str(&format!(
             r#"    server {{
@@ -127,6 +141,62 @@ fn check(port: u16, encoding: &str) -> io::Result<()> {
     Ok(())
 }
 
+fn check_limits() -> io::Result<()> {
+    for coding in ["br", "gzip", "deflate"] {
+        for (port, protocol, expected) in [
+            (19086, "--http1.1", "502"),
+            (19087, "--http1.1", "429"),
+            (19088, "--http1.1", "200"),
+            (19089, "--http1.1", "503"),
+            (19090, "--http1.0", "502"),
+            (19090, "--http1.1", "200"),
+            (19091, "--http1.1", "502"),
+        ] {
+            fs::write("/tmp/probe.body", b"")?;
+            let result = Command::new("/usr/bin/curl")
+                .args([
+                    "-sS",
+                    protocol,
+                    "--noproxy",
+                    "*",
+                    "--max-time",
+                    "15",
+                    "-H",
+                    "Accept: text/markdown",
+                    "-o",
+                    "/tmp/probe.body",
+                    "-D",
+                    "/tmp/probe.headers",
+                    "-w",
+                    "%{http_code}",
+                ])
+                .arg(format!("http://127.0.0.1:{port}/{coding}"))
+                .output()?;
+            let status = String::from_utf8_lossy(&result.stdout);
+            let bytes = fs::metadata("/tmp/probe.body")?.len();
+            let headers = fs::read_to_string("/tmp/probe.headers")?.to_ascii_lowercase();
+            eprintln!(
+                "limit port={port} {protocol} encoding={coding} status={status} bytes={bytes} curl={:?}",
+                result.status.code()
+            );
+            let valid = if expected == "200" {
+                matches!(result.status.code(), Some(18 | 56))
+                    && headers.contains("transfer-encoding: chunked")
+                    && headers.contains("content-type: text/markdown")
+                    && bytes < 65536
+            } else {
+                result.status.success() && headers.contains("content-type: text/html")
+            };
+            if !valid || status != expected || bytes == 0 || headers.contains("content-encoding:") {
+                return Err(io::Error::other(
+                    "incorrect limit response or transfer completion",
+                ));
+            }
+        }
+    }
+    check(19083, "br")
+}
+
 fn main() -> io::Result<()> {
     if digest(&format!("{ROOT}/identity"))?
         != "10c290095ccd4d2787c519f906d1c0126624f5e0bdfa1983a1e2bdbca11468a1"
@@ -147,11 +217,12 @@ fn main() -> io::Result<()> {
             .into_iter()
             .try_for_each(|encoding| check(port, encoding))
     });
+    let result = result.and_then(|_| check_limits());
     let _ = nginx.kill();
     nginx.wait()?;
     result?;
     println!(
-        "16 complete Markdown bodies plus 4 default-budget checks, Markdown bytes=3898799 sha256={EXPECTED}"
+        "21 limit checks, 17 complete Markdown bodies plus 4 default-budget checks, Markdown bytes=3898799 sha256={EXPECTED}"
     );
     Ok(())
 }
