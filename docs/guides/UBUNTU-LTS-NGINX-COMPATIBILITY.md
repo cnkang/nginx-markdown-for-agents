@@ -384,16 +384,23 @@ For another revision, rebuild or verify the module before restoring service.
    the link and no other Markdown loader. If validation fails, restore the
    previous loader arrangement and stop before APT.
 
-3. Confirm the package link and test before installing. Test again before restarting.
+3. Check the service executable and options with `systemctl cat nginx` and
+   `systemctl show nginx -p ExecStart`. Edit the Bash array below to match
+   the service executable and its effective options, including any `-p`,
+   `-c` and `-g` values. The example assumes the default Ubuntu instance.
+   For v0.9.5 or RC.3, set `markdown_streaming off;` on affected routes
+   in both configurations before APT. Test the active configuration and
+   reload only after the test succeeds.
 
    ```bash
    (
    set -euo pipefail
+   service_nginx=(/usr/sbin/nginx -c /etc/nginx/nginx.conf)
    link=/etc/nginx/modules-enabled/50-mod-markdown.conf
    test "$(readlink -e "$link")" = /usr/share/nginx/modules-available/mod-markdown.conf
-   sudo nginx -T | grep -Fx "# configuration file $link:"
+   sudo "${service_nginx[@]}" -T | grep -Fx "# configuration file $link:"
    sudo apt-get install --allow-downgrades "${previous:?Set the verified DEB path}"
-   sudo nginx -t
+   sudo "${service_nginx[@]}" -t
    sudo systemctl restart nginx
    )
    ```
@@ -408,7 +415,8 @@ upgrade before restoring. Archive extraction does not remove additional files.
 sudo tar -tf "$backup_dir/nginx-config.tar"
 ```
 
-Restore only the reviewed files. Run `sudo nginx -t` before restarting NGINX.
+Restore only the reviewed files. Repeat the service-specific configuration
+test after restoring files. Restart NGINX only if the test succeeds.
 
 Keep a copy of the previous package file when you upgrade. The support matrix
 records the exact package revisions that this project verified.
