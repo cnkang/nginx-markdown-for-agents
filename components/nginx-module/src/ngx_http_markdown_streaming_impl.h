@@ -192,6 +192,8 @@ ngx_http_markdown_streaming_handle_header_snapshot_failure(
     ngx_http_request_t *r, ngx_http_markdown_ctx_t *ctx,
     const ngx_http_markdown_conf_t *conf);
 
+static ngx_inline ngx_flag_t ngx_http_markdown_streaming_is_budget_error(
+    uint32_t error_code);
 static void ngx_http_markdown_streaming_record_postcommit_category(
     ngx_http_request_t *r, ngx_http_markdown_ctx_t *ctx,
     const ngx_http_markdown_conf_t *conf, uint32_t error_code);
@@ -357,10 +359,9 @@ ngx_http_markdown_streaming_fallback_to_fullbuffer(
  * Post-Commit error handler for streaming conversion.
  *
  * After headers or Markdown bytes have been sent downstream, the
- * response cannot revert to HTML or return 502. The handler delegates
- * to the streaming fallback state machine:
- *   - on_error=pass   -> Rust safe_finish, fallback to abort on failure
- *   - on_error=reject -> protocol-safe abort
+ * response cannot revert to HTML or return 502. Limit failures abort
+ * the transport without a terminal buffer. Other recoverable errors
+ * may attempt safe_finish, then a protocol-safe abort on failure.
  *
  * NGX_AGAIN from safe_finish/abort is a legitimate pending state:
  * pending output is preserved and drained by resume_pending().
@@ -375,7 +376,7 @@ ngx_http_markdown_streaming_fallback_to_fullbuffer(
  * Returns:
  *   NGX_OK    on successful safe-finish or terminal send
  *   NGX_AGAIN on downstream backpressure (pending output preserved)
- *   NGX_ERROR on send failure
+ *   NGX_ERROR on hard abort or send failure
  */
 static ngx_int_t
 ngx_http_markdown_streaming_handle_postcommit_error(
@@ -2266,7 +2267,7 @@ ngx_http_markdown_streaming_fallback_to_fullbuffer(
  * After headers or Markdown bytes have been sent, the response
  * cannot revert to HTML or send an HTTP error status.
  *
- * Branches (in order):
+ * For errors eligible for recovery:
  * 1. Rust safe_finish succeeds (produces closing bytes or terminal
  *    chain) → immediate downstream send. The request outcome is
  *    converted after delivery. If send returns NGX_AGAIN, save pending
@@ -2303,6 +2304,26 @@ ngx_http_markdown_streaming_handle_postcommit_error(
     ngx_flag_t  terminal_already_sent;
 
     ctx->streaming.classify.input_disposition = NGX_HTTP_MD_INPUT_TERMINAL;
+
+    /*
+     * Rust also wraps late budget and timeout errors in ERROR_POST_COMMIT.
+     * A clean end-of-stream would present missing input as a complete
+     * representation. Leave framing unfinished and let NGINX terminate
+     * this request without closing other multiplexed streams ourselves.
+     */
+    if (ngx_http_markdown_streaming_is_budget_error(error_code)
+        || error_code == ERROR_TIMEOUT
+        || error_code == ERROR_DECOMPRESSION_TRUNCATED_INPUT
+        || error_code == ERROR_POST_COMMIT)
+    {
+        ctx->stream_sm.state = NGX_HTTP_MD_STATE_POST_COMMIT_ABORT;
+        ngx_http_markdown_streaming_abandon_pending_after_fatal(r, ctx);
+        ngx_http_markdown_streaming_record_postcommit_category(
+            r, ctx, conf, error_code);
+        ngx_http_markdown_streaming_cleanup(ctx);
+        ngx_http_markdown_inflight_release(ctx);
+        return NGX_ERROR;
+    }
 
     ngx_log_error(NGX_LOG_ERR, r->connection->log, 0,
         "markdown: Post-Commit error, "
@@ -2670,10 +2691,7 @@ ngx_http_markdown_streaming_precommit_error(
          * is unreliable; the finalizer sets r->headers_out.status and
          * routes through the proper error response generation path.
          */
-        return ngx_http_filter_finalize_request(r,
-            &ngx_http_markdown_filter_module,
-            (ngx_int_t) ngx_http_markdown_effective_error_status(
-                ctx->effective_conf, conf));
+        return ngx_http_markdown_reject_before_commit(r, ctx, conf);
     }
 
     /* Fail-open: pass original content */

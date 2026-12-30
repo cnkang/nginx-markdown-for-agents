@@ -2167,6 +2167,8 @@ test_buffer_append_reject_releases_inflight_slot(void)
                 "append reject must release the terminal conversion slot");
     TEST_ASSERT(g_next_body_calls == 0,
                 "append reject must not forward the original body");
+    TEST_ASSERT(ctx.error.header_reject,
+                "early rejection must admit the generated error response");
     TEST_PASS("buffer append reject releases inflight slot");
 }
 
@@ -2176,6 +2178,8 @@ test_decompression_reject_releases_inflight_slot(void)
     ngx_http_request_t request = make_request();
     ngx_http_markdown_ctx_t ctx;
     ngx_http_markdown_conf_t conf;
+    ngx_buf_t error_buf = { 0 };
+    ngx_chain_t error_chain = { &error_buf, NULL };
     ngx_int_t rc;
 
     request.main = &request;
@@ -2188,11 +2192,17 @@ test_decompression_reject_releases_inflight_slot(void)
     g_conf = &conf;
     ctx.request = &request;
     ctx.eligible = 1;
+    ctx.filter_enabled = 1;
+    ctx.lifecycle.header_filter_initialized = 1;
+    ctx.conversion.attempted = 1;
+    request.ctx[ngx_http_markdown_filter_module.ctx_index] = &ctx;
+    ngx_http_next_header_filter = test_next_header_filter;
+    ngx_http_next_body_filter = test_next_body_filter;
     ctx.lifecycle.inflight_cleanup =
         (ngx_http_markdown_inflight_cleanup_t *) &ctx;
 
     rc = ngx_http_markdown_handle_decompression_alloc_error(
-        &request, &ctx, &conf, NGX_HTTP_MARKDOWN_ERROR_SYSTEM, NULL);
+        &request, &ctx, &conf, NGX_HTTP_MARKDOWN_ERROR_RESOURCE_LIMIT, NULL);
 
     TEST_ASSERT(rc == NGX_ERROR,
                 "decompression reject must preserve finalizer result");
@@ -2201,7 +2211,23 @@ test_decompression_reject_releases_inflight_slot(void)
     TEST_ASSERT(g_inflight_release_calls == 1
                 && ctx.lifecycle.inflight_cleanup == NULL,
                 "decompression reject must release the terminal conversion slot");
-    TEST_PASS("decompression reject releases inflight slot");
+    /* The finalizer stub returns NGX_ERROR. Exercise NGINX's recursive
+     * error-page filter calls using the retained conversion context. */
+    g_next_header_rc = NGX_AGAIN;
+    rc = ngx_http_markdown_header_filter(&request);
+    TEST_ASSERT(rc == NGX_AGAIN && ctx.headers_forwarded,
+                "queued special-response headers must be latched");
+    error_buf.last_buf = 1;
+    g_next_body_rc = NGX_AGAIN;
+    rc = ngx_http_markdown_body_filter(&request, &error_chain);
+    TEST_ASSERT(rc == NGX_AGAIN && g_next_body_calls == 1,
+                "conversion must not swallow the generated error body");
+    g_next_body_rc = NGX_OK;
+    rc = ngx_http_markdown_body_filter(&request, NULL);
+    TEST_ASSERT(rc == NGX_OK && g_next_body_calls == 2
+                && g_next_header_calls == 1 && g_inflight_release_calls == 1,
+                "drain the error page without duplicate headers or release");
+    TEST_PASS("decompression reject releases slot and delivers error page");
 }
 
 static void
