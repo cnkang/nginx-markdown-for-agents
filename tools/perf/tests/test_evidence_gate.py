@@ -359,6 +359,9 @@ def test_manual_module_baseline_workflow_uses_canonical_native_runtime():
     assert "name: Canonical Module Baseline 0.9.2" in workflow
     assert "runs-on: ubuntu-24.04" in workflow
     assert '[[ "$(uname -m)" == "x86_64" ]]' in workflow
+    canonical = workflow.split("  module-baseline-092:", 1)[1]
+    assert "fetch-depth: 0" in canonical
+    assert "--with-http_auth_request_module" in canonical
     assert "Determine canonical benchmark NGINX version" in workflow
     assert "release/performance/canonical-environment.json" in workflow
     assert "hey" in workflow.split()
