@@ -180,8 +180,18 @@ streaming when the other gates pass. `full` uses the transformed ETag with
 `If-None-Match`. The converted representation has no source `Last-Modified`,
 so `If-Modified-Since` does not produce a 304 for converted output. It applies
 to pass-through responses only. The module commits streaming headers
-before the first converted body buffer, so post-commit errors use safe-finish
-or abort handling rather than replaying the upstream body.
+before the first converted body buffer. If conversion exceeds a resource limit
+after commit, the module aborts the transfer without a final chunk or
+end-of-stream marker. Clients must discard an incomplete body even if they
+received HTTP 200. HTTP/1.0 and HTTP/1.1 with chunking disabled use bounded
+full-buffer conversion because closing the connection would look like success.
+
+For routes that require a complete representation or an explicit error,
+use `markdown_streaming off` and `markdown_error_policy fail_closed`.
+A conversion limit failure before commit returns the NGINX error response
+(502 by default, or 429 or 503 with `status`). With the default `pass`
+policy, the original compressed response can still reach the client.
+Apply decompression limits at the client as well.
 
 ## Authentication and request selection
 

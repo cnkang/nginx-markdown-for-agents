@@ -299,10 +299,7 @@ ngx_http_markdown_streaming_handle_header_snapshot_failure(
 
     ngx_http_markdown_inflight_release(ctx);
 
-    return ngx_http_filter_finalize_request(
-        r, &ngx_http_markdown_filter_module,
-        (ngx_int_t) ngx_http_markdown_effective_error_status(
-            ctx->effective_conf, conf));
+    return ngx_http_markdown_reject_before_commit(r, ctx, conf);
 }
 #endif
 
@@ -1638,6 +1635,30 @@ encoding_policy:
     return 0;
 }
 
+#ifdef MARKDOWN_STREAMING_ENABLED
+/*
+ * EOF is a successful terminator for a close-delimited response.  Buffer
+ * it so a late limit failure can still return an explicit error status.
+ * HTTP/2 and newer use stream frames independently of HTTP/1 chunking.
+ */
+static ngx_flag_t
+ngx_http_markdown_has_stream_framing(ngx_http_request_t *r)
+{
+    ngx_http_core_loc_conf_t  *clcf;
+
+    if (r != r->main || r->http_version < NGX_HTTP_VERSION_11) {
+        return 0;
+    }
+    if (r->http_version > NGX_HTTP_VERSION_11) {
+        return 1;
+    }
+
+    clcf = ngx_http_get_module_loc_conf(r, ngx_http_core_module);
+    return clcf != NULL && clcf->chunked_transfer_encoding;
+}
+#endif
+
+
 /* Select streaming or full-buffer processing after compression. */
 static void
 ngx_http_markdown_select_header_path(
@@ -1653,6 +1674,13 @@ ngx_http_markdown_select_header_path(
             r, conf, ctx->effective_conf);
     ctx->processing_path = selection.path;
     ctx->streaming.reason = selection.reason;
+
+    if (ctx->processing_path == NGX_HTTP_MARKDOWN_PATH_STREAMING
+        && !ngx_http_markdown_has_stream_framing(r))
+    {
+        ctx->processing_path = NGX_HTTP_MARKDOWN_PATH_FULLBUFFER;
+        ctx->streaming.reason = NGX_HTTP_MARKDOWN_STREAM_REASON_NOT_CANDIDATE;
+    }
 
     if (ngx_http_markdown_route_streaming_compression(r, ctx, conf)) {
         goto path_selected;
@@ -2161,10 +2189,7 @@ ngx_http_markdown_body_filter_handle_head(ngx_http_request_t *r,
                     ngx_http_markdown_reason_from_error_category(
                         NGX_HTTP_MARKDOWN_ERROR_SYSTEM, r->connection->log));
                 ngx_http_markdown_inflight_release(ctx);
-                return ngx_http_filter_finalize_request(
-                    r, &ngx_http_markdown_filter_module,
-                    (ngx_int_t) ngx_http_markdown_effective_error_status(
-                        ctx->effective_conf, conf));
+                return ngx_http_markdown_reject_before_commit(r, ctx, conf);
             }
             ngx_log_error(NGX_LOG_ERR, r->connection->log, 0,
                           "markdown: HEAD representation header "

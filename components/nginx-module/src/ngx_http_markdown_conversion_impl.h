@@ -1578,10 +1578,7 @@ ngx_http_markdown_send_conversion_output(ngx_http_request_t *r,
                 ngx_http_markdown_reason_from_error_category(
                     NGX_HTTP_MARKDOWN_ERROR_SYSTEM, r->connection->log));
             markdown_result_free(result);
-            return ngx_http_filter_finalize_request(
-                r, &ngx_http_markdown_filter_module,
-                (ngx_int_t) ngx_http_markdown_effective_error_status(
-                    ctx->effective_conf, conf));
+            return ngx_http_markdown_reject_before_commit(r, ctx, conf);
         }
 
         ngx_log_error(NGX_LOG_CRIT, r->connection->log, 0,

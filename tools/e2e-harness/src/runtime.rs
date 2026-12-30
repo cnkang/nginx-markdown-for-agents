@@ -800,6 +800,50 @@ http {{\n\
             markdown_error_policy pass;\n\
             proxy_pass http://fixture_backend/;\n\
         }}\n\
+        location /reject/ {{\n\
+            markdown_filter on;\n\
+            markdown_streaming off;\n\
+            markdown_cache_validation off;\n\
+            markdown_error_policy fail_closed;\n\
+            markdown_limits decompressed_size=64k;\n\
+            chunked_transfer_encoding on;\n\
+            proxy_buffering off;\n\
+            proxy_buffer_size 4k;\n\
+            proxy_pass http://fixture_backend/;\n\
+        }}\n\
+        location /custom/ {{\n\
+            markdown_filter on;\n\
+            markdown_streaming off;\n\
+            markdown_cache_validation off;\n\
+            markdown_error_policy status 429;\n\
+            markdown_limits decompressed_size=64k;\n\
+            chunked_transfer_encoding on;\n\
+            proxy_buffering off;\n\
+            proxy_buffer_size 4k;\n\
+            proxy_pass http://fixture_backend/;\n\
+        }}\n\
+        location /limit/ {{\n\
+            markdown_filter on;\n\
+            markdown_streaming force;\n\
+            markdown_cache_validation off;\n\
+            markdown_error_policy fail_closed;\n\
+            markdown_limits decompressed_size=64k;\n\
+            chunked_transfer_encoding on;\n\
+            proxy_buffering off;\n\
+            proxy_buffer_size 4k;\n\
+            proxy_pass http://fixture_backend/;\n\
+        }}\n\
+        location /unframed/ {{\n\
+            markdown_filter on;\n\
+            markdown_streaming force;\n\
+            markdown_cache_validation off;\n\
+            markdown_error_policy status 503;\n\
+            markdown_limits decompressed_size=64k;\n\
+            chunked_transfer_encoding off;\n\
+            proxy_buffering off;\n\
+            proxy_buffer_size 4k;\n\
+            proxy_pass http://fixture_backend/;\n\
+        }}\n\
         location /tight-budget/ {{\n\
             markdown_filter on;\n\
             markdown_accept force;\n\

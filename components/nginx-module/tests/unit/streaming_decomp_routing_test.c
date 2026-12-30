@@ -2,7 +2,7 @@
  * Test: streaming_decomp_routing
  *
  * Unit tests for streaming decompression routing decisions, raw deflate
- * fallback behavior, fail-open (pre-commit) and safe-finish (post-commit)
+ * fallback behavior, fail-open (pre-commit) and post-commit
  * error handling, and budget enforcement.
  *
  * Feature: 0.9.1-performance-optimization
@@ -106,7 +106,8 @@ typedef enum {
 
 typedef enum {
     ACTION_REPLAY_PASSTHROUGH = 0,  /* fail-open via replay buf */
-    ACTION_SAFE_FINISH        = 1   /* graceful terminate       */
+    ACTION_SAFE_FINISH        = 1,  /* graceful terminate       */
+    ACTION_HARD_ABORT         = 2   /* no terminal output       */
 } error_action_t;
 
 /* ----------------------------------------------------------------
@@ -220,6 +221,12 @@ handle_decomp_error(decomp_ctx_t *ctx, decomp_error_t error)
         ngx_atomic_fetch_add(
             &ctx->metrics.streaming_fallback_total, 1);
         return ACTION_REPLAY_PASSTHROUGH;
+    }
+
+    if (error == DECOMP_ERR_BUDGET_EXCEEDED
+        || error == DECOMP_ERR_TRUNCATED_STREAM)
+    {
+        return ACTION_HARD_ABORT;
     }
 
     ctx->safe_finish_invoked = 1;
@@ -593,7 +600,7 @@ test_deflate_zlib_and_raw_both_route_streaming(void)
 
 /* ================================================================
  * TEST SECTION 3: Truncated stream fail-open (pre-commit) and
- * safe-finish (post-commit)
+ * hard abort (post-commit)
  *
  * Validates: Requirements 4.3, 4.10
  * ================================================================ */
@@ -630,24 +637,24 @@ test_truncated_stream_precommit_failopen(void)
 }
 
 static void
-test_truncated_stream_postcommit_safe_finish(void)
+test_truncated_stream_postcommit_hard_abort(void)
 {
     decomp_ctx_t ctx;
     error_action_t action;
 
     TEST_SUBSECTION(
-        "truncated stream post-commit → safe-finish "
+        "truncated stream post-commit → hard abort "
         "(Req 4.10)");
 
     init_decomp_ctx(&ctx, STATE_POST_COMMIT, 1048576);
     action = handle_decomp_error(&ctx,
         DECOMP_ERR_TRUNCATED_STREAM);
 
-    TEST_ASSERT(action == ACTION_SAFE_FINISH,
+    TEST_ASSERT(action == ACTION_HARD_ABORT,
         "truncated stream post-commit invokes "
-        "safe-finish");
-    TEST_ASSERT(ctx.safe_finish_invoked == 1,
-        "safe_finish_invoked flag must be set");
+        "hard abort");
+    TEST_ASSERT(ctx.safe_finish_invoked == 0,
+        "safe_finish must not run on incomplete input");
     TEST_ASSERT(ctx.replay_triggered == 0,
         "replay must NOT be triggered post-commit");
     TEST_ASSERT(ctx.status_rewritten == 0,
@@ -655,12 +662,12 @@ test_truncated_stream_postcommit_safe_finish(void)
 
     TEST_PASS(
         "truncated stream post-commit triggers "
-        "safe-finish");
+        "hard abort");
 }
 
 /* ================================================================
  * TEST SECTION 4: Budget exceedance fail-open (pre-commit) and
- * safe-finish (post-commit)
+ * hard abort (post-commit)
  *
  * Validates: Requirements 4.4, 4.10
  * ================================================================ */
@@ -708,14 +715,14 @@ test_budget_exceeded_precommit_failopen(void)
 }
 
 static void
-test_budget_exceeded_postcommit_safe_finish(void)
+test_budget_exceeded_postcommit_hard_abort(void)
 {
     decomp_ctx_t ctx;
     error_action_t action;
     int budget_err;
 
     TEST_SUBSECTION(
-        "budget exceeded post-commit → safe-finish "
+        "budget exceeded post-commit → hard abort "
         "(Req 4.10)");
 
     init_decomp_ctx(&ctx, STATE_POST_COMMIT, 1024);
@@ -728,11 +735,11 @@ test_budget_exceeded_postcommit_safe_finish(void)
     action = handle_decomp_error(&ctx,
         DECOMP_ERR_BUDGET_EXCEEDED);
 
-    TEST_ASSERT(action == ACTION_SAFE_FINISH,
+    TEST_ASSERT(action == ACTION_HARD_ABORT,
         "budget exceeded post-commit invokes "
-        "safe-finish");
-    TEST_ASSERT(ctx.safe_finish_invoked == 1,
-        "safe_finish_invoked flag must be set");
+        "hard abort");
+    TEST_ASSERT(ctx.safe_finish_invoked == 0,
+        "safe_finish must not run on incomplete input");
     TEST_ASSERT(ctx.replay_triggered == 0,
         "replay must NOT be triggered post-commit");
     TEST_ASSERT(
@@ -744,7 +751,7 @@ test_budget_exceeded_postcommit_safe_finish(void)
 
     TEST_PASS(
         "budget exceeded post-commit triggers "
-        "safe-finish");
+        "hard abort");
 }
 
 static void
@@ -1370,13 +1377,13 @@ main(void)
     test_supported_encodings_reach_streaming();
     test_deflate_zlib_and_raw_both_route_streaming();
 
-    /* Section 3: Truncated stream fail-open / safe-finish */
+    /* Section 3: Truncated stream fail-open / hard abort */
     test_truncated_stream_precommit_failopen();
-    test_truncated_stream_postcommit_safe_finish();
+    test_truncated_stream_postcommit_hard_abort();
 
-    /* Section 4: Budget exceedance fail-open / safe-finish */
+    /* Section 4: Budget exceedance fail-open / hard abort */
     test_budget_exceeded_precommit_failopen();
-    test_budget_exceeded_postcommit_safe_finish();
+    test_budget_exceeded_postcommit_hard_abort();
     test_budget_cumulative_accumulation();
     test_budget_exact_boundary_no_exceed();
 
