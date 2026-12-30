@@ -1003,7 +1003,7 @@ get_metric_value() {
       metric_family="nginx_markdown_requests_total"
       metric_selector='outcome="failed_closed"'
       ;;
-    streaming.postcommit_error_total)
+    streaming.safe_finish_start)
       metric_family="nginx_markdown_streaming_events_total"
       # The frozen v1 surface records the post-commit safe-finish transition;
       # the legacy counter also covered this path before the request abort.
@@ -1711,8 +1711,8 @@ assert_truncated_decompression_metric_delta \
   "truncated gzip" "${trunc_gzip_truncated_before}" \
   "${trunc_gzip_format_before}" "${trunc_gzip_io_before}"
 
-echo "==> Case 5b: truncated later gzip member uses post-commit safe-finish semantics"
-gzip_postcommit_errors_before="$(get_metric_value 'streaming.postcommit_error_total')"
+echo "==> Case 5b: truncated later gzip member must interrupt the committed transfer"
+gzip_safe_finish_before="$(get_metric_value 'streaming.safe_finish_start')"
 gzip_postcommit_failed_closed_before="$(get_metric_value 'streaming.failed_closed_total')"
 gzip_postcommit_succeeded_before="$(get_metric_value 'streaming.succeeded_total')"
 gzip_postcommit_delivery_before="$(get_metric_value 'delivery_count')"
@@ -1730,8 +1730,8 @@ gzip_postcommit_line="$(curl -sS -D "${RAW_DIR}/gzip_postcommit.hdr" \
   || gzip_postcommit_curl_rc=$?
 echo "${gzip_postcommit_line}" | tee \
   "${RAW_DIR}/gzip_postcommit.metrics" >/dev/null
-if [[ "${gzip_postcommit_curl_rc}" == "28" ]]; then
-  echo "FAIL: gzip post-commit failure path timed out" >&2
+if [[ "${gzip_postcommit_curl_rc}" != "18" && "${gzip_postcommit_curl_rc}" != "56" ]]; then
+  echo "FAIL: expected incomplete gzip transfer, curl rc=${gzip_postcommit_curl_rc}" >&2
   exit 1
 fi
 echo "${gzip_postcommit_line}" | grep -q "${PATTERN_HTTP_200}" || {
@@ -1747,27 +1747,27 @@ if markdown_token_present "${GZIP_POSTCOMMIT_LATE_TOKEN}" \
   echo "FAIL: truncated later gzip member unexpectedly delivered its tail" >&2
   exit 1
 fi
-gzip_postcommit_errors_after="$(get_metric_value 'streaming.postcommit_error_total')"
+gzip_safe_finish_after="$(get_metric_value 'streaming.safe_finish_start')"
 gzip_postcommit_failed_closed_after="$(get_metric_value 'streaming.failed_closed_total')"
 gzip_postcommit_succeeded_after="$(get_metric_value 'streaming.succeeded_total')"
 gzip_postcommit_delivery_after="$(get_metric_value 'delivery_count')"
-if [[ "${gzip_postcommit_errors_after}" -ne $((gzip_postcommit_errors_before + 1)) ]]; then
-  echo "FAIL: gzip post-commit error count was not exactly one" \
-    "(before=${gzip_postcommit_errors_before}, after=${gzip_postcommit_errors_after})" >&2
+if [[ "${gzip_safe_finish_after}" -ne "${gzip_safe_finish_before}" ]]; then
+  echo "FAIL: truncated gzip unexpectedly attempted safe_finish" \
+    "(before=${gzip_safe_finish_before}, after=${gzip_safe_finish_after})" >&2
   exit 1
 fi
-if [[ "${gzip_postcommit_failed_closed_after}" -ne "${gzip_postcommit_failed_closed_before}" ]]; then
-  echo "FAIL: safe-finished gzip was classified as failed_closed" \
+if [[ "${gzip_postcommit_failed_closed_after}" -ne $((gzip_postcommit_failed_closed_before + 1)) ]]; then
+  echo "FAIL: truncated gzip must record exactly one failed_closed" \
     "(before=${gzip_postcommit_failed_closed_before}, after=${gzip_postcommit_failed_closed_after})" >&2
   exit 1
 fi
-if [[ "${gzip_postcommit_succeeded_after}" -ne $((gzip_postcommit_succeeded_before + 1)) ]]; then
-  echo "FAIL: safe-finished gzip did not record one streaming delivery" \
+if [[ "${gzip_postcommit_succeeded_after}" -ne "${gzip_postcommit_succeeded_before}" ]]; then
+  echo "FAIL: truncated gzip unexpectedly recorded a streaming delivery" \
     "(before=${gzip_postcommit_succeeded_before}, after=${gzip_postcommit_succeeded_after})" >&2
   exit 1
 fi
-if [[ "${gzip_postcommit_delivery_after}" -ne $((gzip_postcommit_delivery_before + 1)) ]]; then
-  echo "FAIL: safe-finished gzip did not record one conversion delivery" \
+if [[ "${gzip_postcommit_delivery_after}" -ne "${gzip_postcommit_delivery_before}" ]]; then
+  echo "FAIL: truncated gzip unexpectedly recorded a conversion delivery" \
     "(before=${gzip_postcommit_delivery_before}, after=${gzip_postcommit_delivery_after})" >&2
   exit 1
 fi
@@ -1779,10 +1779,10 @@ gzip_postcommit_log_bytes=$((gzip_postcommit_log_size - gzip_postcommit_log_offs
 tail -c "${gzip_postcommit_log_bytes}" "${RUNTIME}/logs/error.log" \
   > "${RAW_DIR}/gzip_postcommit_request.log"
 gzip_postcommit_reason_logs="$(grep -Ec \
-  'reason=converted .*event=streaming_convert .*uri=/streaming/postcommit-gzip([[:space:]]|$)' \
+  'outcome=failed_closed stage=postcommit .*event=streaming_postcommit_failure ' \
   "${RAW_DIR}/gzip_postcommit_request.log" || true)"
 if [[ "${gzip_postcommit_reason_logs}" != "1" ]]; then
-  echo "FAIL: safe-finished gzip conversion reason must be logged exactly once" \
+  echo "FAIL: truncated gzip failure must be logged exactly once" \
     "(count=${gzip_postcommit_reason_logs})" >&2
   exit 1
 fi
@@ -1791,8 +1791,8 @@ if [[ "${gzip_postcommit_worker_before}" != "${gzip_postcommit_worker_after}" ]]
   echo "FAIL: worker PID changed during gzip post-commit failure" >&2
   exit 1
 fi
-echo "  curl_rc=${gzip_postcommit_curl_rc} postcommit_error_total: " \
-  "${gzip_postcommit_errors_before} -> ${gzip_postcommit_errors_after}"
+echo "  curl_rc=${gzip_postcommit_curl_rc} safe_finish_start: " \
+  "${gzip_safe_finish_before} -> ${gzip_safe_finish_after}"
 
 echo "==> Case 6: truncated raw deflate streaming path should fail open"
 # The raw deflate fixture is cut in the middle of the compressed stream
@@ -1942,8 +1942,8 @@ echo "  truncated_gzip_result=$(cat "${RAW_DIR}/trunc_gzip.metrics")"
 echo "  gzip_postcommit_source_html_bytes=${GZIP_POSTCOMMIT_SOURCE_LEN}"
 echo "  gzip_postcommit_compressed_bytes=${GZIP_POSTCOMMIT_COMPRESSED_LEN}"
 echo "  gzip_postcommit_curl_rc=${gzip_postcommit_curl_rc:-unknown}"
-printf '  gzip_postcommit_error_total=%s->%s\n' \
-  "${gzip_postcommit_errors_before:-0}" "${gzip_postcommit_errors_after:-0}"
+printf '  gzip_safe_finish_start=%s->%s\n' \
+  "${gzip_safe_finish_before:-0}" "${gzip_safe_finish_after:-0}"
 printf '  gzip_postcommit_failed_closed_total=%s->%s\n' \
   "${gzip_postcommit_failed_closed_before:-0}" "${gzip_postcommit_failed_closed_after:-0}"
 printf '  gzip_postcommit_succeeded_total=%s->%s\n' \
