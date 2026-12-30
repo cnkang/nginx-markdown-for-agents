@@ -2387,7 +2387,7 @@ jobs:
         run: |
           bash tools/ci/retry_transient.sh -- sudo apt-get update
           bash tools/ci/retry_transient.sh -- sudo apt-get install -y --no-install-recommends \
-            apache2-utils \
+            hey \
             build-essential \
             dpkg-dev \
             file \
@@ -2926,8 +2926,11 @@ jobs:
           # in that same immutable runtime family. Keep the host-side
           # validators above on Ubuntu because they inspect DEB/RPM layouts
           # with native tooling.
+          # ApacheBench sends HTTP/1.0, which requires buffered conversion.
+          # Use Ubuntu's packaged HTTP/1.1 generator in the pinned runtime.
           docker run --rm -i \
             --volume "${GITHUB_WORKSPACE}:/workspace" \
+            --mount type=bind,src=/usr/bin/hey,dst=/usr/bin/hey,readonly \
             --workdir /workspace \
             --env GITHUB_REF \
             --env GITHUB_SHA \
@@ -2952,7 +2955,6 @@ jobs:
             git \
             gawk \
             gzip \
-            httpd-tools \
             make \
             libxcrypt \
             procps-ng \
@@ -2991,9 +2993,7 @@ jobs:
             --probe-dir perf/baselines/module-baseline-092-raw-probes \
             --baseline perf/baselines/module-baseline-092.json
           # The raw report is the candidate's authoritative measurement and
-          # its probes were validated above.  Re-running ApacheBench here
-          # would compare two integer-millisecond p50 samples and can turn
-          # one timing bucket into a false regression.
+          # its probes were validated above. Keep the gate bound to that run.
           # 0.9.2 evidence is the blocking performance gate.  The 0.9.1 gate
           # that used to run first is gone: its baseline records the tables.html
           # fixture as 0.9.1 shipped it (2164 bytes), and 64eed148 corrected
