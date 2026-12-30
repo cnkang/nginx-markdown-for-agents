@@ -251,6 +251,33 @@ fn append_fullbuffer_assertions(
     Ok(())
 }
 
+// reqwest wraps the chunk decoder's I/O error. A local read timeout
+// must never count as evidence that the server interrupted the transfer.
+fn peer_interrupted(error: &std::io::Error) -> bool {
+    use std::io::ErrorKind::{ConnectionReset, UnexpectedEof};
+
+    let mut cause: Option<&(dyn std::error::Error + 'static)> = Some(error);
+    while let Some(err) = cause {
+        if let Some(io) = err.downcast_ref::<std::io::Error>()
+            && matches!(io.kind(), ConnectionReset | UnexpectedEof)
+        {
+            return true;
+        }
+        cause = err.source();
+    }
+    false
+}
+
+#[test]
+fn peer_interruption_excludes_local_timeouts() {
+    use std::io::{Error, ErrorKind};
+    for kind in [ErrorKind::TimedOut, ErrorKind::WouldBlock, ErrorKind::Other] {
+        assert!(!peer_interrupted(&Error::from(kind)));
+    }
+    assert!(peer_interrupted(&Error::from(ErrorKind::ConnectionReset)));
+    assert!(peer_interrupted(&Error::from(ErrorKind::UnexpectedEof)));
+}
+
 fn append_limit_assertions(base: &str, assertions: &mut Vec<AssertionResult>) -> Result<()> {
     let client = reqwest::blocking::Client::builder()
         .no_proxy()
@@ -284,7 +311,12 @@ fn append_limit_assertions(base: &str, assertions: &mut Vec<AssertionResult>) ->
         let mut body = Vec::new();
         let read = reply.read_to_end(&mut body);
         let valid = if expected == 200 {
-            reply.headers().contains_key("transfer-encoding") && read.is_err() && !body.is_empty()
+            reply
+                .headers()
+                .get("transfer-encoding")
+                .is_some_and(|h| h == "chunked")
+                && read.as_ref().is_err_and(peer_interrupted)
+                && !body.is_empty()
         } else {
             read.is_ok() && !body.is_empty()
         };
