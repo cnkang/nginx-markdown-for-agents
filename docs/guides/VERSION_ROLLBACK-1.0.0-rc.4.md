@@ -2,20 +2,29 @@
 
 The 1.0.0-rc.4 artifacts will become available after publication.
 
-## If the candidate module cannot load on Ubuntu
+## If the candidate module cannot load
 
 If the module prevents `nginx -T` or `nginx -t` from running, use this
 recovery path instead of the normal rollback below.
 
-1. Drain traffic. Block automatic service starts and restarts during APT
-   with the host's service policy. Stop NGINX and confirm it stays stopped.
-2. Restore the verified previous module and matching NGINX packages.
+1. Drain traffic. Block automatic service starts and restarts with the
+   host's service policy. Stop NGINX and confirm it stays stopped.
+2. Restore the verified previous NGINX build and matching module for the
+   original package source, revision and architecture. Keep the service
+   stopped throughout recovery. If you lack a verified pair, stop here.
+
+   - For DEB and RPM, restore the saved packages together with the host's
+     package manager. Review the transaction before accepting it.
+   - For musl, restore the matching runtime and extract the previously
+     verified module archive using the [extraction steps](PACKAGE_INSTALLATION.md#download-and-install).
+
    Restore the saved configuration with exactly one Markdown loader.
-   For Ubuntu-native packages, include the
+   For Ubuntu-native packages, check the
    [package link](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package).
-   For nginx.org packages, keep the top-level `load_module` directive in
-   `nginx.conf`. Exclude duplicate loaders from the active configuration. Set
-   `markdown_streaming off;` on affected routes before starting the service.
+   For nginx.org DEB and RPM packages, keep the top-level `load_module`
+   directive in `nginx.conf`. For musl, check the
+   [loader path](PACKAGE_INSTALLATION.md#enable-module) for the restored build.
+   Set `markdown_streaming off;` on affected routes before starting the service.
 3. Run `nginx -t` with the restored service executable and effective options.
    Keep the service stopped if validation fails. On success, restore the
    previous service policy and start NGINX. Verify the loaded version and
