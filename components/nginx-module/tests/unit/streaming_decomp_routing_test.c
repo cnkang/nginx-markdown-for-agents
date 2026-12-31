@@ -106,7 +106,6 @@ typedef enum {
 
 typedef enum {
     ACTION_REPLAY_PASSTHROUGH = 0,  /* fail-open via replay buf */
-    ACTION_SAFE_FINISH        = 1,  /* graceful terminate       */
     ACTION_HARD_ABORT         = 2   /* no terminal output       */
 } error_action_t;
 
@@ -143,7 +142,6 @@ typedef struct {
     size_t          cumulative_decompressed;
     size_t          max_decompressed_size;
     int             replay_triggered;
-    int             safe_finish_invoked;
     int             status_rewritten;
     decomp_metrics_t metrics;
 } decomp_ctx_t;
@@ -223,14 +221,7 @@ handle_decomp_error(decomp_ctx_t *ctx, decomp_error_t error)
         return ACTION_REPLAY_PASSTHROUGH;
     }
 
-    if (error == DECOMP_ERR_BUDGET_EXCEEDED
-        || error == DECOMP_ERR_TRUNCATED_STREAM)
-    {
-        return ACTION_HARD_ABORT;
-    }
-
-    ctx->safe_finish_invoked = 1;
-    return ACTION_SAFE_FINISH;
+    return ACTION_HARD_ABORT;
 }
 
 /* ----------------------------------------------------------------
@@ -623,8 +614,6 @@ test_truncated_stream_precommit_failopen(void)
         "truncated stream triggers replay passthrough");
     TEST_ASSERT(ctx.replay_triggered == 1,
         "replay_triggered flag must be set");
-    TEST_ASSERT(ctx.safe_finish_invoked == 0,
-        "safe_finish must NOT be invoked pre-commit");
     TEST_ASSERT(ctx.status_rewritten == 0,
         "status must NOT be rewritten");
     TEST_ASSERT(
@@ -653,8 +642,6 @@ test_truncated_stream_postcommit_hard_abort(void)
     TEST_ASSERT(action == ACTION_HARD_ABORT,
         "truncated stream post-commit invokes "
         "hard abort");
-    TEST_ASSERT(ctx.safe_finish_invoked == 0,
-        "safe_finish must not run on incomplete input");
     TEST_ASSERT(ctx.replay_triggered == 0,
         "replay must NOT be triggered post-commit");
     TEST_ASSERT(ctx.status_rewritten == 0,
@@ -698,8 +685,6 @@ test_budget_exceeded_precommit_failopen(void)
         "replay passthrough");
     TEST_ASSERT(ctx.replay_triggered == 1,
         "replay_triggered flag must be set");
-    TEST_ASSERT(ctx.safe_finish_invoked == 0,
-        "safe_finish must NOT be invoked");
     TEST_ASSERT(
         (ngx_atomic_uint_t)
             ctx.metrics
@@ -738,8 +723,6 @@ test_budget_exceeded_postcommit_hard_abort(void)
     TEST_ASSERT(action == ACTION_HARD_ABORT,
         "budget exceeded post-commit invokes "
         "hard abort");
-    TEST_ASSERT(ctx.safe_finish_invoked == 0,
-        "safe_finish must not run on incomplete input");
     TEST_ASSERT(ctx.replay_triggered == 0,
         "replay must NOT be triggered post-commit");
     TEST_ASSERT(
@@ -839,8 +822,6 @@ test_inflate_error_precommit_failopen(void)
         "inflate error pre-commit triggers replay");
     TEST_ASSERT(ctx.replay_triggered == 1,
         "replay flag set");
-    TEST_ASSERT(ctx.safe_finish_invoked == 0,
-        "safe_finish not invoked");
     TEST_ASSERT(
         (ngx_atomic_uint_t)
             ctx.metrics
@@ -851,28 +832,26 @@ test_inflate_error_precommit_failopen(void)
 }
 
 static void
-test_inflate_error_postcommit_safe_finish(void)
+test_inflate_error_postcommit_hard_abort(void)
 {
     decomp_ctx_t ctx;
     error_action_t action;
 
     TEST_SUBSECTION(
-        "inflate error post-commit → safe-finish "
+        "inflate error post-commit → hard abort "
         "(Req 4.10)");
 
     init_decomp_ctx(&ctx, STATE_POST_COMMIT, 1048576);
     action = handle_decomp_error(&ctx,
         DECOMP_ERR_INFLATE_ERROR);
 
-    TEST_ASSERT(action == ACTION_SAFE_FINISH,
-        "inflate error post-commit invokes safe-finish");
-    TEST_ASSERT(ctx.safe_finish_invoked == 1,
-        "safe_finish flag set");
+    TEST_ASSERT(action == ACTION_HARD_ABORT,
+        "inflate error post-commit invokes hard abort");
     TEST_ASSERT(ctx.replay_triggered == 0,
         "replay not triggered post-commit");
 
     TEST_PASS(
-        "inflate error post-commit triggers safe-finish");
+        "inflate error post-commit triggers hard abort");
 }
 
 /* ================================================================
@@ -900,8 +879,6 @@ test_invalid_header_precommit_failopen(void)
         "invalid header triggers replay passthrough");
     TEST_ASSERT(ctx.replay_triggered == 1,
         "replay flag set");
-    TEST_ASSERT(ctx.safe_finish_invoked == 0,
-        "safe_finish not invoked");
     TEST_ASSERT(ctx.status_rewritten == 0,
         "status not rewritten");
 
@@ -950,7 +927,7 @@ test_cache_validation_full_overrides_all(void)
  * TEST SECTION 8: No-status-rewrite invariant
  *
  * Verify that neither pre-commit fail-open nor post-commit
- * safe-finish ever rewrites the HTTP status code.
+ * hard abort ever rewrites the HTTP status code.
  *
  * Validates: Requirements 4.3, 4.10
  * ================================================================ */
@@ -1389,7 +1366,7 @@ main(void)
 
     /* Section 5: Inflate error pre/post-commit */
     test_inflate_error_precommit_failopen();
-    test_inflate_error_postcommit_safe_finish();
+    test_inflate_error_postcommit_hard_abort();
 
     /* Section 6: Invalid header */
     test_invalid_header_precommit_failopen();

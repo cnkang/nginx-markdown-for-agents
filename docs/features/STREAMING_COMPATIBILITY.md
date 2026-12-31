@@ -15,7 +15,7 @@ mode. Use it to understand behavioral differences before enabling streaming.
 | ETag generation | ✅ | ❌ | No ETag for committed streaming responses |
 | Conditional requests (304) | ✅ | ⚠️ | Only If-None-Match/ETag validation requires full buffering. In `ims_only` mode a converted response never produces a 304: the stream commit clears the upstream `Last-Modified` (both fields), so source `If-Modified-Since` cannot validate the converted representation. Source IMS still applies to pass-through responses |
 | Fail-open (pre-commit) | ✅ | ✅ | Streaming: configurable via `markdown_error_policy` |
-| Fail-open (post-commit) | N/A | ⚠️ | A resource limit or truncated gzip member interrupts the transfer. Discard partial Markdown. |
+| Fail-open (post-commit) | N/A | ⚠️ | A resource limit or decompression failure interrupts the transfer. Discard partial Markdown. |
 | `parser_budget` budget | ✅ | ✅ | Rust parser modeled working-set ceiling (`parser_memory_budget`): enforced by the conservative pre-parse estimate on the full-buffer path and checked continuously on the streaming path |
 | `conversion_memory` budget | ✅ | ✅ | Hard cumulative input-size cap shared by buffered and streaming paths; the same value also funds the full-buffer generated-output budget and transient scratch allocations (see [Parser Budget](PARSER_BUDGET.md)) |
 | Prometheus metrics | ✅ | ✅ | Additional streaming-specific counters |
@@ -82,7 +82,7 @@ error status and do not pass through the original body. `status N` uses that
 explicit status policy.
 Errors that occur after headers have already been sent (post-commit) cannot
 roll back, and the outcome depends on whether a safe finish is possible.
-A truncated gzip member, resource limit or timeout interrupts the transfer.
+A decompression failure, resource limit or timeout interrupts the transfer.
 The HTTP status may already be 200. Check for transfer errors and discard
 partial Markdown. Only recoverable errors allow a safe finish.
 

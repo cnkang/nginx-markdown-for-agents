@@ -2314,7 +2314,9 @@ ngx_http_markdown_streaming_handle_postcommit_error(
      */
     if (ngx_http_markdown_streaming_is_budget_error(error_code)
         || error_code == ERROR_TIMEOUT
+        || error_code == ERROR_DECOMPRESSION_FORMAT_ERROR
         || error_code == ERROR_DECOMPRESSION_TRUNCATED_INPUT
+        || error_code == ERROR_DECOMPRESSION_IO_ERROR
         || error_code == ERROR_POST_COMMIT)
     {
         ctx->stream_sm.state = NGX_HTTP_MD_STATE_POST_COMMIT_ABORT;

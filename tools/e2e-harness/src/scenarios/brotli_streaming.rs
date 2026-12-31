@@ -32,6 +32,12 @@ pub fn fixture_spec(listen_port: u16) -> FixtureSpec {
     FixtureSpec {
         listen_port: Some(listen_port),
         routes: vec![
+            brotli_route(
+                "/late-trailing-br",
+                limited.clone(),
+                4096,
+                BrotliFault::TrailingData,
+            ),
             brotli_route("/limit-br", limited, 4096, BrotliFault::None),
             brotli_route("/small-brotli", small.clone(), 16 * 1024, BrotliFault::None),
             brotli_route("/large-brotli", large, 16 * 1024, BrotliFault::None),
@@ -144,6 +150,28 @@ pub fn run(ctx: ScenarioContext) -> Result<ScenarioReport> {
     append_fullbuffer_assertions(&base_url, &mut assertions)?;
     append_configuration_gate_assertions(&base_url, &mut assertions)?;
     append_limit_assertions(&base_url, &mut assertions)?;
+    // reqwest only exposes standard HTTP versions. NGINX also accepts
+    // higher HTTP/1.x minor versions, which still require chunk framing.
+    let timeout = Some(Duration::from_secs(10));
+    let mut socket = TcpStream::connect(("127.0.0.1", ctx.port))?;
+    socket.set_read_timeout(timeout)?;
+    socket.set_write_timeout(timeout)?;
+    socket.write_all(
+        b"GET /unframed/limit-br HTTP/1.2\r\nHost: 127.0.0.1\r\nAccept: text/markdown\r\nConnection: close\r\n\r\n",
+    )?;
+    let mut response = Vec::new();
+    socket.take(4096).read_to_end(&mut response)?;
+    push_assertion(
+        &mut assertions,
+        "unframed_http_1_2",
+        response.starts_with(b"HTTP/1.1 503 "),
+        "buffered rejection for unframed HTTP/1.x",
+        String::from_utf8_lossy(&response)
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .to_owned(),
+    );
     append_fault_assertions(&base_url, &mut assertions)?;
     append_backpressure_assertions(&ctx, &base_url, &mut assertions)?;
 
@@ -284,18 +312,19 @@ fn append_limit_assertions(base: &str, assertions: &mut Vec<AssertionResult>) ->
         .timeout(Duration::from_secs(10))
         .build()?;
     for (route, version, expected) in [
-        ("reject", reqwest::Version::HTTP_11, 502),
-        ("custom", reqwest::Version::HTTP_11, 429),
-        ("unframed", reqwest::Version::HTTP_11, 503),
-        ("limit", reqwest::Version::HTTP_10, 502),
-        ("limit", reqwest::Version::HTTP_11, 200),
+        ("reject/limit-br", reqwest::Version::HTTP_11, 502),
+        ("custom/limit-br", reqwest::Version::HTTP_11, 429),
+        ("unframed/limit-br", reqwest::Version::HTTP_11, 503),
+        ("limit/limit-br", reqwest::Version::HTTP_10, 502),
+        ("limit/limit-br", reqwest::Version::HTTP_11, 200),
+        ("streaming/late-trailing-br", reqwest::Version::HTTP_11, 200),
     ] {
         let response = client
-            .get(format!("{base}/{route}/limit-br"))
+            .get(format!("{base}/{route}"))
             .version(version)
             .header("Accept", "text/markdown")
             .send();
-        let name = format!("{route}_limit_{version:?}");
+        let name = format!("{}_{version:?}", route.replace('/', "_"));
         let Ok(mut reply) = response else {
             push_assertion(
                 assertions,
