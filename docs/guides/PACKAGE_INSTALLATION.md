@@ -242,7 +242,8 @@ sudo nginx -t && sudo nginx -s reload
 ## Verify Installation
 
 Complete the first-install reload or [upgrade restart](#upgrade) before
-testing. Replace the URL with a public HTML page in that location.
+testing. Choose a public HTML page eligible for conversion. The following
+example assumes `markdown_filter on;` and `markdown_accept strict;`.
 
 ```bash
 URL=http://localhost/
@@ -256,6 +257,14 @@ The second request returns `Content-Type: text/html`. For both responses,
 or `Vary: Accept-Encoding, Accept` passes this check. `Vary: *` also prevents
 shared-cache reuse and passes this check. If either check fails, review the
 loader paths below and [troubleshooting](#troubleshooting).
+
+For `markdown_accept force;`, use the [route-specific checks](DEPLOYMENT_EXAMPLES.md#edge-verification)
+at the origin and through each cache. Expect Markdown for both Accept values
+when the filter selects the request. For bot targeting, explicitly test a
+matched and an unmatched User-Agent from your map with each Accept value.
+Expect Markdown for the matched agent and HTML for the unmatched agent.
+The skipped path does not require `Vary: Accept`. Verify that the cache
+forwards and keys on the selector. Test both request orders after a purge.
 
 ## Go Live and Tune
 
@@ -394,27 +403,27 @@ Restart NGINX only after validation succeeds. A reload can retain the old module
 
 On Linux, compare the module device and inode in the new master's
 `/proc/<pid>/maps` with the installed file. Investigate a mismatch or a
-`(deleted)` mapping before serving traffic. [Verify both responses](#verify-installation)
-on new connections.
+`(deleted)` mapping before serving traffic. On new connections, run the
+[checks for the route's configuration](#verify-installation).
 
 ### Verify cached Markdown before restoring traffic
 
 1. For each affected route, select a stable public URL that the origin and
-   its shared caches and CDNs can serve. Keep the HTML input, request headers
-   and conversion settings fixed across comparisons.
+   its shared caches and CDNs can serve. Identify the expected responses
+   for each [Accept and User-Agent combination](#verify-installation).
+   Keep the input and request headers fixed for each combination.
 2. On an isolated instance with the same build and configuration, set
-   `markdown_streaming off;`. Request that page with `Accept: text/markdown`.
-   Confirm a complete, successful Markdown conversion. Record the byte
-   length and SHA-256 of the decoded Markdown body as the reference for
-   that URL. Use a separate reference for each distinct input.
-3. Request the same page directly from the upgraded origin with its intended
-   streaming setting. Require a successful transfer, HTTP 200 and
-   `Content-Type: text/markdown`. Compare the decoded body length and SHA-256
-   with the reference. Stop on any mismatch.
-4. Purge affected entries from all shared caches and CDNs. Repeat the HTML
-   and Markdown [response checks](#verify-installation) through each layer.
-   Repeat the Markdown transfer and reference checks on both the first
-   response and a subsequent request. Confirm cache hits where applicable.
+   `markdown_streaming off;`. For each combination that should return
+   Markdown, confirm a complete, successful conversion. Record the decoded
+   body length and SHA-256 separately for each URL and header combination.
+3. Test every combination directly at the upgraded origin with its intended
+   streaming setting. Require a successful transfer, HTTP 200 and the
+   expected content type. Compare each decoded Markdown body's length and
+   SHA-256 with its own reference. Stop on any mismatch.
+4. Purge affected entries from all shared caches and CDNs. Repeat the
+   [route-specific checks](#verify-installation) through each layer.
+   Compare each decoded body with the corresponding origin response on
+   the first and subsequent requests. Confirm cache hits where applicable.
    Keep traffic drained until all checks pass.
 
 ## Rollback
