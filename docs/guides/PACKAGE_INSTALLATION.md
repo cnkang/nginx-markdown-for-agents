@@ -258,18 +258,28 @@ or `Vary: Accept-Encoding, Accept` passes this check. `Vary: *` also prevents
 shared-cache reuse and passes this check. If either check fails, review the
 loader paths below and [troubleshooting](#troubleshooting).
 
-For `markdown_accept force;`, use the [route-specific checks](DEPLOYMENT_EXAMPLES.md#edge-verification)
-at the origin and through each cache. Expect Markdown for both Accept values
-when the filter selects the request. For bot targeting, explicitly test a
-matched and an unmatched User-Agent from your map with each Accept value.
-Expect Markdown for the matched agent and HTML for the unmatched agent.
-The skipped path does not require `Vary: Accept`. Verify that the cache
-forwards and keys on the selector. Test both request orders after a purge.
+For bot targeting, repeat both requests with a matching User-Agent and
+a nonmatching User-Agent from your map. Use the table at the origin and
+through each cache. It assumes the upstream returns eligible HTML for
+both Accept values. With `markdown_filter on;`, use the matched rows.
+
+| `markdown_accept` | User-Agent selector | `Accept: text/markdown` | `Accept: text/html` |
+| --- | --- | --- | --- |
+| `strict` | Matched | Markdown | HTML |
+| `strict` | Unmatched | HTML | HTML |
+| `force` | Matched | Markdown | Markdown |
+| `force` | Unmatched | HTML | HTML |
+
+Unmatched requests skip the module and do not require `Vary: Accept`.
+For bot targeting, verify that the cache forwards and keys on the selector
+as well as `Accept`. Follow the [edge verification procedure](DEPLOYMENT_EXAMPLES.md#edge-verification)
+to test both request orders after a purge. Apply the expected formats above
+for your policy.
 
 ## Go Live and Tune
 
-Start with one public HTML page. Confirm both representations through the
-origin, then add any CDN or cache in front of NGINX.
+Start with one public HTML page. Confirm the expected responses at
+the origin, then add any CDN or cache in front of NGINX.
 
 1. Set `markdown_streaming` first. `auto` uses bounded streaming for eligible
    responses and full-buffer conversion otherwise. `off` uses full-buffer
