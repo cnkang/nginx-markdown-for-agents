@@ -212,6 +212,14 @@ result_assert() {
     return "$?"
 }
 
+# Holding the old file open prevents reuse. In-place writes must still fail.
+lc_assert_inode_changed candidate 101 102
+lc_assert_inode_changed rollback 102 102
+grep -qx 'candidate_module_file_inode_changed PASS' "${TMP}/restart.events" ||
+    fail "replaced inode rejected"
+grep -qx 'rollback_module_file_inode_changed FAIL' "${TMP}/restart.events" ||
+    fail "unchanged rollback inode accepted"
+
 # Only an unsigned rehearsal candidate may use the archive digest.
 verify_signed_artifact() { return 1; }
 LIFECYCLE_REHEARSAL_SUMS="$(sha256sum "${TMP}/SHA256SUMS" | awk '{print $1}')"

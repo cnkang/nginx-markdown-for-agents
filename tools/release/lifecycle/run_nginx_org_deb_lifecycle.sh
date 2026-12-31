@@ -311,6 +311,17 @@ install_and_verify() {
     return 0
 }
 
+# Disablement restarted NGINX without the module. Hold the old inode open
+# across remove/install so the filesystem cannot reuse it for the new file.
+# The descriptor is read-only. assert_file_absent checks the unlinked path.
+# shellcheck disable=SC2094
+replace_module_deb() {
+    apt-get remove -y "${PACKAGE_NAME}" >/dev/null || return 1
+    assert_file_absent "${MODULE_PATH}" || return 1
+    install_and_verify "$@" || return 1
+    return 0
+} 9<"${MODULE_PATH}"
+
 assert_both_representations() {
     local phase="$1"
     lc_assert_representations "${phase}" "${URL}"
@@ -393,13 +404,10 @@ assert_both_representations "${PHASE_BASELINE}"
 
 step "upgrade: baseline -> candidate"
 disable_module_for_replacement
-apt-get remove -y "${PACKAGE_NAME}" >/dev/null
-install_and_verify "${PHASE_CANDIDATE}" "${CANDIDATE_DEB}" "${CANDIDATE_SUMS}" \
+replace_module_deb "${PHASE_CANDIDATE}" "${CANDIDATE_DEB}" "${CANDIDATE_SUMS}" \
     "${CANDIDATE_SIGNATURE}" || lifecycle_fail "candidate install and verification"
 CANDIDATE_INODE="$(module_file_inode "${MODULE_PATH}")"
-result_assert_equal "candidate_module_file_inode_changed" \
-    "$([[ "${CANDIDATE_INODE}" != "${BASELINE_INODE}" ]] && printf changed || printf unchanged)" \
-    "changed"
+lc_assert_inode_changed "${PHASE_CANDIDATE}" "${BASELINE_INODE}" "${CANDIDATE_INODE}"
 if [[ "$(deb_payload_digest "${BASELINE_DEB}")" == "$(deb_payload_digest "${CANDIDATE_DEB}")" ]]; then
     result_assert "candidate_payload_differs_from_baseline" FAIL \
         "baseline and candidate payload digests are identical" || true
@@ -422,13 +430,10 @@ assert_both_representations "${PHASE_CANDIDATE}"
 
 step "rollback: candidate -> baseline"
 disable_module_for_replacement
-apt-get remove -y "${PACKAGE_NAME}" >/dev/null
-install_and_verify "${PHASE_ROLLBACK}" "${BASELINE_DEB}" "${BASELINE_SUMS}" \
+replace_module_deb "${PHASE_ROLLBACK}" "${BASELINE_DEB}" "${BASELINE_SUMS}" \
     "${BASELINE_SIGNATURE}" || lifecycle_fail "rollback install and verification"
 ROLLBACK_INODE="$(module_file_inode "${MODULE_PATH}")"
-result_assert_equal "rollback_module_file_inode_changed" \
-    "$([[ "${ROLLBACK_INODE}" != "${CANDIDATE_INODE}" ]] && printf changed || printf unchanged)" \
-    "changed"
+lc_assert_inode_changed "${PHASE_ROLLBACK}" "${CANDIDATE_INODE}" "${ROLLBACK_INODE}"
 lc_assert_config_test "${PHASE_ROLLBACK}" || lifecycle_fail "rollback nginx -t"
 lc_restart "${PHASE_ROLLBACK}" || lifecycle_fail "rollback restart"
 lc_assert_module_mapped "${PHASE_ROLLBACK}" "${MODULE_PATH}" \

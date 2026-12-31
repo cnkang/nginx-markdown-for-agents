@@ -622,13 +622,19 @@ def test_container_timeout_reuses_approved_docker(monkeypatch, tmp_path):
     ]
 
 
-def test_ubuntu_replacement_pins_old_inode_for_both_transitions():
+@pytest.mark.parametrize(
+    ("driver", "installer"),
+    [
+        ("run_ubuntu_native_deb_lifecycle.sh", "install_module_deb"),
+        ("run_nginx_org_deb_lifecycle.sh", "install_and_verify"),
+    ],
+)
+def test_deb_replacement_pins_old_inode_for_both_transitions(driver, installer):
     """The old master no longer holds the module open during apt removal."""
-    driver = Path(matrix.__file__).parent / "run_ubuntu_native_deb_lifecycle.sh"
-    text = driver.read_text(encoding="utf-8")
+    text = (Path(matrix.__file__).parent / driver).read_text(encoding="utf-8")
     body = text.split("replace_module_deb() {", 1)[1].split('} 9<"${MODULE_PATH}"', 1)
     assert len(body) == 2
-    assert body[0].index("apt-get remove") < body[0].index('install_module_deb "$@"')
+    assert body[0].index("apt-get remove") < body[0].index(f'{installer} "$@"')
     for phase in ("CANDIDATE", "ROLLBACK"):
         assert f'replace_module_deb "${{PHASE_{phase}}}"' in body[1]
         assert f'lc_assert_inode_changed "${{PHASE_{phase}}}"' in body[1]
