@@ -109,3 +109,14 @@ def test_rejection_bypasses_conversion_before_finalizing_error_page() -> None:
     queued = helper.index("if (rc == NGX_AGAIN)")
     drain = helper.index("ctx->error.header_reject = NGX_HTTP_MD_REJECT_DRAIN;")
     assert submit < queued < drain < helper.index("return rc;")
+
+
+def test_body_filter_handles_bypass_markers_before_rejection_state() -> None:
+    """A durable marker occupies the context slot but has no error fields."""
+    source = REQUEST_IMPL.read_text(encoding="utf-8")
+    body = source.split("\nngx_http_markdown_body_filter(", 1)[1].split("\n}", 1)[0]
+    bypass = body.index("bypass_kind = ngx_http_markdown_durable_bypass_kind(ctx);")
+    done = body.index("return rc;", bypass)
+    drain = body.index("ctx->error.header_reject == NGX_HTTP_MD_REJECT_DRAIN")
+    reject = body.index("if (ctx->error.header_reject)")
+    assert done < body.index("ctx->") <= drain < reject
