@@ -441,8 +441,13 @@ On Linux, compare the module device and inode in the new master's
 Before downgrading to v0.9.5 or v1.0.0-rc.3, set `markdown_streaming off;`
 on affected Brotli routes in both the active and saved configurations.
 Test the active configuration with the service executable and its effective
-options. Stop if the test fails. Reload and confirm success before package
-hooks can restart NGINX. Keep streaming off when you restore the saved
+options. If the test fails, do not reload or proceed with a normal downgrade.
+If the candidate module cannot load on Ubuntu, use the
+[offline recovery procedure](VERSION_ROLLBACK-1.0.0-rc.4.md#if-the-candidate-module-cannot-load-on-ubuntu)
+instead. For other errors, correct the problem and repeat the test.
+
+After a successful test, reload and confirm success before package hooks
+can restart NGINX. Keep streaming off when you restore the saved
 configuration. Before restoring traffic, [purge and verify affected caches](VERSION_ROLLBACK-1.0.0-rc.4.md#before-restoring-traffic).
 
 For Ubuntu archive NGINX, follow the [Ubuntu rollback procedure](UBUNTU-LTS-NGINX-COMPATIBILITY.md#7-roll-back).
