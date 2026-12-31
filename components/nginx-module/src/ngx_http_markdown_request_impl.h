@@ -2429,12 +2429,6 @@ ngx_http_markdown_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
         return ngx_http_next_body_filter(r, in);
     }
 
-    if (ctx->error.header_reject == NGX_HTTP_MD_REJECT_DRAIN) {
-        r->buffered &= ~NGX_HTTP_MARKDOWN_BUFFERED;
-        ngx_http_markdown_discard_rejected_input(in);
-        return ngx_http_next_body_filter(r, NULL);
-    }
-
     bypass_kind = ngx_http_markdown_durable_bypass_kind(ctx);
     if (bypass_kind != NGX_HTTP_MARKDOWN_DURABLE_BYPASS_NONE) {
         r->buffered &= ~NGX_HTTP_MARKDOWN_BUFFERED;
@@ -2448,6 +2442,12 @@ ngx_http_markdown_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
                 r, bypass_kind, rc);
         }
         return rc;
+    }
+
+    if (ctx->error.header_reject == NGX_HTTP_MD_REJECT_DRAIN) {
+        r->buffered &= ~NGX_HTTP_MARKDOWN_BUFFERED;
+        ngx_http_markdown_discard_rejected_input(in);
+        return ngx_http_next_body_filter(r, NULL);
     }
 
     if (ctx->error.header_reject) {
