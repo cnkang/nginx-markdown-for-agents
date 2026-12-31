@@ -70,6 +70,7 @@ http {{
         markdown_streaming {mode};
         {limit}
         markdown_cache_validation ims_only;
+        location = /metrics {{ markdown_metrics; }}
         location / {{
             proxy_pass http://127.0.0.1:19080;
             proxy_buffering off;
@@ -82,6 +83,54 @@ http {{
     }
     conf.push_str("}\n");
     conf
+}
+
+fn replay_counters() -> io::Result<[u64; 3]> {
+    let reply = Command::new("/usr/bin/curl")
+        .args([
+            "-fsS",
+            "--noproxy",
+            "*",
+            "--max-time",
+            "10",
+            "http://127.0.0.1:19082/metrics",
+        ])
+        .output()?;
+    if !reply.status.success() {
+        return Err(io::Error::other("cannot read replay metrics"));
+    }
+    let text = String::from_utf8_lossy(&reply.stdout);
+    let value = |key: &str| {
+        text.lines()
+            .find_map(|line| line.strip_prefix(key))
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .ok_or_else(|| io::Error::other(format!("missing counter {key}")))
+    };
+    Ok([
+        value(r#"nginx_markdown_conversion_attempts_total{engine="streaming"} "#)?,
+        value(r#"nginx_markdown_conversion_deliveries_total{engine="streaming"} "#)?,
+        value(
+            r#"nginx_markdown_decompression_events_total{encoding="brotli",outcome="success",reason="ok"} "#,
+        )?,
+    ])
+}
+
+fn replay(port: u16, encoding: &str) -> io::Result<()> {
+    if port != 19082 || encoding != "br" {
+        return check(port, encoding);
+    }
+    let before = replay_counters()?;
+    check(port, encoding)?;
+    let after = replay_counters()?;
+    eprintln!("streaming attempts, deliveries, Brotli success: {before:?} -> {after:?}");
+    if !before
+        .iter()
+        .zip(after)
+        .all(|(a, b)| a.checked_add(1) == Some(b))
+    {
+        return Err(io::Error::other("replay did not exercise streaming Brotli"));
+    }
+    Ok(())
 }
 
 fn check(port: u16, encoding: &str) -> io::Result<()> {
@@ -215,14 +264,14 @@ fn main() -> io::Result<()> {
     let result = (19081..=19085).try_for_each(|port| {
         ["identity", "gzip", "deflate", "br"]
             .into_iter()
-            .try_for_each(|encoding| check(port, encoding))
+            .try_for_each(|encoding| replay(port, encoding))
     });
     let result = result.and_then(|_| check_limits());
     let _ = nginx.kill();
     nginx.wait()?;
     result?;
     println!(
-        "21 limit checks, 17 complete Markdown bodies plus 4 default-budget checks, Markdown bytes=3898799 sha256={EXPECTED}"
+        "streaming Brotli metrics +1, 21 limit checks, 17 complete Markdown bodies plus 4 default-budget checks, Markdown bytes=3898799 sha256={EXPECTED}"
     );
     Ok(())
 }
