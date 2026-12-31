@@ -235,7 +235,11 @@ printf 'changed\n' >"${TMP}/artifact.bin"
 if check_archive candidate; then
     fail "accepted modified package"
 fi
+printf 'hello\n' >"${TMP}/artifact.bin"
+check_archive candidate || fail "restored package rejected"
 printf 'changed\n' >>"${TMP}/SHA256SUMS"
+verify_artifact_sha256 "${TMP}/SHA256SUMS" "${TMP}/artifact.bin" ||
+    fail "checksum change invalidated the package entry"
 if check_archive candidate; then
     fail "accepted modified checksums"
 fi
