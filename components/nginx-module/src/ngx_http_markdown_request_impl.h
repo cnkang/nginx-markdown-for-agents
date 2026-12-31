@@ -441,7 +441,7 @@ static void
 ngx_http_markdown_mark_header_reject(ngx_http_markdown_ctx_t *ctx)
 {
     ctx->eligible = 0;
-    ctx->error.header_reject = 1;
+    ctx->error.header_reject = NGX_HTTP_MD_REJECT_PAGE;
 }
 
 
@@ -497,8 +497,8 @@ ngx_http_markdown_handle_encoding_collection_failure(
             ngx_http_markdown_reason_failed_closed(),
             ngx_http_markdown_reason_from_error_category(
                 NGX_HTTP_MARKDOWN_ERROR_SYSTEM, r->connection->log));
-        return ngx_http_filter_finalize_request(
-            r, &ngx_http_markdown_filter_module,
+        return ngx_http_markdown_finalize_rejection(
+            r, ctx,
             (ngx_int_t) ngx_http_markdown_effective_error_status(eff, conf));
     }
 
@@ -1254,8 +1254,8 @@ ngx_http_markdown_check_inflight(ngx_http_request_t *r,
             ngx_http_markdown_log_decision(
                 r, conf, ctx->effective_conf,
                 ngx_http_markdown_reason_overload());
-            return ngx_http_filter_finalize_request(
-                r, &ngx_http_markdown_filter_module,
+            return ngx_http_markdown_finalize_rejection(
+                r, ctx,
                 (ngx_int_t) ngx_http_markdown_effective_error_status(
                     ctx->effective_conf, conf));
         }
@@ -1308,8 +1308,8 @@ ngx_http_markdown_check_inflight(ngx_http_request_t *r,
             ngx_http_markdown_log_decision(
                 r, conf, ctx->effective_conf,
                 ngx_http_markdown_reason_failed_closed());
-            return ngx_http_filter_finalize_request(
-                r, &ngx_http_markdown_filter_module,
+            return ngx_http_markdown_finalize_rejection(
+                r, ctx,
                 (ngx_int_t) ngx_http_markdown_effective_error_status(
                     ctx->effective_conf, conf));
         }
@@ -1488,8 +1488,8 @@ ngx_http_markdown_handle_encoding_header_invalid(
                       "chain, rejecting with status %ui",
                       ngx_http_markdown_effective_error_status(
                           ctx->effective_conf, conf));
-        return ngx_http_filter_finalize_request(
-            r, &ngx_http_markdown_filter_module,
+        return ngx_http_markdown_finalize_rejection(
+            r, ctx,
             (ngx_int_t) ngx_http_markdown_effective_error_status(
                 ctx->effective_conf, conf));
     }
@@ -2030,6 +2030,24 @@ ngx_http_markdown_header_filter(ngx_http_request_t *r)
     return NGX_OK;
 }
 
+/* Release original upstream buffers without forwarding their contents. */
+static void
+ngx_http_markdown_discard_rejected_input(ngx_chain_t *in)
+{
+    for (; in != NULL; in = in->next) {
+        if (in->buf == NULL) {
+            continue;
+        }
+        if (in->buf->pos != NULL && in->buf->last != NULL) {
+            in->buf->pos = in->buf->last;
+        }
+        if (in->buf->in_file) {
+            in->buf->file_pos = in->buf->file_last;
+        }
+    }
+}
+
+
 /**
  * Determine conditional-request outcome, perform Markdown conversion if needed, and emit the conversion result for a buffered response.
  *
@@ -2411,6 +2429,12 @@ ngx_http_markdown_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
         return ngx_http_next_body_filter(r, in);
     }
 
+    if (ctx->error.header_reject == NGX_HTTP_MD_REJECT_DRAIN) {
+        r->buffered &= ~NGX_HTTP_MARKDOWN_BUFFERED;
+        ngx_http_markdown_discard_rejected_input(in);
+        return ngx_http_next_body_filter(r, NULL);
+    }
+
     bypass_kind = ngx_http_markdown_durable_bypass_kind(ctx);
     if (bypass_kind != NGX_HTTP_MARKDOWN_DURABLE_BYPASS_NONE) {
         r->buffered &= ~NGX_HTTP_MARKDOWN_BUFFERED;
@@ -2443,7 +2467,16 @@ ngx_http_markdown_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
     }
 
     /* Delegate to main body filter logic */
-    return ngx_http_markdown_body_filter_main(r, in, ctx, conf);
+    rc = ngx_http_markdown_body_filter_main(r, in, ctx, conf);
+    /* Buffer accumulation can translate NGX_AGAIN to NGX_OK. */
+    if ((rc == NGX_OK || rc == NGX_AGAIN)
+        && ctx->error.header_reject == NGX_HTTP_MD_REJECT_DRAIN)
+    {
+        r->buffered &= ~NGX_HTTP_MARKDOWN_BUFFERED;
+        ngx_http_markdown_discard_rejected_input(in);
+        return NGX_AGAIN;
+    }
+    return rc;
 }
 
 #endif /* NGX_HTTP_MARKDOWN_REQUEST_IMPL_H */

@@ -19,8 +19,9 @@ runtime are separate columns.
 
 The Actions API supplied the workflow and job timestamps for attempt 1.
 Wall time runs from creation to the final update. Job minutes sum the
-elapsed time of non-skipped jobs. Parallel jobs overlap. These figures
-are subsets of the cycle above. Billing, human hours and intervention
+elapsed time of non-skipped jobs. Parallel jobs overlap. The December 24
+lifecycle run falls outside Week 5 (December 14–20). Its 3.8 job minutes
+are separate from that cycle. Billing, human hours and intervention
 counts remain unknown. Read historical “0 measured” as unmeasured.
 
 | Run | Blocking targets | Passed / skipped / failed | Wall minutes | Job minutes |

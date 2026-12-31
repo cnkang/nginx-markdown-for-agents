@@ -10,10 +10,11 @@ recovery path instead of the normal rollback below.
 1. Drain traffic. Block automatic service starts and restarts during APT
    with the host's service policy. Stop NGINX and confirm it stays stopped.
 2. Restore the verified previous module and matching NGINX packages.
-   Restore the saved configuration with only the
-   [package loader](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package).
-   Keep any duplicate Markdown load directive out of the include paths.
-   Confirm the main configuration includes the package link. Set
+   Restore the saved configuration with exactly one Markdown loader.
+   For Ubuntu-native packages, include the
+   [package link](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package).
+   For nginx.org packages, keep the top-level `load_module` directive in
+   `nginx.conf`. Exclude duplicate loaders from the active configuration. Set
    `markdown_streaming off;` on affected routes before starting the service.
 3. Run `nginx -t` with the restored service executable and effective options.
    Keep the service stopped if validation fails. On success, restore the
