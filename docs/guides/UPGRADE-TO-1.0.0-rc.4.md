@@ -8,6 +8,8 @@ NGINX source, version and architecture. Follow the
 [package upgrade procedure](PACKAGE_INSTALLATION.md#upgrade), accounting
 for automatic package restarts. Run `nginx -t` before a manual restart.
 On failure, [roll back](VERSION_ROLLBACK-1.0.0-rc.4.md).
+If Ubuntu cannot load the module, use the
+[offline recovery steps](VERSION_ROLLBACK-1.0.0-rc.4.md#if-the-candidate-module-cannot-load-on-ubuntu).
 
 After replacing binaries, restart NGINX and verify the loaded module matches
 the candidate. Follow the [isolated Brotli replay](../development/1.0.0-rc.4-qualification.md)

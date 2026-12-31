@@ -16,6 +16,7 @@ Applies-to codes: **C** = nginx-module/src, **T** = tests/unit, **R** = rust-con
 - UTF-8 tails preserved across chunk boundaries; flush at EOF; streaming tokenizer discard_bom=false; strip stream-start BOM in converter [4]
 - Full-buffer and streaming gzip/deflate/Brotli preserve codec/member lifecycle; streaming state survives arbitrary chunks and backpressure resumes; gzip member resets keep response-wide budgets; the module rejects truncated final streams/members; tests match production routing/formats [44]
 - Terminal-sent latch must not be set on NGX_AGAIN; latch only after successful downstream return [47]
+- Verify decoder feed, finish and resource failures after commit send no terminal buffer and record no successful delivery [47]
 - Header-chain NGX_AGAIN publishes delivery/commit latches, defers success-only delivery metrics, and resumes body output without re-invoking the header chain [72]
 - Auth Cache-Control commit failure routes through precommit_error; multi-header aggregation checks any_public before has_private [51]
 - Derived-state reconciliation on multi-context drain: ALL derived state reconciled for EVERY popped context [52]

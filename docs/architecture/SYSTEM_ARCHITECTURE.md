@@ -251,6 +251,9 @@ full-buffer and streaming FFI entrypoints.
 full-buffer conversion. Explicit `auto` prefers streaming for every response
 that clears the hard compatibility gates. These gates cover HEAD, 304, full
 conditional validation, excluded content types, and `markdown_front_matter on`.
+In RC.4, subrequests and HTTP/1.x requests without chunk framing use full
+buffering. Streaming requires a main request over HTTP/1.1 or later with
+chunking enabled for HTTP/1.x. HTTP/2 and HTTP/3 have their own framing.
 Front matter requires the full-buffer engine because the module assembles it
 from the completed metadata set. The module enforces the streaming budget at
 run time, not during selection. A response that exceeds the budget follows the

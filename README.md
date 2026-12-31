@@ -107,7 +107,11 @@ If you put a CDN or shared cache in front of NGINX,
 and verify both formats through the edge.
 
 The default `markdown_flavor commonmark` flattens HTML tables into text.
-Use `markdown_flavor gfm` for pipe tables. [Monitor the rollout](docs/guides/OPERATIONS.md)
+Use `markdown_flavor gfm` for pipe tables. Set `markdown_streaming off;`
+on routes that serve tables. With either flavor, `auto` and `force` can
+fall back to full buffering before the first output commits. A later table
+can interrupt conversion.
+[Monitor the rollout](docs/guides/OPERATIONS.md)
 and [disable conversion](docs/guides/OPERATIONAL_ROLLBACK.md) if necessary.
 
 ## Configuration essentials

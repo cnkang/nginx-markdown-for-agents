@@ -1643,9 +1643,9 @@ encoding_policy:
  * HTTP/2 and newer use stream frames independently of HTTP/1 chunking.
  */
 static ngx_flag_t
-ngx_http_markdown_has_stream_framing(ngx_http_request_t *r)
+ngx_http_markdown_has_stream_framing(const ngx_http_request_t *r)
 {
-    ngx_http_core_loc_conf_t  *clcf;
+    const ngx_http_core_loc_conf_t  *clcf;
 
     if (r != r->main || r->http_version < NGX_HTTP_VERSION_11) {
         return 0;

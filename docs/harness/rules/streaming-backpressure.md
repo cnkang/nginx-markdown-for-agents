@@ -143,6 +143,12 @@ Verification:
   `NGX_AGAIN` return from `ngx_http_output_filter`.
 - `make test-nginx-unit` — stream-postcommit tests include
   terminal-only NGX_AGAIN regression test.
+- Before changing streaming error handling, trace both decompressor feed
+  and finish through error mapping. After commit, a decoder failure or
+  resource limit must interrupt the transfer even if the mapped code also
+  represents a recoverable conversion error. A clean terminal buffer or
+  a successful delivery count fails the check. Exercise both paths with
+  `make -C components/nginx-module/tests unit-streaming_impl` after rebuilding.
 
 ---
 
