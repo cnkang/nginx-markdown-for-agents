@@ -97,8 +97,15 @@ def test_rejection_bypasses_conversion_before_finalizing_error_page() -> None:
         encoding="utf-8"
     )
     start = source.index("ngx_http_markdown_reject_before_commit(")
-    bypass = source.index("ctx->error.header_reject = 1;", start)
-    finalize = source.index("return ngx_http_filter_finalize_request(", start)
+    bypass = source.index("ctx->error.header_reject = NGX_HTTP_MD_REJECT_PAGE;", start)
+    finalize = source.index("return ngx_http_markdown_finalize_rejection(r, ctx,", start)
     assert bypass < finalize
     assert "ngx_http_markdown_effective_error_status(" in source[finalize:]
     assert "ctx->effective_conf, conf" in source[finalize:]
+
+    # Recursive page submission must precede the drain-only phase.
+    helper = source[source.index("ngx_http_markdown_finalize_rejection("):start]
+    submit = helper.index("rc = ngx_http_filter_finalize_request(r,")
+    queued = helper.index("if (rc == NGX_AGAIN)")
+    drain = helper.index("ctx->error.header_reject = NGX_HTTP_MD_REJECT_DRAIN;")
+    assert submit < queued < drain < helper.index("return rc;")
