@@ -21,9 +21,9 @@ recovery path instead of the normal rollback below.
    Restore the saved configuration with exactly one Markdown loader.
    For Ubuntu-native packages, check the
    [package link](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package).
-   For nginx.org DEB and RPM packages, keep the top-level `load_module`
-   directive in `nginx.conf`. For musl, check the
-   [loader path](PACKAGE_INSTALLATION.md#enable-module) for the restored build.
+   For other installations, verify the [loader for the restored build](PACKAGE_INSTALLATION.md#enable-module).
+   On nginx.org RPM hosts, keep either the direct `load_module` directive
+   or the enabled snippet included at the top level. Never enable both.
    Set `markdown_streaming off;` on affected routes before starting the service.
 3. Run `nginx -t` with the restored service executable and effective options.
    Keep the service stopped if validation fails. On success, restore the
