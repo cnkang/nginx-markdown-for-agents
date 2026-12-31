@@ -28,8 +28,9 @@ module matches the candidate. Follow the [isolated Brotli replay](../development
 with no other traffic. Confirm that the same request increments the streaming
 attempt, streaming delivery and Brotli success counters by one each.
 Full cache validation prevents streaming. Compare the complete Markdown
-length and SHA-256 at the origin with the streaming-off control on the same input.
+length and SHA-256 of the isolated replay with its streaming-off control.
 
-Purge affected entries from all shared caches and CDNs. Request the same
-response through each cache and CDN. Restore traffic only after the decoded
-Markdown length and SHA-256 match the control at every layer.
+For the live route, use a stable public page with its own streaming-off
+reference. Follow the [cache verification steps](PACKAGE_INSTALLATION.md#verify-cached-markdown-before-restoring-traffic)
+to check the origin, purge affected entries and verify each shared cache
+and CDN before restoring traffic.
