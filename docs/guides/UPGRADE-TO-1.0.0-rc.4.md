@@ -20,8 +20,8 @@ NGINX source, version and architecture.
    On success, restore the previous service policy.
 
 On failure, [roll back](VERSION_ROLLBACK-1.0.0-rc.4.md).
-If Ubuntu cannot load the module, use the
-[offline recovery steps](VERSION_ROLLBACK-1.0.0-rc.4.md#if-the-candidate-module-cannot-load-on-ubuntu).
+If the candidate module cannot load, use the
+[offline recovery steps](VERSION_ROLLBACK-1.0.0-rc.4.md#if-the-candidate-module-cannot-load).
 
 After successful validation, start or restart NGINX. Verify that the loaded
 module matches the candidate. Follow the [isolated Brotli replay](../development/1.0.0-rc.4-qualification.md)
