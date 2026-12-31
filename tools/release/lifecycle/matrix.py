@@ -1121,7 +1121,7 @@ def build_parser() -> argparse.ArgumentParser:
 # An unset pin disables that pair until the package source commit is reviewed.
 PREPARATION_PINS = {
     "0.9.6": ("release/prepare-0.9.6", "8e88565fa007848bad4b6876158d3d8d00c6843c"),
-    "1.0.0-rc.4": ("dev/wip-1.0.0-final-stabilization", "14651b8ed4f06abe18d13177a31fbd3bce73c275"),
+    "1.0.0-rc.4": ("dev/wip-1.0.0-final-stabilization", "ffc7f9eeca522cd61cb2d97dbe5c0970359f2eca"),
 }
 
 
