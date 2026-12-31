@@ -27,6 +27,9 @@ After successful validation, start or restart NGINX. Verify that the loaded
 module matches the candidate. Follow the [isolated Brotli replay](../development/1.0.0-rc.4-qualification.md)
 with no other traffic. Confirm that the same request increments the streaming
 attempt, streaming delivery and Brotli success counters by one each.
-Full cache validation prevents streaming. Compare the complete Markdown length and SHA-256 with
-the streaming-off control on the same input. Restore traffic only after
-these checks pass.
+Full cache validation prevents streaming. Compare the complete Markdown
+length and SHA-256 at the origin with the streaming-off control on the same input.
+
+Purge affected entries from all shared caches and CDNs. Request the same
+response through each cache and CDN. Restore traffic only after the decoded
+Markdown length and SHA-256 match the control at every layer.
