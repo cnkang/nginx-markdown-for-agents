@@ -717,11 +717,15 @@ def test_rehearsal_never_weakens_published_plan(tmp_path):
 
 
 def test_artifact_must_be_a_flat_regular_file(tmp_path):
+    artifacts = tmp_path / "artifacts"
+    artifacts.mkdir()
     (tmp_path / "package").touch()
-    (tmp_path / "link").symlink_to(tmp_path / "package")
-    for name in ("link", "../package"):
-        with pytest.raises(matrix.ArtifactError):
-            matrix.resolve_artifact(tmp_path, name, "alpha")
+    (artifacts / "package").touch()
+    (artifacts / "link").symlink_to(artifacts / "package")
+    with pytest.raises(matrix.ArtifactError, match="artifact is not a file"):
+        matrix.resolve_artifact(artifacts, "link", "alpha")
+    with pytest.raises(matrix.ArtifactError, match="expected a flat artifact name"):
+        matrix.resolve_artifact(artifacts, "../package", "alpha")
 
 
 @pytest.mark.parametrize("field,value", [
