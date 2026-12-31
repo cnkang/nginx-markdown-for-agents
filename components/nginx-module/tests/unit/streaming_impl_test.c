@@ -2463,7 +2463,7 @@ test_postcommit_limit_hard_abort(void)
     static const uint32_t errors[] = {
         ERROR_MEMORY_LIMIT, ERROR_BUDGET_EXCEEDED,
         ERROR_DECOMPRESSION_BUDGET_EXCEEDED, ERROR_PARSE_BUDGET_EXCEEDED,
-        ERROR_PARSE_TIMEOUT, ERROR_TIMEOUT, ERROR_POST_COMMIT,
+        ERROR_PARSE_TIMEOUT, ERROR_TIMEOUT, ERROR_POST_COMMIT, ERROR_INTERNAL,
         ERROR_DECOMPRESSION_TRUNCATED_INPUT,
         ERROR_DECOMPRESSION_FORMAT_ERROR, ERROR_DECOMPRESSION_IO_ERROR
     };
@@ -2578,7 +2578,7 @@ test_postcommit_and_precommit_error_paths(void)
     ctx.stream_sm.headers_committed = 1;
     g_next_body_filter_rc = NGX_OK;
     rc = ngx_http_markdown_streaming_handle_postcommit_error(
-        &r, &ctx, &conf, ERROR_INTERNAL);
+        &r, &ctx, &conf, ERROR_PARSE);
     TEST_ASSERT(rc == NGX_OK, "recoverable error should send terminal chunk");
     TEST_ASSERT(ctx.streaming.completion.failure_recorded == 0,
         "successful safe-finish must not record a failed outcome");
@@ -3394,11 +3394,12 @@ test_commit_feed_and_finalize_core_paths(void)
     ctx.streaming.handle = (struct StreamingConverterHandle *)
         (uintptr_t) 0x13;
     ctx.streaming.commit_state = NGX_HTTP_MARKDOWN_STREAMING_COMMIT_POST;
-    g_next_body_filter_rc = NGX_ERROR;
+    g_next_body_filter_rc = NGX_OK;
+    g_next_body_filter_calls = 0;
     rc = ngx_http_markdown_streaming_handle_feed_result(
         &r, &ctx, &conf, ERROR_INTERNAL, NULL, 0);
-    TEST_ASSERT(rc == NGX_ERROR,
-        "post-commit feed errors should terminate with downstream rc");
+    TEST_ASSERT(rc == NGX_ERROR && g_next_body_filter_calls == 0,
+        "post-commit feed errors must not send terminal output");
     TEST_ASSERT(ctx.streaming.completion.failure_recorded == 1,
         "post-commit feed errors should record failure once");
 
@@ -3463,10 +3464,11 @@ test_commit_feed_and_finalize_core_paths(void)
     ctx.streaming.pending_output = NULL;
     ctx.streaming.main_terminal_sent = 0;
     g_streaming_finalize_rc = ERROR_INTERNAL;
-    g_next_body_filter_rc = NGX_ERROR;
+    g_next_body_filter_rc = NGX_OK;
+    g_next_body_filter_calls = 0;
     rc = ngx_http_markdown_streaming_finalize_request(&r, &ctx, &conf);
-    TEST_ASSERT(rc == NGX_ERROR,
-        "post-commit finalize errors should terminate downstream");
+    TEST_ASSERT(rc == NGX_ERROR && g_next_body_filter_calls == 0,
+        "post-commit finalize errors must not send terminal output");
 
     ctx.streaming.handle = (struct StreamingConverterHandle *)
         (uintptr_t) 0x17;
@@ -7349,7 +7351,7 @@ test_postcommit_abort_outcome_across_backpressure(void)
     g_next_body_filter_rc = NGX_AGAIN;
 
     rc = ngx_http_markdown_streaming_handle_postcommit_error(
-        &r, &ctx, &conf, ERROR_INTERNAL);
+        &r, &ctx, &conf, ERROR_PARSE);
     TEST_ASSERT(rc == NGX_AGAIN,
         "abort terminal backpressure must return NGX_AGAIN");
     TEST_ASSERT(ctx.streaming.pending_meta.pending_abort_terminal == 1,
@@ -7400,7 +7402,7 @@ test_postcommit_abort_outcome_across_backpressure(void)
     g_next_body_filter_rc = NGX_AGAIN;
 
     rc = ngx_http_markdown_streaming_handle_postcommit_error(
-        &r, &ctx, &conf, ERROR_INTERNAL);
+        &r, &ctx, &conf, ERROR_PARSE);
     TEST_ASSERT(rc == NGX_AGAIN,
         "failed abort resume setup must return NGX_AGAIN");
     g_next_body_filter_rc = NGX_ERROR;
@@ -7451,7 +7453,7 @@ test_postcommit_terminal_immediate_failure_no_handle_no_retry(void)
 
     /* 4. call ngx_http_markdown_streaming_handle_postcommit_error() */
     rc = ngx_http_markdown_streaming_handle_postcommit_error(
-        &r, &ctx, &conf, ERROR_INTERNAL);
+        &r, &ctx, &conf, ERROR_PARSE);
 
     /* 5. Assert body-filter call count is 1 */
     TEST_ASSERT(g_next_body_filter_calls == 1,
@@ -7505,7 +7507,7 @@ test_postcommit_terminal_immediate_failure_live_handle_no_retry(void)
 
     /* 4. call ngx_http_markdown_streaming_handle_postcommit_error() */
     rc = ngx_http_markdown_streaming_handle_postcommit_error(
-        &r, &ctx, &conf, ERROR_INTERNAL);
+        &r, &ctx, &conf, ERROR_PARSE);
 
     /* 5. Assert body-filter call count is 1 */
     TEST_ASSERT(g_next_body_filter_calls == 1,

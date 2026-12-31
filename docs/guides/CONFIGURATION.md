@@ -192,7 +192,9 @@ In RC.4, a resource limit, timeout or decompression failure after commit
 interrupts the transfer. Discard incomplete responses even with HTTP 200.
 HTTP/1.x without chunk framing uses bounded full-buffer conversion.
 
-For complete Markdown or an explicit error in RC.4, use
+These settings apply only to eligible conversions. For example,
+`Cache-Control: no-transform` bypasses conversion and can return HTML.
+To buffer eligible responses and reject conversion failures in RC.4, use
 `markdown_streaming off;` and `markdown_error_policy fail_closed;`.
 A conversion limit failure before commit returns the NGINX error response
 (502 by default, or 429 or 503 with `status`). With the default `pass`
