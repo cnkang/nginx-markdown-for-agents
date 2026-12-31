@@ -271,9 +271,10 @@ replay buffers separately with `markdown_limits streaming_buffer=`. Peak
 streaming memory can approach three times the configured value. Before the
 module commits any Markdown output, it can replay the original HTML from the
 pre-commit replay buffer if conversion fails.
-After commit, the module cannot restore the HTML representation. A truncated
-gzip member or resource limit aborts the transfer even if the converter
-could close the Markdown syntax. Clients must discard partial output.
+After commit, the module cannot restore the HTML representation.
+On v0.9.5 and RC.3, a partial response can look complete. In RC.4,
+resource limits, timeouts and decompression failures interrupt the transfer.
+Clients must discard partial output.
 
 ### Streaming FFI Contract
 The C side passes streaming chunks, EOF state, flush thresholds, and budget

@@ -65,7 +65,7 @@ location / {
 - `decompressed_size` caps the cumulative decompressed output.
 - `decompression_ratio` caps expansion relative to compressed input.
 - `conversion_memory` bounds the cumulative input bytes accepted for conversion. `parser_budget` bounds the estimated parser working set separately.
-- `markdown_error_policy pass` preserves the original response. `fail_closed`
+- Before commit, `markdown_error_policy pass` preserves the original response. `fail_closed`
   returns the configured error status.
 
 The module checks the limits in both full-buffer and streaming paths. Gzip member
@@ -125,7 +125,8 @@ exactly as documented above.
    downstream path. `NGX_AGAIN` is not counted as delivery.
 4. For `fail_closed`, the module finalizes the request with the configured status.
 
-After streaming commit, a decompression limit, malformed or truncated
+On v0.9.5 and RC.3, the transfer can appear complete even if Markdown
+ends early. In RC.4 after streaming commit, a limit, malformed or truncated
 input, trailing data or a decoder I/O error interrupts the transfer.
 The module cannot replay the original response or change its status.
 Discard partial Markdown even if the HTTP status is 200.
