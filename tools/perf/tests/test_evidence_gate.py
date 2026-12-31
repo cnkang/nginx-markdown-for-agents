@@ -247,7 +247,8 @@ def test_tag_release_job_supplies_module_enabled_nginx():
         "Build job must verify objs/nginx is executable"
     )
     assert 'cp "${NGINX_SRC}/objs/nginx" build/nginx' in workflow
-    # HTTP/1.0 from ApacheBench exercises buffered fallback.
+    # The release benchmark uses hey. The Brotli E2E scenario covers
+    # HTTP/1.0 buffered fallback separately.
     assert "hey" in workflow.split()
     assert "--mount type=bind,src=/usr/bin/hey,dst=/usr/bin/hey,readonly" in workflow
     # The release gate must download a single canonical NGINX version's
