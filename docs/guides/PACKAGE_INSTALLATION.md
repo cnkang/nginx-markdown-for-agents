@@ -397,6 +397,26 @@ On Linux, compare the module device and inode in the new master's
 `(deleted)` mapping before serving traffic. [Verify both responses](#verify-installation)
 on new connections.
 
+### Verify cached Markdown before restoring traffic
+
+1. For each affected route, select a stable public URL that the origin and
+   its shared caches and CDNs can serve. Keep the HTML input, request headers
+   and conversion settings fixed across comparisons.
+2. On an isolated instance with the same build and configuration, set
+   `markdown_streaming off;`. Request that page with `Accept: text/markdown`.
+   Confirm a complete, successful Markdown conversion. Record the byte
+   length and SHA-256 of the decoded Markdown body as the reference for
+   that URL. Use a separate reference for each distinct input.
+3. Request the same page directly from the upgraded origin with its intended
+   streaming setting. Require a successful transfer, HTTP 200 and
+   `Content-Type: text/markdown`. Compare the decoded body length and SHA-256
+   with the reference. Stop on any mismatch.
+4. Purge affected entries from all shared caches and CDNs. Repeat the HTML
+   and Markdown [response checks](#verify-installation) through each layer.
+   Repeat the Markdown transfer and reference checks on both the first
+   response and a subsequent request. Confirm cache hits where applicable.
+   Keep traffic drained until all checks pass.
+
 ## Rollback
 
 For Ubuntu archive NGINX, follow the [Ubuntu rollback procedure](UBUNTU-LTS-NGINX-COMPATIBILITY.md#7-roll-back).
