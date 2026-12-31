@@ -10,12 +10,15 @@ recovery path instead of the normal rollback below.
 1. Drain traffic. Block automatic service starts and restarts during APT
    with the host's service policy. Stop NGINX and confirm it stays stopped.
 2. Restore the verified previous module and matching NGINX packages.
-   Restore the saved configuration and module loader. Set
+   Restore the saved configuration with only the
+   [package loader](UBUNTU-LTS-NGINX-COMPATIBILITY.md#3-install-the-ubuntu-native-package).
+   Keep any duplicate Markdown load directive out of the include paths.
+   Confirm the main configuration includes the package link. Set
    `markdown_streaming off;` on affected routes before starting the service.
 3. Run `nginx -t` with the restored service executable and effective options.
    Keep the service stopped if validation fails. On success, restore the
    previous service policy and start NGINX. Verify the loaded version and
-   the complete Markdown length and SHA-256 before restoring traffic.
+   the [response through each cache](#before-restoring-traffic).
 
 ## Normal rollback
 
@@ -25,8 +28,20 @@ affected routes in both the active and rollback configurations. Run
 `-c` and `-p` when configured). Reload only on success. Do this before APT because
 its hooks can restart NGINX during installation.
 
-Follow the [package rollback procedure](PACKAGE_INSTALLATION.md#rollback)
-to restore the verified previous module, matching NGINX and configuration.
+- For DEB and RPM, follow the [package rollback procedure](PACKAGE_INSTALLATION.md#rollback)
+  to restore the verified previous module, matching NGINX and configuration.
+- For Alpine and other musl hosts, use the previous release's tarball
+  for the matching NGINX version and architecture. Follow the
+  [musl verification and extraction steps](PACKAGE_INSTALLATION.md#download-and-install)
+  with the previous release tag and its signed checksum manifest. Stop NGINX
+  before replacing the module. Restore the matching configuration and a
+  single module loader.
 Repeat the same configuration test before restarting. If validation fails, correct the pairing
-or configuration first. Verify the loaded version and compare complete
-Markdown length and SHA-256 after restart.
+or configuration first. Verify the loaded version after restart.
+
+## Before restoring traffic
+
+For either rollback path, compare the complete Markdown length and SHA-256
+at the origin with a known good reference. Purge affected entries from all
+shared caches and CDNs. Verify the same response through each cache before
+restoring traffic.

@@ -2334,6 +2334,7 @@ ngx_http_markdown_streaming_handle_postcommit_error(
         || error_code == ERROR_DECOMPRESSION_FORMAT_ERROR
         || error_code == ERROR_DECOMPRESSION_TRUNCATED_INPUT
         || error_code == ERROR_DECOMPRESSION_IO_ERROR
+        || error_code == ERROR_INTERNAL
         || error_code == ERROR_POST_COMMIT)
     {
         return ngx_http_markdown_streaming_interrupt_transfer(

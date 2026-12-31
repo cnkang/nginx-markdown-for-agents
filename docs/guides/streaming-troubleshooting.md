@@ -182,14 +182,19 @@ input or policy bypass.
 ## Post-commit failure or shortened output
 
 After the module commits converted headers, it cannot replay the original
-body. A safe-finish can complete a converted response when earlier compressed
-members produced valid Markdown. Check safe-finish and abort transitions:
+body. In RC.4, a decoder failure, internal converter error, timeout or
+resource limit can interrupt the transfer without an `abort_start` event.
+Check failed requests and streaming transitions:
 
 ```bash
 curl -s -H 'Accept: text/plain; version=0.0.4' \
   http://localhost/markdown-metrics | \
-  grep -E 'streaming_events_total.*(safe_finish_start|abort_start|resume_failure)'
+  grep -E 'nginx_markdown_requests_total.*outcome="failed_closed"|streaming_events_total.*(safe_finish_start|abort_start|resume_failure)'
 ```
+
+The failed-closed counter includes pre-commit rejections. Look for
+`outcome=failed_closed` with `stage=postcommit` in the decision log.
+Discard partial bodies even with HTTP 200.
 
 Any sustained `abort_start` or `resume_failure` increase is a rollback
 trigger. Set `markdown_streaming off` and reload while collecting the request
