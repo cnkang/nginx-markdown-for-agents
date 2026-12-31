@@ -73,7 +73,7 @@ curl -s -H 'Accept: text/html' http://localhost/ | head -20
 
 如果 NGINX 前面有 CDN 或共享缓存，请按[CDN 与共享缓存配置](docs/guides/DEPLOYMENT_EXAMPLES.md#cdn-and-shared-caches)分别缓存 HTML 和 Markdown，并验证边缘节点的两种格式。
 
-默认的 `markdown_flavor commonmark` 会把 HTML 表格展平为文本。需要管道符表格时使用 `markdown_flavor gfm`。请[监控上线情况](docs/guides/OPERATIONS.md)，必要时[关闭转换](docs/guides/OPERATIONAL_ROLLBACK.md)。
+默认的 `markdown_flavor commonmark` 会把 HTML 表格展平为文本。需要管道符表格时使用 `markdown_flavor gfm`。对包含表格的路由设置 `markdown_streaming off;`。两种格式在 `auto` 和 `force` 模式下都只能在首次提交输出前回退到完整缓冲。之后遇到表格可能中断转换。请[监控上线情况](docs/guides/OPERATIONS.md)，必要时[关闭转换](docs/guides/OPERATIONAL_ROLLBACK.md)。
 
 ## 配置要点
 

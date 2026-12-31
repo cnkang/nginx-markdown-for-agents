@@ -2478,8 +2478,13 @@ test_postcommit_limit_hard_abort(void)
     ngx_int_t                    rc;
     size_t                       i;
 
+    ngx_http_markdown_streaming_decomp_t  decoder;
+    ngx_buf_t                             buf;
+    u_char                                data[] = "br";
+    const size_t  count = sizeof(errors) / sizeof(errors[0]);
+
     TEST_SUBSECTION("post-commit limits never terminate a partial body");
-    for (i = 0; i < sizeof(errors) / sizeof(errors[0]); i++) {
+    for (i = 0; i < count + 2; i++) {
         reset_globals();
         init_request_ctx_conf(&r, &ctx, &conf, &pool, &conn, &log,
                               &read_event);
@@ -2495,8 +2500,28 @@ test_postcommit_limit_hard_abort(void)
         rc = ngx_http_markdown_inflight_try_increment(&r, &conf, &ctx);
         TEST_ASSERT(rc == NGX_OK, "acquire conversion slot");
 
-        rc = ngx_http_markdown_streaming_handle_postcommit_error(
-            &r, &ctx, &conf, errors[i]);
+        if (i < count) {
+            rc = ngx_http_markdown_streaming_handle_postcommit_error(
+                &r, &ctx, &conf, errors[i]);
+        } else {
+            /* An uninitialized decoder reports an internal failure. */
+            ngx_memzero(&decoder, sizeof(decoder));
+            decoder.type = NGX_HTTP_MARKDOWN_COMPRESSION_BROTLI;
+            ctx.decompression.needed = 1;
+            ctx.streaming.decompressor = &decoder;
+            ngx_memzero(&buf, sizeof(buf));
+            buf.pos = data;
+            buf.last = data + sizeof(data) - 1;
+            buf.memory = 1;
+            rc = i == count
+                 ? ngx_http_markdown_streaming_process_chunk(
+                       &r, &ctx, &conf, &buf)
+                 : ngx_http_markdown_streaming_finalize_decomp(
+                       &r, &ctx, &conf);
+            TEST_ASSERT(decoder.failure_origin
+                        == NGX_HTTP_MD_DECOMP_ORIGIN_INTERNAL,
+                "exercise internal decoder failure");
+        }
         TEST_ASSERT(rc == NGX_ERROR && g_next_body_filter_calls == 0
                     && !ctx.streaming.main_terminal_sent,
             "abort transport without a terminal buffer");
@@ -2508,7 +2533,7 @@ test_postcommit_limit_hard_abort(void)
                     && metrics.streaming.succeeded_total == 0
                     && metrics.results.delivery_count == 0,
             "record failure without converted delivery");
-        if (errors[i] == ERROR_DECOMPRESSION_BUDGET_EXCEEDED) {
+        if (i < count && errors[i] == ERROR_DECOMPRESSION_BUDGET_EXCEEDED) {
             TEST_ASSERT(metrics.streaming.budget_exceeded_total == 1
                         && metrics.failures_resource_limit == 1,
                 "retain decompression budget classification");

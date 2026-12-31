@@ -2262,6 +2262,25 @@ ngx_http_markdown_streaming_fallback_to_fullbuffer(
 }
 
 
+/* No decoder failure can certify that all input reached the converter. */
+static ngx_int_t
+ngx_http_markdown_streaming_interrupt_transfer(
+    ngx_http_request_t *r,
+    ngx_http_markdown_ctx_t *ctx,
+    const ngx_http_markdown_conf_t *conf,
+    uint32_t error_code)
+{
+    ctx->streaming.classify.input_disposition = NGX_HTTP_MD_INPUT_TERMINAL;
+    ctx->stream_sm.state = NGX_HTTP_MD_STATE_POST_COMMIT_ABORT;
+    ngx_http_markdown_streaming_abandon_pending_after_fatal(r, ctx);
+    ngx_http_markdown_streaming_record_postcommit_category(
+        r, ctx, conf, error_code);
+    ngx_http_markdown_streaming_cleanup(ctx);
+    ngx_http_markdown_inflight_release(ctx);
+    return NGX_ERROR;
+}
+
+
 /*
  * Post-Commit error handler.
  *
@@ -2304,8 +2323,6 @@ ngx_http_markdown_streaming_handle_postcommit_error(
     ngx_int_t   rc;
     ngx_flag_t  terminal_already_sent;
 
-    ctx->streaming.classify.input_disposition = NGX_HTTP_MD_INPUT_TERMINAL;
-
     /*
      * Rust also wraps late budget and timeout errors in ERROR_POST_COMMIT.
      * A clean end-of-stream would present missing input as a complete
@@ -2319,14 +2336,11 @@ ngx_http_markdown_streaming_handle_postcommit_error(
         || error_code == ERROR_DECOMPRESSION_IO_ERROR
         || error_code == ERROR_POST_COMMIT)
     {
-        ctx->stream_sm.state = NGX_HTTP_MD_STATE_POST_COMMIT_ABORT;
-        ngx_http_markdown_streaming_abandon_pending_after_fatal(r, ctx);
-        ngx_http_markdown_streaming_record_postcommit_category(
+        return ngx_http_markdown_streaming_interrupt_transfer(
             r, ctx, conf, error_code);
-        ngx_http_markdown_streaming_cleanup(ctx);
-        ngx_http_markdown_inflight_release(ctx);
-        return NGX_ERROR;
     }
+
+    ctx->streaming.classify.input_disposition = NGX_HTTP_MD_INPUT_TERMINAL;
 
     ngx_log_error(NGX_LOG_ERR, r->connection->log, 0,
         "markdown: Post-Commit error, "
@@ -3546,7 +3560,7 @@ ngx_http_markdown_streaming_process_chunk(
                 == NGX_HTTP_MARKDOWN_STREAMING_COMMIT_POST)
             {
                 return
-                    ngx_http_markdown_streaming_handle_postcommit_error(
+                    ngx_http_markdown_streaming_interrupt_transfer(
                         r, ctx, conf, decomp_error_code);
             }
 
@@ -3651,7 +3665,7 @@ ngx_http_markdown_streaming_finalize_decomp(
             == NGX_HTTP_MARKDOWN_STREAMING_COMMIT_POST)
         {
             return
-                ngx_http_markdown_streaming_handle_postcommit_error(
+                ngx_http_markdown_streaming_interrupt_transfer(
                     r, ctx, conf,
                     finish_error_code);
         }

@@ -54,7 +54,7 @@ Keep detector paths in the table in sync with `rule_checks` in the
 | 44 | encoding-charset | Gzip/deflate/Brotli preserves codec and member lifecycle in full-buffer and streaming paths; truncation is rejected; budgets remain cumulative |
 | 45 | dynconf-snapshot | CURRENT (static): effective_conf NULL-safe access; cross-TU field visibility in shared headers; sentinel value consistency (retained static binding after the 0.9.2 runtime-reload removal) |
 | 46 | ffi-crosslang | FFI operations must validate NULL/empty key inputs; guards on both sides of FFI boundary; NULL/empty-input test coverage |
-| 47 | streaming-backpressure | Terminal-sent latch must not be set on NGX_AGAIN; latch only after successful downstream return |
+| 47 | streaming-backpressure | Terminal-sent latch must not be set on NGX_AGAIN; latch only after successful downstream return. Never complete partial output after decoder or resource failure |
 | 48 | security-static-analysis | CodeQL remains primary SAST; supplemental gates stay focused and locally runnable; scope workflow secrets narrowly; runnable examples preserve runtime and credential transport safety |
 | 49 | docs-tooling | THIRD-PARTY-NOTICES and sub-workspace locks must stay in sync with resolved dependency versions in the same changeset; verify with `python3 tools/ci/sync_dependency_surfaces.py --check`; dependabot PRs get the sync commit from `.github/workflows/dependabot-sync.yml` |
 | 50 | nginx-idioms | Content-Type OWS separator accepts HTAB; trailing OWS excluded before parameter comparison |
