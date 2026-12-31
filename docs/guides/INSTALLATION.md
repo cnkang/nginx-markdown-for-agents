@@ -1631,8 +1631,8 @@ The system cannot reach GitHub to download the pre-built binary or checksum file
      "https://raw.githubusercontent.com/cnkang/nginx-markdown-for-agents/${RELEASE_TAG}/packaging/nginx-markdown-for-agents-release.asc"
    BASE_URL="https://github.com/cnkang/nginx-markdown-for-agents/releases/download/${RELEASE_TAG}"
    wget -O "$ARCHIVE_PATH" "${BASE_URL}/${ARCHIVE}"
-   wget "${BASE_URL}/SHA256SUMS"
-   wget "${BASE_URL}/SHA256SUMS.asc"
+   wget -O SHA256SUMS "${BASE_URL}/SHA256SUMS"
+   wget -O SHA256SUMS.asc "${BASE_URL}/SHA256SUMS.asc"
    # Copy of the canonical value in docs/guides/GPG_KEY_MANAGEMENT.md;
    # independently authenticate any replacement before changing this value.
    TRUSTED_FINGERPRINT=15C792438EAA762B421E60D21E8D41E7D19A8A75
