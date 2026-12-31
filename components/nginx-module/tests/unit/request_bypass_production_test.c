@@ -1102,11 +1102,14 @@ test_next_header_filter(ngx_http_request_t *r)
     return g_next_header_rc;
 }
 
+static ngx_chain_t *g_last_body_input;
+static ngx_flag_t g_queue_reject;
+
 static ngx_int_t
 test_next_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
 {
     UNUSED(r);
-    UNUSED(in);
+    g_last_body_input = in;
     g_next_body_calls++;
     return g_next_body_rc;
 }
@@ -1128,7 +1131,28 @@ ngx_atomic_cmp_set(ngx_atomic_t *lock, ngx_atomic_t old, ngx_atomic_t set)
     return 0;
 }
 
+static ngx_int_t
+test_reject_finalize(ngx_http_request_t *r, ngx_module_t *module, ngx_int_t rc);
+
+#define ngx_http_filter_finalize_request test_reject_finalize
 #include "../../src/ngx_http_markdown_request_impl.h"
+#undef ngx_http_filter_finalize_request
+
+static ngx_int_t
+test_reject_finalize(ngx_http_request_t *r, ngx_module_t *module, ngx_int_t rc)
+{
+    static ngx_buf_t page;
+    static ngx_chain_t chain = { &page, NULL };
+
+    if (!g_queue_reject) {
+        return ngx_http_filter_finalize_request(r, module, rc);
+    }
+    page.last_buf = 1;
+    g_next_body_rc = NGX_AGAIN;
+    rc = ngx_http_markdown_body_filter(r, &chain);
+    TEST_ASSERT(g_last_body_input == &chain, "forward generated page");
+    return rc;
+}
 
 static ngx_http_request_t
 make_request(void)
@@ -2120,7 +2144,7 @@ test_buffer_init_fail_open_releases_inflight_slot(void)
 }
 
 static void
-test_buffer_append_reject_releases_inflight_slot(void)
+test_buffer_append_reject_releases_inflight_slot(ngx_flag_t queued)
 {
     ngx_http_request_t request = make_request();
     ngx_http_markdown_ctx_t ctx;
@@ -2150,26 +2174,53 @@ test_buffer_append_reject_releases_inflight_slot(void)
     body_buf.pos = body;
     body_buf.last = body + sizeof(body) - 1;
     body_buf.memory = 1;
-    body_buf.last_buf = 1;
+    body_buf.last_buf = !queued;
     body_chain.buf = &body_buf;
     g_buffer_append_rc = NGX_ERROR;
     ngx_http_next_header_filter = test_next_header_filter;
     ngx_http_next_body_filter = test_next_body_filter;
 
+    g_queue_reject = queued;
     rc = ngx_http_markdown_body_filter(&request, &body_chain);
+    g_queue_reject = 0;
 
-    TEST_ASSERT(rc == NGX_ERROR,
+    TEST_ASSERT(rc == (queued ? NGX_AGAIN : NGX_ERROR),
                 "append reject must preserve finalizer result");
     TEST_ASSERT(g_metrics.results.failopen_count == 0,
                 "append reject must not count a fail-open delivery");
     TEST_ASSERT(g_inflight_release_calls == 1
                 && ctx.lifecycle.inflight_cleanup == NULL,
                 "append reject must release the terminal conversion slot");
-    TEST_ASSERT(g_next_body_calls == 0,
+    TEST_ASSERT(g_next_body_calls == (queued ? 1u : 0u),
                 "append reject must not forward the original body");
     TEST_ASSERT(ctx.error.header_reject,
                 "early rejection must admit the generated error response");
-    TEST_PASS("buffer append reject releases inflight slot");
+    if (!queued) {
+        TEST_PASS("buffer append reject releases inflight slot");
+        return;
+    }
+    TEST_ASSERT(rc == NGX_AGAIN && body_buf.pos == body_buf.last,
+                "consume rejected input while error response is queued");
+    body_buf.pos = body;
+    body_buf.last_buf = 1;
+    body_buf.in_file = 1;
+    body_buf.file_last = 32;
+    rc = ngx_http_markdown_body_filter(&request, &body_chain);
+    TEST_ASSERT(rc == NGX_AGAIN && g_last_body_input == NULL
+                && body_buf.pos == body_buf.last
+                && body_buf.file_pos == body_buf.file_last,
+                "drain only the error response on later upstream input");
+    g_next_body_rc = NGX_OK;
+    rc = ngx_http_markdown_body_filter(&request, NULL);
+    TEST_ASSERT(rc == NGX_OK && g_last_body_input == NULL
+                && g_next_body_calls == 3,
+                "finish draining the error response");
+    body_buf.pos = body;
+    rc = ngx_http_markdown_body_filter(&request, &body_chain);
+    TEST_ASSERT(rc == NGX_OK && g_last_body_input == NULL
+                && body_buf.pos == body_buf.last,
+                "never resume upstream delivery after draining");
+    TEST_PASS("queued reject discards later upstream input");
 }
 
 static void
@@ -2482,7 +2533,8 @@ main(void)
     test_304_header_error_is_propagated();
     test_buffer_append_fail_open_does_not_continue_conversion();
     test_buffer_init_fail_open_releases_inflight_slot();
-    test_buffer_append_reject_releases_inflight_slot();
+    test_buffer_append_reject_releases_inflight_slot(0);
+    test_buffer_append_reject_releases_inflight_slot(1);
     test_decompression_reject_releases_inflight_slot();
     test_decompression_fail_open_releases_inflight_slot();
     test_pass_through_releases_inflight_slot();

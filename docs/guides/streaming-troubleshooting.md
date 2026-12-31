@@ -196,8 +196,9 @@ The failed-closed counter includes pre-commit rejections. Look for
 `outcome=failed_closed` with `stage=postcommit` in the decision log.
 Discard partial bodies even with HTTP 200.
 
-Any sustained `abort_start` or `resume_failure` increase is a rollback
-trigger. Set `markdown_streaming off` and reload while collecting the request
+Roll back on sustained increases in `abort_start`, `resume_failure` or
+`failed_closed` events at `stage=postcommit`. Set `markdown_streaming off;`
+on affected routes. Run `nginx -t` and reload only on success. Collect the request
 URI, content encoding, and reason labels from logs. Do not infer success from
 `NGX_AGAIN`. Delivery counts only after downstream accepts the terminal
 converted buffer.

@@ -628,7 +628,7 @@ test_simulate_postcommit_handler(uint32_t error_code,
     case ERROR_POST_COMMIT:
     case ERROR_INTERNAL:
         *abort_called = 1;
-        *empty_last_buf_sent = (error_code == ERROR_INTERNAL);
+        *empty_last_buf_sent = 0;
         *postcommit_errors = 1;
         *failed_total = 1;
         return NGX_OK;
@@ -682,8 +682,8 @@ test_postcommit_error_various_error_codes(void)
             "Post-Commit handler should accept known error codes");
         TEST_ASSERT(abort_called == 1,
             "Handle aborted for all error codes");
-        TEST_ASSERT(empty_last_buf_sent == (error_codes[i] == ERROR_INTERNAL),
-            "limits and opaque post-commit errors must omit last_buf");
+        TEST_ASSERT(empty_last_buf_sent == 0,
+            "fatal post-commit errors must omit last_buf");
         TEST_ASSERT(postcommit_errors == 1,
             "postcommit_error_total incremented");
         TEST_ASSERT(failed_total == 1,
