@@ -1650,7 +1650,7 @@ ngx_http_markdown_has_stream_framing(ngx_http_request_t *r)
     if (r != r->main || r->http_version < NGX_HTTP_VERSION_11) {
         return 0;
     }
-    if (r->http_version > NGX_HTTP_VERSION_11) {
+    if (r->http_version >= NGX_HTTP_VERSION_20) {
         return 1;
     }
 

@@ -125,11 +125,10 @@ exactly as documented above.
    downstream path. `NGX_AGAIN` is not counted as delivery.
 4. For `fail_closed`, the module finalizes the request with the configured status.
 
-After streaming commit, the module uses post-commit safe-finish or abort
-semantics and does not attempt impossible replay of already-sent bytes. A
-safe-finish can preserve valid Markdown from earlier gzip members and complete
-one converted delivery after a later member fails. If safe-finish cannot
-complete, the abort path terminates the response without replay.
+After streaming commit, a decompression limit, malformed or truncated
+input, trailing data or a decoder I/O error interrupts the transfer.
+The module cannot replay the original response or change its status.
+Discard partial Markdown even if the HTTP status is 200.
 
 ## Observability
 
