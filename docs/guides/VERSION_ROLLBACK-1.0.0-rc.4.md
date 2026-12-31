@@ -29,16 +29,30 @@ affected routes in both the active and rollback configurations. Run
 `-c` and `-p` when configured). Reload only on success. Do this before APT because
 its hooks can restart NGINX during installation.
 
-- For DEB and RPM, follow the [package rollback procedure](PACKAGE_INSTALLATION.md#rollback)
-  to restore the verified previous module, matching NGINX and configuration.
-- For Alpine and other musl hosts, use the previous release's tarball
-  for the matching NGINX version and architecture. Follow the
-  [musl verification and extraction steps](PACKAGE_INSTALLATION.md#download-and-install)
-  with the previous release tag and its signed checksum manifest. Stop NGINX
-  before replacing the module. Restore the matching configuration and a
-  single module loader.
-Repeat the same configuration test before restarting. If validation fails, correct the pairing
-or configuration first. Verify the loaded version after restart.
+Drain traffic before replacing binaries.
+
+- For DEB and RPM, block automatic service starts and restarts with the
+  host's service policy before any package transaction. If NGINX changed,
+  restore the verified previous NGINX packages and matching module together
+  from the saved packages. Check the original package source, revision and
+  architecture. If only the module changed, use the
+  [package rollback procedure](PACKAGE_INSTALLATION.md#rollback) to select
+  and install the previous module. Stop before any linked restart step.
+  Keep automatic starts and restarts blocked until validation succeeds.
+- For Alpine and other musl hosts, first use
+  [SOP 5](INSTALLATION.md#sop-5-network-download-failure) with the previous
+  release tag and `OS_TYPE=musl` to verify the signed manifest and archive
+  for the target NGINX version and architecture. Stop NGINX and confirm it
+  has stopped. Restore the matching NGINX build if it changed. Only then
+  [extract the verified archive](PACKAGE_INSTALLATION.md#download-and-install)
+  into the module directory.
+
+Restore the matching configuration with exactly one loader. Keep streaming
+off on affected routes. Repeat the configuration test with the restored
+service executable and its effective options. If it fails, correct the
+pairing or configuration before starting or restarting NGINX. On success,
+restore the previous service policy, start or restart NGINX and verify the
+loaded version.
 
 ## Before restoring traffic
 
