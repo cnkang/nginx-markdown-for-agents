@@ -1,5 +1,9 @@
 # NGINX Markdown Filter Module — Installation Guide
 
+> On v0.9.5 and v1.0.0-rc.3, streamed Brotli responses can return incomplete
+> Markdown with HTTP 200. Follow the [mitigation](../releases/1.0.0-rc.4-release-notes.md#mitigation-for-v095-and-v100-rc3)
+> before enabling traffic or rolling back.
+
 > **Linux** — [Install a signed DEB or RPM and serve your first Markdown page](PACKAGE_INSTALLATION.md#linux-quick-start).
 > Choose the package by NGINX source, version and architecture.
 

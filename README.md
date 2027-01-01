@@ -121,7 +121,7 @@ The public configuration has 20 active directives. Removed directives fail
 explicitly so `nginx -T` shows your selected settings.
 
 On v0.9.5 and v1.0.0-rc.3, streaming Brotli responses can return
-[incomplete Markdown with HTTP 200](docs/development/1.0.0-ga-readiness.md#brotli-regression-and-replacement-decision).
+[incomplete Markdown with HTTP 200](docs/releases/1.0.0-rc.4-release-notes.md#mitigation-for-v095-and-v100-rc3).
 Keep `markdown_streaming off` on affected routes. Run `nginx -t` before
 reloading. If it fails, keep the running service in place. Check the
 complete response at the origin and purge any truncated cached copies.
