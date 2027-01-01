@@ -693,7 +693,7 @@ def _print_result_entry(entry: dict) -> None:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments."""
     parser = argparse.ArgumentParser(
-        description="Active 0.9.x performance evidence release gate.",
+        description="Release performance evidence gate.",
     )
     parser.add_argument(
         "--mode",
@@ -2706,7 +2706,19 @@ def _validate_current_evidence(
     report: dict | None, args: argparse.Namespace, blocking: bool,
 ) -> int | None:
     """Report current evidence integrity failures in either gate mode."""
-    if violations := _validate_benchmark_evidence(report or {}, role="current"):
+    violations = _validate_benchmark_evidence(report or {}, role="current")
+    if os.environ.get("EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD") == "1":
+        if args.benchmark_report:
+            violations.extend(_baseline_head_violations(report or {}))
+            violations.extend(_validate_benchmark_evidence(report or {}, role="baseline"))
+        else:
+            # A fresh in-process measurement has no finalized policy yet.
+            benchmark = (report or {}).get("module_benchmark")
+            head = _get_git_commit_full()
+            if (not _SHA_RE.fullmatch(head) or not isinstance(benchmark, dict)
+                    or benchmark.get("git_commit") != head):
+                violations.append(("candidate.git_commit", "measurement must match HEAD"))
+    if violations:
         return _report_integrity_failure(
             report,
             args,
@@ -2853,6 +2865,14 @@ def _resolve_baseline_head_binding(
     baseline_report: dict,
 ) -> tuple[dict, bool, int | None] | None:
     """Return a terminal result when the baseline is not HEAD-bound."""
+    if os.environ.get("EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD") == "1":
+        reference = baseline_report.get("module_benchmark")
+        if isinstance(reference, dict) and reference.get("git_commit") == _get_git_commit_full():
+            return {}, False, _report_integrity_failure(
+                report, args, [("baseline.git_commit", "candidate cannot be its own reference")],
+                "FAIL: performance self-comparison", "  Supply an independent reference.",
+                exit_code=1 if blocking else 0,
+            )
     if not _baseline_head_binding_required():
         return None
 
@@ -2885,7 +2905,7 @@ def _resolve_ineligible_baseline(
         "release_gate_exclusion_reason",
         "no exclusion reason recorded",
     )
-    if blocking and _is_release_tag():
+    if blocking and (_is_release_tag() or os.environ.get("EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD") == "1"):
         _stderr(
             "ERROR: checked-in module baseline is ineligible for "
             f"release-gate comparison: {reason}"
@@ -3043,17 +3063,16 @@ def _resolve_missing_baseline(
 ) -> tuple[dict, bool, int | None]:
     """Handle the no-baseline case (first run or release-tag failure)."""
     version = _module_baseline_version()
-    if blocking and _is_release_tag():
+    if blocking and (_is_release_tag() or os.environ.get("EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD") == "1"):
         _stderr(
-            "FAIL: No module baseline found and this is a release tag.\n"
-            "  Release and RC tags require a baseline for percentage threshold evaluation.\n"
-            f"  Create a baseline with: cp perf/reports/module-benchmark-{version}.json "
+            "FAIL: No module baseline found for release qualification.\n"
+            "  Restore the approved independent reference at "
             f"perf/baselines/module-baseline-{version}.json"
         )
         evidence_pack = _build_evidence_pack(
             report=report,
             verdict="MISSING_EVIDENCE",
-            breaches=[{"metric": "baseline", "reason": "no baseline for release tag"}],
+            breaches=[{"metric": "baseline", "reason": "no baseline for release qualification"}],
             results=[],
         )
         _print_evidence_summary(evidence_pack)

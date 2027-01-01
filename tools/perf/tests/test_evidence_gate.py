@@ -357,7 +357,7 @@ def test_manual_module_baseline_workflow_uses_canonical_native_runtime():
         "if: ${{ !(github.event_name == 'workflow_dispatch' "
         "&& inputs.bootstrap_module_baseline) }}"
     ) in workflow
-    assert "name: Canonical Module Baseline 0.9.2" in workflow
+    assert "name: Canonical Module Performance" in workflow
     assert "runs-on: ubuntu-24.04" in workflow
     assert '[[ "$(uname -m)" == "x86_64" ]]' in workflow
     assert "Determine canonical benchmark NGINX version" in workflow
@@ -368,11 +368,11 @@ def test_manual_module_baseline_workflow_uses_canonical_native_runtime():
         "the toolchain instead of deferring rustup to cargo install"
     )
     assert "tools/perf/run_module_benchmark.sh" in workflow
-    assert "perf/baselines/module-baseline-092.json" in workflow
+    assert "perf/reports/module-candidate.json" in workflow
     assert "_validate_benchmark_evidence" in workflow
     assert "make perf-evidence-check" in workflow
-    assert "make release-gates-check-092-canonical" in workflow
-    assert "module-baseline-092-${{ github.sha }}" in workflow
+    assert "make release-gates-check-canonical" in workflow
+    assert "module-performance-${{ github.sha }}" in workflow
 
 
 def test_module_baseline_contains_completed_environment_consistent_scenarios():
@@ -4703,3 +4703,21 @@ def test_sha256_file_matches_hashlib(tmp_path: Path) -> None:
     payload = b'{"key": "value"}\n'
     path.write_bytes(payload)
     assert _sha256_file(path) == hashlib.sha256(payload).hexdigest()
+
+
+def test_candidate_gate_rejects_reference_reuse(tmp_path, monkeypatch, capsys):
+    """Neither an old report nor a reference at HEAD can qualify the candidate."""
+    args = parse_args(["--output", str(tmp_path / "result.json")])
+    args.benchmark_report = "perf/reports/module-candidate.json"
+    monkeypatch.setenv("EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD", "1")
+    monkeypatch.setattr(evidence_gate, "_get_git_commit_full", lambda: "c" * 40)
+    reference = json.loads((evidence_gate.REPO_ROOT / "perf/baselines/module-baseline-092.json")
+                           .read_text(encoding="utf-8"))
+    monkeypatch.setattr(evidence_gate, "REPO_ROOT", tmp_path)
+    assert evidence_gate._validate_current_evidence(reference, args, True) == 1
+    assert "does not match current git HEAD" in capsys.readouterr().err
+    reference["module_benchmark"]["git_commit"] = "c" * 40
+    assert evidence_gate._resolve_baseline_head_binding(
+        reference, args, True, reference
+    ) == ({}, False, 1)
+    assert "performance self-comparison" in capsys.readouterr().err

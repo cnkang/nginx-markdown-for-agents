@@ -370,12 +370,12 @@ def test_release_gate_generates_candidate_bound_092_baseline() -> None:
         "tools/perf/finalize_module_baseline.py",
         '--source-git-commit "${CANDIDATE_SHA}"',
         "--source-run \"${CANDIDATE_RUN}\"",
-        "--baseline perf/baselines/module-baseline-092.json",
+        "--baseline perf/reports/module-candidate.json",
     ):
         assert snippet in workflow
     assert (
         "EVIDENCE_GATE_BENCHMARK_REPORT="
-        "perf/baselines/module-baseline-092-raw.json"
+        "perf/reports/module-candidate.json"
     ) in workflow
 
 
@@ -428,7 +428,7 @@ def _nightly_perf_text() -> str:
 
 def _module_baseline_job(text: str) -> str:
     """Return only the canonical module-baseline job block."""
-    start = text.index("\n  module-baseline-092:")
+    start = text.index("\n  module-performance:")
     return text[start:]
 
 
@@ -449,7 +449,7 @@ def test_nightly_perf_uses_tracked_canonical_environment() -> None:
 
 def test_canonical_checkout_preserves_docs_merge_base() -> None:
     """The nested docs gate resolves STYLE_BASE from origin/main history."""
-    steps = yaml.safe_load(_nightly_perf_text())["jobs"]["module-baseline-092"]["steps"]
+    steps = yaml.safe_load(_nightly_perf_text())["jobs"]["module-performance"]["steps"]
     checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
     assert checkout["with"].get("fetch-depth") == 0
 
@@ -459,13 +459,13 @@ def test_canonical_nginx_supports_representation_subrequests() -> None:
     block = _module_baseline_job(_nightly_perf_text())
     build = block.split("- name: Build module-enabled NGINX", 1)[1].split("- name:", 1)[0]
     assert "--with-http_auth_request_module" in build
-    assert "make release-gates-check-092-canonical" in block
+    assert "make release-gates-check-canonical" in block
 
 
 def test_nightly_perf_generates_raw_baseline() -> None:
     """The workflow must generate the raw canonical baseline report."""
     block = _module_baseline_job(_nightly_perf_text())
-    assert "--output perf/baselines/module-baseline-092-raw.json" in block
+    assert "--output perf/reports/module-candidate-raw.json" in block
     assert "run_module_benchmark.sh" in block
 
 
@@ -476,7 +476,7 @@ def test_nightly_perf_uses_finalizer_with_raw_input_and_output() -> None:
     assert "--raw-input" in block
     assert "--output" in block
     # Must not use the old in-place --input flag.
-    assert "--input perf/baselines/module-baseline-092.json" not in block
+    assert "--input perf/reports/module-candidate.json" not in block
 
 
 def test_nightly_perf_records_raw_digest() -> None:
@@ -485,7 +485,7 @@ def test_nightly_perf_records_raw_digest() -> None:
     # The finalizer CLI does not take --source-artifact-sha256; it computes
     # the digest internally.  Guard against re-introducing an in-place copy
     # that bypasses the raw binding.
-    assert "cp perf/baselines/module-baseline-092-raw.json" not in block
+    assert "cp perf/reports/module-candidate-raw.json" not in block
 
 
 def test_nightly_perf_validates_finalized_baseline() -> None:
@@ -496,9 +496,16 @@ def test_nightly_perf_validates_finalized_baseline() -> None:
 
 
 def test_nightly_perf_selects_matching_baseline_version() -> None:
-    """The 0.9.2 workflow must make the evidence gate read its 0.9.2 file."""
+    """Keep the frozen reference independent of the candidate."""
     block = _module_baseline_job(_nightly_perf_text())
     assert "MODULE_BASELINE_VERSION=092" in block
+    assert "EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD=1" in block
+    for workflow in (block, (_repo_root() / ".github/workflows/release-packages.yml").read_text()):
+        assert "--output perf/baselines/" not in workflow
+        assert "EVIDENCE_GATE_BENCHMARK_REPORT=perf/reports/module-candidate.json" in workflow
+    wrapper = (_repo_root() / "tools/perf/run_evidence_gate.sh").read_text()
+    assert "export EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD=1" in wrapper
+    assert "REQUIRE_BASELINE_HEAD=1" not in wrapper
 
 
 def test_nightly_perf_uploads_raw_and_finalized() -> None:
@@ -507,9 +514,9 @@ def test_nightly_perf_uploads_raw_and_finalized() -> None:
     upload_start = block.index("- name: Upload canonical module baseline")
     debug_start = block.index("- name: Upload debug artifacts on failure")
     upload_block = block[upload_start:debug_start]
-    assert "perf/baselines/module-baseline-092.json" in upload_block
-    assert "perf/baselines/module-baseline-092-raw.json" in upload_block
-    assert "perf/baselines/module-baseline-092-raw-probes/" in upload_block
+    assert "perf/reports/module-candidate.json" in upload_block
+    assert "perf/reports/module-candidate-raw.json" in upload_block
+    assert "perf/reports/module-candidate-raw-probes/" in upload_block
     assert "if-no-files-found: error" in upload_block
     assert "retention-days: 30" in upload_block
     assert "retention-days: 14" not in upload_block
@@ -519,11 +526,11 @@ def test_nightly_perf_uploads_raw_and_finalized() -> None:
 def test_nightly_perf_uploads_debug_artifacts_on_failure() -> None:
     """The workflow must retain debug artifacts when benchmark or validation fails."""
     block = _module_baseline_job(_nightly_perf_text())
-    assert "module-baseline-092-debug-" in block
+    assert "module-performance-debug-" in block
     debug_start = block.index("- name: Upload debug artifacts on failure")
     debug_block = block[debug_start:]
     assert "if: failure()" in debug_block
-    assert "perf/baselines/module-baseline-092-raw-probes/" in debug_block
+    assert "perf/reports/module-candidate-raw-probes/" in debug_block
     assert "perf/baselines/module-baseline-091-probes/" not in debug_block
 
 
@@ -532,7 +539,7 @@ def test_nightly_perf_uploads_canonical_only_after_canonical_gates() -> None:
     block = _module_baseline_job(_nightly_perf_text())
     upload = block.index("- name: Upload canonical module baseline")
     evidence_gate = block.index("make perf-evidence-check")
-    release_gates = block.index("make release-gates-check-092-canonical")
+    release_gates = block.index("make release-gates-check-canonical")
 
     assert evidence_gate < upload
     assert release_gates < upload
@@ -542,14 +549,14 @@ def test_nightly_reuses_the_candidate_baseline_measurement() -> None:
     """The canonical 092 gate must reuse its validated candidate measurement."""
     block = _module_baseline_job(_nightly_perf_text())
     evidence_gate = block.index("make perf-evidence-check")
-    release_gates = block.index("make release-gates-check-092-canonical")
+    release_gates = block.index("make release-gates-check-canonical")
     report = (
         "CANDIDATE_BENCHMARK_REPORT="
-        "perf/baselines/module-baseline-092-raw.json"
+        "perf/reports/module-candidate.json"
     )
     evidence_report = (
         "EVIDENCE_GATE_BENCHMARK_REPORT="
-        "perf/baselines/module-baseline-092-raw.json"
+        "perf/reports/module-candidate.json"
     )
 
     assert report in block
@@ -565,7 +572,7 @@ def test_nightly_perf_verifies_probe_completeness_before_finalization() -> None:
     verify_block = block[verify:finalize]
 
     assert "validate_module_probe_artifacts.py" in verify_block
-    assert "--probe-dir perf/baselines/module-baseline-092-raw-probes" in verify_block
+    assert "--probe-dir perf/reports/module-candidate-raw-probes" in verify_block
     assert verify < finalize
 
 
@@ -578,7 +585,7 @@ def test_nightly_perf_cross_checks_probes_against_finalized_baseline() -> None:
     cross_check_block = block[cross_check:validate]
 
     assert "validate_module_probe_artifacts.py" in cross_check_block
-    assert "--baseline perf/baselines/module-baseline-092.json" in cross_check_block
+    assert "--baseline perf/reports/module-candidate.json" in cross_check_block
     assert cross_check < validate < evidence
 
 
@@ -645,7 +652,7 @@ def test_make_092_canonical_gates_only_on_092() -> None:
     reintroduce a release that can never go green.
     """
     invocations = _blocking_evidence_invocations(
-        _make_dry_run("release-gates-check-092-canonical")
+        _make_dry_run("release-gates-check-canonical")
     )
     baselines = [b for _, b in invocations]
     assert baselines == ["092"], (
@@ -747,80 +754,60 @@ def test_make_release_perf_evidence_blocking_requires_baseline() -> None:
 
 
 # ---------------------------------------------------------------------------
-# PR CI blocking 0.9.2 contract gate coverage
+# PR CI blocking release contract gate coverage
 # ---------------------------------------------------------------------------
 
 def test_pr_ci_has_blocking_092_contract_checks() -> None:
-    """PR CI must expose an independent blocking 0.9.2 contract job."""
+    """PR CI must expose an independent blocking release contract job."""
     text = _ci_workflow_text()
-    assert "  release-092-contract-gates:" in text
-    assert "make public-surface-drift-check" in text, (
-        "PR CI must block on public-surface drift check"
-    )
-    assert (
-        "PYTHONPATH=. python3 tools/release/gates/validate_release_gates_092.py"
-        in text
-    ), "PR CI must block on the 0.9.2 release gate validator"
-    assert "bash tools/harness/detect_version_consistency.sh" in text, (
-        "PR CI must block on version consistency"
-    )
-    assert "make reason-codegen-check" in text, (
-        "PR CI must generate and validate reason-code artifacts"
-    )
-    assert "make -C components/nginx-module/tests unit-streaming_impl" in text, (
-        "PR CI must block on the streaming lifecycle unit test"
-    )
+    assert "  release-contract-gates:" in text
+    job = yaml.safe_load(text)["jobs"]["release-contract-gates"]
+    assert any("make release-contract-check" in step.get("run", "") for step in job["steps"])
+    recipe = _make_dry_run("release-contract-check")
+    for check in (
+        "public-surface-drift-check",
+        "validate_release_gates_092.py",
+        "detect_version_consistency.sh",
+        "reason-codegen-check",
+        "unit-streaming_impl",
+    ):
+        assert check in recipe
 
 
 def test_pr_ci_092_contract_checks_are_blocking() -> None:
-    """The 0.9.2 contract checks in PR CI must not be marked
+    """The release contract checks in PR CI must not be marked
     continue-on-error."""
     text = _ci_workflow_text()
     # The independent contract-gate job must not be allowed to pass through
     # a continue-on-error setting.
-    job_start = text.index("  release-092-contract-gates:")
+    job_start = text.index("  release-contract-gates:")
     job_block = text[job_start:]
     # Find the end of the contract job by locating the next job at the
     # same indentation level (two-space indent).
-    remaining = text[job_start + len("  release-092-contract-gates:"):]
+    remaining = text[job_start + len("  release-contract-gates:"):]
     next_job_match = re.search(r"\n  [a-z][a-z0-9-]*:", remaining)
     if next_job_match:
-        job_block = job_block[:next_job_match.start() + len("  release-092-contract-gates:")]
+        job_block = job_block[:next_job_match.start() + len("  release-contract-gates:")]
     assert "continue-on-error: true" not in job_block, (
-        "release-092-contract-gates must not set "
+        "release-contract-gates must not set "
         "continue-on-error: true"
     )
 
 
-def test_pr_ci_092_contract_gate_covers_all_release_sensitive_paths() -> None:
-    """Representative Rust, docs, inventory, and workflow edits trigger the
-    independent 0.9.2 contract job."""
-    text = _ci_workflow_text()
-    job_start = text.index("  release-092-contract-gates:")
-    job_block = text[job_start:]
-    next_job_match = re.search(r"\n  [a-z][a-z0-9-]*:", job_block[len("  release-092-contract-gates:"):])
-    if next_job_match:
-        job_block = job_block[:next_job_match.start() + len("  release-092-contract-gates:")]
-
-    path_filter = text[text.index("            docs:"):text.index("\n\n  docs-check:")]
-    representative_paths = {
-        "components/rust-converter/Cargo.toml": "rust",
-        "CHANGELOG.md": "docs",
-        "docs/releases/0.9.2-release-notes.md": "docs",
-        "docs/harness/public-surface-inventory.json": "docs",
-        "components/rust-converter/src/decision/reason_code.rs": "rust",
-        ".github/workflows/ci.yml": "workflows",
-    }
-    for path, output in representative_paths.items():
-        if path == "CHANGELOG.md":
-            assert "- 'CHANGELOG.md'" in path_filter
-        elif path.startswith("docs/"):
-            assert "- 'docs/**'" in path_filter
-        elif path.startswith("components/rust-converter/"):
-            assert "- 'components/rust-converter/**'" in path_filter
-        else:
-            assert "- '.github/workflows/**'" in path_filter
-        assert f"needs.changes.outputs.{output} == 'true'" in job_block
+def test_required_context_propagates_contract_result() -> None:
+    jobs = yaml.safe_load(_ci_workflow_text())["jobs"]
+    job = jobs["release-contract-gates"]
+    assert job["name"] == "Release Contract Gates"
+    assert "if" not in job
+    legacy = jobs["legacy-contract-context"]
+    assert legacy["name"] == "0.9.2 Contract Gates"
+    assert legacy["needs"] == "release-contract-gates"
+    assert legacy["if"] == "always()"
+    assert "continue-on-error" not in legacy
+    step, = legacy["steps"]
+    assert step["env"]["RESULT"] == "${{ needs.release-contract-gates.result }}"
+    assert step["run"] == 'test "$RESULT" = success'
+    assert "continue-on-error" not in step and "if" not in step
 
 
 def test_tag_workflow_uses_092_blocking_evidence() -> None:
