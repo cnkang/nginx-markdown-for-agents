@@ -1,5 +1,9 @@
 # Streaming Troubleshooting Guide
 
+> On v0.9.5 and v1.0.0-rc.3, streamed Brotli responses can return incomplete
+> Markdown with HTTP 200. Follow the [mitigation](../releases/1.0.0-rc.4-release-notes.md#mitigation-for-v095-and-v100-rc3)
+> before enabling traffic or rolling back.
+
 This guide is for the frozen 0.9.2 streaming surface. Diagnose the selected
 engine from the diagnostics endpoint and use Prometheus metrics for counters.
 The module no longer exposes operator-facing threshold, profile, or zero-copy

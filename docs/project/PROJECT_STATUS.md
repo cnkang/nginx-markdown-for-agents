@@ -13,7 +13,11 @@ track that harness rather than private local steering files.
 ## Current Assessment
 
 v1.0.0-rc.3 is the latest published prerelease and v0.9.5
-is the current stable release. The project includes
+is the current stable release and rollback baseline until GA.
+Routine 0.9.x releases have ended. The Brotli fix will ship on the
+1.0 line. The [security reporting policy](../../SECURITY.md) remains unchanged.
+
+The project includes
 bounded full-buffer conversion by default (`markdown_streaming off`) with
 explicit streaming opt-in. It provides Rust-first architecture modules for
 Accept negotiation, conditional requests, decision logic, and header plan

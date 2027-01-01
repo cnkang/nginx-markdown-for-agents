@@ -4,6 +4,9 @@ This ledger records the measurable maintenance cost for the v1.0 LTS line. The
 maintainer updates this ledger at each release and review cycle. The goal is to
 keep the model grounded in observed effort, not estimates.
 
+Keep RC.3 costs and observation dates in their original period. Record
+RC.4 qualification and post-publication observation separately.
+
 All time is in wall-clock hours for the maintainer. Agent execution and CI
 runtime are separate columns.
 

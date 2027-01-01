@@ -81,7 +81,7 @@ curl -s -H 'Accept: text/html' http://localhost/ | head -20
 `unknown directive` 错误。请显式配置行为，使 `nginx -T` 能展示你选择的设置。
 
 v0.9.5 和 v1.0.0-rc.3 流式处理 Brotli 响应时，可能
-[返回 HTTP 200 但 Markdown 正文被截断](docs/development/1.0.0-ga-readiness.md#brotli-regression-and-replacement-decision)。
+[返回 HTTP 200 但 Markdown 正文被截断](docs/releases/1.0.0-rc.4-release-notes.md#mitigation-for-v095-and-v100-rc3)。
 受影响的路由请保持 `markdown_streaming off`。先执行 `nginx -t`，通过后再重载。
 检查失败时保持现有服务运行。核对源站正文完整性，并清除已截断的缓存副本。
 

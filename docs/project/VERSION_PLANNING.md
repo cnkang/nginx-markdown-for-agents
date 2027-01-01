@@ -1,4 +1,4 @@
-# Version Planning: v0.9.4 Release and v1.0 Freeze
+# Version Planning: v1.0 Freeze and LTS Maintenance
 
 ## Purpose
 
@@ -9,6 +9,9 @@ compatibility or release scope.
 
 ## Current Release State
 
+- The maintainer cancelled the planned v0.9.6 release. Routine 0.9.x
+  release work has stopped. Use v0.9.5 as the stable upgrade and rollback
+  baseline. The latest published prerelease is v1.0.0-rc.3.
 - 1.0.0-rc.4 is a release candidate. Publication pending. The
   [qualification plan](../development/1.0.0-rc.4-qualification.md) requires
   independent package checks and a new observation window.
