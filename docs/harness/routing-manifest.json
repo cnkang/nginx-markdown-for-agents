@@ -143,7 +143,7 @@
       "commands": [
         "make public-surface-drift-check"
       ],
-      "notes": "FFI/exported-symbol inventory drift vs checked-in public-surface-inventory.json; blocking step of release-gates-check-092 and ci.yml release-092-contract-gates"
+      "notes": "FFI/exported-symbol inventory drift vs checked-in public-surface-inventory.json; blocking step of release-contract-check and ci.yml release-contract-gates"
     },
     "schema-drift": {
       "phase": "focused-semantic",
@@ -157,7 +157,7 @@
       "commands": [
         "make reason-codegen-check"
       ],
-      "notes": "Reason registry vs generated code and error classification coverage; blocking step of release-gates-check-092 and ci.yml release-092-contract-gates"
+      "notes": "Reason registry vs generated code and error classification coverage; blocking step of release-contract-check and ci.yml release-contract-gates"
     },
     "observation": {
       "phase": "report-oriented",

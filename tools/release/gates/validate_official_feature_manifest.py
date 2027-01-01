@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate the official build feature manifest.
 
-Checks that `artifacts/release/0.9.2/official-build-feature-manifest.json`
+Checks that `artifacts/release/<version>/official-build-feature-manifest.json`
 is exactly the two-key object `{"streaming": true,
 "prune_noise_regions": true}`, that the Cargo default features agree with
 the manifest, and that no consumer uses the forbidden Cargo feature names
@@ -237,7 +237,7 @@ def load_cargo_toml(failures: list) -> str:
 
 
 def write_manifest() -> int:
-    """Create the ignored build artifact after checking its source inputs."""
+    """Create the release artifact after checking its source inputs."""
     failures: list[str] = []
     check_cargo_features(load_cargo_toml(failures), failures)
     if failures:
@@ -263,7 +263,7 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--write",
         action="store_true",
-        help="Create the ignored build artifact before validating it.",
+        help="Create the release artifact before validating it.",
     )
     args = parser.parse_args(argv)
 

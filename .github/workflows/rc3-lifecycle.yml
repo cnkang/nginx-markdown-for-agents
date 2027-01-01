@@ -1,4 +1,4 @@
-name: RC.3 published lifecycle
+name: Release Lifecycle Qualification
 
 on:
   workflow_dispatch:
@@ -12,12 +12,11 @@ on:
         description: Newer candidate without v
         type: string
         required: true
-        default: '1.0.0-rc.3'
+        default: '1.0.0-rc.4'
       candidate_sha:
         description: Full candidate commit SHA
         type: string
         required: true
-        default: '7de44d63b997114edfbe7b4213c35d9fa526df2a'
       candidate_run:
         description: Unpublished only. Successful Release Packages dispatch ID on the same main commit
         type: string
@@ -43,6 +42,7 @@ jobs:
     timeout-minutes: 60
     env:
       BASELINE: ${{ inputs.baseline_version || '0.9.5' }}
+      # Pull requests exercise the published pair. Dispatches require a full SHA.
       CANDIDATE: ${{ inputs.candidate_version || '1.0.0-rc.3' }}
       CANDIDATE_SHA: ${{ inputs.candidate_sha || '7de44d63b997114edfbe7b4213c35d9fa526df2a' }}
       CANDIDATE_RUN: ${{ inputs.candidate_run }}
@@ -55,7 +55,12 @@ jobs:
           set -euo pipefail
           python3 -c 'import sys; from tools.release.lifecycle.matrix import validate_upgrade; validate_upgrade(*sys.argv[1:])' "$BASELINE" "$CANDIDATE"
           [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
-          if [[ -n "$CANDIDATE_RUN" ]]; then
+          if [[ -z "$CANDIDATE_RUN" ]]; then
+            git ls-remote --exit-code --refs https://github.com/cnkang/nginx-markdown-for-agents.git "refs/tags/v$CANDIDATE" >/dev/null || {
+              echo "Unpublished candidates require a trusted main package run." >&2
+              exit 1
+            }
+          else
             [[ "$CANDIDATE_RUN" =~ ^[1-9][0-9]*$ && "$GITHUB_REF" == refs/heads/main ]]
             [[ "$GITHUB_REPOSITORY" == cnkang/nginx-markdown-for-agents && "$GITHUB_SHA" == "$CANDIDATE_SHA" ]]
           fi
@@ -149,6 +154,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: rc3-lifecycle-${{ matrix.arch }}
+          name: release-lifecycle-${{ matrix.arch }}
           path: build/lifecycle/
           if-no-files-found: error

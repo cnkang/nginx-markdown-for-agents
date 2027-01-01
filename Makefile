@@ -351,7 +351,7 @@ test-upgrade-rollback-contract:
 # test-all: aggregate every CI-checkable gate that can run on the current
 # host.  Mirrors the blocking jobs in .github/workflows/ci.yml:
 #   docs-check / harness-tooling / rust-quality / nginx-c-tests /
-#   release-092-contract-gates / matrix-release-tests / perf-smoke (the
+#   release-contract-gates / matrix-release-tests / perf-smoke (the
 #   host-runnable subset through perf-gate-check) / security-static
 # Native-E2E jobs (runtime-regressions, brotli-build-matrix) and the
 # coverage gate need a module-enabled NGINX binary and are aggregated
@@ -692,7 +692,31 @@ package-version-ordering-check:
 	bash packaging/tests/test-version-ordering.sh $(if $(filter 1,$(REQUIRE_ALL)),--require-all,)
 	@echo "  Package Version Ordering Check: PASSED"
 
-schema-drift-check:
+# Compare caller-supplied identities with Cargo before reading any artifact.
+# Only the schema snapshot omits the prerelease suffix.
+.PHONY: release-identity-check release-artifacts-check release-contract-check
+RELEASE_GATE_EXPECTED_VERSION ?= $(RELEASE_LINE)
+release-identity-check:
+	@version="$$(python3 tools/release/read_release_identity.py)" || exit 1; \
+	if [ "$(RELEASE_LINE)" != "$$version" ] || \
+	   [ "$(RELEASE_GATE_EXPECTED_VERSION)" != "$$version" ] || \
+	   [ "$(SCHEMA_RELEASE_VERSION)" != "$${version%%-*}" ]; then \
+		echo "FAIL: release=$(RELEASE_LINE) expected=$(RELEASE_GATE_EXPECTED_VERSION) schema=$(SCHEMA_RELEASE_VERSION) disagree with Cargo $$version" >&2; \
+		exit 1; \
+	fi
+
+# Check before regeneration as well as after it. Git diff alone ignores
+# untracked files, and comparing only to the index misses staged changes.
+RELEASE_GENERATED_FILES := components/rust-converter/src/decision/reason_code.rs \
+	artifacts/release/$(RELEASE_LINE)/reason-registry-report.json \
+	artifacts/release/$(RELEASE_LINE)/generated-reason-artifacts.json \
+	artifacts/release/$(RELEASE_LINE)/official-build-feature-manifest.json
+release-artifacts-check: release-identity-check
+	git ls-files --error-unmatch -- $(RELEASE_GENERATED_FILES) >/dev/null
+	git diff --exit-code --cached HEAD -- $(RELEASE_GENERATED_FILES)
+	git diff --exit-code -- $(RELEASE_GENERATED_FILES)
+
+schema-drift-check: release-identity-check
 	python3 tools/release/gates/generate_schema_artifacts.py --check --version "$(SCHEMA_RELEASE_VERSION)"
 	python3 tools/release/gates/validate_schema_drift.py --version "$(SCHEMA_RELEASE_VERSION)"
 
@@ -961,9 +985,9 @@ supply-chain-sbom:
 # Current release-contract baseline.  Historical 0.5.0 document validators
 # were retired; current observability, naming, package, and checksum contracts
 # are validated through their feature-oriented gates.
-release-gates-check:
+release-gates-check: release-artifacts-check schema-drift-check
 	python3 tools/release/gates/validate_naming.py
-	python3 tools/release/gates/validate_schema_drift.py --version "$(SCHEMA_RELEASE_VERSION)"
+	python3 tools/release/gates/validate_official_feature_manifest.py
 	$(MAKE) reason-codegen-check
 	python3 tools/release/gates/validate_package_metadata.py
 	python3 packaging/scripts/test_generate_checksums.py
@@ -1382,7 +1406,7 @@ release-gates-check-080-regression:
 	$(MAKE) docs-check
 	python3 tools/release/matrix/validate_workflow_matrix_consumers.py
 	$(MAKE) harness-check
-	python3 tools/release/gates/validate_schema_drift.py --version 0.9.2
+	$(MAKE) schema-drift-check
 	python3 tools/release/gates/validate_naming.py
 	python3 tools/release/gates/validate_config_directives.py
 	@test -f docs/harness/routing-manifest.json
@@ -1426,6 +1450,7 @@ perf-evidence-check:
 # policy explicitly sets release_gate_eligible=false is provenance-validated
 # and intentionally excluded until its recorded remeasurement condition is met.
 .PHONY: release-perf-evidence-blocking
+release-perf-evidence-blocking: export EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD = $(if $(EVIDENCE_GATE_BENCHMARK_REPORT),1,0)
 release-perf-evidence-blocking:
 	@if [ -z "$(BASELINE_VERSION)" ]; then \
 		echo "FAIL: release-perf-evidence-blocking requires BASELINE_VERSION" >&2; \
@@ -1448,11 +1473,34 @@ release-perf-evidence-blocking:
 		fi; \
 	fi
 
-# release-gates-check-092-canonical: Blocking 0.9.2 performance/contract gate.
+# Shared PR and canonical release checks. Check generated content before
+# writing it so a stale checkout cannot repair itself during qualification.
+release-contract-check: release-artifacts-check
+	$(MAKE) public-surface-drift-check
+	$(MAKE) schema-drift-check
+	bash tools/harness/detect_version_consistency.sh
+	$(MAKE) reason-codegen-check
+	PYTHONPATH=. python3 tools/release/gates/validate_official_feature_manifest.py
+	PYTHONPATH=. python3 tools/release/gates/validate_package_metadata.py
+	$(MAKE) reason-codegen-generate
+	$(MAKE) reason-codegen-check
+	RELEASE_GATE_EXPECTED_VERSION="$(RELEASE_GATE_EXPECTED_VERSION)" \
+		PYTHONPATH=. python3 tools/release/gates/validate_release_gates_092.py
+	$(MAKE) -C $(NGINX_TEST_DIR) unit-streaming_impl
+	$(MAKE) official-feature-manifest-generate
+	PYTHONPATH=. python3 tools/release/gates/validate_official_feature_manifest.py
+	$(MAKE) release-artifacts-check
+	python3 tools/release/matrix/generate_release_contract_matrix.py --check
+	PYTHONPATH=. python3 tools/release/matrix/validate_release_matrix.py
+
+.PHONY: release-gates-check-canonical release-qualification-check release-compatibility-check
+release-gates-check-092-canonical: release-gates-check-canonical
+
+# release-gates-check-canonical: Blocking performance and contract gate.
 # This is the current release entry point.  The former 0.9.0/0.9.1 target
 # chain is consolidated here so one gate owns the active release contract.
 # Package artifact registry, candidate-bound final evidence, fuzz qualification,
-# and soak qualification remain in release-gates-check-092 and the canonical
+# and soak qualification remain in release-qualification-check and the canonical
 # release-packages.yml workflow, where their required inputs are available.
 #
 # It retains the useful 0.9.x regression checks: production examples,
@@ -1463,20 +1511,16 @@ release-perf-evidence-blocking:
 #   NGINX_BIN                            - Path to module-enabled nginx binary
 #   RELEASE_GATE_ALLOW_SKIP_MODULE=1     - Allow proceeding without module
 #                                           benchmarks
-#   CANDIDATE_BENCHMARK_REPORT            - Optional repository-relative 092
-#                                           report retained from the candidate
-#                                           baseline measurement.  It is used
-#                                           only by the 092 stage; the 091
-#                                           prerequisite always measures its
-#                                           own independent report.
+#   CANDIDATE_BENCHMARK_REPORT           - Optional repository-relative
+#                                          candidate measurement report
 #   RELEASE_GATE_ALLOW_SKIP_FUZZ=1       - (inherited) skip fuzz smoke
 #   RELEASE_GATE_ALLOW_SKIP_NATIVE_E2E=1 - (inherited) skip native E2E
 #   RELEASE_GATE_ALLOW_SKIP_COVERAGE=1   - (inherited) skip coverage
 #
 # Classification: BLOCKING
-release-gates-check-092-canonical: release-gates-check-080-regression
-	@echo "=== 0.9.2 Canonical Performance/Contract Gates (blocking) ==="
-	@echo "  [1/8] Consolidated 0.9.x regression and compatibility gates"
+release-gates-check-canonical: release-gates-check-080-regression
+	@echo "=== Canonical Performance/Contract Gates (blocking) ==="
+	@echo "  [1/3] Consolidated regression and compatibility gates"
 	$(MAKE) release-matrix-check
 	$(MAKE) test-production-examples-nginx-t
 	$(MAKE) test-production-examples-e2e-smoke
@@ -1497,45 +1541,25 @@ release-gates-check-092-canonical: release-gates-check-080-regression
 	fi
 	RELEASE_GATE_EXPECTED_CARGO_VERSION=$(RELEASE_LINE) python3 tools/release/gates/validate_release_gates_070.py --mode strict
 	python3 tools/release/gates/validate_release_gates_080.py --active-version $(RELEASE_LINE)
-	@echo "  [2/8] 0.9.2 performance evidence gate (blocking mode, baseline 092)"
+	@echo "  [2/3] Candidate performance evidence gate (blocking mode, baseline 092)"
 	@if [ -n "$(CANDIDATE_BENCHMARK_REPORT)" ]; then \
-		echo "  Reusing candidate-bound 092 benchmark report: $(CANDIDATE_BENCHMARK_REPORT)"; \
+		echo "  Reusing candidate-bound benchmark report: $(CANDIDATE_BENCHMARK_REPORT)"; \
 	fi
 	EVIDENCE_GATE_BENCHMARK_REPORT="$(CANDIDATE_BENCHMARK_REPORT)" \
 			$(MAKE) release-perf-evidence-blocking BASELINE_VERSION=092
-	@echo "  [3/8] Public surface and schema drift checks"
-	$(MAKE) public-surface-drift-check
-	$(MAKE) schema-drift-check SCHEMA_RELEASE_VERSION=0.9.2
-	@echo "  [4/8] Version consistency (0.9.2)"
-	bash tools/harness/detect_version_consistency.sh
-	@echo "  [5/8] Reason code registry completeness"
-	$(MAKE) reason-codegen-check
-	python3 tools/release/gates/validate_official_feature_manifest.py
-	$(MAKE) reason-codegen-generate
-	$(MAKE) reason-codegen-check
-	RELEASE_GATE_EXPECTED_VERSION=$(RELEASE_LINE) \
-		PYTHONPATH=. python3 tools/release/gates/validate_release_gates_092.py
-	@echo "  [6/8] Streaming lifecycle unit test"
-	$(MAKE) -C $(NGINX_TEST_DIR) unit-streaming_impl
-	@echo "  [7/8] Official build feature manifest"
-	$(MAKE) official-feature-manifest-generate
-	python3 tools/release/gates/validate_official_feature_manifest.py
-	git diff --exit-code -- \
-		components/rust-converter/src/decision/reason_code.rs \
-		artifacts/release/0.9.2/reason-registry-report.json \
-		artifacts/release/0.9.2/generated-reason-artifacts.json \
-		artifacts/release/0.9.2/official-build-feature-manifest.json
-	@echo "  [8/8] Canonical release matrix"
-	PYTHONPATH=. python3 tools/release/matrix/validate_release_matrix.py
-	@echo "=== 0.9.2 Canonical Performance/Contract Gates: PASS ==="
+	@echo "  [3/3] Release contract and generated artifacts"
+	$(MAKE) release-contract-check
+	@echo "=== Canonical Performance/Contract Gates: PASS ==="
 
-# release-gates-check-092: Complete blocking 0.9.2 release gate.
+# Retain the numbered implementation for qualification stage consumers.
+release-qualification-check: release-gates-check-092
+
 # The canonical performance/contract subset above is followed by the
 # candidate-bound artifact, evidence, fuzz, soak, docs, and property gates.
 # Those stages must remain here so a package release cannot pass on a
 # performance-only workflow's partial evidence.
 release-gates-check-092: release-gates-check-092-canonical
-	@echo "=== 0.9.2 Release Gates (blocking) ==="
+	@echo "=== Release Gates (blocking) ==="
 	@echo "  [extended 1/9] Release tag ref protection (immutable v* tags)"
 	# A published tag anchors source archives, provenance, and signatures to
 	# the approved candidate; an unprotected tag can be moved or deleted after
@@ -1565,40 +1589,27 @@ release-gates-check-092: release-gates-check-092-canonical
 	$(MAKE) docs-style-check-baseline
 	@echo "  [extended 9/9] Property-based test suites (Rust proptest + Python Hypothesis)"
 	$(MAKE) test-property
-	@echo "=== 0.9.2 Release Gates: PASS ==="
+	@echo "=== Release Gates: PASS ==="
 
-# release-gates-check-093 remains as a compatibility alias for old scripts.
-# The active v0.9.4 gate is release-gates-check-094.
-release-gates-check-093:
-	@echo "DEPRECATED: use release-gates-check-094 for the active release."
-	$(MAKE) release-gates-check-094
+# Compatibility aliases for older release scripts.
+release-gates-check-093 release-gates-check-094: release-compatibility-check
 
-# release-gates-check-094: Blocking 0.9.4 compatibility gates.
-#
-# This target covers every gate that a branch can run from a clean checkout.
-# The candidate-bound evidence stages (perf, fuzz soak, soak, rc evidence)
-# stay in the 0.9.2 canonical target and in the release workflow, because they
-# need the frozen candidate SHA and hours of runtime.
-release-gates-check-094: release-matrix-check
-	@echo "=== 0.9.4 Release Gates (blocking) ==="
+# Candidate-bound performance, fuzz and soak evidence runs separately.
+release-compatibility-check: release-matrix-check
+	@echo "=== Release Compatibility Gates (blocking) ==="
 	@echo "  [1/8] Compatibility evidence"
 	$(MAKE) compatibility-evidence-check
 	@echo "  [2/8] Version consistency"
 	bash tools/harness/detect_version_consistency.sh
-	@echo "  [3/8] Official build feature manifest ($(RELEASE_LINE))"
-	$(MAKE) official-feature-manifest-generate
-	python3 tools/release/gates/validate_official_feature_manifest.py
-	git diff --exit-code -- \
-		artifacts/release/$(RELEASE_LINE)/official-build-feature-manifest.json
+	@echo "  [3/8] Official build feature manifest checked by release-matrix-check"
 	@echo "  [4/8] Reason code registry"
+	$(MAKE) reason-codegen-check
 	$(MAKE) reason-codegen-generate
 	$(MAKE) reason-codegen-check
-	git diff --exit-code -- \
-		artifacts/release/$(RELEASE_LINE)/reason-registry-report.json \
-		artifacts/release/$(RELEASE_LINE)/generated-reason-artifacts.json
+	$(MAKE) release-artifacts-check
 	@echo "  [5/8] Public surface and schema drift"
 	$(MAKE) public-surface-drift-check
-	$(MAKE) schema-drift-check SCHEMA_RELEASE_VERSION=$(SCHEMA_RELEASE_VERSION)
+	$(MAKE) schema-drift-check
 	@echo "  [6/8] Cross-release compatibility contract"
 	$(MAKE) compatibility-contract-check
 	$(MAKE) compatibility-contract-tests
@@ -1608,7 +1619,7 @@ release-gates-check-094: release-matrix-check
 	$(MAKE) docs-check
 	@echo "  [8/8] Harness quick checks"
 	$(MAKE) harness-quick-checks
-	@echo "=== 0.9.4 Release Gates: PASS ==="
+	@echo "=== Release Compatibility Gates: PASS ==="
 
 # streaming-evidence-check: Blocking parity evidence and registry contract.
 streaming-evidence-check:
@@ -1627,13 +1638,13 @@ streaming-evidence-check:
 # its immutable schema, ABI binding, and feature-manifest binding. Fail-closed
 # on any source or projection drift.
 # Classification: BLOCKING
-release-matrix-check:
+release-matrix-check: release-artifacts-check
 	@echo "=== Release Matrix Source/Projection Check ==="
 	python3 tools/release/matrix/generate_release_contract_matrix.py --check
 	python3 tools/release/gates/validate_official_feature_manifest.py
 	$(MAKE) official-feature-manifest-generate
 	python3 tools/release/gates/validate_official_feature_manifest.py
-	git diff --exit-code -- artifacts/release/$(RELEASE_LINE)/official-build-feature-manifest.json
+	$(MAKE) release-artifacts-check
 	PYTHONPATH=. python3 tools/release/matrix/validate_release_matrix.py
 	python3 tools/release/matrix/validate_nginx_source_checksums.py
 	PYTHONPATH=. python3 -m pytest tools/release/matrix/tests/test_validate_release_matrix.py -q --tb=short
@@ -1828,7 +1839,7 @@ test-e2e-rust-soak:
 			$(if $(SOAK_RECORD),--record "$(SOAK_RECORD)"); \
 	fi
 
-release-gates-check-all: release-gates-check release-gates-check-092
+release-gates-check-all: release-gates-check release-qualification-check
 	@echo "=== Release Gates: ALL PASS ==="
 
 # Production Examples + Migration Guide: validate all example configs pass
@@ -1881,7 +1892,7 @@ release-gates-check-070-docker:
 
 release-gates-check-strict:
 	$(MAKE) release-gates-check
-	RELEASE_GATE_EXPECTED_CARGO_VERSION=$(RELEASE_GATE_080_ACTIVE_VERSION) python3 tools/release/gates/validate_release_gates_070.py --mode strict
+	$(MAKE) release-gates-check-070-strict
 	python3 tools/release/gates/validate_fuzz_packaging.py
 	@echo "=== Strict: Release Workflow Gate ==="
 	@test -f .github/workflows/release-packages.yml || { echo "FAIL: .github/workflows/release-packages.yml not found" >&2; exit 1; }
@@ -2157,8 +2168,10 @@ help:
 	@echo "  release-gates-check-080  - Validate 0.8.x release gates (streaming, coverage, matrix, harness boundary)"
 	@echo "  release-gates-check-080-regression - 0.8.x version-independent regression subset (no Cargo version bind)"
 	@echo "  release-gates-check-08x  - Alias for release-gates-check-080 (0.8.x patch-line canonical entry)"
-	@echo "  release-gates-check-092-canonical - Validate consolidated 0.9.x/0.9.2 performance and contract gates"
-	@echo "  release-gates-check-092  - Validate complete 0.9.2 release gates (blocking; candidate evidence + artifacts + fuzz + soak)"
+	@echo "  release-contract-check - Run PR version, generated artifact, package, streaming and matrix gates"
+	@echo "  release-compatibility-check - Check cross-release compatibility and package ordering"
+	@echo "  release-gates-check-canonical - Validate candidate performance and release contracts"
+	@echo "  release-qualification-check - Validate complete release gates (blocking; candidate evidence + artifacts + fuzz + soak)"
 	@echo "  release-matrix-check      - Validate canonical release matrix against the checked-in schema and ABI/feature bindings"
 	@echo "  release-candidate-evidence-check - Validate frozen release candidate SHA manifest (FIXTURE=... for regression fixtures)"
 	@echo "  artifact-registry-check   - Validate candidate-bound release artifact index (FIXTURE=... for regression fixtures)"
@@ -2167,7 +2180,7 @@ help:
 	@echo "  test-e2e-rust-soak        - Short-soak qualification gate (30min concurrency 16; FIXTURE=... for regression fixtures)"
 	@echo "  release-perf-evidence-blocking - Shared blocking evidence helper (requires BASELINE_VERSION)"
 	@echo "  perf-evidence-check      - Run performance evidence gate (non-blocking, report-only)"
-	@echo "  release-gates-check-all  - Run current baseline and 0.9.2 release gates"
+	@echo "  release-gates-check-all  - Run current baseline and full release qualification"
 	@echo "  release-gates-check-strict - Validate all sub-specs #12-#18 for full compliance"
 	@echo "  test-production-examples-nginx-t - Validate example configs and migration-guide examples pass nginx -t"
 	@echo "  test-production-examples-e2e-smoke - Production examples E2E smoke (deferred to CI)"
