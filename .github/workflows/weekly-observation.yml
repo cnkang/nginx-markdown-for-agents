@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   maintenance-branch-contract:
-    name: Pre-LTS maintenance branch contract
+    name: Maintenance Branch Contract
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -273,7 +273,7 @@ jobs:
           print(version)
           PY
           )"
-          if ! printf '%s' "${release_version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'; then
+          if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$' <<< "${release_version}"; then
             echo "ERROR: invalid current release version: ${release_version}" >&2
             exit 1
           fi

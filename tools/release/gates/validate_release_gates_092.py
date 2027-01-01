@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
-"""Release gate validator for 0.9.2.
+"""Validate the release version, reason registry and public surface inventory.
 
-Validates 0.9.2-specific deliverables:
-  - Version consistency (all version sources = 0.9.2)
-  - Reason code registry completeness (25 codes, including encoding_header_invalid)
-  - Public surface inventory exists and is parseable
-
-Provides the current 0.9.2-specific contract checks. Focused 0.7.0/0.8.0
-validators and the candidate-bound performance gates are invoked by the
-Makefile/workflow orchestration; this validator does not delegate to a
-retired 0.9.0/0.9.1 wrapper chain.
+The historical filename remains available to release automation. Callers
+can pin an independent expected version when qualifying the candidate.
 
 Exit codes:
   0 = all gates pass
@@ -29,11 +22,11 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools.lib.path_validation import validate_read_path  # noqa: E402
 from tools.lib.reason_code import REASON_C_ACCESSOR_ALIASES  # noqa: E402
+from tools.release.read_release_identity import read_release_identity  # noqa: E402
 
-# The 0.9.2 gate also runs on later 0.9.x trees.  A caller that validates a
-# newer release line passes the active version, so a legitimate version bump
-# does not fail a prior-version gate (AGENTS Rule 13).
-EXPECTED_VERSION = os.environ.get("RELEASE_GATE_EXPECTED_VERSION", "0.9.2")
+EXPECTED_VERSION = os.environ.get("RELEASE_GATE_EXPECTED_VERSION")
+if EXPECTED_VERSION is None:
+    EXPECTED_VERSION = read_release_identity()
 # The pre-LTS convergence retired invalid_dynconf and degraded_snapshot and
 # compacted the survivors (23->21 .. 26->24), leaving 25 canonical reason
 # codes (see reason_registry.toml "One-time discriminant renumber").
@@ -83,7 +76,7 @@ def _changelog_version_mismatch(path: Path) -> str | None:
 
 
 def check_version_consistency(repo: Path) -> dict:
-    """Verify all version sources agree on 0.9.2."""
+    """Verify the package and changelog against the expected version."""
     mismatches = []
     for mismatch in (
         _cargo_version_mismatch(
@@ -439,7 +432,7 @@ def check_public_surface_inventory(repo: Path) -> dict:
 
 
 def main():
-    """Run the 0.9.2-specific checks and exit non-zero on any failure."""
+    """Run the release contract checks and exit non-zero on any failure."""
     repo = find_repo_root()
     checks = [
         check_version_consistency(repo),
@@ -456,9 +449,9 @@ def main():
         print(msg)
 
     if failed:
-        print(f"\n0.9.2 gates: {len(failed)} FAILED")
+        print(f"\nRelease contract gates: {len(failed)} FAILED")
         sys.exit(1)
-    print("\n0.9.2 gates: ALL PASS")
+    print("\nRelease contract gates: ALL PASS")
 
 
 if __name__ == "__main__":

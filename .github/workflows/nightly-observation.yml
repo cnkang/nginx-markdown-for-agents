@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   maintenance-branch-contract:
-    name: Pre-LTS maintenance branch contract
+    name: Maintenance Branch Contract
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

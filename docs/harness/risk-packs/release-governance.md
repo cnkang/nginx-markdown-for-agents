@@ -71,15 +71,12 @@ When release manifest generation or validation changes, also run:
 python3 packaging/scripts/test_release_manifest.py
 ```
 
-For 0.9.2 release readiness, treat `make release-gates-check-092` as the
-release target. Its canonical subset consolidates the current 0.9.x
-regression/compatibility checks and runs blocking evidence for baselines 091
-and 092 before the remaining candidate-bound release checks. The 0.8.x-era
-gate targets remain available for historical validation. `make
-release-gates-check` is the current release-contract baseline, not the full
-release gate.
+Use `make release-contract-check` for the PR contract and
+`make release-qualification-check` for full qualification.
+The canonical subset compares candidate measurements with reference 092.
+Reference 091 remains ineligible because its fixture changed.
 
-In GitHub Actions, `release-092-contract-gates` is the blocking 0.9.2 contract
+In GitHub Actions, `release-contract-gates` is the blocking contract
 job for source metadata, ABI, version, and reason-code drift. The release
 workflow also runs the feature-oriented validators and candidate-bound checks.
 There is no separate non-blocking legacy regression job.
