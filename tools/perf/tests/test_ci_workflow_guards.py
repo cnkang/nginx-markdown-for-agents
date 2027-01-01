@@ -807,7 +807,8 @@ def test_required_context_propagates_contract_result() -> None:
     step, = legacy["steps"]
     assert step["env"]["RESULT"] == "${{ needs.release-contract-gates.result }}"
     assert step["run"] == 'test "$RESULT" = success'
-    assert "continue-on-error" not in step and "if" not in step
+    assert "continue-on-error" not in step
+    assert "if" not in step
 
 
 def test_tag_workflow_uses_092_blocking_evidence() -> None:
