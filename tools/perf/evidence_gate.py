@@ -2702,22 +2702,27 @@ def _report_integrity_failure(  # pylint: disable=too-many-arguments,too-many-po
     return exit_code
 
 
+def _candidate_identity_violations(report: dict, finalized: bool) -> list[tuple[str, str]]:
+    """Check finalized provenance or the commit on a fresh measurement."""
+    if finalized:
+        return _baseline_head_violations(report)
+    benchmark = report.get("module_benchmark")
+    head = _get_git_commit_full()
+    if (not _SHA_RE.fullmatch(head) or not isinstance(benchmark, dict)
+            or benchmark.get("git_commit") != head):
+        return [("candidate.git_commit", "measurement must match HEAD")]
+    return []
+
+
 def _validate_current_evidence(
     report: dict | None, args: argparse.Namespace, blocking: bool,
 ) -> int | None:
     """Report current evidence integrity failures in either gate mode."""
     violations = _validate_benchmark_evidence(report or {}, role="current")
     if os.environ.get("EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD") == "1":
+        violations.extend(_candidate_identity_violations(report or {}, bool(args.benchmark_report)))
         if args.benchmark_report:
-            violations.extend(_baseline_head_violations(report or {}))
             violations.extend(_validate_benchmark_evidence(report or {}, role="baseline"))
-        else:
-            # A fresh in-process measurement has no finalized policy yet.
-            benchmark = (report or {}).get("module_benchmark")
-            head = _get_git_commit_full()
-            if (not _SHA_RE.fullmatch(head) or not isinstance(benchmark, dict)
-                    or benchmark.get("git_commit") != head):
-                violations.append(("candidate.git_commit", "measurement must match HEAD"))
     if violations:
         return _report_integrity_failure(
             report,

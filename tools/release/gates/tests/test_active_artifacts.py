@@ -64,7 +64,8 @@ def test_active_artifact_drift(checkout, name):
 def test_wrong_identity_fails_before_generation(checkout, override):
     """Reject stale versions even when invoked through the contract target."""
     result = run(checkout, "make", "release-contract-check", override)
-    assert result.returncode and "disagree with Cargo" in result.stderr
+    assert result.returncode != 0
+    assert "disagree with Cargo" in result.stderr
 
 
 def test_nested_schema_check_uses_active_version():

@@ -4721,3 +4721,12 @@ def test_candidate_gate_rejects_reference_reuse(tmp_path, monkeypatch, capsys):
         reference, args, True, reference
     ) == ({}, False, 1)
     assert "performance self-comparison" in capsys.readouterr().err
+
+
+def test_fresh_candidate_requires_exact_commit(monkeypatch):
+    """An in-process sample has no policy but still needs its full SHA."""
+    monkeypatch.setattr(evidence_gate, "_get_git_commit_full", lambda: "d" * 40)
+    report = {"module_benchmark": {"git_commit": "d" * 40}}
+    assert not evidence_gate._candidate_identity_violations(report, finalized=False)
+    report["module_benchmark"]["git_commit"] = "d" * 8
+    assert evidence_gate._candidate_identity_violations(report, finalized=False)
