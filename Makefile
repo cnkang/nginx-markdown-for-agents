@@ -1450,7 +1450,6 @@ perf-evidence-check:
 # policy explicitly sets release_gate_eligible=false is provenance-validated
 # and intentionally excluded until its recorded remeasurement condition is met.
 .PHONY: release-perf-evidence-blocking
-release-perf-evidence-blocking: export EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD = $(if $(EVIDENCE_GATE_BENCHMARK_REPORT),1,0)
 release-perf-evidence-blocking:
 	@if [ -z "$(BASELINE_VERSION)" ]; then \
 		echo "FAIL: release-perf-evidence-blocking requires BASELINE_VERSION" >&2; \

@@ -1322,18 +1322,18 @@ def test_release_gate_uploads_validated_canonical_performance_evidence() -> None
     assert '--env "PERF_EVIDENCE_OWNER=$(id -u):$(id -g)"' in container
     handoff = (
         'chown --no-dereference -- "${PERF_EVIDENCE_OWNER}" '
-        'perf/baselines/module-baseline-092.json'
+        'perf/reports/module-candidate.json'
     )
     assert container.index("make release-perf-evidence-blocking") < container.index(handoff)
-    assert "test -r perf/baselines/module-baseline-092.json" in host
+    assert "test -r perf/reports/module-candidate.json" in host
     assert "if" not in upload  # Default to success so stale files are never uploaded.
     assert upload["with"]["name"] == (
         "release-performance-${{ github.sha }}-${{ github.run_attempt }}"
     )
     assert upload["with"]["path"].splitlines() == [
-        "perf/baselines/module-baseline-092-raw.json",
-        "perf/baselines/module-baseline-092-raw-probes/",
-        "perf/baselines/module-baseline-092.json",
+        "perf/reports/module-candidate-raw.json",
+        "perf/reports/module-candidate-raw-probes/",
+        "perf/reports/module-candidate.json",
     ]
     assert upload["with"]["if-no-files-found"] == "error"
 
