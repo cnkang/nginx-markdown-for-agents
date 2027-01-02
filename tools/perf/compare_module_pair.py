@@ -328,7 +328,9 @@ def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     if args.rounds < DEFAULT_ROUNDS:
         raise ValueError(f"--rounds must be >= {DEFAULT_ROUNDS}")
-    reports_dir = Path(args.reports_dir)
+    reports_dir = gate.validate_read_path(
+        args.reports_dir, purpose="paired reports directory"
+    )
     run = args.source_run or (
         f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/"
         f"{os.environ['GITHUB_RUN_ID']}/attempts/{os.environ['GITHUB_RUN_ATTEMPT']}"
@@ -347,7 +349,12 @@ def main(argv: list[str] | None = None) -> int:
     env_path = reports_dir / "paired-environment.txt"
     result["environment_sha256"] = gate._sha256_file(env_path)
     output = json.dumps(result, indent=2)
-    (reports_dir / "paired-comparison.json").write_text(output + "\n", encoding="utf-8")
+    out_path = gate.validate_write_path_within_root(
+        reports_dir / "paired-comparison.json",
+        gate.REPO_ROOT,
+        purpose="paired comparison output",
+    )
+    out_path.write_text(output + "\n", encoding="utf-8")
     print(output)
     return 0 if result["verdict"] == "GO" else 1
 
