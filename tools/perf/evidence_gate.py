@@ -760,6 +760,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 _PAIRED_ROUNDS_ERROR = "paired.rounds"
+_PAIRED_TIMESTAMPS_ERROR = "paired.timestamps"
 
 
 def _expected_paired_order(rounds: int) -> list[str]:
@@ -992,14 +993,14 @@ def _check_paired_timestamps(
         idx = seen[role]
         seen[role] += 1
         if idx >= len(rounds_data):
-            return [("paired.timestamps", f"missing round entry for {role}-r{idx + 1}")]
+            return [(_PAIRED_TIMESTAMPS_ERROR, f"missing round entry for {role}-r{idx + 1}")]
         current_ts, err = _parse_round_utc(rounds_data[idx], role, idx + 1)
         if err or current_ts is None:
-            return [("paired.timestamps", err or f"invalid timestamp for {role}-r{idx + 1}")]
+            return [(_PAIRED_TIMESTAMPS_ERROR, err or f"invalid timestamp for {role}-r{idx + 1}")]
         label = f"{role}-r{idx + 1}"
         if prev_ts is not None and current_ts < prev_ts:
             return [(
-                "paired.timestamps",
+                _PAIRED_TIMESTAMPS_ERROR,
                 f"non-alternating timestamp order: {label} precedes {prev_label}",
             )]
         prev_ts = current_ts

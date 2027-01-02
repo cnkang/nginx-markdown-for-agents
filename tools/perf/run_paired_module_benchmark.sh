@@ -23,10 +23,12 @@ REFERENCE_MODULE_SO="${REFERENCE_MODULE_SO:-}"
 CANDIDATE_SHA="${CANDIDATE_SHA:-}"
 REFERENCE_SHA="${REFERENCE_SHA:-}"
 REFERENCE_REPO_DIR="${REFERENCE_REPO_DIR:-}"
+CANDIDATE_REPO_DIR="${CANDIDATE_REPO_DIR:-}"
 SOURCE_RUN="${SOURCE_RUN:-}"
 REPORTS_DIR="${REPORTS_DIR:-perf/reports}"
 ROUNDS="${ROUNDS:-3}"
 CREATED_REF_WORKTREE=""
+CREATED_CAND_WORKTREE=""
 
 die() {
   echo >&2 "[paired-bench] ERROR: $*"
@@ -40,15 +42,19 @@ log() {
   return 0
 }
 
-cleanup_ref_worktree() {
+cleanup_worktrees() {
   if [[ -n "${CREATED_REF_WORKTREE}" && -d "${CREATED_REF_WORKTREE}" ]]; then
     git -C "${REPO_ROOT}" worktree remove --force "${CREATED_REF_WORKTREE}" >/dev/null 2>&1 || true
     CREATED_REF_WORKTREE=""
   fi
+  if [[ -n "${CREATED_CAND_WORKTREE}" && -d "${CREATED_CAND_WORKTREE}" ]]; then
+    git -C "${REPO_ROOT}" worktree remove --force "${CREATED_CAND_WORKTREE}" >/dev/null 2>&1 || true
+    CREATED_CAND_WORKTREE=""
+  fi
   return 0
 }
 
-trap cleanup_ref_worktree EXIT INT TERM
+trap cleanup_worktrees EXIT INT TERM
 
 record_load() {
   local label="$1"
@@ -82,20 +88,46 @@ validate_inputs() {
   return 0
 }
 
-ensure_reference_repo() {
-  if [[ -z "${REFERENCE_REPO_DIR}" ]]; then
-    CREATED_REF_WORKTREE="$(mktemp -d "${TMPDIR:-/tmp}/ngma-paired-ref.XXXXXX")"
-    rmdir "${CREATED_REF_WORKTREE}"
-    git -C "${REPO_ROOT}" worktree add --detach "${CREATED_REF_WORKTREE}" "${REFERENCE_SHA}" >/dev/null
-    REFERENCE_REPO_DIR="${CREATED_REF_WORKTREE}"
+ensure_role_worktree() {
+  local role="$1"
+  local sha="$2"
+  local dir="$3"
+  local created=""
+
+  if [[ -z "${dir}" ]]; then
+    local prefix="ngma-paired-ref"
+    if [[ "${role}" == "candidate" ]]; then
+      prefix="ngma-paired-cand"
+    fi
+    created="$(mktemp -d "${TMPDIR:-/tmp}/${prefix}.XXXXXX")"
+    rmdir "${created}"
+    git -C "${REPO_ROOT}" worktree add --detach "${created}" "${sha}" >/dev/null
+    dir="${created}"
+    if [[ "${role}" == "reference" ]]; then
+      CREATED_REF_WORKTREE="${created}"
+    else
+      CREATED_CAND_WORKTREE="${created}"
+    fi
   fi
-  local ref_head=""
-  ref_head="$(git -C "${REFERENCE_REPO_DIR}" rev-parse HEAD)" \
-    || die "cannot resolve REFERENCE_REPO_DIR HEAD: ${REFERENCE_REPO_DIR}"
-  [[ "${ref_head}" == "${REFERENCE_SHA}" ]] \
-    || die "REFERENCE_REPO_DIR HEAD (${ref_head}) != REFERENCE_SHA (${REFERENCE_SHA})"
+
+  local head_sha=""
+  head_sha="$(git -C "${dir}" rev-parse HEAD)" \
+    || die "cannot resolve ${role} repo HEAD: ${dir}"
+  [[ "${head_sha}" == "${sha}" ]] \
+    || die "${role} repo HEAD (${head_sha}) != expected (${sha})"
   cp "${REPO_ROOT}/tools/perf/run_module_benchmark.sh" \
-    "${REFERENCE_REPO_DIR}/tools/perf/run_module_benchmark.sh"
+    "${dir}/tools/perf/run_module_benchmark.sh"
+  if [[ "${role}" == "reference" ]]; then
+    REFERENCE_REPO_DIR="${dir}"
+  else
+    CANDIDATE_REPO_DIR="${dir}"
+  fi
+  return 0
+}
+
+ensure_role_worktrees() {
+  ensure_role_worktree "reference" "${REFERENCE_SHA}" "${REFERENCE_REPO_DIR}"
+  ensure_role_worktree "candidate" "${CANDIDATE_SHA}" "${CANDIDATE_REPO_DIR}"
   return 0
 }
 
@@ -118,7 +150,7 @@ run_single_round() {
     candidate)
       module_so="${CANDIDATE_MODULE_SO}"
       sha="${CANDIDATE_SHA}"
-      bench_script="${REPO_ROOT}/tools/perf/run_module_benchmark.sh"
+      bench_script="${CANDIDATE_REPO_DIR}/tools/perf/run_module_benchmark.sh"
       ;;
     *)
       die "unknown paired role: ${role}"
@@ -188,7 +220,7 @@ materialize_verbatim_round() {
 
 main() {
   validate_inputs
-  ensure_reference_repo
+  ensure_role_worktrees
   mkdir -p "${REPORTS_DIR}"
   local env_file="${REPORTS_DIR}/paired-environment.txt"
   if [[ ! -f "${env_file}" ]]; then
