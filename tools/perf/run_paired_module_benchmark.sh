@@ -20,6 +20,9 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 NGINX_BIN="${NGINX_BIN:-}"
 CANDIDATE_MODULE_SO="${CANDIDATE_MODULE_SO:-}"
 REFERENCE_MODULE_SO="${REFERENCE_MODULE_SO:-}"
+readonly ROLE_REFERENCE="reference"
+readonly ROLE_CANDIDATE="candidate"
+
 CANDIDATE_SHA="${CANDIDATE_SHA:-}"
 REFERENCE_SHA="${REFERENCE_SHA:-}"
 REFERENCE_REPO_DIR="${REFERENCE_REPO_DIR:-}"
@@ -95,15 +98,16 @@ ensure_role_worktree() {
   local created=""
 
   if [[ -z "${dir}" ]]; then
+    local worktree_parent="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
     local prefix="ngma-paired-ref"
-    if [[ "${role}" == "candidate" ]]; then
+    if [[ "${role}" == "${ROLE_CANDIDATE}" ]]; then
       prefix="ngma-paired-cand"
     fi
-    created="$(mktemp -d "${TMPDIR:-/tmp}/${prefix}.XXXXXX")"
+    created="$(mktemp -d "${worktree_parent}/${prefix}.XXXXXX")"
     rmdir "${created}"
     git -C "${REPO_ROOT}" worktree add --detach "${created}" "${sha}" >/dev/null
     dir="${created}"
-    if [[ "${role}" == "reference" ]]; then
+    if [[ "${role}" == "${ROLE_REFERENCE}" ]]; then
       CREATED_REF_WORKTREE="${created}"
     else
       CREATED_CAND_WORKTREE="${created}"
@@ -117,7 +121,7 @@ ensure_role_worktree() {
     || die "${role} repo HEAD (${head_sha}) != expected (${sha})"
   cp "${REPO_ROOT}/tools/perf/run_module_benchmark.sh" \
     "${dir}/tools/perf/run_module_benchmark.sh"
-  if [[ "${role}" == "reference" ]]; then
+  if [[ "${role}" == "${ROLE_REFERENCE}" ]]; then
     REFERENCE_REPO_DIR="${dir}"
   else
     CANDIDATE_REPO_DIR="${dir}"
@@ -126,8 +130,8 @@ ensure_role_worktree() {
 }
 
 ensure_role_worktrees() {
-  ensure_role_worktree "reference" "${REFERENCE_SHA}" "${REFERENCE_REPO_DIR}"
-  ensure_role_worktree "candidate" "${CANDIDATE_SHA}" "${CANDIDATE_REPO_DIR}"
+  ensure_role_worktree "${ROLE_REFERENCE}" "${REFERENCE_SHA}" "${REFERENCE_REPO_DIR}"
+  ensure_role_worktree "${ROLE_CANDIDATE}" "${CANDIDATE_SHA}" "${CANDIDATE_REPO_DIR}"
   return 0
 }
 
@@ -142,12 +146,12 @@ run_single_round() {
   local final_path="${REPORTS_DIR}/module-${role}-r${round}.json"
 
   case "${role}" in
-    reference)
+    "${ROLE_REFERENCE}")
       module_so="${REFERENCE_MODULE_SO}"
       sha="${REFERENCE_SHA}"
       bench_script="${REFERENCE_REPO_DIR}/tools/perf/run_module_benchmark.sh"
       ;;
-    candidate)
+    "${ROLE_CANDIDATE}")
       module_so="${CANDIDATE_MODULE_SO}"
       sha="${CANDIDATE_SHA}"
       bench_script="${CANDIDATE_REPO_DIR}/tools/perf/run_module_benchmark.sh"
@@ -199,8 +203,8 @@ materialize_verbatim_round() {
   local dst_final="${REPORTS_DIR}/module-${role}.json"
 
   case "${role}" in
-    reference) sha="${REFERENCE_SHA}" ;;
-    candidate) sha="${CANDIDATE_SHA}" ;;
+    "${ROLE_REFERENCE}") sha="${REFERENCE_SHA}" ;;
+    "${ROLE_CANDIDATE}") sha="${CANDIDATE_SHA}" ;;
     *) die "unknown paired role: ${role}" ;;
   esac
 
@@ -231,19 +235,19 @@ main() {
   local round=1
   while [[ "${round}" -le "${ROUNDS}" ]]; do
     if (( round % 2 == 1 )); then
-      run_single_round "reference" "${round}"
-      run_single_round "candidate" "${round}"
+      run_single_round "${ROLE_REFERENCE}" "${round}"
+      run_single_round "${ROLE_CANDIDATE}" "${round}"
     else
-      run_single_round "candidate" "${round}"
-      run_single_round "reference" "${round}"
+      run_single_round "${ROLE_CANDIDATE}" "${round}"
+      run_single_round "${ROLE_REFERENCE}" "${round}"
     fi
     round=$((round + 1))
   done
   record_load "post_paired" "${env_file}"
 
   # Deterministic round selection: never cherry-pick the best round.
-  materialize_verbatim_round "reference" "${ROUNDS}"
-  materialize_verbatim_round "candidate" "${ROUNDS}"
+  materialize_verbatim_round "${ROLE_REFERENCE}" "${ROUNDS}"
+  materialize_verbatim_round "${ROLE_CANDIDATE}" "${ROUNDS}"
 
   log "Evaluating ${ROUNDS}-round alternating paired comparison..."
   python3 "${REPO_ROOT}/tools/perf/compare_module_pair.py" \

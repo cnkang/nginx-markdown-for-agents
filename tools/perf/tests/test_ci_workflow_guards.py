@@ -1045,8 +1045,14 @@ def test_paired_measurements_share_host_driver_and_nginx():
     assert 'build_module "${ref}" "${ref}/nginx"' in block
     assert 'build_module "${GITHUB_WORKSPACE}" "${NGINX_SRC}"' in block
     assert 'REFERENCE_MODULE_SO="${ref}/nginx/objs/ngx_http_markdown_filter_module.so"' in block
-    assert 'cp tools/perf/run_module_benchmark.sh "${ref}/tools/perf/"' in block
+    assert "REFERENCE_REPO_DIR=" not in block
+    assert "CANDIDATE_REPO_DIR=" not in block
     assert "tools/perf/run_paired_module_benchmark.sh" in block
+    paired_script = (
+        _repo_root() / "tools" / "perf" / "run_paired_module_benchmark.sh"
+    ).read_text(encoding="utf-8")
+    assert 'worktree_parent="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"' in paired_script
+    assert 'cp "${REPO_ROOT}/tools/perf/run_module_benchmark.sh"' in paired_script
     assert "ROUNDS=3" in block
     assert "EVIDENCE_GATE_PAIRED_COMPARISON=perf/reports/paired-comparison.json" in block
     assert "python3 tools/perf/compare_module_pair.py --rounds 3" in block

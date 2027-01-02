@@ -359,12 +359,10 @@ jobs:
         run: |
           set -euo pipefail
           ref="${RUNNER_TEMP}/perf-reference"
-          # Keep the product checkout pinned. Use one driver and one NGINX binary.
-          cp tools/perf/run_module_benchmark.sh "${ref}/tools/perf/"
+          # Run both reference and candidate from fresh sibling worktrees in RUNNER_TEMP.
           NGINX_BIN="${NGINX_SRC}/objs/nginx" \
           CANDIDATE_MODULE_SO="${NGINX_SRC}/objs/ngx_http_markdown_filter_module.so" \
           REFERENCE_MODULE_SO="${ref}/nginx/objs/ngx_http_markdown_filter_module.so" \
-          REFERENCE_REPO_DIR="${ref}" \
           CANDIDATE_SHA="$(git rev-parse HEAD)" \
           REFERENCE_SHA="${REFERENCE_SHA}" \
           SOURCE_RUN="${GITHUB_RUN_URL}" \
