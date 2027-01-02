@@ -736,6 +736,8 @@ pid logs/nginx.pid;
 events { worker_connections 512; }
 
 http {
+    log_format hey_load '\$http_x_load_batch \$status \$request_completion \$body_bytes_sent';
+    access_log logs/hey.log hey_load if=\$http_x_load_batch;
     include       mime.types;
     default_type  application/octet-stream;
     sendfile      on;
@@ -760,6 +762,13 @@ http {
             proxy_buffering off;
             proxy_set_header Connection "";
             proxy_pass http://127.0.0.1:${UPSTREAM_PORT}/;
+
+            # Upstream stays chunked. Avoid variable downstream chunk headers
+            # in the stress byte count. The normal oversize case is unchanged.
+            location = /buffered/hey-oversize {
+                chunked_transfer_encoding off;
+                proxy_pass http://127.0.0.1:${UPSTREAM_PORT}/oversize;
+            }
         }
 
         # streaming_buffer is the per-request working/replay budget, not an
@@ -1881,9 +1890,9 @@ if [[ "${PROFILE}" == "stress" ]]; then
   echo "==> Stress profile: hey for chunked conversion and fail-open paths"
 
   small_rps="$(e2e_hey_rps "http://127.0.0.1:${PORT}/buffered/small-valid" \
-    60 6 "${RAW_DIR}/hey_small.csv")"
-  oversize_rps="$(e2e_hey_rps "http://127.0.0.1:${PORT}/buffered/oversize" \
-    20 2 "${RAW_DIR}/hey_oversize.csv")"
+    60 6 "${RAW_DIR}/hey_small.csv" "$(wc -c < "${RAW_DIR}/small.body")")"
+  oversize_rps="$(e2e_hey_rps "http://127.0.0.1:${PORT}/buffered/hey-oversize" \
+    20 2 "${RAW_DIR}/hey_oversize.csv" "${OVERSIZE_LEN}")"
 fi
 
 echo "Chunked/streaming summary:"

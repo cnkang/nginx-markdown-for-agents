@@ -207,6 +207,8 @@ pid logs/nginx.pid;
 events { worker_connections 128; }
 
 http {
+    log_format hey_load '\$http_x_load_batch \$status \$request_completion \$body_bytes_sent';
+    access_log logs/hey.log hey_load if=\$http_x_load_batch;
     include mime.types;
     default_type application/octet-stream;
     root html;
@@ -433,8 +435,8 @@ run_load_tools() {
     }
 
     # Exercise both connection reuse and a fresh connection per request.
-    e2e_hey_rps "${BASE_URL}/markdown" 20 4 "${BUILDROOT}/hey_reuse.csv" >/dev/null
-    e2e_hey_rps "${BASE_URL}/markdown" 20 4 "${BUILDROOT}/hey_close.csv" \
+    e2e_hey_rps "${BASE_URL}/markdown" 20 4 "${BUILDROOT}/hey_reuse.csv" "" >/dev/null
+    e2e_hey_rps "${BASE_URL}/markdown" 20 4 "${BUILDROOT}/hey_close.csv" "" \
         -disable-keepalive >/dev/null
 
     local inflight pending

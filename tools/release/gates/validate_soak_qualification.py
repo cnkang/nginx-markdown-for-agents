@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import errno
 import grp
+import http.client
 import json
 import math
 import os
@@ -618,6 +619,66 @@ def parse_hey_report(output: str) -> dict:
     }
 
 
+def _read_soak_probe(url: str) -> int:
+    """Require a complete, framed HTTP/1.1 Markdown body before timed load."""
+    path = urllib.parse.urlsplit(_validated_local_url(url)).path
+    connection = http.client.HTTPConnection("127.0.0.1", SOAK_PORT, timeout=10)
+    try:
+        connection.request("GET", path, headers={"Accept": "text/markdown"})
+        with connection.getresponse() as response:
+            if (response.status != 200 or response.version != 11
+                    or response.headers.get_content_type() != "text/markdown"
+                    or response.getheader("Content-Encoding")
+                    or (response.length is None and not response.chunked)):
+                raise ValueError("invalid soak reference response")
+            # Limit the read even if a peer misstates Content-Length. For a
+            # bounded read http.client can return EOF with bytes outstanding.
+            limit = 2 * 1024 * 1024
+            size = len(response.read(limit + 1))
+            if not 0 < size <= limit or response.length:
+                raise ValueError("incomplete or oversized soak reference body")
+            return size
+    except (OSError, http.client.HTTPException) as exc:
+        raise RuntimeError(f"soak reference request failed: {exc}") from exc
+    finally:
+        connection.close()
+
+
+def _verified_log_slice(log: pathlib.Path, offset: int, count: int,
+                        expected: bytes | None = None) -> bytes:
+    """Check each unbuffered NGINX log row, allowing the last write to land."""
+    deadline = time.monotonic() + 2
+    with log.open("rb") as stream:
+        stream.seek(offset)
+        for _ in range(count):
+            row = stream.readline(64)
+            while not row.endswith(b"\n") and len(row) < 64:
+                if time.monotonic() >= deadline:
+                    raise ValueError("missing soak delivery log entry")
+                time.sleep(0.01)
+                row += stream.readline(64 - len(row))
+            if expected is None:
+                if not re.fullmatch(rb"200 OK [1-9][0-9]{0,19}\n", row):
+                    raise ValueError("invalid soak reference log entry")
+                expected = row
+            elif row != expected:
+                raise ValueError(f"incomplete hey delivery: {row!r}, expected {expected!r}")
+        if stream.read(1) or expected is None:
+            raise ValueError("unexpected soak delivery count")
+    return expected
+
+
+def _soak_reference(url: str, directory: pathlib.Path) -> tuple[pathlib.Path, int, bytes]:
+    """Use the probe's wire size, including chunk framing when present."""
+    log = validate_read_path(directory / "logs/access.log", purpose="soak delivery log")
+    start = log.stat().st_size
+    body_size = _read_soak_probe(url)
+    row = _verified_log_slice(log, start, 1)
+    if int(row.split()[2]) < body_size:
+        raise ValueError("soak reference wire size is smaller than its body")
+    return log, start + len(row), row
+
+
 def run_hey_chunk(
     url: str,
     concurrency: int,
@@ -632,6 +693,7 @@ def run_hey_chunk(
     hey_path = resolve_approved_executable("hey")
     if not hey_path:
         raise RuntimeError("approved hey executable not found")
+    log, offset, expected = _soak_reference(validated_url, validated_output_dir)
     try:
         result = subprocess.run(
             [
@@ -641,6 +703,7 @@ def run_hey_chunk(
                 "-c",
                 str(concurrency),
                 "-disable-redirects",
+                "-disable-compression",
                 "-H",
                 "Accept: text/markdown",
                 validated_url,
@@ -672,7 +735,10 @@ def run_hey_chunk(
     )
     if result.returncode != 0:
         raise RuntimeError(f"hey exited with status {result.returncode}")
-    return parse_hey_report(result.stdout)
+    report = parse_hey_report(result.stdout)
+    # hey can report 200 and exit zero after a short read.
+    _verified_log_slice(log, offset, report["completed_requests"], expected)
+    return report
 
 
 def read_worker_rss(worker_pid: int) -> int:
@@ -825,13 +891,15 @@ pid {runtime_text}/nginx.pid;
 {load_line}
 events {{ }}
 http {{
-    access_log {runtime_text}/logs/access.log;
+    log_format soak '$status $request_completion $body_bytes_sent';
+    access_log {runtime_text}/logs/access.log soak if=$http_accept;
     server {{
         listen {port};
         root {root_text};
         markdown_filter on;
         {limits_line}
         location = /markdown-metrics {{
+            access_log off;
             markdown_metrics;
             allow 127.0.0.1;
             allow ::1;
