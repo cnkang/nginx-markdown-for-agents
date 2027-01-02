@@ -2986,10 +2986,10 @@ jobs:
           python3 tools/perf/validate_module_probe_artifacts.py \
             --probe-dir perf/reports/module-candidate-raw-probes \
             --baseline perf/reports/module-candidate.json
-          # Retain the independent 092 reference and its original thresholds.
+          # Retain the independent hey reference and its original thresholds.
           # The gate rejects incompatible environments and self-comparisons.
           EVIDENCE_GATE_BENCHMARK_REPORT=perf/reports/module-candidate.json \
-            make release-perf-evidence-blocking BASELINE_VERSION=092
+            make release-perf-evidence-blocking BASELINE_VERSION=hey
           # Fail loudly if any candidate artifact did not materialize: the
           # blocking gates above consume these files downstream.
           test -f perf/reports/module-candidate-raw.json
@@ -3021,7 +3021,7 @@ jobs:
           path: |
             perf/reports/module-candidate-raw.json
             perf/reports/module-candidate-raw-probes/
-            perf/reports/evidence-092.json
+            perf/reports/evidence-hey.json
           if-no-files-found: ignore
           retention-days: 7
 
@@ -3033,6 +3033,7 @@ jobs:
             perf/reports/module-candidate-raw.json
             perf/reports/module-candidate-raw-probes/
             perf/reports/module-candidate.json
+            perf/reports/evidence-hey.json
           if-no-files-found: error
           retention-days: 90
 

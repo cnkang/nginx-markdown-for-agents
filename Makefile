@@ -1540,12 +1540,12 @@ release-gates-check-canonical: release-gates-check-080-regression
 	fi
 	RELEASE_GATE_EXPECTED_CARGO_VERSION=$(RELEASE_LINE) python3 tools/release/gates/validate_release_gates_070.py --mode strict
 	python3 tools/release/gates/validate_release_gates_080.py --active-version $(RELEASE_LINE)
-	@echo "  [2/3] Candidate performance evidence gate (blocking mode, baseline 092)"
+	@echo "  [2/3] Candidate performance evidence gate (blocking mode, hey reference)"
 	@if [ -n "$(CANDIDATE_BENCHMARK_REPORT)" ]; then \
 		echo "  Reusing candidate-bound benchmark report: $(CANDIDATE_BENCHMARK_REPORT)"; \
 	fi
 	EVIDENCE_GATE_BENCHMARK_REPORT="$(CANDIDATE_BENCHMARK_REPORT)" \
-			$(MAKE) release-perf-evidence-blocking BASELINE_VERSION=092
+			$(MAKE) release-perf-evidence-blocking BASELINE_VERSION=hey
 	@echo "  [3/3] Release contract and generated artifacts"
 	$(MAKE) release-contract-check
 	@echo "=== Canonical Performance/Contract Gates: PASS ==="

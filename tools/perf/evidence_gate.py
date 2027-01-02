@@ -59,6 +59,7 @@ from lib.baseline_provenance import (  # pylint: disable=wrong-import-position
     validate_raw_commit_match,
     validate_source_run,
 )
+from validate_module_probe_artifacts import validate_probe_artifacts  # pylint: disable=wrong-import-position
 from threshold_engine import evaluate_module_level  # pylint: disable=wrong-import-position
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -604,7 +605,7 @@ def _build_evidence_pack(  # pylint: disable=too-many-arguments,too-many-positio
         "schema_version": "1.0.0",
         "type": "perf-evidence-{}".format(_module_baseline_version()),
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "git_commit": _get_git_commit(),
+        "git_commit": _get_git_commit_full(),
         "toolchain": {
             "git": _git_bin(),
             "bash": _resolve_tool("bash"),
@@ -934,8 +935,8 @@ _LEGACY_091_BASELINE_COMMIT = (
 _LEGACY_091_BASELINE_ARTIFACT = (
     "perf/baselines/module-baseline-091-raw.json"
 )
-_DEFAULT_MODULE_BASELINE_VERSION = "092"
-_SUPPORTED_MODULE_BASELINE_VERSIONS = frozenset({"091", "092"})
+_DEFAULT_MODULE_BASELINE_VERSION = "hey"
+_SUPPORTED_MODULE_BASELINE_VERSIONS = frozenset({"091", "092", "hey"})
 
 
 def _module_baseline_version() -> str:
@@ -2740,6 +2741,20 @@ def _validate_current_evidence(
     return None
 
 
+def _hey_reference_errors() -> list[tuple[str, str]]:
+    """Pin the imported report, including its run identity and raw digest."""
+    path = "perf/baselines/module-baseline-hey.json"
+    if _sha256_file(REPO_ROOT / path) != (
+        "c84842a93bf19eb1c7b9038ccb0f6cf5fbfb3d3d9d12f4b6196475cc4e74801f"
+    ):
+        return [("baseline.digest", "frozen hey reference changed")]
+    errors = validate_probe_artifacts(
+        "perf/baselines/module-baseline-hey-raw-probes",
+        baseline=path, repo_root=REPO_ROOT,
+    )
+    return [("baseline.probes", error) for error in errors]
+
+
 def _validate_baseline_evidence(
     report: dict | None,
     args: argparse.Namespace,
@@ -2747,9 +2762,10 @@ def _validate_baseline_evidence(
     blocking: bool,
 ) -> int | None:
     """Report baseline evidence integrity failures in either gate mode."""
-    if violations := _validate_benchmark_evidence(
-        baseline_report, role="baseline"
-    ):
+    violations = _validate_benchmark_evidence(baseline_report, role="baseline")
+    if _module_baseline_version() == "hey":
+        violations.extend(_hey_reference_errors())
+    if violations:
         return _report_integrity_failure(
             report,
             args,

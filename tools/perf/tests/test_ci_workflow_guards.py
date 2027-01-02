@@ -344,8 +344,8 @@ def test_release_gate_declares_statuses_read_permission() -> None:
     assert "statuses: read" in workflow
 
 
-def test_release_gate_generates_candidate_bound_092_baseline() -> None:
-    """Release qualification must create 092 evidence at the candidate SHA."""
+def test_release_gate_generates_candidate_bound_hey_report() -> None:
+    """Release qualification must create hey evidence at the candidate SHA."""
     repo_root = Path(__file__).resolve().parents[3]
     workflow = (repo_root / ".github" / "workflows" / "release-packages.yml").read_text(
         encoding="utf-8"
@@ -353,7 +353,7 @@ def test_release_gate_generates_candidate_bound_092_baseline() -> None:
 
     benchmark = workflow.index("tools/perf/run_module_benchmark.sh")
     gate = workflow.index(
-        "make release-perf-evidence-blocking BASELINE_VERSION=092"
+        "make release-perf-evidence-blocking BASELINE_VERSION=hey"
     )
     assert benchmark < gate
     container_script = _benchmark_container_script(workflow)
@@ -498,7 +498,7 @@ def test_nightly_perf_validates_finalized_baseline() -> None:
 def test_nightly_perf_selects_matching_baseline_version() -> None:
     """Keep the frozen reference independent of the candidate."""
     block = _module_baseline_job(_nightly_perf_text())
-    assert "MODULE_BASELINE_VERSION=092" in block
+    assert "MODULE_BASELINE_VERSION=hey" in block
     assert "EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD=1" in block
     for workflow in (block, (_repo_root() / ".github/workflows/release-packages.yml").read_text()):
         assert "--output perf/baselines/" not in workflow
@@ -514,6 +514,7 @@ def test_nightly_perf_uploads_raw_and_finalized() -> None:
     upload_start = block.index("- name: Upload canonical module baseline")
     debug_start = block.index("- name: Upload debug artifacts on failure")
     upload_block = block[upload_start:debug_start]
+    assert "perf/reports/evidence-hey.json" in upload_block
     assert "perf/reports/module-candidate.json" in upload_block
     assert "perf/reports/module-candidate-raw.json" in upload_block
     assert "perf/reports/module-candidate-raw-probes/" in upload_block
@@ -635,46 +636,39 @@ def _blocking_evidence_invocations(text: str) -> list[tuple[int, str]]:
     lines = text.splitlines()
     for i, line in enumerate(lines):
         m = re.search(
-            r"release-perf-evidence-blocking\s+BASELINE_VERSION=([0-9]+)", line
+            r"release-perf-evidence-blocking\s+BASELINE_VERSION=([a-zA-Z0-9_-]+)", line
         )
         if m:
             invocations.append((i, m.group(1)))
     return invocations
 
 
-def test_make_092_canonical_gates_only_on_092() -> None:
-    """The canonical 092 subset gates on 092 alone.
-
-    The 0.9.1 prerequisite was removed: its baseline records the tables.html
-    fixture as 0.9.1 shipped it (2164 bytes) and 64eed148 corrected the fixture
-    to 2248 bytes, so its input_bytes cannot be reproduced on this tree and the
-    gate returned MISSING_EVIDENCE before 092 ever ran.  Re-adding it would
-    reintroduce a release that can never go green.
-    """
+def test_canonical_gate_uses_only_hey() -> None:
+    """Historical ab reports cannot qualify the current workload."""
     invocations = _blocking_evidence_invocations(
         _make_dry_run("release-gates-check-canonical")
     )
     baselines = [b for _, b in invocations]
-    assert baselines == ["092"], (
-        f"expected only the 092 blocking evidence run, got {baselines}"
+    assert baselines == ["hey"], (
+        f"expected only the hey blocking evidence run, got {baselines}"
     )
 
 
-def test_make_092_gate_gates_only_on_092() -> None:
-    """The complete 092 gate must retain its 092 blocking invocation once."""
+def test_make_092_alias_uses_hey() -> None:
+    """The complete 092 gate must run its hey blocking invocation once."""
     invocations = _blocking_evidence_invocations(
         _make_dry_run("release-gates-check-092")
     )
     baselines = [b for _, b in invocations]
-    assert baselines.count("092") == 1, (
-        f"expected baseline 092 exactly once, got {baselines}"
+    assert baselines == ["hey"], (
+        f"expected baseline hey exactly once, got {baselines}"
     )
     assert "091" not in baselines, (
         f"the 0.9.1 gate was reinstated; it cannot pass on this fixture: {baselines}"
     )
 
 
-def test_release_workflow_gates_only_on_092() -> None:
+def test_release_workflow_gates_only_on_hey() -> None:
     """The tag release job must not reintroduce the unrunnable 0.9.1 gate."""
     workflow = (
         _repo_root() / ".github" / "workflows" / "release-packages.yml"
@@ -684,7 +678,7 @@ def test_release_workflow_gates_only_on_092() -> None:
     assert "091" not in baselines, (
         f"the release workflow still gates on 091: {baselines}"
     )
-    assert baselines.count("092") == 1, baselines
+    assert baselines == ["hey"], baselines
 
 
 def test_091_baseline_is_marked_ineligible_with_a_reason() -> None:
@@ -714,12 +708,12 @@ def test_091_baseline_is_marked_ineligible_with_a_reason() -> None:
     )
 
 
-def test_make_092_gate_runs_092_evidence_before_static_checks() -> None:
-    """The 092 blocking evidence must run before the 092 static/contract
+def test_make_092_gate_runs_hey_evidence_before_static_checks() -> None:
+    """The hey blocking evidence must run before the 092 static/contract
     checks so a NO_GO verdict blocks the rest of the gate."""
     text = _make_dry_run("release-gates-check-092")
     invocations = _blocking_evidence_invocations(text)
-    pos_092 = next(i for i, b in invocations if b == "092")
+    pos_hey = next(i for i, b in invocations if b == "hey")
     static_markers = [
         "public-surface-drift-check",
         "validate_release_gates_092.py",
@@ -728,14 +722,14 @@ def test_make_092_gate_runs_092_evidence_before_static_checks() -> None:
     lines = text.splitlines()
     for marker in static_markers:
         marker_line = next(
-            (i for i, line in enumerate(lines[pos_092:], start=pos_092)
+            (i for i, line in enumerate(lines[pos_hey:], start=pos_hey)
              if marker in line),
             None,
         )
         assert marker_line is not None, f"missing static check marker: {marker}"
-        assert marker_line > pos_092, (
-            f"{marker} (line {marker_line}) must run after 092 evidence "
-            f"(line {pos_092})"
+        assert marker_line > pos_hey, (
+            f"{marker} (line {marker_line}) must run after hey evidence "
+            f"(line {pos_hey})"
         )
 
 
@@ -811,8 +805,8 @@ def test_required_context_propagates_contract_result() -> None:
     assert "if" not in step
 
 
-def test_tag_workflow_uses_092_blocking_evidence() -> None:
-    """The tag-only release-gate job must run additive 091 then 092
+def test_tag_workflow_uses_hey_blocking_evidence() -> None:
+    """The tag-only release-gate job must run only hey
     blocking evidence and must not default-skip module evidence."""
     repo_root = _repo_root()
     workflow = (
@@ -826,11 +820,14 @@ def test_tag_workflow_uses_092_blocking_evidence() -> None:
     if next_job_match:
         gate_block = gate_block[:next_job_match.start() + len("  release-gate:")]
     invocations = re.findall(
-        r"make release-perf-evidence-blocking BASELINE_VERSION=([0-9]+)",
+        r"make release-perf-evidence-blocking BASELINE_VERSION=([a-zA-Z0-9_-]+)",
         gate_block,
     )
-    assert invocations == ["092"], (
-        "tag release-gate must run exactly the 092 blocking evidence gate; "
+    assert "perf/reports/evidence-hey.json" in gate_block.split(
+        "- name: Upload canonical performance evidence", 1
+    )[1].split("- name:", 1)[0]
+    assert invocations == ["hey"], (
+        "tag release-gate must run exactly the hey blocking evidence gate; "
         f"got {invocations}"
     )
     assert "make -C components/nginx-module/tests unit-streaming_impl" in gate_block

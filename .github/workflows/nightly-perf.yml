@@ -380,7 +380,7 @@ jobs:
           # Evaluate the finalized candidate against the independent
           # frozen reference. Never replace the reference in this job.
           EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD=1 \
-          MODULE_BASELINE_VERSION=092 \
+          MODULE_BASELINE_VERSION=hey \
           EVIDENCE_GATE_BENCHMARK_REPORT=perf/reports/module-candidate.json \
           NGINX_BIN="${NGINX_SRC}/objs/nginx" \
           MODULE_SO="${NGINX_SRC}/objs/ngx_http_markdown_filter_module.so" \
@@ -401,6 +401,7 @@ jobs:
           name: module-performance-${{ github.sha }}
           path: |
             perf/reports/module-candidate.json
+            perf/reports/evidence-hey.json
             perf/reports/module-candidate-raw.json
             perf/reports/module-candidate-raw-probes/
           if-no-files-found: error

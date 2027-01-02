@@ -292,9 +292,9 @@ def test_tag_release_job_supplies_module_enabled_nginx():
     # bytes, so input_bytes could never match and every run stopped in
     # MISSING_EVIDENCE before 092 was reached.
     assert (
-        workflow.count("make release-perf-evidence-blocking BASELINE_VERSION=092")
+        workflow.count("make release-perf-evidence-blocking BASELINE_VERSION=hey")
         == 1
-    ), "Tag release must run the 092 blocking evidence gate exactly once"
+    ), "Tag release must run the hey blocking evidence gate exactly once"
     assert "BASELINE_VERSION=091" not in workflow, (
         "the unrunnable 0.9.1 gate must not return to the release workflow"
     )
@@ -4730,3 +4730,26 @@ def test_fresh_candidate_requires_exact_commit(monkeypatch):
     assert not evidence_gate._candidate_identity_violations(report, finalized=False)
     report["module_benchmark"]["git_commit"] = "d" * 8
     assert evidence_gate._candidate_identity_violations(report, finalized=False)
+
+
+def test_hey_reference_is_independent_and_complete(tmp_path, monkeypatch):
+    """A different report or a lost probe must invalidate the frozen run."""
+    monkeypatch.setenv("MODULE_BASELINE_VERSION", "hey")
+    root = evidence_gate.REPO_ROOT
+    path = Path("perf/baselines/module-baseline-hey.json")
+    reference = json.loads((root / path).read_bytes())
+    historical = json.loads((root / "perf/baselines/module-baseline-092.json").read_bytes())
+    assert reference["module_benchmark"]["load_generator"] == "hey"
+    assert reference["module_benchmark"]["git_commit"] == "5c2ebf8ccf10787aff2a75ee398e38569940c022"
+    assert historical["module_benchmark"]["load_generator"] == "ab"
+    assert evidence_gate._check_environment_compatibility(reference, historical)
+    assert not evidence_gate._validate_benchmark_evidence(reference, role="baseline")
+    assert not evidence_gate._hey_reference_errors()
+
+    target = tmp_path / path
+    target.parent.mkdir(parents=True)
+    target.write_bytes((root / path).read_bytes())
+    monkeypatch.setattr(evidence_gate, "REPO_ROOT", tmp_path)
+    assert evidence_gate._hey_reference_errors()[0][0] == "baseline.probes"
+    target.write_text(json.dumps(historical), encoding="utf-8")
+    assert evidence_gate._hey_reference_errors()[0][0] == "baseline.digest"

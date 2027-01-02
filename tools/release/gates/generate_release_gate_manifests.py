@@ -785,11 +785,11 @@ def build_final_evidence(candidate_sha: str, generated_at: str) -> tuple[dict, d
         root / SOAK_QUALIFICATION_RECORD_NAME, candidate_sha
     )
     # The blocking performance evidence is produced by the release-gate job's
-    # `make release-perf-evidence-blocking BASELINE_VERSION=092` step, which
-    # writes perf/reports/evidence-092.json. This is the sole performance
+    # `make release-perf-evidence-blocking BASELINE_VERSION=hey` step, which
+    # writes perf/reports/evidence-hey.json. This is the sole performance
     # report consumed by final evidence generation.
     performance_path = (
-        REPO_ROOT / "perf" / "reports" / "evidence-092.json"
+        REPO_ROOT / "perf" / "reports" / "evidence-hey.json"
     )
     performance_pass = False
     if performance_path.is_file():
@@ -799,6 +799,10 @@ def build_final_evidence(candidate_sha: str, generated_at: str) -> tuple[dict, d
             )
             performance_pass = (
                 isinstance(performance_report, dict)
+                and performance_report.get("type") == "perf-evidence-hey"
+                and performance_report.get("git_commit") == candidate_sha
+                and performance_report.get("skipped") is False
+                and performance_report.get("breaches") == []
                 and performance_report.get("verdict")
                 == PERF_EVIDENCE_PASS_VERDICT
             )
@@ -818,7 +822,7 @@ def build_final_evidence(candidate_sha: str, generated_at: str) -> tuple[dict, d
             "domain": "performance",
             "blocking": True,
             "status": "pass" if performance_pass else "fail",
-            "artifact_ref": "perf/reports/evidence-092.json",
+            "artifact_ref": "perf/reports/evidence-hey.json",
         },
         {
             "domain": "fuzz",
@@ -895,7 +899,7 @@ def build_final_evidence(candidate_sha: str, generated_at: str) -> tuple[dict, d
             },
             "performance": {
                 "per_scenario_budgets": [],
-                "baseline_ref": "perf/reports/evidence-092.json",
+                "baseline_ref": "perf/reports/evidence-hey.json",
             },
             "fuzz": {
                 "blocking_targets": [],
