@@ -22,13 +22,16 @@ CANDIDATE_MODULE_SO="${CANDIDATE_MODULE_SO:-}"
 REFERENCE_MODULE_SO="${REFERENCE_MODULE_SO:-}"
 CANDIDATE_SHA="${CANDIDATE_SHA:-}"
 REFERENCE_SHA="${REFERENCE_SHA:-}"
+REFERENCE_REPO_DIR="${REFERENCE_REPO_DIR:-}"
 SOURCE_RUN="${SOURCE_RUN:-}"
 REPORTS_DIR="${REPORTS_DIR:-perf/reports}"
 ROUNDS="${ROUNDS:-3}"
+CREATED_REF_WORKTREE=""
 
 die() {
   echo >&2 "[paired-bench] ERROR: $*"
   exit 1
+  # shellcheck disable=SC2317
   return 1
 }
 
@@ -36,6 +39,16 @@ log() {
   echo >&2 "[paired-bench] $*"
   return 0
 }
+
+cleanup_ref_worktree() {
+  if [[ -n "${CREATED_REF_WORKTREE}" && -d "${CREATED_REF_WORKTREE}" ]]; then
+    git -C "${REPO_ROOT}" worktree remove --force "${CREATED_REF_WORKTREE}" >/dev/null 2>&1 || true
+    CREATED_REF_WORKTREE=""
+  fi
+  return 0
+}
+
+trap cleanup_ref_worktree EXIT INT TERM
 
 record_load() {
   local label="$1"
@@ -69,11 +82,29 @@ validate_inputs() {
   return 0
 }
 
+ensure_reference_repo() {
+  if [[ -z "${REFERENCE_REPO_DIR}" ]]; then
+    CREATED_REF_WORKTREE="$(mktemp -d "${TMPDIR:-/tmp}/ngma-paired-ref.XXXXXX")"
+    rmdir "${CREATED_REF_WORKTREE}"
+    git -C "${REPO_ROOT}" worktree add --detach "${CREATED_REF_WORKTREE}" "${REFERENCE_SHA}" >/dev/null
+    REFERENCE_REPO_DIR="${CREATED_REF_WORKTREE}"
+  fi
+  local ref_head=""
+  ref_head="$(git -C "${REFERENCE_REPO_DIR}" rev-parse HEAD)" \
+    || die "cannot resolve REFERENCE_REPO_DIR HEAD: ${REFERENCE_REPO_DIR}"
+  [[ "${ref_head}" == "${REFERENCE_SHA}" ]] \
+    || die "REFERENCE_REPO_DIR HEAD (${ref_head}) != REFERENCE_SHA (${REFERENCE_SHA})"
+  cp "${REPO_ROOT}/tools/perf/run_module_benchmark.sh" \
+    "${REFERENCE_REPO_DIR}/tools/perf/run_module_benchmark.sh"
+  return 0
+}
+
 run_single_round() {
   local role="$1"
   local round="$2"
   local module_so=""
   local sha=""
+  local bench_script=""
   local raw_path="${REPORTS_DIR}/module-${role}-r${round}-raw.json"
   local probe_dir="${REPORTS_DIR}/module-${role}-r${round}-raw-probes"
   local final_path="${REPORTS_DIR}/module-${role}-r${round}.json"
@@ -82,10 +113,12 @@ run_single_round() {
     reference)
       module_so="${REFERENCE_MODULE_SO}"
       sha="${REFERENCE_SHA}"
+      bench_script="${REFERENCE_REPO_DIR}/tools/perf/run_module_benchmark.sh"
       ;;
     candidate)
       module_so="${CANDIDATE_MODULE_SO}"
       sha="${CANDIDATE_SHA}"
+      bench_script="${REPO_ROOT}/tools/perf/run_module_benchmark.sh"
       ;;
     *)
       die "unknown paired role: ${role}"
@@ -95,7 +128,7 @@ run_single_round() {
   log "Round ${round}/${ROUNDS}: measuring ${role} (${sha})"
   NGINX_BIN="${NGINX_BIN}" \
   MODULE_SO="${module_so}" \
-    "${REPO_ROOT}/tools/perf/run_module_benchmark.sh" \
+    "${bench_script}" \
     --output "${raw_path}"
   python3 "${REPO_ROOT}/tools/perf/validate_module_probe_artifacts.py" \
     --probe-dir "${probe_dir}"
@@ -155,6 +188,7 @@ materialize_verbatim_round() {
 
 main() {
   validate_inputs
+  ensure_reference_repo
   mkdir -p "${REPORTS_DIR}"
   local env_file="${REPORTS_DIR}/paired-environment.txt"
   if [[ ! -f "${env_file}" ]]; then
