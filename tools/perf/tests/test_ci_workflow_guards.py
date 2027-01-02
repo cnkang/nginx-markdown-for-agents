@@ -364,15 +364,24 @@ def test_release_gate_generates_candidate_bound_hey_report() -> None:
         "CANDIDATE_SHA must be bound to the checkout HEAD in the benchmark "
         "container script"
     )
+    paired_runner = (repo_root / "tools/perf/run_paired_module_benchmark.sh").read_text(
+        encoding="utf-8"
+    )
+    assert "tools/perf/run_paired_module_benchmark.sh" in container_script
     for snippet in (
         '--env GITHUB_RUN_ATTEMPT',
-        "tools/perf/validate_module_probe_artifacts.py",
-        "tools/perf/finalize_module_baseline.py",
-        '--source-git-commit "${CANDIDATE_SHA}"',
-        "--source-run \"${CANDIDATE_RUN}\"",
-        "--baseline perf/reports/module-candidate.json",
+        'SOURCE_RUN="${CANDIDATE_RUN}"',
+        'CANDIDATE_SHA="${CANDIDATE_SHA}"',
     ):
         assert snippet in workflow
+    for snippet in (
+        "tools/perf/validate_module_probe_artifacts.py",
+        "tools/perf/finalize_module_baseline.py",
+        '--source-git-commit "${sha}"',
+        '--source-run "${SOURCE_RUN}"',
+        '--baseline "${dst_final}"',
+    ):
+        assert snippet in paired_runner
     assert (
         "EVIDENCE_GATE_BENCHMARK_REPORT="
         "perf/reports/module-candidate.json"
@@ -463,10 +472,15 @@ def test_canonical_nginx_supports_representation_subrequests() -> None:
 
 
 def test_nightly_perf_generates_raw_baseline() -> None:
-    """The workflow must generate the raw canonical baseline report."""
+    """The workflow must delegate paired raw baseline generation to the runner."""
     block = _module_baseline_job(_nightly_perf_text())
-    assert "--output perf/reports/module-candidate-raw.json" in block
+    paired_runner = (_repo_root() / "tools/perf/run_paired_module_benchmark.sh").read_text(
+        encoding="utf-8"
+    )
+    assert "tools/perf/run_paired_module_benchmark.sh" in block
     assert "run_module_benchmark.sh" in block
+    assert "--output \"${raw_path}\"" in paired_runner
+    assert "module-${role}-raw.json" in paired_runner
 
 
 def test_nightly_perf_uses_finalizer_with_raw_input_and_output() -> None:
@@ -1030,7 +1044,22 @@ def test_paired_measurements_share_host_driver_and_nginx():
     assert "refs/tags/perf-baseline/module-baseline-hey^{commit}" in block
     assert 'build_module "${ref}" "${ref}/nginx"' in block
     assert 'build_module "${GITHUB_WORKSPACE}" "${NGINX_SRC}"' in block
-    assert 'MODULE_SO="${ref}/nginx/objs/ngx_http_markdown_filter_module.so"' in block
+    assert 'REFERENCE_MODULE_SO="${ref}/nginx/objs/ngx_http_markdown_filter_module.so"' in block
     assert 'cp tools/perf/run_module_benchmark.sh "${ref}/tools/perf/"' in block
-    assert "python3 tools/perf/compare_module_pair.py" in block
+    assert "tools/perf/run_paired_module_benchmark.sh" in block
+    assert "ROUNDS=3" in block
+    assert "EVIDENCE_GATE_PAIRED_COMPARISON=perf/reports/paired-comparison.json" in block
+    assert "python3 tools/perf/compare_module_pair.py --rounds 3" in block
     assert "perf/reports/paired-*" in block
+
+
+def test_release_workflow_builds_reference_and_runs_dual_layer_gate():
+    workflow = (
+        _repo_root() / ".github" / "workflows" / "release-packages.yml"
+    ).read_text(encoding="utf-8")
+    assert "build/ngx_http_markdown_filter_module_reference.so" in workflow
+    assert "REFERENCE_MODULE_SO=/workspace/module-runtime/ngx_http_markdown_filter_module_reference.so" in workflow
+    assert "tools/perf/run_paired_module_benchmark.sh" in workflow
+    assert "EVIDENCE_GATE_PAIRED_COMPARISON=perf/reports/paired-comparison.json" in workflow
+    assert "perf/reports/paired-comparison.json" in workflow
+    assert "perf/reports/paired-environment.txt" in workflow

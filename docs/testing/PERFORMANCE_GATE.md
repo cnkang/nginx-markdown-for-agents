@@ -87,11 +87,27 @@ prints a text summary to stderr.
 
 For a same-runner comparison, dispatch Nightly Performance with
 `bootstrap_module_baseline=true`. The hosted Ubuntu x64 job builds the
-pinned historical module and the candidate with the same flags. It runs both
-with the same NGINX executable, hey driver and corpus. Inspect
-`paired-environment.txt` and `paired-comparison.json` alongside the raw
-reports and probes. The pair uses the existing thresholds. A passing pair
-cannot override a failed frozen comparison in `evidence-hey.json`.
+pinned historical module and the candidate with the same flags. It runs three
+alternating rounds (`reference`, `candidate`, `candidate`, `reference`,
+`reference`, `candidate`) with the same NGINX executable, hey driver, and
+corpus via `tools/perf/run_paired_module_benchmark.sh`. The runner keeps
+round 3 verbatim as `module-candidate.json` without selecting the fastest round.
+Inspect `paired-environment.txt` and `paired-comparison.json` alongside the
+raw reports and probes.
+
+Both Nightly Performance and `release-packages.yml` evaluate the approved
+dual-layer model when callers set `EVIDENCE_GATE_PAIRED_COMPARISON`:
+- Same-runner 3-round paired median comparison enforces all regression budgets
+  in `perf/thresholds.json` unchanged and blocks on any breach.
+- Frozen `module-baseline-hey.json` keeps provenance, raw digest, 8-scenario
+  completeness, probe integrity, environment compatibility, HEAD binding,
+  no-self-comparison, and absolute `fallback_rate_abs <= 0.05` blocking.
+  The gate stores cross-runner latency deltas against the frozen host in
+  `frozen_comparison` as drift telemetry because GitHub-hosted runner CPUs
+  differ across runs.
+`evidence_gate.py` independently recomputes the paired medians from the raw
+round metrics and rejects forged verdicts, fewer than three rounds,
+non-alternating order, cross-run mismatches, or self-comparison.
 The debug artifact retains failed measurements.
 
 For deep analysis, use:

@@ -1322,8 +1322,8 @@ def test_release_gate_uploads_validated_canonical_performance_evidence() -> None
     assert boundary
     assert '--env "PERF_EVIDENCE_OWNER=$(id -u):$(id -g)"' in container
     handoff = (
-        'chown --no-dereference -- "${PERF_EVIDENCE_OWNER}" '
-        'perf/reports/module-candidate.json'
+        'chown --no-dereference -- "${PERF_EVIDENCE_OWNER}" \\\n'
+        '  perf/reports/module-candidate.json'
     )
     assert container.index("make release-perf-evidence-blocking") < container.index(handoff)
     assert "test -r perf/reports/module-candidate.json" in host
@@ -1335,6 +1335,8 @@ def test_release_gate_uploads_validated_canonical_performance_evidence() -> None
         "perf/reports/module-candidate-raw.json",
         "perf/reports/module-candidate-raw-probes/",
         "perf/reports/module-candidate.json",
+        "perf/reports/paired-comparison.json",
+        "perf/reports/paired-environment.txt",
         "perf/reports/evidence-hey.json",
     ]
     assert upload["with"]["if-no-files-found"] == "error"

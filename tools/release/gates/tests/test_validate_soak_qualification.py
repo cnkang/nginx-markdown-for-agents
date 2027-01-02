@@ -4000,3 +4000,39 @@ def test_soak_delivery_log_rejects_symlink(tmp_path):
     log.symlink_to(target)
     with pytest.raises(ValueError, match="symlink"):
         validator._verified_log_slice(log, 0, 1)
+
+
+@pytest.mark.parametrize(
+    "raw_response",
+    [
+        b"HTTP/1.1 200 OK\r\nContent-Type: text/markdown\r\nContent-Length: 200\r\nConnection: close\r\n\r\npartial-body",
+        b"HTTP/1.1 200 OK\r\nContent-Type: text/markdown\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n",
+    ],
+)
+def test_soak_probe_rejects_real_tcp_truncated_response(raw_response, monkeypatch):
+    """Verify truncation detection against a real loopback TCP socket server."""
+    import socket
+    import threading
+
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.bind(("127.0.0.1", 0))
+    server.listen(1)
+    port = server.getsockname()[1]
+
+    def serve_once():
+        try:
+            conn, _ = server.accept()
+            with conn:
+                conn.recv(4096)
+                conn.sendall(raw_response)
+        finally:
+            server.close()
+
+    worker = threading.Thread(target=serve_once, daemon=True)
+    worker.start()
+    monkeypatch.setattr(validator, "SOAK_PORT", port)
+    try:
+        with pytest.raises((ValueError, RuntimeError)):
+            validator._read_soak_probe(f"http://127.0.0.1:{port}/small.html")
+    finally:
+        worker.join(timeout=2)

@@ -56,6 +56,9 @@ fi
 if [[ -n "${EVIDENCE_GATE_BENCHMARK_REPORT:-}" ]]; then
   GATE_ARGS+=(--benchmark-report "$EVIDENCE_GATE_BENCHMARK_REPORT")
 fi
+if [[ -n "${EVIDENCE_GATE_PAIRED_COMPARISON:-}" ]]; then
+  GATE_ARGS+=(--paired-comparison "$EVIDENCE_GATE_PAIRED_COMPARISON")
+fi
 
 errexit_was_set=0
 case "$-" in

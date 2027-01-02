@@ -74,6 +74,15 @@ own objects. Do not copy provenance into every scenario record:
    `verbatim_import` packs are exempt from the fields clause 9 leaves as
    imported (`source_run` and `source_artifact_sha256`). Every other provenance
    field is still required.
+   In dual-layer mode (`--paired-comparison`), the same-runner three-round
+   alternating paired median comparison owns regression blocking using the
+   unchanged `perf/thresholds.json` budgets. The gate recomputes medians from
+   the raw round metrics and rejects fewer than three rounds, non-alternating
+   order, cross-run mismatches, self-comparison, or invalid environment digests.
+   The frozen `module-baseline-hey.json` reference keeps provenance, raw digest,
+   completeness, probe integrity, environment compatibility, and absolute
+   `fallback_rate_abs <= 0.05` blocking while recording cross-runner latency
+   deltas as `frozen_comparison` drift telemetry.
 5.  **Raw artifact binding.** For `verbatim_run` baselines, the gate recomputes
    the SHA-256 of the raw artifact file and verifies it matches
    `source_artifact_sha256`. The finalized report (minus `baseline_policy`) must

@@ -602,7 +602,7 @@ def parse_hey_report(output: str) -> dict:
     if "Error distribution:" in output:
         raise ValueError("hey reported transport errors")
     summary, separator, statuses = output.partition("Status code distribution:")
-    match = re.fullmatch(r"\[200\][ \t]+([1-9][0-9]*) responses", statuses.strip())
+    match = re.fullmatch(r"\[200\][ \t]+([1-9]\d*) responses", statuses.strip())
     if not separator or not match:
         raise ValueError("hey requires a non-empty HTTP 200 distribution")
     completed = int(match.group(1))
@@ -667,7 +667,7 @@ def _verified_log_slice(log: pathlib.Path, offset: int, count: int,
         for _ in range(count):
             row = _read_delivery_row(stream, deadline)
             if expected is None:
-                if not re.fullmatch(rb"200 OK [1-9][0-9]{0,19}\n", row):
+                if not re.fullmatch(rb"200 OK [1-9]\d{0,19}\n", row):
                     raise ValueError("invalid soak reference log entry")
                 expected = row
             elif row != expected:

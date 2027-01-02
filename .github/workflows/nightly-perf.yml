@@ -353,24 +353,23 @@ jobs:
           sha256sum "${NGINX_SRC}/objs/nginx" >> perf/reports/paired-environment.txt
         shell: bash
 
-      - name: Measure independent reference on the candidate runner
+      - name: Run 3-round alternating paired benchmark on the candidate runner
+        env:
+          GITHUB_RUN_URL: "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}"
         run: |
           set -euo pipefail
           ref="${RUNNER_TEMP}/perf-reference"
           # Keep the product checkout pinned. Use one driver and one NGINX binary.
           cp tools/perf/run_module_benchmark.sh "${ref}/tools/perf/"
           NGINX_BIN="${NGINX_SRC}/objs/nginx" \
-          MODULE_SO="${ref}/nginx/objs/ngx_http_markdown_filter_module.so" \
-            "${ref}/tools/perf/run_module_benchmark.sh" \
-            --output "${GITHUB_WORKSPACE}/perf/reports/module-reference-raw.json"
-          python3 tools/perf/finalize_module_baseline.py \
-            --raw-input perf/reports/module-reference-raw.json \
-            --output perf/reports/module-reference.json \
-            --source-git-commit "${REFERENCE_SHA}" \
-            --source-run "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}"
-          python3 tools/perf/validate_module_probe_artifacts.py \
-            --probe-dir perf/reports/module-reference-raw-probes \
-            --baseline perf/reports/module-reference.json
+          CANDIDATE_MODULE_SO="${NGINX_SRC}/objs/ngx_http_markdown_filter_module.so" \
+          REFERENCE_MODULE_SO="${ref}/nginx/objs/ngx_http_markdown_filter_module.so" \
+          CANDIDATE_SHA="$(git rev-parse HEAD)" \
+          REFERENCE_SHA="${REFERENCE_SHA}" \
+          SOURCE_RUN="${GITHUB_RUN_URL}" \
+          REPORTS_DIR="perf/reports" \
+          ROUNDS=3 \
+            tools/perf/run_paired_module_benchmark.sh
         shell: bash
 
       - name: Remove temporary reference checkout
@@ -380,14 +379,6 @@ jobs:
           if [[ -f "${ref}/.git" ]]; then
             git worktree remove --force "${ref}"
           fi
-        shell: bash
-
-      - name: Generate raw canonical eight-scenario module baseline
-        run: |
-          NGINX_BIN="${NGINX_SRC}/objs/nginx" \
-          MODULE_SO="${NGINX_SRC}/objs/ngx_http_markdown_filter_module.so" \
-            tools/perf/run_module_benchmark.sh \
-            --output perf/reports/module-candidate-raw.json
         shell: bash
 
       - name: Verify raw module probe artifacts
@@ -440,27 +431,30 @@ jobs:
 
       - name: Run canonical performance evidence check
         run: |
-          # Evaluate the finalized candidate against the independent
-          # frozen reference. Never replace the reference in this job.
+          # Dual-layer check: paired same-runner regression blocks; frozen
+          # reference validates provenance, completeness, compatibility and
+          # absolute fallback while recording cross-runner drift telemetry.
           EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD=1 \
           MODULE_BASELINE_VERSION=hey \
           EVIDENCE_GATE_BENCHMARK_REPORT=perf/reports/module-candidate.json \
+          EVIDENCE_GATE_PAIRED_COMPARISON=perf/reports/paired-comparison.json \
           NGINX_BIN="${NGINX_SRC}/objs/nginx" \
           MODULE_SO="${NGINX_SRC}/objs/ngx_http_markdown_filter_module.so" \
             make perf-evidence-check
 
       - name: Evaluate paired measurements with the unchanged thresholds
         run: |
-          python3 tools/perf/compare_module_pair.py
+          python3 tools/perf/compare_module_pair.py --rounds 3
         shell: bash
 
       - name: Run canonical performance and contract gates
         run: |
-          # Revalidate the exact finalized candidate measurement after the
-          # independent evidence check. Do not introduce a second sample.
+          # Revalidate the exact finalized candidate measurement and paired
+          # comparison after the report-only check. Do not introduce another sample.
           NGINX_BIN="${NGINX_SRC}/objs/nginx" \
           MODULE_SO="${NGINX_SRC}/objs/ngx_http_markdown_filter_module.so" \
           CANDIDATE_BENCHMARK_REPORT=perf/reports/module-candidate.json \
+          EVIDENCE_GATE_PAIRED_COMPARISON=perf/reports/paired-comparison.json \
             make release-gates-check-canonical
 
       - name: Upload canonical module baseline

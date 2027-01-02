@@ -615,9 +615,14 @@ def test_canonical_workflow_retains_probe_artifacts():
     workflow = (
         REPO_ROOT / ".github" / "workflows" / "nightly-perf.yml"
     ).read_text(encoding="utf-8")
+    paired_runner = (
+        REPO_ROOT / "tools" / "perf" / "run_paired_module_benchmark.sh"
+    ).read_text(encoding="utf-8")
 
     module_job = workflow[workflow.index("\n  module-performance:"):]
-    assert "--output perf/reports/module-candidate-raw.json" in module_job
+    assert "tools/perf/run_paired_module_benchmark.sh" in module_job
+    assert "module-${role}-raw.json" in paired_runner
+    assert "module-${role}-raw-probes" in paired_runner
     assert "perf/reports/module-candidate-raw-probes/" in module_job
     assert "perf/reports/module-candidate-probes/" not in module_job
 

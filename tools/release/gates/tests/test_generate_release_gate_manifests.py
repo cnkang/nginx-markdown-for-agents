@@ -253,6 +253,37 @@ def test_final_evidence_accepts_the_verdict_the_perf_gate_writes(
         ) == "fail", other
 
 
+def test_final_evidence_validates_dual_layer_paired_section(
+    tmp_path, monkeypatch
+):
+    """Dual-layer packs must carry a passing 3-round paired comparison."""
+    pack = {
+        "type": "perf-evidence-hey",
+        "gate_model": "dual_layer_paired_and_frozen",
+        "git_commit": CANDIDATE_SHA,
+        "verdict": generator.PERF_EVIDENCE_PASS_VERDICT,
+        "skipped": False,
+        "breaches": [],
+        "paired_comparison": {
+            "verdict": generator.PERF_EVIDENCE_PASS_VERDICT,
+            "breaches": [],
+            "rounds_completed": 3,
+            "reference_commit": "b" * 40,
+            "environment_sha256": "c" * 64,
+        },
+    }
+    assert _perf_status(tmp_path, monkeypatch, pack) == "pass"
+    for bad in (
+        {"verdict": "NO_GO"},
+        {"breaches": [{"metric": "p50_latency_large_pct"}]},
+        {"rounds_completed": 2},
+        {"reference_commit": CANDIDATE_SHA},
+        {"environment_sha256": "not-a-digest"},
+    ):
+        broken = {**pack, "paired_comparison": {**pack["paired_comparison"], **bad}}
+        assert _perf_status(tmp_path, monkeypatch, broken) == "fail", bad
+
+
 def test_final_evidence_fails_the_perf_entry_without_evidence(
     tmp_path, monkeypatch
 ):

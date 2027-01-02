@@ -31,9 +31,17 @@ The import changed only the retained raw file path in the finalized report.
 The gate pins that report, checks the raw digest and validates all eight probe
 triplets. The existing thresholds apply without adjustment.
 
-The nightly and release jobs write candidate data under `perf/reports/`.
-The release manifest reads `evidence-hey.json`. A missing or incompatible
-reference blocks qualification. A threshold breach returns `NO_GO`.
+The nightly and release jobs write candidate data under `perf/reports/` and
+run the approved dual-layer gate (`EVIDENCE_GATE_PAIRED_COMPARISON`).
+Three-round alternating same-runner paired medians enforce all regression
+thresholds in `perf/thresholds.json` unchanged. The frozen reference enforces
+provenance, raw digest, eight-scenario completeness, probe integrity,
+environment compatibility, and absolute `fallback_rate_abs <= 0.05`.
+Cross-runner latency deltas against the frozen host remain recorded under
+`frozen_comparison` as drift telemetry.
+The release manifest reads `evidence-hey.json`. A missing, tampered, or
+incompatible reference or paired report blocks qualification. A paired
+threshold breach or fallback breach returns `NO_GO`.
 
 ## Evidence Truth and Conservative Normalization
 
