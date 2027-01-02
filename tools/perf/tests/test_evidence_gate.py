@@ -4972,3 +4972,51 @@ def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(t
     )
     assert rc == 1
     assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "NO_GO"
+
+
+def test_within_pair_median_ignores_step_shift_and_enforces_worst_fallback():
+    """Exact reproduction of run 53270977898's mid-run VM frequency shift."""
+    thresholds = evidence_gate._load_thresholds()
+    base = {
+        "p50_latency_small_pct": 5.2,
+        "p95_latency_small_pct": 8.4,
+        "p50_latency_large_pct": 147.0,
+        "ttfb_streaming_large_pct": 2.95,
+        "memory_slope_pct": 8.75,
+        "fallback_rate_abs": 0.0,
+    }
+    # Chronological R1=6.6, C1=6.3, C2=6.3 -> shift -> R2=5.3, R3=5.2, C3=5.2.
+    refs = [
+        {**base, "p50_latency_small_pct": 6.6},
+        {**base, "p50_latency_small_pct": 5.3},
+        {**base, "p50_latency_small_pct": 5.2},
+    ]
+    cands = [
+        {**base, "p50_latency_small_pct": 6.3},
+        {**base, "p50_latency_small_pct": 6.3},
+        {**base, "p50_latency_small_pct": 5.2},
+    ]
+    res = evidence_gate.evaluate_paired_rounds(cands, refs, thresholds)
+    assert res["verdict"] == "GO"
+    small = next(r for r in res["results"] if r["metric"] == "p50_latency_small_pct")
+    assert small["actual"] == 0.0
+
+    # Real regression in 2 of 3 pairs MUST return NO_GO.
+    regressed = [
+        {**base, "p50_latency_small_pct": 8.0},
+        {**base, "p50_latency_small_pct": 6.5},
+        {**base, "p50_latency_small_pct": 5.2},
+    ]
+    bad = evidence_gate.evaluate_paired_rounds(regressed, refs, thresholds)
+    assert bad["verdict"] == "NO_GO"
+    assert any(b["metric"] == "p50_latency_small_pct" for b in bad["breaches"])
+
+    # Single round fallback_rate > 0.05 MUST fail closed (worst round wins).
+    fb_spike = [
+        {**base, "fallback_rate_abs": 0.0},
+        {**base, "fallback_rate_abs": 0.08},
+        {**base, "fallback_rate_abs": 0.0},
+    ]
+    fb_bad = evidence_gate.evaluate_paired_rounds(fb_spike, refs, thresholds)
+    assert fb_bad["verdict"] == "NO_GO"
+    assert any(b["metric"] == "fallback_rate_abs" for b in fb_bad["breaches"])

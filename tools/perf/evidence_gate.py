@@ -843,27 +843,90 @@ def _paired_round_metrics(
     return ref_metrics, cand_metrics, violations
 
 
-def _recompute_paired_medians(
-    round_metrics: list[dict],
-) -> tuple[dict[str, float], list[tuple[str, str]]]:
-    """Recompute per-metric medians from raw round metric dicts."""
-    if not round_metrics:
-        return {}, [("paired.medians", "no round metrics to aggregate")]
-    keys = sorted(round_metrics[0].keys())
-    medians: dict[str, float] = {}
-    violations: list[tuple[str, str]] = []
-    for key in keys:
-        vals = [row.get(key) for row in round_metrics]
-        if not all(_is_numeric(v) for v in vals):
-            violations.append(("paired.medians", f"missing or non-numeric metric {key}"))
-            continue
-        ordered = sorted(float(v) for v in vals)
-        mid = len(ordered) // 2
-        if len(ordered) % 2 == 1:
-            medians[key] = ordered[mid]
-        else:
-            medians[key] = (ordered[mid - 1] + ordered[mid]) / 2.0
-    return medians, violations
+def _aggregate_paired_metric(metric: str, entries: list[dict]) -> dict:
+    """Select the worst absolute fallback or the median paired percentage."""
+    ordered = sorted(entries, key=lambda row: float(row["actual"]))
+    if metric == "fallback_rate_abs":
+        return dict(ordered[-1])
+    mid = len(ordered) // 2
+    if len(ordered) % 2 == 1:
+        return dict(ordered[mid])
+    lower, upper = ordered[mid - 1], ordered[mid]
+    median_actual = (float(lower["actual"]) + float(upper["actual"])) / 2.0
+    threshold = float(lower["threshold"])
+    return {
+        **lower,
+        "actual": round(median_actual, 4),
+        "status": "breach" if median_actual > threshold else "pass",
+    }
+
+
+def _evaluate_single_rounds(
+    cand_round_metrics: list[dict],
+    ref_round_metrics: list[dict],
+    thresholds_cfg: dict,
+) -> tuple[list[dict], str | None]:
+    """Evaluate every paired round and fail closed on missing evidence."""
+    round_evals: list[dict] = []
+    for idx, (cand_m, ref_m) in enumerate(
+        zip(cand_round_metrics, ref_round_metrics), start=1
+    ):
+        ev = evaluate_module_level(cand_m, ref_m, thresholds_cfg, has_baseline=True)
+        if ev.get("verdict") == "MISSING_EVIDENCE" or not ev.get("results"):
+            return [], f"round {idx} missing metrics"
+        round_evals.append(ev)
+    return round_evals, None
+
+
+def _collect_metric_entries(round_evals: list[dict], metric: str) -> list[dict]:
+    """Collect the result record for one metric across all paired rounds."""
+    return [
+        next(row for row in ev["results"] if row["metric"] == metric)
+        for ev in round_evals
+    ]
+
+
+def evaluate_paired_rounds(
+    cand_round_metrics: list[dict],
+    ref_round_metrics: list[dict],
+    thresholds_cfg: dict,
+) -> dict:
+    """Evaluate each paired round and aggregate per-metric paired verdicts.
+
+    Using the median of within-pair deltas cancels single mid-run host
+    frequency shifts while still failing closed whenever a real regression
+    breaches in a majority of rounds. Absolute ``fallback_rate_abs`` keeps
+    the worst round so any single round above 0.05 fails closed.
+    """
+    rounds = len(cand_round_metrics)
+    if rounds < 3 or rounds != len(ref_round_metrics):
+        return {
+            "verdict": "MISSING_EVIDENCE",
+            "breaches": [{"metric": _PAIRED_ROUNDS_ERROR, "reason": "expected >= 3 matching paired rounds"}],
+            "results": [],
+        }
+
+    round_evals, error = _evaluate_single_rounds(
+        cand_round_metrics, ref_round_metrics, thresholds_cfg
+    )
+    if error:
+        return {
+            "verdict": "MISSING_EVIDENCE",
+            "breaches": [{"metric": _PAIRED_ROUNDS_ERROR, "reason": error}],
+            "results": [],
+        }
+
+    metrics = [row["metric"] for row in round_evals[0]["results"]]
+    results = [
+        _aggregate_paired_metric(metric, _collect_metric_entries(round_evals, metric))
+        for metric in metrics
+    ]
+    breaches = [row for row in results if row.get("status") == "breach"]
+    return {
+        "verdict": "NO_GO" if breaches else "GO",
+        "breaches": breaches,
+        "results": results,
+    }
 
 
 def _load_paired_json(paired_path_arg: str) -> tuple[dict | None, list[tuple[str, str]]]:
@@ -953,15 +1016,8 @@ def _validate_and_evaluate_paired(
     if violations:
         return None, violations
 
-    ref_medians, ref_m_err = _recompute_paired_medians(ref_round_metrics)
-    cand_medians, cand_m_err = _recompute_paired_medians(cand_round_metrics)
-    violations.extend(ref_m_err)
-    violations.extend(cand_m_err)
-    if violations:
-        return None, violations
-
-    recomputed = evaluate_module_level(
-        cand_medians, ref_medians, thresholds_cfg, has_baseline=True
+    recomputed = evaluate_paired_rounds(
+        cand_round_metrics, ref_round_metrics, thresholds_cfg
     )
     return {
         "verdict": recomputed["verdict"],

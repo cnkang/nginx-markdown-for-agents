@@ -288,8 +288,10 @@ def compare_rounds(
 
     ref_medians, ref_var = _aggregate_gating_metrics(reference_samples)
     cand_medians, cand_var = _aggregate_gating_metrics(candidate_samples)
-    evaluation = gate.evaluate_module_level(
-        cand_medians, ref_medians, gate._load_thresholds(), has_baseline=True
+    ref_round_metrics = [gate._extract_evidence_metrics(s) for s in reference_samples]
+    cand_round_metrics = [gate._extract_evidence_metrics(s) for s in candidate_samples]
+    evaluation = gate.evaluate_paired_rounds(
+        cand_round_metrics, ref_round_metrics, gate._load_thresholds()
     )
     scenario_names = [s["name"] for s in reference_samples[0]["module_benchmark"]["scenarios"]]
     scenario_summary = [
@@ -297,8 +299,8 @@ def compare_rounds(
         for name in scenario_names
     ]
     return {
-        "schema_version": "2.0.0",
-        "gate_model": "paired_interleaved_median",
+        "schema_version": "2.1.0",
+        "gate_model": "paired_interleaved_within_pair_median",
         "rounds_completed": rounds,
         "execution_order": order,
         "selected_verbatim_round": rounds,
