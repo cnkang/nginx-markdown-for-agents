@@ -5,10 +5,8 @@ byte-identical in every probe set, and the large-body payload repeats too. They
 are committed once and linked everywhere else, so the repository does not carry
 megabytes of duplicate evidence.
 
-These checks read the committed tree instead of the working directory: the
-canonical benchmark job materializes fresh probe files over these paths and then
-runs this suite, so a regenerated directory must not look like a regression,
-while a committed duplicate copy still must.
+Check the tracked paths and committed links independently of locally generated
+candidate reports.
 """
 
 from __future__ import annotations
@@ -24,7 +22,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 BASELINES_REL = "perf/baselines"
 
 # The probe sets that mirror the stored payloads.
-PROBE_DIRS = ("module-baseline-091-raw-probes", "module-baseline-092-raw-probes")
+PROBE_DIRS = (
+    "module-baseline-091-raw-probes",
+    "module-baseline-092-raw-probes",
+    "module-baseline-hey-raw-probes",
+)
 
 # The payloads that are committed as one stored file.
 STORED_BODIES = ("streaming-first.body", "large-body.body")

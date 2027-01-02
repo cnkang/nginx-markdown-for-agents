@@ -1334,6 +1334,7 @@ def test_release_gate_uploads_validated_canonical_performance_evidence() -> None
         "perf/reports/module-candidate-raw.json",
         "perf/reports/module-candidate-raw-probes/",
         "perf/reports/module-candidate.json",
+        "perf/reports/evidence-hey.json",
     ]
     assert upload["with"]["if-no-files-found"] == "error"
 

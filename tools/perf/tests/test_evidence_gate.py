@@ -4742,7 +4742,9 @@ def test_hey_reference_is_independent_and_complete(tmp_path, monkeypatch):
     assert reference["module_benchmark"]["load_generator"] == "hey"
     assert reference["module_benchmark"]["git_commit"] == "5c2ebf8ccf10787aff2a75ee398e38569940c022"
     assert historical["module_benchmark"]["load_generator"] == "ab"
-    assert evidence_gate._check_environment_compatibility(reference, historical)
+    mismatches = dict(evidence_gate._check_environment_compatibility(reference, historical))
+    assert "load_generator" in mismatches
+    assert "scenario.chunked-medium.input_bytes" in mismatches
     assert not evidence_gate._validate_benchmark_evidence(reference, role="baseline")
     assert not evidence_gate._hey_reference_errors()
 

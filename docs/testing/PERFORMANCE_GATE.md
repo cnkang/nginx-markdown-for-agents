@@ -80,10 +80,10 @@ The script builds the release binary, runs benchmarks, and generates a
 Measurement Report. It invokes the threshold engine for a Verdict Report and
 prints a text summary to stderr.
 
-### 0.9.2 Release Gate Evidence
-For the 0.9.2 release, the team gathers evidence via the following targets:
-- `make release-gates-check-092`: (Blocking) Verifies all core architectural and functional requirements.
-- `make perf-evidence-check`: (Non-blocking) Verifies that 0.9.2 meets performance baselines across the target matrix.
+### Release performance evidence
+
+- `make release-gates-check-canonical` runs the blocking performance and contract checks.
+- `make perf-evidence-check` reports the comparison without blocking release work.
 
 For deep analysis, use:
 - `python3 tools/perf/doctor_advice.py`: Analyzes measurement reports and suggests configuration tuning.
@@ -144,22 +144,12 @@ adjustment rule, person or reason, and date in `baseline_policy`. Missing raw
 artifact provenance is an audit failure to disclose, not a reason to invent a
 workflow identifier.
 
-The checked-in 0.9.2 baseline is now a verbatim eight-scenario canonical run.
-Its `baseline_policy` binds the measured data to source commit
-`97672b57d4479febbf6d9a3d947a339236b698f3`, workflow run
-`30604344481/attempts/1`, measurement timestamp `2026-07-31T04:36:09Z`, and
-the retained raw artifact SHA-256
-`ebcd73ec55c4e85a6cdbc85371832342d97b2edcdf06c56cf5bb7a91f0ab5c92`.
-Machine validation recomputes that digest and requires the finalized report to
-match the raw report exactly apart from `baseline_policy`.
-
-**Release-status note**: this checked-in baseline is `release_gate_eligible:
-false` (measured with Rust 1.93.1, not the current 1.98.1 toolchain). It
-serves as **regression-only** evidence — compare against it to detect
-regressions, but do **not** use it for release-threshold comparisons. A
-release-eligible baseline must be re-measured from the final candidate SHA
-with the project Rust 1.98.1 toolchain and then pass
-`make release-gates-check-092` in blocking mode.
+The release gate compares the candidate with the independent
+[hey reference](../../perf/baselines/README.md#active-hey-reference).
+It checks the frozen report digest, verifies the retained raw artifact and
+compares all eight scenarios with their response probes. Measure the candidate
+at its full commit SHA. Keep the reference unchanged. A historical ab report
+cannot qualify the current HTTP/1.1 workload.
 
 The evidence objects remain layered. `baseline_policy` carries policy
 provenance. The top-level `module_benchmark` carries the platform, load
@@ -169,7 +159,7 @@ scenario carries its metadata, `load_integrity`, `metrics`, and
 get checked for environment consistency only when supplied.
 
 The canonical workflow retains response probes at
-`perf/baselines/module-baseline-092-raw-probes/`, derived from the raw report
+`perf/reports/module-candidate-raw-probes/`, derived from the raw report
 path. It validates that every scenario's `.headers`, `.body`, and `.json` files
 exist and that `.headers` and `.json` are non-empty. A zero-byte `.body` remains
 valid for bodyless responses (for example 304 or HEAD probes), and the gate

@@ -334,7 +334,7 @@ Follow evidence-first verification (no completion claim without fresh command ou
   warning budget during full harness or release validation.
 - Release-gate tooling: `make release-gates-check`
 - Release gates 0.8.x: `make release-gates-check-08x` (canonical 0.8.x patch-line entry, `release-gates-check-080` is the compatible original name)
-- Release gates 0.9.2: `make release-gates-check-092` (consolidated 0.9.x regression/compatibility checks, blocking performance evidence for baselines 091 and 092, public-surface drift, schema drift, reason-codegen, version consistency, release matrix, and candidate-bound evidence)
+- Release gates: `make release-gates-check-092` (consolidated 0.9.x regression/compatibility checks, blocking performance evidence against the frozen hey reference, public-surface drift, schema drift, reason-codegen, version consistency, release matrix, and candidate-bound evidence)
 - Public-surface changes: `make public-surface-drift-check` (FFI/exported-symbol inventory drift vs checked-in public-surface-inventory.json)
 - Schema changes: `make schema-drift-check` (projects the canonical `schemas/metrics-v1.registry.json` contract plus the diagnostics schema into versioned artifacts, then validates them against the renderer; the 0.9.2 convergence removed the dynconf precedence schema; override the artifact line with `SCHEMA_RELEASE_VERSION=MAJOR.MINOR.PATCH`, wired into release-contract-check and CI release-contract-gates)
 - Reason-code changes: `make reason-codegen-check` (reason registry vs generated code, error classification coverage)

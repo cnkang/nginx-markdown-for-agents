@@ -26,7 +26,7 @@ specs do not expand the authorized task scope.
 | `observability-metrics` | focused semantic | `make docs-check`, `make release-gates-check` |
 | `v070-gates` | focused semantic | `make release-gates-check-070`, `make test-rust`, `make check-headers` |
 | `v080-gates` | focused semantic | `make release-gates-check-080` |
-| `v092-gates` | focused semantic | `make release-gates-check-092` (consolidated 0.9.x regression/compatibility and blocking 091/092 evidence) |
+| `v092-gates` | focused semantic | `make release-gates-check-092` (consolidated 0.9.x regression/compatibility and blocking hey evidence) |
 | `public-surface-drift` | focused semantic | `make public-surface-drift-check` |
 | `schema-drift` | focused semantic | `make schema-drift-check` |
 | `reason-codegen` | focused semantic | `make reason-codegen-check` |
