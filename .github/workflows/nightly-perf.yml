@@ -312,8 +312,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           test "$(git rev-parse 'refs/tags/perf-baseline/module-baseline-hey^{commit}')" = "${REFERENCE_SHA}"
           test "${REFERENCE_SHA}" != "${GITHUB_SHA}"
-          git diff --exit-code "${REFERENCE_SHA}" HEAD -- tests/corpus \
-            tools/perf/upstream_mock.py tools/perf/benchmark_validation.py
+          git diff --exit-code "${REFERENCE_SHA}" HEAD -- tests/corpus tools/perf/upstream_mock.py tools/perf/benchmark_validation.py
           ref="${RUNNER_TEMP}/perf-reference"
           git worktree add --detach "${ref}" "${REFERENCE_SHA}"
           cp -R "${NGINX_SRC}" "${ref}/nginx"
