@@ -3245,7 +3245,7 @@ def test_soak_load_reports_flushed_progress_without_changing_measurement(
         now[0] += seconds
         return {"completed_requests": seconds}
 
-    monkeypatch.setattr(validator, "run_ab_chunk", chunk)
+    monkeypatch.setattr(validator, "run_hey_chunk", chunk)
     rss, metrics = validator.run_load_loop(
         {"small": "small.html"}, -1, 120, now[0], 16, tmp_path,
     )
@@ -3449,7 +3449,8 @@ def test_soak_nginx_runs_in_foreground_for_reliable_cleanup(
 
     assert "daemon off;" in config
     assert f"pid {runtime_dir}/nginx.pid;" in config
-    assert f"access_log {runtime_dir}/logs/access.log;" in config
+    assert "log_format soak '$status $request_completion $body_bytes_sent';" in config
+    assert f"access_log {runtime_dir}/logs/access.log soak if=$http_accept;" in config
 
 
 def test_a_readiness_failure_still_stops_nginx(monkeypatch, tmp_path):
@@ -3589,13 +3590,47 @@ def test_non_finite_error_rate_is_rejected(value) -> None:
         validator.validate_soak_outcome(record, manifest)
 
 
-def test_parse_ab_report_uses_requests_per_second() -> None:
-    """rps must come from ab's request-rate line, not transfer rate."""
-    report = validator.parse_ab_report(
-        "Transfer rate: 9000.00 [Kbytes/sec] received\n"
-        "Requests per second:    42.50 [#/sec] (mean)\n")
+HEY_SUMMARY = """Summary:
+  Total:        1.0000 secs
+  Slowest:      0.0080 secs
+  Requests/sec: 120.0000
+  Total data:   9000 bytes
+Latency distribution:
+  50% in 0.0014 secs
+  99% in 0.0038 secs
+Status code distribution:
+  [200] 120 responses
+"""
 
-    assert report["rps"] == 42.5
+
+def test_parse_hey_report_uses_seconds_and_response_count() -> None:
+    report = validator.parse_hey_report(HEY_SUMMARY)
+    assert report == {
+        "p50_ms": 1.4, "p99_ms": 3.8, "rps": 120.0,
+        "completed_requests": 120, "failed_requests": 0,
+    }
+
+
+def test_short_hey_sample_uses_observed_max_for_p99() -> None:
+    report = validator.parse_hey_report(
+        HEY_SUMMARY.replace("  99% in 0.0038 secs", "").replace("120", "16")
+    )
+    assert report["p99_ms"] == 8.0
+
+
+@pytest.mark.parametrize("output", [
+    "",
+    HEY_SUMMARY + "Error distribution:\n  [1] connection refused",
+    HEY_SUMMARY + "  [500] 1 responses",
+    HEY_SUMMARY.replace("[200]", "[302]"),
+    HEY_SUMMARY.replace("120 responses", "0 responses"),
+    HEY_SUMMARY.replace("120.0000", "NaN"),
+    HEY_SUMMARY.replace("99% in", "95% in"),
+    HEY_SUMMARY.replace("50% in", "50% in 0.003 secs\n50% in"),
+])
+def test_hey_rejects_failed_or_incomplete_load(output: str) -> None:
+    with pytest.raises(ValueError):
+        validator.parse_hey_report(output)
 
 
 def test_missing_per_request_peak_is_insufficient_data() -> None:
@@ -3800,20 +3835,61 @@ def test_run_peak_gauge_semantics(sample):
         )
 
 
-def test_load_generator_requests_markdown(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("delivery", [b"200 OK 1234\n", b"200 OK 123\n", b"200 - 1234\n"])
+def test_load_generator_requests_markdown(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, delivery) -> None:
     """Sustained load must negotiate conversion rather than HTML bypass."""
-    monkeypatch.setattr(validator, 'REPO_ROOT', tmp_path)
-    monkeypatch.setattr(validator, 'resolve_approved_executable', lambda name: '/usr/bin/ab')
-    captured = []
+    monkeypatch.setattr(validator, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(validator, "resolve_approved_executable", {"hey": "/usr/bin/hey"}.get)
+    url = f"http://127.0.0.1:{validator.SOAK_PORT}/small.html"
+    log = tmp_path / "logs/access.log"
+    log.parent.mkdir()
+    log.write_bytes(b"200 OK 987\n")
+
+    def probe(target):
+        assert target == url
+        with log.open("ab") as stream:
+            stream.write(b"200 OK 1234\n")
+        return 1234
+
+    monkeypatch.setattr(validator, "_read_soak_probe", probe)
 
     def run(command, **kwargs):
-        captured.extend(command)
-        return validator.subprocess.CompletedProcess(command, 0, 'Complete requests: 10\nFailed requests: 0\n', '')
+        assert command == [
+            "/usr/bin/hey", "-z", "7s", "-c", "16", "-disable-redirects",
+            "-disable-compression", "-H", "Accept: text/markdown", url,
+        ]
+        assert kwargs["timeout"] == 28
+        with log.open("ab") as stream:
+            stream.write(b"200 OK 1234\n" * 119 + delivery)
+        return validator.subprocess.CompletedProcess(command, 0, HEY_SUMMARY, "")
 
-    monkeypatch.setattr(validator.subprocess, 'run', run)
-    result = validator.run_ab_chunk(f'http://127.0.0.1:{validator.SOAK_PORT}/small.html', 16, 1, tmp_path)
-    assert captured[captured.index('-H') + 1] == 'Accept: text/markdown'
-    assert result['completed_requests'] == 10
+    monkeypatch.setattr(validator.subprocess, "run", run)
+    if delivery != b"200 OK 1234\n":
+        with pytest.raises(ValueError, match="incomplete hey delivery"):
+            validator.run_hey_chunk(url, 16, 7, tmp_path)
+        return
+    result = validator.run_hey_chunk(url, 16, 7, tmp_path)
+    assert result["completed_requests"] == 120
+
+
+@pytest.mark.parametrize("failure", ["missing", "timeout", "nonzero"])
+def test_hey_process_failure_aborts_load(tmp_path, monkeypatch, failure):
+    monkeypatch.setattr(validator, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(validator, "_soak_reference", lambda *_: (tmp_path, 0, b"200 OK 1\n"))
+    tools = {} if failure == "missing" else {"hey": "/usr/bin/hey"}
+    monkeypatch.setattr(validator, "resolve_approved_executable", tools.get)
+
+    def run(command, **kwargs):
+        assert failure != "missing"
+        if failure == "timeout":
+            raise validator.subprocess.TimeoutExpired(command, kwargs["timeout"])
+        return validator.subprocess.CompletedProcess(command, 1, HEY_SUMMARY, "")
+
+    monkeypatch.setattr(validator.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="hey"):
+        validator.run_hey_chunk(
+            f"http://127.0.0.1:{validator.SOAK_PORT}/small.html", 16, 1, tmp_path
+        )
 
 
 def test_peak_memory_request_selects_prometheus(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -3868,3 +3944,95 @@ def test_soak_failures_missing_peak_is_blocking() -> None:
     record["per_request_peak_bytes"] = 2**40
     failures = validator._soak_failures(record, manifest, 1800, None)
     assert any("below-threshold" in f for f in failures)
+
+
+def test_delivery_log_waits_for_last_write_and_checks_count(tmp_path, monkeypatch):
+    log = tmp_path / "access.log"
+    row = b"200 OK 60\n"
+    log.write_bytes(row + row[:5])
+
+    def flush(_):
+        with log.open("ab") as stream:
+            stream.write(row[5:])
+
+    monkeypatch.setattr(validator.time, "sleep", flush)
+    assert validator._verified_log_slice(log, 0, 2, row) == row
+    with pytest.raises(ValueError, match="unexpected soak delivery count"):
+        validator._verified_log_slice(log, 0, 1, row)
+    clock = iter([1, 4])
+    monkeypatch.setattr(validator.time, "monotonic", lambda: next(clock))
+    with pytest.raises(ValueError, match="missing soak delivery"):
+        validator._verified_log_slice(log, 0, 3, row)
+
+
+@pytest.mark.parametrize("payload", [
+    b"Content-Length: 100\r\n\r\nshort",
+    b"Transfer-Encoding: chunked\r\n\r\n5\r\nshort\r\n",
+])
+def test_soak_probe_rejects_incomplete_http_200(payload, monkeypatch):
+    import io
+
+    class Socket:
+        def makefile(self, mode):
+            return io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Type: text/markdown\r\n" + payload)
+
+    class Connection:
+        def request(self, method, path, headers):
+            assert (method, path, headers) == ("GET", "/small.html", {"Accept": "text/markdown"})
+
+        def getresponse(self):
+            response = validator.http.client.HTTPResponse(Socket())
+            response.begin()
+            return response
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(validator.http.client, "HTTPConnection", lambda *a, **kw: Connection())
+    with pytest.raises((ValueError, RuntimeError), match="soak reference"):
+        validator._read_soak_probe(f"http://127.0.0.1:{validator.SOAK_PORT}/small.html")
+
+
+def test_soak_delivery_log_rejects_symlink(tmp_path):
+    target = tmp_path / "other.log"
+    target.write_bytes(b"200 OK 60\n")
+    log = tmp_path / "access.log"
+    log.symlink_to(target)
+    with pytest.raises(ValueError, match="symlink"):
+        validator._verified_log_slice(log, 0, 1)
+
+
+@pytest.mark.parametrize(
+    "raw_response",
+    [
+        b"HTTP/1.1 200 OK\r\nContent-Type: text/markdown\r\nContent-Length: 200\r\nConnection: close\r\n\r\npartial-body",
+        b"HTTP/1.1 200 OK\r\nContent-Type: text/markdown\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n",
+    ],
+)
+def test_soak_probe_rejects_real_tcp_truncated_response(raw_response, monkeypatch):
+    """Verify truncation detection against a real loopback TCP socket server."""
+    import socket
+    import threading
+
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.bind(("127.0.0.1", 0))
+    server.listen(1)
+    port = server.getsockname()[1]
+
+    def serve_once():
+        try:
+            conn, _ = server.accept()
+            with conn:
+                conn.recv(4096)
+                conn.sendall(raw_response)
+        finally:
+            server.close()
+
+    worker = threading.Thread(target=serve_once, daemon=True)
+    worker.start()
+    monkeypatch.setattr(validator, "SOAK_PORT", port)
+    try:
+        with pytest.raises((ValueError, RuntimeError)):
+            validator._read_soak_probe(f"http://127.0.0.1:{port}/small.html")
+    finally:
+        worker.join(timeout=2)

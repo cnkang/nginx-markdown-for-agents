@@ -193,7 +193,7 @@ def _perf_status(tmp_path: Path, monkeypatch, pack: dict | None) -> str:
     monkeypatch.setattr(
         generator, "_release_state", lambda: ("0.9.2", Path("."), tmp_path))
     if pack is not None:
-        path = tmp_path / "perf" / "reports" / "evidence-092.json"
+        path = tmp_path / "perf" / "reports" / "evidence-hey.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(pack), encoding="utf-8")
     evidence, _ = generator.build_final_evidence(CANDIDATE_SHA, GENERATED_AT)
@@ -231,10 +231,28 @@ def test_final_evidence_accepts_the_verdict_the_perf_gate_writes(
         "why": "the generator must accept the verdict the perf gate writes",
     }
 
-    assert _perf_status(
-        tmp_path, monkeypatch,
-        {"verdict": pass_verdict, "breaches": [], "results": []},
-    ) == "pass"
+    pack = {
+        "type": "perf-evidence-hey",
+        "gate_model": "dual_layer_paired_and_frozen",
+        "git_commit": CANDIDATE_SHA,
+        "verdict": pass_verdict,
+        "skipped": False,
+        "breaches": [],
+        "paired_comparison": {
+            "verdict": pass_verdict,
+            "breaches": [],
+            "rounds_completed": 3,
+            "reference_commit": "b" * 40,
+            "environment_sha256": "c" * 64,
+        },
+    }
+    assert _perf_status(tmp_path, monkeypatch, pack) == "pass"
+    for invalid in (
+        {"type": "perf-evidence-092"}, {"git_commit": "b" * 40},
+        {"gate_model": "frozen_only"}, {"skipped": True},
+        {"breaches": [{"metric": "p50_latency_large_pct"}]},
+    ):
+        assert _perf_status(tmp_path, monkeypatch, {**pack, **invalid}) == "fail"
 
     # Every non-pass verdict the gate can write must stay a fail. Enumerated
     # rather than inferred from "anything that is not GO": the defect was a
@@ -243,8 +261,39 @@ def test_final_evidence_accepts_the_verdict_the_perf_gate_writes(
     for other in ("NO_GO", "MISSING_EVIDENCE", "SKIPPED"):
         assert _perf_status(
             tmp_path, monkeypatch,
-            {"verdict": other, "breaches": [], "results": []},
+            {**pack, "verdict": other},
         ) == "fail", other
+
+
+def test_final_evidence_validates_dual_layer_paired_section(
+    tmp_path, monkeypatch
+):
+    """Dual-layer packs must carry a passing 3-round paired comparison."""
+    pack = {
+        "type": "perf-evidence-hey",
+        "gate_model": "dual_layer_paired_and_frozen",
+        "git_commit": CANDIDATE_SHA,
+        "verdict": generator.PERF_EVIDENCE_PASS_VERDICT,
+        "skipped": False,
+        "breaches": [],
+        "paired_comparison": {
+            "verdict": generator.PERF_EVIDENCE_PASS_VERDICT,
+            "breaches": [],
+            "rounds_completed": 3,
+            "reference_commit": "b" * 40,
+            "environment_sha256": "c" * 64,
+        },
+    }
+    assert _perf_status(tmp_path, monkeypatch, pack) == "pass"
+    for bad in (
+        {"verdict": "NO_GO"},
+        {"breaches": [{"metric": "p50_latency_large_pct"}]},
+        {"rounds_completed": 2},
+        {"reference_commit": CANDIDATE_SHA},
+        {"environment_sha256": "not-a-digest"},
+    ):
+        broken = {**pack, "paired_comparison": {**pack["paired_comparison"], **bad}}
+        assert _perf_status(tmp_path, monkeypatch, broken) == "fail", bad
 
 
 def test_final_evidence_fails_the_perf_entry_without_evidence(
@@ -253,7 +302,7 @@ def test_final_evidence_fails_the_perf_entry_without_evidence(
     """Absent or unreadable evidence stays a fail, not a skip."""
     assert _perf_status(tmp_path, monkeypatch, None) == "fail"
 
-    path = tmp_path / "perf" / "reports" / "evidence-092.json"
+    path = tmp_path / "perf" / "reports" / "evidence-hey.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{not json", encoding="utf-8")
     monkeypatch.setattr(generator, "REPO_ROOT", tmp_path)

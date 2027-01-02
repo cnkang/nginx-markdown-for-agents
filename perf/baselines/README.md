@@ -15,11 +15,33 @@ input sizes. The evidence gate reports `MISSING_EVIDENCE` rather than a
 regression verdict when these fields differ. Report-only mode retains exit zero
 for visibility. Blocking release mode fails until comparable evidence exists.
 
-The blocking 0.9.2 release gate also binds both `module_benchmark.git_commit`
-and `baseline_policy.source_git_commit` to the current full 40-character `git
-HEAD`. A stale baseline is release evidence failure, not a candidate for silent
-reuse or metadata-only normalization. Run the module-enabled canonical benchmark
-again at the frozen candidate commit.
+## Active hey reference
+
+The canonical gate compares the candidate at full Git HEAD with an independent
+Linux x86_64 run of hey against NGINX 1.30.4. The eight scenarios include the
+2,248-byte chunked-medium input. The historical ab runs used 2,164 bytes.
+Keep those runs for historical checks. Never relabel them or replace the
+reference with the candidate.
+
+The [source run](https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/52923960479/attempts/1)
+measured commit `5c2ebf8ccf10787aff2a75ee398e38569940c022`.
+Artifact `18313281687` had archive SHA-256
+`6f52e64be260a30bc9be49a3df02ecb41cf1ee03e7eb55a351658251603143ec`.
+The import changed only the retained raw file path in the finalized report.
+The gate pins that report, checks the raw digest and validates all eight probe
+triplets. The existing thresholds apply without adjustment.
+
+The nightly and release jobs write candidate data under `perf/reports/` and
+run the approved dual-layer gate (`EVIDENCE_GATE_PAIRED_COMPARISON`).
+Three-round alternating same-runner paired medians enforce all regression
+thresholds in `perf/thresholds.json` unchanged. The frozen reference enforces
+provenance, raw digest, eight-scenario completeness, probe integrity,
+environment compatibility, and absolute `fallback_rate_abs <= 0.05`.
+Cross-runner latency deltas against the frozen host remain recorded under
+`frozen_comparison` as drift telemetry.
+The release manifest reads `evidence-hey.json`. A missing, tampered, or
+incompatible reference or paired report blocks qualification. A paired
+threshold breach or fallback breach returns `NO_GO`.
 
 ## Evidence Truth and Conservative Normalization
 
@@ -55,15 +77,6 @@ use the NGINX 1.30.4 environment.
 The validator requires each source commit, run attempt, timestamp, retained raw
 artifact, and digest to remain mutually consistent.
 
-The 0.9.2 release path regenerates the checked-out 0.9.2 snapshot in the release
-container at the candidate SHA before running the blocking gate. This is
-necessary because a Git commit cannot contain a baseline whose provenance hash
-is the hash of that same commit. The checked-in copy remains auditable context.
-The candidate-bound workflow artifact is the release comparison evidence. In
-short, `module-baseline-091` measures the predecessor comparison series captured
-at commit `0847c287c1b744a3f80b7b7fe6ccf3e897223377`, while the release path
-regenerates the 092 baseline at the candidate SHA.
-
 Provenance layers by object: `baseline_policy` carries policy provenance.
 Top-level `module_benchmark` carries `platform`, `load_generator`,
 `nginx_version`, `git_commit`, and `timestamp`. Each scenario carries its
@@ -73,7 +86,7 @@ environment consistency only when present.
 
 The module benchmark derives its retained probe directory from the report
 output path. For the canonical raw report this is
-`perf/baselines/module-baseline-092-raw-probes/`, containing non-empty
+`perf/baselines/module-baseline-hey-raw-probes/`, containing non-empty
 `.headers`, `.body`, and `.json` files for each of the eight scenarios.
 `tools/perf/validate_module_probe_artifacts.py` verifies that complete
 triplet, its response verdict and digest, and the finalized baseline's
@@ -125,7 +138,7 @@ baseline, and new baselines must not extend it.
 
 The original pre-regeneration baseline at commit `847f9013` remains relevant
 only to historical validator tests and audit comparisons. It is not the active
-release baseline. The active 0.9.2 baseline uses `verbatim_run` provenance and
+release baseline. The historical 0.9.2 baseline uses `verbatim_run` provenance and
 does not use `historical_audit_exception`.
 
 ## Measurement Commit Durability
@@ -167,7 +180,7 @@ the mechanism that removes the failure class.
   the dedicated `perf-baseline/*` ref.
 - **Message contents**: the message must record the baseline stem,
   `source_run`, and `source_artifact_sha256`. The ref audits itself without
-  opening the baseline file. The two live tags carry a superset of that minimum.
+  opening the baseline file. The annotated tags carry a superset of that minimum.
   They add `baseline_file`, `source_git_commit`, `source_artifact`, and an
   explicit statement that the ref turns immutable once pushed.
 
@@ -177,6 +190,7 @@ the mechanism that removes the failure class.
 |---------------|--------------------|---------------|
 | `module-baseline-091` | `0847c287c1b744a3f80b7b7fe6ccf3e897223377` | `refs/tags/perf-baseline/module-baseline-091` |
 | `module-baseline-092` | `712c5300228373677c367e6c0d83ac9d729ff63b` | `refs/tags/perf-baseline/module-baseline-092` |
+| `module-baseline-hey` | `5c2ebf8ccf10787aff2a75ee398e38569940c022` | `refs/tags/perf-baseline/module-baseline-hey` |
 | `module-baseline-brotli-091` | `9734d12e4d1c4fb6e6e25852badf0ee614b170c8` | `refs/heads/main` and `refs/tags/v0.9.1` |
 
 `module-baseline-brotli-091` is the live example of the creation trigger. Its
@@ -276,16 +290,10 @@ Each platform has a dedicated baseline file:
   NGINX 1.30.4 (archival only, excluded from cross-environment comparisons)
 - `module-baseline-brotli-091-raw.json` - retained raw report for the Brotli
   run (provenance artifact referenced by `module-baseline-brotli-091.json`)
-- `module-baseline-092.json` - Linux x86_64 module-level 0.9.2 evidence
-  baseline. The checked-in copy is an auditable snapshot. The nightly and
-  release workflows generate a candidate-bound copy at the exact checkout before
-  running the blocking 0.9.2 gate.
-- `module-baseline-092-raw.json` - retained raw report for the 0.9.2
-  baseline (provenance artifact referenced by `module-baseline-092.json`,
-  regenerated by the local gate container or the nightly workflow)
-- `module-baseline-092-raw-probes/` - retained response probe artifacts
-  derived from `module-baseline-092-raw.json`. The canonical workflow
-  validates all eight scenario triplets before upload.
+- `module-baseline-092.json`, its raw report and probes preserve the historical
+  0.9.2 ab measurements.
+- `module-baseline-hey.json`, its raw report and probes provide the independent
+  hey reference for the current candidate.
 
 ## Shared Response Payloads
 

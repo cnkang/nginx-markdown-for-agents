@@ -1,6 +1,9 @@
 """Contract tests for native streaming smoke budget routing."""
 
 from pathlib import Path
+import subprocess
+
+import pytest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -62,3 +65,50 @@ def test_module_benchmark_declares_compression_ratio_budget():
 
     assert "streaming_buffer=16m" in limits_block
     assert "decompression_ratio=2000" in limits_block
+
+
+_COMPLETE_HEY_CSV = "0.5,200,0\n0.5,200,0.5\n"
+_COMPLETE_HEY_LOG = "hey.csv 200 OK 25\n"
+
+
+@pytest.mark.parametrize(
+    ("rows", "last_log", "expected"),
+    [
+        (_COMPLETE_HEY_CSV, _COMPLETE_HEY_LOG, "2.00"),
+        ("0.5,200,0\n", _COMPLETE_HEY_LOG, "request_count_mismatch"),
+        ("0.5,200,0\n0.5,503,0.5\n", _COMPLETE_HEY_LOG, "non_2xx_responses_nonzero"),
+        (_COMPLETE_HEY_CSV, "hey.csv 200 OK 24\n", "incomplete load responses"),
+        (_COMPLETE_HEY_CSV, "hey.csv 200 - 25\n", "incomplete load responses"),
+        (_COMPLETE_HEY_CSV, _COMPLETE_HEY_LOG * 2, "incomplete load responses"),
+        (_COMPLETE_HEY_CSV, "other.csv 200 OK 25\n", "incomplete load responses"),
+    ],
+)
+def test_native_hey_load_verifies_csv_before_reporting_rps(tmp_path, rows, last_log, expected):
+    """A passing CSV cannot cover up missing or truncated server responses."""
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs/hey.log").write_text(_COMPLETE_HEY_LOG + last_log, encoding="utf-8")
+    result = subprocess.run(
+        [
+            "bash", "-c", """
+            set -eu
+            WORKSPACE_ROOT="$1"
+            source "$WORKSPACE_ROOT/tools/e2e/e2e_common.sh"
+            RUNTIME="${2%/*}"
+            curl() { echo 25; }
+            e2e_hey_path() { echo fixture_hey; }
+            fixture_hey() { printf 'response-time,status-code,offset\\n%s' "$CSV_ROWS"; }
+            CSV_ROWS="$3"
+            e2e_hey_rps http://127.0.0.1/markdown 2 1 "$2" 25
+            """, "test-hey", str(REPO_ROOT), str(tmp_path / "hey.csv"), rows,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if expected == "2.00":
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == expected
+    else:
+        assert result.returncode != 0
+        assert expected in result.stderr
+        assert not result.stdout

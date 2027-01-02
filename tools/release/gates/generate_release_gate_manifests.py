@@ -776,6 +776,49 @@ def _soak_record_passes(path: Path, candidate_sha: str) -> bool:
     )
 
 
+def _paired_comparison_passes(performance_report: dict, candidate_sha: str) -> bool:
+    """Require a passing dual-layer paired comparison block."""
+    if performance_report.get("gate_model") != "dual_layer_paired_and_frozen":
+        return False
+    paired = performance_report.get("paired_comparison")
+    if not isinstance(paired, dict):
+        return False
+    rounds = paired.get("rounds_completed")
+    env_digest = paired.get("environment_sha256")
+    return (
+        paired.get("verdict") == PERF_EVIDENCE_PASS_VERDICT
+        and paired.get("breaches") == []
+        and isinstance(rounds, int)
+        and not isinstance(rounds, bool)
+        and rounds >= 3
+        and paired.get("reference_commit") != candidate_sha
+        and isinstance(env_digest, str)
+        and len(env_digest) == 64
+    )
+
+
+def _performance_evidence_passes(candidate_sha: str) -> bool:
+    """Validate perf/reports/evidence-hey.json for the active candidate."""
+    performance_path = REPO_ROOT / "perf" / "reports" / "evidence-hey.json"
+    if not performance_path.is_file():
+        return False
+    try:
+        performance_report = json.loads(
+            performance_path.read_text(encoding="utf-8")
+        )
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return False
+    return (
+        isinstance(performance_report, dict)
+        and performance_report.get("type") == "perf-evidence-hey"
+        and performance_report.get("git_commit") == candidate_sha
+        and performance_report.get("skipped") is False
+        and performance_report.get("breaches") == []
+        and performance_report.get("verdict") == PERF_EVIDENCE_PASS_VERDICT
+        and _paired_comparison_passes(performance_report, candidate_sha)
+    )
+
+
 def build_final_evidence(candidate_sha: str, generated_at: str) -> tuple[dict, dict]:
     """Build transparent evidence for this job and its separate CI jobs."""
     root = _release_state()[2]
@@ -785,25 +828,10 @@ def build_final_evidence(candidate_sha: str, generated_at: str) -> tuple[dict, d
         root / SOAK_QUALIFICATION_RECORD_NAME, candidate_sha
     )
     # The blocking performance evidence is produced by the release-gate job's
-    # `make release-perf-evidence-blocking BASELINE_VERSION=092` step, which
-    # writes perf/reports/evidence-092.json. This is the sole performance
+    # `make release-perf-evidence-blocking BASELINE_VERSION=hey` step, which
+    # writes perf/reports/evidence-hey.json. This is the sole performance
     # report consumed by final evidence generation.
-    performance_path = (
-        REPO_ROOT / "perf" / "reports" / "evidence-092.json"
-    )
-    performance_pass = False
-    if performance_path.is_file():
-        try:
-            performance_report = json.loads(
-                performance_path.read_text(encoding="utf-8")
-            )
-            performance_pass = (
-                isinstance(performance_report, dict)
-                and performance_report.get("verdict")
-                == PERF_EVIDENCE_PASS_VERDICT
-            )
-        except (json.JSONDecodeError, OSError, UnicodeDecodeError):
-            performance_pass = False
+    performance_pass = _performance_evidence_passes(candidate_sha)
 
     entries = [
         {
@@ -818,7 +846,7 @@ def build_final_evidence(candidate_sha: str, generated_at: str) -> tuple[dict, d
             "domain": "performance",
             "blocking": True,
             "status": "pass" if performance_pass else "fail",
-            "artifact_ref": "perf/reports/evidence-092.json",
+            "artifact_ref": "perf/reports/evidence-hey.json",
         },
         {
             "domain": "fuzz",
@@ -895,7 +923,7 @@ def build_final_evidence(candidate_sha: str, generated_at: str) -> tuple[dict, d
             },
             "performance": {
                 "per_scenario_budgets": [],
-                "baseline_ref": "perf/reports/evidence-092.json",
+                "baseline_ref": "perf/reports/evidence-hey.json",
             },
             "fuzz": {
                 "blocking_targets": [],

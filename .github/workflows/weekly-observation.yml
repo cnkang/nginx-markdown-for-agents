@@ -177,7 +177,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            apache2-utils binutils build-essential ca-certificates curl \
+            hey binutils build-essential ca-certificates curl \
             libbrotli-dev libpcre2-dev pkg-config tar zlib1g-dev
           python3 -m pip install -r requirements-dev.txt -r requirements-perf.txt
 
@@ -365,7 +365,7 @@ jobs:
       - name: Install performance dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends apache2-utils
+          sudo apt-get install -y --no-install-recommends hey
           python3 -m pip install -r requirements-dev.txt -r requirements-perf.txt
 
       - name: Run performance evidence gate (report-oriented)

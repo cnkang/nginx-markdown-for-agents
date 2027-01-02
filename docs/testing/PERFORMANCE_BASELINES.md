@@ -48,17 +48,10 @@ It also fails repeated small adjustments that accumulate past it.
 
 Every canonical baseline must retain the raw workflow artifact. It must record
 the artifact/run, original Git commit, adjustment rule, person or reason, and
-date in machine-locatable `baseline_policy` metadata. The checked-in 0.9.2 module
-baseline is a verbatim run from source commit
-`97672b57d4479febbf6d9a3d947a339236b698f3`, workflow run
-`30604344481/attempts/1`, measured at `2026-07-31T04:36:09Z`, with raw digest
-`ebcd73ec55c4e85a6cdbc85371832342d97b2edcdf06c56cf5bb7a91f0ab5c92`.
-The run used Rust 1.93.1 while the project requires Rust 1.98 or newer, so
-`baseline_policy.release_gate_eligible` is explicitly false. The
-evidence gate retains this report for regression context but skips
-release-threshold comparisons until a fresh Rust 1.98+ run replaces it.
-The former `historical_audit_exception` stays only for historical audit
-coverage. It is not an active release-baseline policy.
+date in machine-locatable `baseline_policy` metadata. See the
+[active hey reference](../../perf/baselines/README.md#active-hey-reference)
+for the source run, digest and audit tag. Keep historical ab measurements
+separate from the current candidate comparison.
 
 The provenance schema has layers. `baseline_policy` contains source artifact,
 run, commit, digest, measurement timestamp, and normalization. Top-level
@@ -68,7 +61,7 @@ records contain scenario metadata, `load_integrity`, `metrics`, and
 environment-consistency validation only when present.
 
 The canonical module benchmark retains response probes at
-`perf/baselines/module-baseline-092-raw-probes/`, derived from the raw report
+`perf/reports/module-candidate-raw-probes/`, derived from the raw report
 output path. The workflow validates `.headers`, `.body`, and `.json` files for
 all eight scenarios. Each scenario must produce a non-empty `.headers` and
 `.json` file. The `.body` file must **exist** for every scenario. An empty body
@@ -352,9 +345,9 @@ with a 1 MiB chunked response compressed at Brotli quality 6. The retained
 archival run used the exact implementation commit `9734d12e`, NGINX 1.30.4, Rust
 1.97.0, and Debian 12's libbrotlidec 1.0.9 on `linux-x86_64`. This record is the
 2026-07-19 historical measurement flagged as archival at the top of this
-document. The checked-in 0.9.2 baseline snapshot is the canonical source of
-truth for release baseline claims. It is `module-baseline-092.json`, measured
-from commit `712c5300228373677c367e6c0d83ac9d729ff63b` with NGINX 1.30.4 in
+document. Use `module-baseline-hey.json` for the current Linux x86_64
+release comparison. The historical `module-baseline-092.json` records the ab
+run at `712c5300228373677c367e6c0d83ac9d729ff63b` with NGINX 1.30.4 in
 workflow run `32394531042/attempts/1`. The 2026-07-31 native Linux (NGINX
 1.24.0) record stays the latest cross-platform historical measurement.
 

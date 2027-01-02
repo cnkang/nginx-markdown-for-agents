@@ -690,6 +690,7 @@ jobs:
       nginx_version: ${{ steps.bench-nginx.outputs.version }}
     env:
       RUST_TARGET: x86_64-unknown-linux-gnu
+      REFERENCE_SHA: 5c2ebf8ccf10787aff2a75ee398e38569940c022
     steps:
       - name: Bootstrap Git for checkout
         run: |
@@ -725,6 +726,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Install benchmark build dependencies
@@ -811,6 +813,14 @@ jobs:
           NGX_MARKDOWN_RUST_FEATURES: ${{ env.RUST_FEATURES }}
           PKG_CONFIG_PATH: /usr/local/lib/pkgconfig
         run: |
+          set -euo pipefail
+          git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+          git fetch --no-tags origin "+refs/tags/perf-baseline/module-baseline-hey:refs/tags/perf-baseline/module-baseline-hey"
+          test "$(git rev-parse 'refs/tags/perf-baseline/module-baseline-hey^{commit}')" = "${REFERENCE_SHA}"
+          test "${REFERENCE_SHA}" != "${GITHUB_SHA}"
+          git diff --exit-code "${REFERENCE_SHA}" HEAD -- \
+            tests/corpus tools/perf/upstream_mock.py tools/perf/benchmark_validation.py
+
           cd "${NGINX_SRC}"
           ./configure \
             --with-compat \
@@ -823,38 +833,65 @@ jobs:
           cp objs/nginx "${GITHUB_WORKSPACE}/build/nginx"
           cp objs/ngx_http_markdown_filter_module.so \
             "${GITHUB_WORKSPACE}/build/"
+
+          # Build the independent historical reference module in the same
+          # container with identical NGINX source, Brotli archive, and toolchain.
+          ref="${RUNNER_TEMP}/perf-reference"
+          git -C "${GITHUB_WORKSPACE}" worktree add --detach "${ref}" "${REFERENCE_SHA}"
+          trap 'git -C "${GITHUB_WORKSPACE}" worktree remove --force "${ref}" >/dev/null 2>&1 || true' EXIT
+          cp -R "${NGINX_SRC}" "${ref}/nginx"
+          (
+            cd "${ref}/components/rust-converter"
+            cargo build --release --locked --target "${RUST_TARGET}" \
+              --features "${RUST_FEATURES}" \
+              --config profile.release.lto=false
+          )
+          (
+            cd "${ref}/nginx"
+            ./configure \
+              --with-compat \
+              --add-dynamic-module="${ref}/components/nginx-module" \
+              --with-ld-opt="-Wl,--exclude-libs,libbrotlidec.a:libbrotlicommon.a"
+            make -j"$(nproc)" build
+          )
+          test -f "${ref}/nginx/objs/ngx_http_markdown_filter_module.so"
+          cp "${ref}/nginx/objs/ngx_http_markdown_filter_module.so" \
+            "${GITHUB_WORKSPACE}/build/ngx_http_markdown_filter_module_reference.so"
         shell: bash
 
       - name: Verify benchmark runtime linkage
         run: |
           set -euo pipefail
-          module="build/ngx_http_markdown_filter_module.so"
-          dynamic_section="$(readelf -d "${module}")"
-          if grep -Eq 'NEEDED.*libbrotli(dec|common)\.so' <<<"${dynamic_section}"; then
-            echo "ERROR: benchmark module depends on a shared Brotli library" >&2
-            exit 1
-          fi
-          if grep -q 'TEXTREL' <<<"${dynamic_section}"; then
-            echo "ERROR: benchmark module has text relocations" >&2
-            exit 1
-          fi
-          symbols="$(readelf -sW "${module}")"
-          decoder_symbols="$(
-            awk '$NF == "BrotliDecoderDecompressStream" {print}' \
-              <<<"${symbols}"
-          )"
-          if [[ -z "${decoder_symbols}" ]]; then
-            echo "ERROR: bundled Brotli decoder symbols are missing" >&2
-            exit 1
-          fi
-          local_decoder="$(
-            awk '$NF == "BrotliDecoderDecompressStream" && $5 == "LOCAL" {print}' \
-              <<<"${symbols}"
-          )"
-          if [[ -z "${local_decoder}" ]]; then
-            echo "ERROR: bundled Brotli symbols are exported from the module" >&2
-            exit 1
-          fi
+          for module in \
+            build/ngx_http_markdown_filter_module.so \
+            build/ngx_http_markdown_filter_module_reference.so; do
+            dynamic_section="$(readelf -d "${module}")"
+            if grep -Eq 'NEEDED.*libbrotli(dec|common)\.so' <<<"${dynamic_section}"; then
+              echo "ERROR: ${module} depends on a shared Brotli library" >&2
+              exit 1
+            fi
+            if grep -q 'TEXTREL' <<<"${dynamic_section}"; then
+              echo "ERROR: ${module} has text relocations" >&2
+              exit 1
+            fi
+            symbols="$(readelf -sW "${module}")"
+            decoder_symbols="$(
+              awk '$NF == "BrotliDecoderDecompressStream" {print}' \
+                <<<"${symbols}"
+            )"
+            if [[ -z "${decoder_symbols}" ]]; then
+              echo "ERROR: bundled Brotli decoder symbols are missing in ${module}" >&2
+              exit 1
+            fi
+            local_decoder="$(
+              awk '$NF == "BrotliDecoderDecompressStream" && $5 == "LOCAL" {print}' \
+                <<<"${symbols}"
+            )"
+            if [[ -z "${local_decoder}" ]]; then
+              echo "ERROR: bundled Brotli symbols are exported from ${module}" >&2
+              exit 1
+            fi
+          done
           echo "Static Brotli linkage verified." >&2
         shell: bash
 
@@ -864,6 +901,7 @@ jobs:
           name: benchmark-runtime-${{ steps.bench-nginx.outputs.version }}-amd64
           path: |
             build/ngx_http_markdown_filter_module.so
+            build/ngx_http_markdown_filter_module_reference.so
             build/nginx
           if-no-files-found: error
           retention-days: 7
@@ -2706,6 +2744,7 @@ jobs:
           test -f "${MODULE_SO}"
           docker run --rm --platform linux/amd64 \
             --volume "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" \
+            --mount type=bind,src=/usr/bin/hey,dst=/usr/bin/hey,readonly \
             --workdir "${GITHUB_WORKSPACE}" \
             --env GITHUB_WORKSPACE \
             --env NGINX_BIN \
@@ -2718,7 +2757,7 @@ jobs:
               install_status=0
               while [[ "${attempt}" -le 3 ]]; do
                 dnf clean all
-                if install_output="$(dnf install -y git make httpd-tools procps-ng python3.11 2>&1)"; then
+                if install_output="$(dnf install -y git make procps-ng python3.11 2>&1)"; then
                   printf "%s\\n" "${install_output}"
                   break
                 else
@@ -2737,8 +2776,8 @@ jobs:
                 attempt=$((attempt + 1))
                 delay=$((delay * 2))
               done
-              rpm -q httpd-tools procps-ng python3.11
-              command -v ab
+              rpm -q procps-ng python3.11
+              test -x /usr/bin/hey
               command -v ps
               # The soak validator imports tomllib, which EL9 system Python lacks.
               python3.11 -c "import tomllib"
@@ -2937,14 +2976,29 @@ jobs:
             --env GITHUB_RUN_ID \
             --env GITHUB_RUN_ATTEMPT \
             --env RELEASE_VERSION \
+            --env REFERENCE_SHA=5c2ebf8ccf10787aff2a75ee398e38569940c022 \
             --env NGINX_BIN=/workspace/module-runtime/nginx \
             --env MODULE_SO=/workspace/module-runtime/ngx_http_markdown_filter_module.so \
+            --env REFERENCE_MODULE_SO=/workspace/module-runtime/ngx_http_markdown_filter_module_reference.so \
             --env BENCHMARK_NGINX_VERSION \
             --env RUST_TOOLCHAIN \
             --env "PERF_EVIDENCE_OWNER=$(id -u):$(id -g)" \
             almalinux@sha256:d2515c769e7b73f95c4fde38c0a505336ff38f14990c0b7253b77060a049a743 \
             bash -se <<'CONTAINER_SCRIPT'
           set -euo pipefail
+          chown_finalized_reports() {
+            local report=""
+            for report in \
+              perf/reports/module-candidate.json \
+              perf/reports/module-reference.json \
+              perf/reports/module-candidate-r*.json \
+              perf/reports/module-reference-r*.json; do
+              if [[ -e "${report}" || -L "${report}" ]]; then
+                chown --no-dereference -- "${PERF_EVIDENCE_OWNER}" "${report}" || true
+              fi
+            done
+          }
+          trap chown_finalized_reports EXIT
           dnf install -y \
             brotli \
             ca-certificates \
@@ -2974,30 +3028,48 @@ jobs:
           # frozen comparison input. Bind the candidate to this checkout.
           CANDIDATE_SHA="$(git -c safe.directory=/workspace rev-parse HEAD)"
           CANDIDATE_RUN="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}"
-          tools/perf/run_module_benchmark.sh \
-            --output perf/reports/module-candidate-raw.json
-          python3 tools/perf/validate_module_probe_artifacts.py \
-            --probe-dir perf/reports/module-candidate-raw-probes
-          python3 tools/perf/finalize_module_baseline.py \
-            --raw-input perf/reports/module-candidate-raw.json \
-            --output perf/reports/module-candidate.json \
-            --source-git-commit "${CANDIDATE_SHA}" \
-            --source-run "${CANDIDATE_RUN}"
-          python3 tools/perf/validate_module_probe_artifacts.py \
-            --probe-dir perf/reports/module-candidate-raw-probes \
-            --baseline perf/reports/module-candidate.json
-          # Retain the independent 092 reference and its original thresholds.
-          # The gate rejects incompatible environments and self-comparisons.
+          mkdir -p perf/reports
+          {
+            echo "run=${CANDIDATE_RUN}"
+            echo "candidate=${CANDIDATE_SHA} reference=${REFERENCE_SHA}"
+            echo "runtime=almalinux-container"
+            uname -a
+            cat /etc/os-release
+            lscpu || true
+            rustc -Vv
+            gcc --version
+            sha256sum /usr/bin/hey "${NGINX_BIN}" "${MODULE_SO}" "${REFERENCE_MODULE_SO}" tools/perf/run_module_benchmark.sh tools/perf/run_paired_module_benchmark.sh
+            git rev-parse HEAD:tests/corpus
+          } > perf/reports/paired-environment.txt
+          NGINX_BIN="${NGINX_BIN}" \
+          CANDIDATE_MODULE_SO="${MODULE_SO}" \
+          REFERENCE_MODULE_SO="${REFERENCE_MODULE_SO}" \
+          CANDIDATE_SHA="${CANDIDATE_SHA}" \
+          REFERENCE_SHA="${REFERENCE_SHA}" \
+          SOURCE_RUN="${CANDIDATE_RUN}" \
+          REPORTS_DIR=perf/reports \
+          ROUNDS=3 \
+            tools/perf/run_paired_module_benchmark.sh
+          # Dual-layer blocking gate: same-runner 3-round paired regression
+          # blocks; frozen reference checks provenance, completeness,
+          # compatibility, and absolute fallback while recording drift.
           EVIDENCE_GATE_BENCHMARK_REPORT=perf/reports/module-candidate.json \
-            make release-perf-evidence-blocking BASELINE_VERSION=092
+          EVIDENCE_GATE_PAIRED_COMPARISON=perf/reports/paired-comparison.json \
+            make release-perf-evidence-blocking BASELINE_VERSION=hey
           # Fail loudly if any candidate artifact did not materialize: the
           # blocking gates above consume these files downstream.
           test -f perf/reports/module-candidate-raw.json
           test -f perf/reports/module-candidate.json
+          test -f perf/reports/paired-comparison.json
+          test -f perf/reports/paired-environment.txt
           test -d perf/reports/module-candidate-raw-probes
-          # The atomic finalizer creates a private file under the container UID.
-          # Transfer only that file to the runner without widening its mode.
-          chown --no-dereference -- "${PERF_EVIDENCE_OWNER}" perf/reports/module-candidate.json
+          # The atomic finalizer creates private files under the container UID.
+          # Transfer them to the runner without widening modes.
+          chown --no-dereference -- "${PERF_EVIDENCE_OWNER}" \
+            perf/reports/module-candidate.json \
+            perf/reports/module-reference.json \
+            perf/reports/module-candidate-r*.json \
+            perf/reports/module-reference-r*.json
           CONTAINER_SCRIPT
           test -r perf/reports/module-candidate.json
           # Recheck the uploaded short-soak evidence without remeasuring it.
@@ -3021,7 +3093,11 @@ jobs:
           path: |
             perf/reports/module-candidate-raw.json
             perf/reports/module-candidate-raw-probes/
-            perf/reports/evidence-092.json
+            perf/reports/module-candidate-r*
+            perf/reports/module-reference*
+            perf/reports/paired-comparison.json
+            perf/reports/paired-environment.txt
+            perf/reports/evidence-hey.json
           if-no-files-found: ignore
           retention-days: 7
 
@@ -3033,6 +3109,11 @@ jobs:
             perf/reports/module-candidate-raw.json
             perf/reports/module-candidate-raw-probes/
             perf/reports/module-candidate.json
+            perf/reports/module-candidate-r*
+            perf/reports/module-reference*
+            perf/reports/paired-comparison.json
+            perf/reports/paired-environment.txt
+            perf/reports/evidence-hey.json
           if-no-files-found: error
           retention-days: 90
 

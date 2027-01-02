@@ -261,7 +261,7 @@ for cmd in curl python3 awk grep pgrep sed wc; do
   markdown_need_cmd "$cmd"
 done
 if [[ "${PROFILE}" == "stress" ]]; then
-  markdown_need_cmd ab
+  markdown_need_cmd hey
 fi
 if [[ -z "${NGINX_BIN}" ]]; then
   for cmd in tar make cargo; do
@@ -736,6 +736,8 @@ pid logs/nginx.pid;
 events { worker_connections 512; }
 
 http {
+    log_format hey_load '\$http_x_load_batch \$status \$request_completion \$body_bytes_sent';
+    access_log logs/hey.log hey_load if=\$http_x_load_batch;
     include       mime.types;
     default_type  application/octet-stream;
     sendfile      on;
@@ -760,6 +762,13 @@ http {
             proxy_buffering off;
             proxy_set_header Connection "";
             proxy_pass http://127.0.0.1:${UPSTREAM_PORT}/;
+
+            # Upstream stays chunked. Avoid variable downstream chunk headers
+            # in the stress byte count. The normal oversize case is unchanged.
+            location = /buffered/hey-oversize {
+                chunked_transfer_encoding off;
+                proxy_pass http://127.0.0.1:${UPSTREAM_PORT}/oversize;
+            }
         }
 
         # streaming_buffer is the per-request working/replay budget, not an
@@ -1878,30 +1887,12 @@ if [[ "${conversion_failopen_count}" -lt 3 ]]; then
 fi
 
 if [[ "${PROFILE}" == "stress" ]]; then
-  echo "==> Stress profile: ApacheBench for chunked conversion and fail-open paths"
+  echo "==> Stress profile: hey for chunked conversion and fail-open paths"
 
-  ab -H "${ACCEPT_MARKDOWN_HEADER}" -n 60 -c 6 \
-    "http://127.0.0.1:${PORT}/buffered/small-valid" > "${RAW_DIR}/ab_small.txt" 2>&1
-  ab -H "${ACCEPT_MARKDOWN_HEADER}" -n 20 -c 2 \
-    "http://127.0.0.1:${PORT}/buffered/oversize" > "${RAW_DIR}/ab_oversize.txt" 2>&1
-
-  small_failed="$(awk -F': *' '/Failed requests/ {print $2}' "${RAW_DIR}/ab_small.txt" | tr -d ' ')"
-  small_non2xx="$(awk -F': *' '/Non-2xx responses/ {print $2}' "${RAW_DIR}/ab_small.txt" | tr -d ' ')"
-  oversize_failed="$(awk -F': *' '/Failed requests/ {print $2}' "${RAW_DIR}/ab_oversize.txt" | tr -d ' ')"
-  oversize_non2xx="$(awk -F': *' '/Non-2xx responses/ {print $2}' "${RAW_DIR}/ab_oversize.txt" | tr -d ' ')"
-
-  [[ -n "${small_failed}" ]] || small_failed="0"
-  [[ -n "${small_non2xx}" ]] || small_non2xx="0"
-  [[ -n "${oversize_failed}" ]] || oversize_failed="0"
-  [[ -n "${oversize_non2xx}" ]] || oversize_non2xx="0"
-
-  [[ "${small_failed}" == "0" ]] || { echo "stress small-valid failed requests: ${small_failed}" >&2; exit 1; }
-  [[ "${small_non2xx}" == "0" ]] || { echo "stress small-valid non-2xx: ${small_non2xx}" >&2; exit 1; }
-  [[ "${oversize_failed}" == "0" ]] || { echo "stress oversize failed requests: ${oversize_failed}" >&2; exit 1; }
-  [[ "${oversize_non2xx}" == "0" ]] || { echo "stress oversize non-2xx: ${oversize_non2xx}" >&2; exit 1; }
-
-  small_rps="$(awk -F': *' '/Requests per second/ {print $2}' "${RAW_DIR}/ab_small.txt" | awk '{print $1}')"
-  oversize_rps="$(awk -F': *' '/Requests per second/ {print $2}' "${RAW_DIR}/ab_oversize.txt" | awk '{print $1}')"
+  small_rps="$(e2e_hey_rps "http://127.0.0.1:${PORT}/buffered/small-valid" \
+    60 6 "${RAW_DIR}/hey_small.csv" "$(wc -c < "${RAW_DIR}/small.body")")"
+  oversize_rps="$(e2e_hey_rps "http://127.0.0.1:${PORT}/buffered/hey-oversize" \
+    20 2 "${RAW_DIR}/hey_oversize.csv" "${OVERSIZE_LEN}")"
 fi
 
 echo "Chunked/streaming summary:"
@@ -1998,7 +1989,7 @@ echo "  zero_copy_slow_reader_result=$(cat "${RAW_DIR}/zc_slow_reader.log" 2>/de
 echo "  zero_copy_abort_client_result=$(cat "${RAW_DIR}/zc_abort_client.log" 2>/dev/null || echo "missing")"
 echo "  zero_copy_post_abort_result=$(cat "${RAW_DIR}/zc_post_abort.metrics" 2>/dev/null || echo "missing")"
 if [[ "${PROFILE}" == "stress" ]]; then
-  echo "  stress_small_ab_rps=${small_rps:-unknown}"
-  echo "  stress_oversize_ab_rps=${oversize_rps:-unknown}"
+  echo "  stress_small_hey_rps=${small_rps:-unknown}"
+  echo "  stress_oversize_hey_rps=${oversize_rps:-unknown}"
 fi
 echo "  artifacts=${BUILDROOT}"

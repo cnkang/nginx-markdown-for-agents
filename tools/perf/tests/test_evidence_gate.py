@@ -292,9 +292,9 @@ def test_tag_release_job_supplies_module_enabled_nginx():
     # bytes, so input_bytes could never match and every run stopped in
     # MISSING_EVIDENCE before 092 was reached.
     assert (
-        workflow.count("make release-perf-evidence-blocking BASELINE_VERSION=092")
+        workflow.count("make release-perf-evidence-blocking BASELINE_VERSION=hey")
         == 1
-    ), "Tag release must run the 092 blocking evidence gate exactly once"
+    ), "Tag release must run the hey blocking evidence gate exactly once"
     assert "BASELINE_VERSION=091" not in workflow, (
         "the unrunnable 0.9.1 gate must not return to the release workflow"
     )
@@ -4730,3 +4730,383 @@ def test_fresh_candidate_requires_exact_commit(monkeypatch):
     assert not evidence_gate._candidate_identity_violations(report, finalized=False)
     report["module_benchmark"]["git_commit"] = "d" * 8
     assert evidence_gate._candidate_identity_violations(report, finalized=False)
+
+
+def test_hey_reference_is_independent_and_complete(tmp_path, monkeypatch):
+    """A different report or a lost probe must invalidate the frozen run."""
+    monkeypatch.setenv("MODULE_BASELINE_VERSION", "hey")
+    root = evidence_gate.REPO_ROOT
+    path = Path("perf/baselines/module-baseline-hey.json")
+    reference = json.loads((root / path).read_bytes())
+    historical = json.loads((root / "perf/baselines/module-baseline-092.json").read_bytes())
+    assert reference["module_benchmark"]["load_generator"] == "hey"
+    assert reference["module_benchmark"]["git_commit"] == "5c2ebf8ccf10787aff2a75ee398e38569940c022"
+    assert historical["module_benchmark"]["load_generator"] == "ab"
+    mismatches = dict(evidence_gate._check_environment_compatibility(reference, historical))
+    assert "load_generator" in mismatches
+    assert "scenario.chunked-medium.input_bytes" in mismatches
+    assert not evidence_gate._validate_benchmark_evidence(reference, role="baseline")
+    assert not evidence_gate._hey_reference_errors()
+
+    target = tmp_path / path
+    target.parent.mkdir(parents=True)
+    target.write_bytes((root / path).read_bytes())
+    monkeypatch.setattr(evidence_gate, "REPO_ROOT", tmp_path)
+    assert evidence_gate._hey_reference_errors()[0][0] == "baseline.probes"
+    target.write_text(json.dumps(historical), encoding="utf-8")
+    assert evidence_gate._hey_reference_errors()[0][0] == "baseline.digest"
+
+
+def test_paired_workload_rejects_self_comparison_and_input_drift():
+    import compare_module_pair as pair
+
+    reference = json.loads(
+        (evidence_gate.REPO_ROOT / "perf/baselines/module-baseline-hey.json").read_bytes()
+    )
+    sample = copy.deepcopy(reference)
+    with pytest.raises(ValueError, match="self-comparison"):
+        pair.compare(sample, reference)
+    sample["module_benchmark"]["git_commit"] = "c" * 40
+    assert pair.compare(sample, reference)["verdict"] == "GO"
+    sample["module_benchmark"]["scenarios"][-1]["load_integrity"]["configured_requests"] += 1
+    with pytest.raises(ValueError, match="incompatible"):
+        pair.compare(sample, reference)
+    sample["module_benchmark"]["load_generator"] = "ab"
+    with pytest.raises(ValueError, match="hey"):
+        pair.workload(sample)
+
+
+def _make_round_sample(base: dict, commit: str, run: str, ts: str, large_p50: float, ttfb_p50: float) -> dict:
+    sample = copy.deepcopy(base)
+    sample["module_benchmark"]["git_commit"] = commit
+    sample["module_benchmark"]["timestamp"] = ts
+    sample["baseline_policy"]["source_git_commit"] = commit
+    sample["baseline_policy"]["source_run"] = run
+    sample["baseline_policy"]["measurement_timestamp"] = ts
+    sample["baseline_policy"]["source_artifact_sha256"] = "a" * 64
+    for s in sample["module_benchmark"]["scenarios"]:
+        if s["name"] == "large-body":
+            s["metrics"]["latency_p50_ms"] = large_p50
+        if s["name"] == "streaming-first":
+            s["metrics"]["ttfb_p50_ms"] = ttfb_p50
+    return sample
+
+
+def test_paired_compare_rounds_uses_alternating_order_and_median():
+    import compare_module_pair as pair
+
+    reference = json.loads(
+        (evidence_gate.REPO_ROOT / "perf/baselines/module-baseline-hey.json").read_bytes()
+    )
+    ref_sha = reference["module_benchmark"]["git_commit"]
+    cand_sha = "c" * 40
+    run = "https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/999/attempts/1"
+
+    # Alternating timestamps: R1, C1, C2, R2, R3, C3
+    refs = [
+        _make_round_sample(reference, ref_sha, run, "2027-01-02T01:00:00Z", 140.0, 2.8),
+        _make_round_sample(reference, ref_sha, run, "2027-01-02T01:15:00Z", 139.0, 2.9),
+        _make_round_sample(reference, ref_sha, run, "2027-01-02T01:20:00Z", 141.0, 3.0),
+    ]
+    cands = [
+        _make_round_sample(reference, cand_sha, run, "2027-01-02T01:05:00Z", 138.0, 3.3),  # single noisy spike
+        _make_round_sample(reference, cand_sha, run, "2027-01-02T01:10:00Z", 139.0, 2.85),
+        _make_round_sample(reference, cand_sha, run, "2027-01-02T01:25:00Z", 139.5, 2.88),
+    ]
+    res = pair.compare_rounds(cands, refs)
+    assert res["verdict"] == "GO"
+    assert res["rounds_completed"] == 3
+    assert res["execution_order"] == [
+        "reference", "candidate", "candidate", "reference", "reference", "candidate"
+    ]
+    assert res["median_metrics"]["reference"]["p50_latency_large_pct"] == 140.0
+    assert res["median_metrics"]["candidate"]["p50_latency_large_pct"] == 139.0
+    assert "measurement_variability" in res
+    assert len(res["scenario_summary"]) == 8
+
+    # Regression > 5% on large p50 MUST return NO_GO even with 3 rounds.
+    regressed = [
+        _make_round_sample(reference, cand_sha, run, "2027-01-02T01:05:00Z", 160.0, 2.8),
+        _make_round_sample(reference, cand_sha, run, "2027-01-02T01:10:00Z", 161.0, 2.8),
+        _make_round_sample(reference, cand_sha, run, "2027-01-02T01:25:00Z", 162.0, 2.8),
+    ]
+    bad = pair.compare_rounds(regressed, refs)
+    assert bad["verdict"] == "NO_GO"
+    assert any(b["metric"] == "p50_latency_large_pct" for b in bad["breaches"])
+
+    # Fewer than 3 rounds must fail closed.
+    with pytest.raises(ValueError, match="at least 3"):
+        pair.compare_rounds(cands[:2], refs[:2])
+
+    # Non-alternating timestamp order must fail closed.
+    bad_order = copy.deepcopy(refs)
+    bad_order[0]["baseline_policy"]["measurement_timestamp"] = "2027-01-02T01:30:00Z"
+    with pytest.raises(ValueError, match="non-alternating"):
+        pair.compare_rounds(cands, bad_order)
+
+
+def _write_paired_raw_files(root: Path, paired: dict, cands: list[dict], refs: list[dict]) -> None:
+    """Materialize raw round files matching paired-comparison.json digests."""
+    import hashlib
+
+    reports = root / "perf" / "reports"
+    reports.mkdir(parents=True, exist_ok=True)
+    for idx, entry in enumerate(paired["rounds"]):
+        for role, sample in (("reference", refs[idx]), ("candidate", cands[idx])):
+            rel = f"perf/reports/module-{role}-r{idx + 1}-raw.json"
+            raw_obj = {k: v for k, v in sample.items() if k != "baseline_policy"}
+            payload = json.dumps(raw_obj).encode("utf-8")
+            (root / rel).write_bytes(payload)
+            entry[role]["policy"]["source_artifact"] = rel
+            entry[role]["policy"]["source_artifact_sha256"] = hashlib.sha256(payload).hexdigest()
+    cands[-1]["baseline_policy"]["source_artifact_sha256"] = (
+        paired["rounds"][-1]["candidate"]["policy"]["source_artifact_sha256"]
+    )
+
+
+def _write_paired_env_file(root: Path, paired: dict, content: bytes = b"env=test\n") -> None:
+    env_path = root / "paired-environment.txt"
+    env_path.write_bytes(content)
+    paired["environment_sha256"] = hashlib.sha256(content).hexdigest()
+
+
+def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(tmp_path, monkeypatch):
+    """Dual-layer mode tolerates cross-runner drift only with a verified GO pair."""
+    import compare_module_pair as pair
+
+    monkeypatch.setenv("MODULE_BASELINE_VERSION", "hey")
+    monkeypatch.setenv("EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD", "1")
+    monkeypatch.setattr(evidence_gate, "_get_git_commit_full", lambda: "c" * 40)
+
+    frozen_bytes = (evidence_gate.REPO_ROOT / "perf/baselines/module-baseline-hey.json").read_bytes()
+    frozen = json.loads(frozen_bytes)
+    frozen_target = tmp_path / "perf/baselines/module-baseline-hey.json"
+    frozen_target.parent.mkdir(parents=True, exist_ok=True)
+    frozen_target.write_bytes(frozen_bytes)
+    monkeypatch.setattr(evidence_gate, "REPO_ROOT", tmp_path)
+
+    ref_sha = frozen["module_benchmark"]["git_commit"]
+    cand_sha = "c" * 40
+    run = "https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/999/attempts/1"
+
+    refs = [
+        _make_round_sample(frozen, ref_sha, run, "2027-01-02T01:00:00Z", 140.0, 2.8),
+        _make_round_sample(frozen, ref_sha, run, "2027-01-02T01:15:00Z", 140.0, 2.8),
+        _make_round_sample(frozen, ref_sha, run, "2027-01-02T01:20:00Z", 140.0, 2.8),
+    ]
+    cands = [
+        _make_round_sample(frozen, cand_sha, run, "2027-01-02T01:05:00Z", 139.0, 2.8),
+        _make_round_sample(frozen, cand_sha, run, "2027-01-02T01:10:00Z", 139.0, 2.8),
+        _make_round_sample(frozen, cand_sha, run, "2027-01-02T01:25:00Z", 139.0, 2.8),
+    ]
+    paired = pair.compare_rounds(cands, refs)
+    _write_paired_env_file(tmp_path, paired)
+    _write_paired_raw_files(tmp_path, paired, cands, refs)
+    paired_path = tmp_path / "paired-comparison.json"
+    paired_path.write_text(json.dumps(paired), encoding="utf-8")
+    out_path = tmp_path / "evidence-hey.json"
+
+    monkeypatch.setattr(
+        evidence_gate, "validate_read_path", lambda p, purpose="": Path(p)
+    )
+    monkeypatch.setattr(
+        evidence_gate, "validate_write_path_within_root", lambda p, root, purpose="": Path(p)
+    )
+    args = evidence_gate.parse_args([
+        "--mode", "blocking",
+        "--benchmark-report", str(tmp_path / "cand.json"),
+        "--paired-comparison", str(paired_path),
+        "--output", str(out_path),
+    ])
+    cur_metrics = evidence_gate._extract_evidence_metrics(cands[-1])
+    base_metrics = evidence_gate._extract_evidence_metrics(frozen)
+    rc = evidence_gate._evaluate_dual_layer(
+        cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 0
+    written = json.loads(out_path.read_text(encoding="utf-8"))
+    assert written["gate_model"] == "dual_layer_paired_and_frozen"
+    assert written["verdict"] == "GO"
+    assert written["breaches"] == []
+    assert written["frozen_comparison"]["verdict"] == "NO_GO"
+    assert written["paired_comparison"]["verdict"] == "GO"
+
+    # Tampering: forge verdict="GO" over regressed raw round data MUST fail closed.
+    bad_cands = [
+        _make_round_sample(frozen, cand_sha, run, "2027-01-02T01:05:00Z", 170.0, 2.8),
+        _make_round_sample(frozen, cand_sha, run, "2027-01-02T01:10:00Z", 170.0, 2.8),
+        _make_round_sample(frozen, cand_sha, run, "2027-01-02T01:25:00Z", 170.0, 2.8),
+    ]
+    tampered = pair.compare_rounds(bad_cands, refs)
+    tampered["verdict"] = "GO"
+    tampered["breaches"] = []
+    _write_paired_env_file(tmp_path, tampered)
+    _write_paired_raw_files(tmp_path, tampered, bad_cands, refs)
+    # Even if paired rounds[*].metrics is edited to look fast, raw files rule.
+    tampered["rounds"][0]["candidate"]["metrics"]["p50_latency_large_pct"] = 100.0
+    paired_path.write_text(json.dumps(tampered), encoding="utf-8")
+    rc = evidence_gate._evaluate_dual_layer(
+        bad_cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "NO_GO"
+
+    # Failed critical scenario in a raw round MUST fail closed even with matching digest.
+    failed_cands = copy.deepcopy(cands)
+    failed_cands[0]["module_benchmark"]["scenarios"][0]["status"] = "failed"
+    failed_paired = copy.deepcopy(paired)
+    _write_paired_env_file(tmp_path, failed_paired)
+    _write_paired_raw_files(tmp_path, failed_paired, failed_cands, refs)
+    paired_path.write_text(json.dumps(failed_paired), encoding="utf-8")
+    rc = evidence_gate._evaluate_dual_layer(
+        failed_cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    failed_out = json.loads(out_path.read_text(encoding="utf-8"))
+    assert failed_out["verdict"] == "MISSING_EVIDENCE"
+    assert "raw evidence invalid" in failed_out["breaches"][0]["reason"]
+
+    # Corrupted raw file digest MUST fail closed with MISSING_EVIDENCE.
+    _write_paired_raw_files(tmp_path, paired, cands, refs)
+    bad_digest = copy.deepcopy(paired)
+    bad_digest["rounds"][0]["candidate"]["policy"]["source_artifact_sha256"] = "0" * 64
+    paired_path.write_text(json.dumps(bad_digest), encoding="utf-8")
+    rc = evidence_gate._evaluate_dual_layer(
+        cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "MISSING_EVIDENCE"
+
+    # Tampered paired-environment.txt MUST fail closed.
+    paired_path.write_text(json.dumps(paired), encoding="utf-8")
+    (tmp_path / "paired-environment.txt").write_bytes(b"env=tampered\n")
+    rc = evidence_gate._evaluate_dual_layer(
+        cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "MISSING_EVIDENCE"
+    _write_paired_env_file(tmp_path, paired)
+
+    # Non-alternating round timestamps MUST fail closed.
+    bad_ts = copy.deepcopy(paired)
+    bad_ts["rounds"][0]["reference"]["policy"]["measurement_timestamp"] = "2027-01-02T01:30:00Z"
+    paired_path.write_text(json.dumps(bad_ts), encoding="utf-8")
+    rc = evidence_gate._evaluate_dual_layer(
+        cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "MISSING_EVIDENCE"
+
+    # Mismatched finalized current report digest vs final candidate round MUST fail closed.
+    paired_path.write_text(json.dumps(paired), encoding="utf-8")
+    mismatched_cur = copy.deepcopy(cands[-1])
+    mismatched_cur["baseline_policy"]["source_artifact_sha256"] = "f" * 64
+    rc = evidence_gate._evaluate_dual_layer(
+        mismatched_cur, args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "MISSING_EVIDENCE"
+
+    # Self-comparison in paired file MUST fail closed.
+    self_paired = copy.deepcopy(paired)
+    self_paired["reference"]["source_git_commit"] = cand_sha
+    paired_path.write_text(json.dumps(self_paired), encoding="utf-8")
+    rc = evidence_gate._evaluate_dual_layer(
+        cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "MISSING_EVIDENCE"
+
+    # Absolute fallback_rate > 0.05 MUST fail closed even when paired passes.
+    paired_path.write_text(json.dumps(paired), encoding="utf-8")
+    bad_fb_metrics = dict(cur_metrics)
+    bad_fb_metrics["fallback_rate_abs"] = 0.08
+    rc = evidence_gate._evaluate_dual_layer(
+        cands[-1], args, True, bad_fb_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "NO_GO"
+
+
+def _assert_paired_metric_verdict(cand_vals, base, refs, thresholds, verdict, status):
+    cands = [{**base, "p50_latency_small_pct": v} for v in cand_vals]
+    res = evidence_gate.evaluate_paired_rounds(cands, refs, thresholds)
+    row = next(r for r in res["results"] if r["metric"] == "p50_latency_small_pct")
+    assert res["verdict"] == verdict, cand_vals
+    assert row["status"] == status, cand_vals
+    assert row["actual"] == 10.0
+    assert "actual_unrounded" not in row
+
+
+def test_paired_median_precision_matches_round_majority_for_all_orders():
+    """Unrounded deviations keep paired median aligned with majority round status."""
+    import itertools
+
+    thresholds = {"module_level": {"p50_latency_small_pct": 10}}
+    base = {
+        "p50_latency_small_pct": 100.0,
+        "p95_latency_small_pct": 100.0,
+        "p50_latency_large_pct": 100.0,
+        "ttfb_streaming_large_pct": 100.0,
+        "memory_slope_pct": 100.0,
+        "fallback_rate_abs": 0.0,
+    }
+    refs = [dict(base) for _ in range(3)]
+    for cand_vals in itertools.permutations((110.00001, 109.99999, 110.00002)):
+        _assert_paired_metric_verdict(cand_vals, base, refs, thresholds, "NO_GO", "breach")
+    for cand_vals in itertools.permutations((109.99999, 110.00001, 109.99998)):
+        _assert_paired_metric_verdict(cand_vals, base, refs, thresholds, "GO", "pass")
+    # Even-length 4-round median uses unrounded values across the middle pair.
+    refs_4 = [dict(base) for _ in range(4)]
+    _assert_paired_metric_verdict(
+        (109.99998, 110.00001, 110.00002, 110.00004),
+        base, refs_4, thresholds, "NO_GO", "breach",
+    )
+
+
+def test_within_pair_median_ignores_step_shift_and_enforces_worst_fallback():
+    """Exact reproduction of run 53270977898's mid-run VM frequency shift."""
+    thresholds = evidence_gate._load_thresholds()
+    base = {
+        "p50_latency_small_pct": 5.2,
+        "p95_latency_small_pct": 8.4,
+        "p50_latency_large_pct": 147.0,
+        "ttfb_streaming_large_pct": 2.95,
+        "memory_slope_pct": 8.75,
+        "fallback_rate_abs": 0.0,
+    }
+    # Chronological R1=6.6, C1=6.3, C2=6.3 -> shift -> R2=5.3, R3=5.2, C3=5.2.
+    refs = [
+        {**base, "p50_latency_small_pct": 6.6},
+        {**base, "p50_latency_small_pct": 5.3},
+        {**base, "p50_latency_small_pct": 5.2},
+    ]
+    cands = [
+        {**base, "p50_latency_small_pct": 6.3},
+        {**base, "p50_latency_small_pct": 6.3},
+        {**base, "p50_latency_small_pct": 5.2},
+    ]
+    res = evidence_gate.evaluate_paired_rounds(cands, refs, thresholds)
+    assert res["verdict"] == "GO"
+    small = next(r for r in res["results"] if r["metric"] == "p50_latency_small_pct")
+    assert small["actual"] == 0.0
+
+    # Real regression in 2 of 3 pairs MUST return NO_GO.
+    regressed = [
+        {**base, "p50_latency_small_pct": 8.0},
+        {**base, "p50_latency_small_pct": 6.5},
+        {**base, "p50_latency_small_pct": 5.2},
+    ]
+    bad = evidence_gate.evaluate_paired_rounds(regressed, refs, thresholds)
+    assert bad["verdict"] == "NO_GO"
+    assert any(b["metric"] == "p50_latency_small_pct" for b in bad["breaches"])
+
+    # Single round fallback_rate > 0.05 MUST fail closed (worst round wins).
+    fb_spike = [
+        {**base, "fallback_rate_abs": 0.0},
+        {**base, "fallback_rate_abs": 0.08},
+        {**base, "fallback_rate_abs": 0.0},
+    ]
+    fb_bad = evidence_gate.evaluate_paired_rounds(fb_spike, refs, thresholds)
+    assert fb_bad["verdict"] == "NO_GO"
+    assert any(b["metric"] == "fallback_rate_abs" for b in fb_bad["breaches"])

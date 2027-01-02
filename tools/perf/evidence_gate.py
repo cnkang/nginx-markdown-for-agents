@@ -59,6 +59,7 @@ from lib.baseline_provenance import (  # pylint: disable=wrong-import-position
     validate_raw_commit_match,
     validate_source_run,
 )
+from validate_module_probe_artifacts import validate_probe_artifacts  # pylint: disable=wrong-import-position
 from threshold_engine import evaluate_module_level  # pylint: disable=wrong-import-position
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -604,7 +605,7 @@ def _build_evidence_pack(  # pylint: disable=too-many-arguments,too-many-positio
         "schema_version": "1.0.0",
         "type": "perf-evidence-{}".format(_module_baseline_version()),
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "git_commit": _get_git_commit(),
+        "git_commit": _get_git_commit_full(),
         "toolchain": {
             "git": _git_bin(),
             "bash": _resolve_tool("bash"),
@@ -720,6 +721,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Use an existing benchmark report instead of running the harness.",
     )
+    parser.add_argument(
+        "--paired-comparison",
+        default=None,
+        help=(
+            "Path to a three-round alternating paired-comparison.json report. "
+            "Enables dual-layer gating: same-runner paired regression blocks; "
+            "frozen reference keeps provenance, completeness, compatibility, "
+            "and absolute fallback_rate_abs blocking while recording "
+            "cross-runner latency deltas as drift telemetry."
+        ),
+    )
     return parser.parse_args(argv)
 
 
@@ -745,6 +757,391 @@ def main(argv: list[str] | None = None) -> int:
         return error_code
 
     return _evaluate_and_report(report, args, blocking)
+
+
+_PAIRED_ROUNDS_ERROR = "paired.rounds"
+_PAIRED_TIMESTAMPS_ERROR = "paired.timestamps"
+
+
+def _expected_paired_order(rounds: int) -> list[str]:
+    """Return the balanced alternating sequence for ``rounds`` iterations."""
+    order: list[str] = []
+    for idx in range(1, rounds + 1):
+        if idx % 2 == 1:
+            order.extend(("reference", "candidate"))
+        else:
+            order.extend(("candidate", "reference"))
+    return order
+
+
+def _validate_paired_side(
+    entry: dict,
+    round_index: int,
+    role: str,
+    expected_sha: str,
+    source_run: str,
+) -> tuple[dict | None, str | None]:
+    """Validate one side of a single paired round entry against its raw file."""
+    side = entry.get(role)
+    if not isinstance(side, dict):
+        return None, f"round {round_index} missing {role}"
+    policy = side.get("policy")
+    if not isinstance(policy, dict):
+        return None, f"round {round_index} {role} missing policy"
+    digest = str(policy.get("source_artifact_sha256", ""))
+    artifact = str(policy.get("source_artifact", ""))
+    if (
+        policy.get("type") != "verbatim_run"
+        or policy.get("source_git_commit") != expected_sha
+        or policy.get("source_run") != source_run
+        or not artifact
+        or Path(artifact).is_absolute()
+        or not _SHA256_RE.fullmatch(digest)
+    ):
+        return None, f"round {round_index} {role} provenance mismatch or invalid raw digest"
+    try:
+        raw_path = validate_read_path(REPO_ROOT / artifact, purpose="paired raw artifact")
+        raw_path.resolve().relative_to(REPO_ROOT.resolve())
+        if _sha256_file(raw_path) != digest:
+            return None, f"round {round_index} {role} raw artifact digest mismatch"
+        raw_report = json.loads(raw_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, f"round {round_index} {role} raw artifact missing or unreadable"
+    raw_mb = raw_report.get("module_benchmark") if isinstance(raw_report, dict) else None
+    if not isinstance(raw_mb, dict) or raw_mb.get("git_commit") != expected_sha:
+        return None, f"round {round_index} {role} raw commit mismatch"
+    raw_violations = _validate_benchmark_evidence(raw_report, role="current")
+    if raw_violations:
+        first_check, first_reason = raw_violations[0]
+        return None, f"round {round_index} {role} raw evidence invalid ({first_check}: {first_reason})"
+    return raw_report, None
+
+
+def _paired_round_metrics(
+    rounds_data: object,
+    cand_sha: str,
+    ref_sha: str,
+    source_run: str,
+    expected_rounds: int,
+) -> tuple[list[dict], list[dict], list[tuple[str, str]]]:
+    """Validate every paired round entry and return per-round metric dicts."""
+    violations: list[tuple[str, str]] = []
+    if not isinstance(rounds_data, list) or len(rounds_data) != expected_rounds:
+        return [], [], [(_PAIRED_ROUNDS_ERROR, f"expected exactly {expected_rounds} round entries")]
+
+    ref_metrics: list[dict] = []
+    cand_metrics: list[dict] = []
+    for expected_idx, entry in enumerate(rounds_data, start=1):
+        if not isinstance(entry, dict) or entry.get("round") != expected_idx:
+            violations.append((_PAIRED_ROUNDS_ERROR, f"invalid round index at position {expected_idx}"))
+            continue
+        ref_raw, ref_err = _validate_paired_side(entry, expected_idx, "reference", ref_sha, source_run)
+        cand_raw, cand_err = _validate_paired_side(entry, expected_idx, "candidate", cand_sha, source_run)
+        if ref_err:
+            violations.append((_PAIRED_ROUNDS_ERROR, ref_err))
+        if cand_err:
+            violations.append((_PAIRED_ROUNDS_ERROR, cand_err))
+        if ref_raw is None or cand_raw is None:
+            continue
+        if _check_environment_compatibility(cand_raw, ref_raw):
+            violations.append((_PAIRED_ROUNDS_ERROR, f"round {expected_idx} environment mismatch"))
+            continue
+        ref_metrics.append(_extract_evidence_metrics(ref_raw))
+        cand_metrics.append(_extract_evidence_metrics(cand_raw))
+    return ref_metrics, cand_metrics, violations
+
+
+def _exact_actual(row: dict) -> float:
+    """Return the unrounded threshold deviation when provided."""
+    return float(row.get("actual_unrounded", row["actual"]))
+
+
+def _strip_internal_actual(row: dict) -> dict:
+    """Remove internal unrounded comparison field before emitting evidence."""
+    return {key: value for key, value in row.items() if key != "actual_unrounded"}
+
+
+def _aggregate_paired_metric(metric: str, entries: list[dict]) -> dict:
+    """Select the worst absolute fallback or the median paired percentage."""
+    ordered = sorted(
+        entries,
+        key=lambda row: (_exact_actual(row), 0 if row.get("status") == "pass" else 1),
+    )
+    if metric == "fallback_rate_abs":
+        return _strip_internal_actual(ordered[-1])
+    mid = len(ordered) // 2
+    if len(ordered) % 2 == 1:
+        return _strip_internal_actual(ordered[mid])
+    lower, upper = ordered[mid - 1], ordered[mid]
+    median_actual = (_exact_actual(lower) + _exact_actual(upper)) / 2.0
+    threshold = float(lower["threshold"])
+    return {
+        **_strip_internal_actual(lower),
+        "actual": round(median_actual, 4),
+        "status": "breach" if median_actual > threshold else "pass",
+    }
+
+
+def _evaluate_single_rounds(
+    cand_round_metrics: list[dict],
+    ref_round_metrics: list[dict],
+    thresholds_cfg: dict,
+) -> tuple[list[dict], str | None]:
+    """Evaluate every paired round and fail closed on missing evidence."""
+    round_evals: list[dict] = []
+    for idx, (cand_m, ref_m) in enumerate(
+        zip(cand_round_metrics, ref_round_metrics), start=1
+    ):
+        ev = evaluate_module_level(
+            cand_m, ref_m, thresholds_cfg, has_baseline=True, include_unrounded=True
+        )
+        if ev.get("verdict") == "MISSING_EVIDENCE" or not ev.get("results"):
+            return [], f"round {idx} missing metrics"
+        round_evals.append(ev)
+    return round_evals, None
+
+
+def _collect_metric_entries(round_evals: list[dict], metric: str) -> list[dict]:
+    """Collect the result record for one metric across all paired rounds."""
+    return [
+        next(row for row in ev["results"] if row["metric"] == metric)
+        for ev in round_evals
+    ]
+
+
+def evaluate_paired_rounds(
+    cand_round_metrics: list[dict],
+    ref_round_metrics: list[dict],
+    thresholds_cfg: dict,
+) -> dict:
+    """Evaluate each paired round and aggregate per-metric paired verdicts.
+
+    Using the median of within-pair deltas cancels single mid-run host
+    frequency shifts while still failing closed whenever a real regression
+    breaches in a majority of rounds. Absolute ``fallback_rate_abs`` keeps
+    the worst round so any single round above 0.05 fails closed.
+    """
+    rounds = len(cand_round_metrics)
+    if rounds < 3 or rounds != len(ref_round_metrics):
+        return {
+            "verdict": "MISSING_EVIDENCE",
+            "breaches": [{"metric": _PAIRED_ROUNDS_ERROR, "reason": "expected >= 3 matching paired rounds"}],
+            "results": [],
+        }
+
+    round_evals, error = _evaluate_single_rounds(
+        cand_round_metrics, ref_round_metrics, thresholds_cfg
+    )
+    if error:
+        return {
+            "verdict": "MISSING_EVIDENCE",
+            "breaches": [{"metric": _PAIRED_ROUNDS_ERROR, "reason": error}],
+            "results": [],
+        }
+
+    metrics = [row["metric"] for row in round_evals[0]["results"]]
+    results = [
+        _aggregate_paired_metric(metric, _collect_metric_entries(round_evals, metric))
+        for metric in metrics
+    ]
+    breaches = [row for row in results if row.get("status") == "breach"]
+    return {
+        "verdict": "NO_GO" if breaches else "GO",
+        "breaches": breaches,
+        "results": results,
+    }
+
+
+def _load_paired_json(
+    paired_path_arg: str,
+) -> tuple[dict | None, Path | None, list[tuple[str, str]]]:
+    """Read and parse paired-comparison.json safely."""
+    try:
+        paired_path = validate_read_path(paired_path_arg, purpose="paired comparison")
+        paired = json.loads(paired_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return None, None, [("paired.file", f"unreadable or invalid paired comparison: {exc}")]
+    if not isinstance(paired, dict):
+        return None, None, [("paired.file", "paired comparison JSON must be an object")]
+    return paired, paired_path, []
+
+
+def _parse_round_utc(entry: object, role: str, idx: int) -> tuple[datetime | None, str | None]:
+    if not isinstance(entry, dict):
+        return None, f"{role}-r{idx} entry is not an object"
+    side = entry.get(role)
+    policy = side.get("policy") if isinstance(side, dict) else None
+    raw_ts = policy.get("measurement_timestamp") if isinstance(policy, dict) else None
+    try:
+        validated = validate_iso_utc(raw_ts, field=f"{role}-r{idx}.measurement_timestamp")
+    except ValueError as exc:
+        return None, str(exc)
+    return datetime.fromisoformat(validated.replace("Z", "+00:00")), None
+
+
+def _check_paired_timestamps(
+    rounds_data: object,
+    order: list[str],
+) -> list[tuple[str, str]]:
+    """Enforce valid non-decreasing UTC timestamps matching alternating order."""
+    if not isinstance(rounds_data, list) or not order:
+        return []
+    seen = {"reference": 0, "candidate": 0}
+    prev_ts: datetime | None = None
+    prev_label = ""
+    for role in order:
+        idx = seen[role]
+        seen[role] += 1
+        if idx >= len(rounds_data):
+            return [(_PAIRED_TIMESTAMPS_ERROR, f"missing round entry for {role}-r{idx + 1}")]
+        current_ts, err = _parse_round_utc(rounds_data[idx], role, idx + 1)
+        if err or current_ts is None:
+            return [(_PAIRED_TIMESTAMPS_ERROR, err or f"invalid timestamp for {role}-r{idx + 1}")]
+        label = f"{role}-r{idx + 1}"
+        if prev_ts is not None and current_ts < prev_ts:
+            return [(
+                _PAIRED_TIMESTAMPS_ERROR,
+                f"non-alternating timestamp order: {label} precedes {prev_label}",
+            )]
+        prev_ts = current_ts
+        prev_label = label
+    return []
+
+
+def _check_paired_env_file(
+    paired_path: Path,
+    env_sha: str,
+) -> list[tuple[str, str]]:
+    """Verify paired-environment.txt matches the recorded SHA-256 digest."""
+    if not _SHA256_RE.fullmatch(env_sha):
+        return []
+    env_path = paired_path.parent / "paired-environment.txt"
+    try:
+        resolved = validate_read_path(env_path, purpose="paired environment log")
+        actual = _sha256_file(resolved)
+    except (OSError, ValueError):
+        return [("paired.environment_file", "missing or unreadable paired-environment.txt")]
+    if actual != env_sha:
+        return [("paired.environment_file", "paired-environment.txt SHA-256 mismatch")]
+    return []
+
+
+def _check_current_matches_last_round(
+    current_report: dict | None,
+    rounds_data: object,
+    cand_run: str,
+) -> list[tuple[str, str]]:
+    """Verify a finalized current report matches the final candidate round."""
+    policy = current_report.get("baseline_policy") if isinstance(current_report, dict) else None
+    if not isinstance(policy, dict) or not isinstance(rounds_data, list) or not rounds_data:
+        return []
+    last_entry = rounds_data[-1]
+    last_cand = last_entry.get("candidate") if isinstance(last_entry, dict) else None
+    last_policy = last_cand.get("policy") if isinstance(last_cand, dict) else None
+    if not isinstance(last_policy, dict):
+        return [("paired.current_binding", "last candidate round missing policy")]
+    if (
+        policy.get("source_run") != cand_run
+        or policy.get("source_artifact_sha256") != last_policy.get("source_artifact_sha256")
+    ):
+        return [("paired.current_binding", "current report does not match final candidate round")]
+    return []
+
+
+def _policy_field(paired: dict, role: str, field: str) -> str:
+    section = paired.get(role)
+    if not isinstance(section, dict):
+        return ""
+    return str(section.get(field, ""))
+
+
+def _check_paired_identity(
+    paired: dict,
+    rounds_completed: int,
+    current_report: dict | None,
+    baseline_report: dict,
+) -> tuple[str, str, str, str, list[tuple[str, str]]]:
+    """Validate paired execution identity, commits, run ID, and env digest."""
+    violations: list[tuple[str, str]] = []
+    if paired.get("execution_order") != _expected_paired_order(rounds_completed):
+        violations.append(("paired.execution_order", "execution order is not balanced alternating"))
+
+    cand_sha = _policy_field(paired, "candidate", "source_git_commit")
+    ref_sha = _policy_field(paired, "reference", "source_git_commit")
+    cand_run = _policy_field(paired, "candidate", "source_run")
+    ref_run = _policy_field(paired, "reference", "source_run")
+    env_sha = str(paired.get("environment_sha256", ""))
+
+    cur_mb = (current_report or {}).get("module_benchmark")
+    cur_commit = str(cur_mb.get("git_commit", "")) if isinstance(cur_mb, dict) else ""
+    frozen_commit = _policy_field(baseline_report, "baseline_policy", "source_git_commit")
+
+    checks = (
+        ("paired.candidate_sha", _SHA_RE.fullmatch(cand_sha) and cand_sha == cur_commit,
+         f"expected {cur_commit!r}, got {cand_sha!r}"),
+        ("paired.reference_sha", _SHA_RE.fullmatch(ref_sha) and ref_sha == frozen_commit,
+         f"expected frozen ref {frozen_commit!r}, got {ref_sha!r}"),
+        ("paired.self_comparison", bool(cand_sha and ref_sha and cand_sha != ref_sha),
+         "candidate and reference commits must differ"),
+        ("paired.source_run", bool(cand_run and cand_run == ref_run),
+         "candidate and reference must share the same workflow run attempt"),
+        ("paired.environment_sha256", bool(_SHA256_RE.fullmatch(env_sha)),
+         "missing or invalid 64-hex environment digest"),
+    )
+    for label, ok, reason in checks:
+        if not ok:
+            violations.append((label, reason))
+    if os.environ.get("EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD") == "1":
+        head = _get_git_commit_full()
+        if not _SHA_RE.fullmatch(head) or cand_sha != head:
+            violations.append(("paired.candidate_head", f"expected HEAD {head!r}, got {cand_sha!r}"))
+    return cand_sha, ref_sha, cand_run, env_sha, violations
+
+
+def _validate_and_evaluate_paired(
+    paired_path_arg: str,
+    current_report: dict | None,
+    baseline_report: dict,
+    thresholds_cfg: dict,
+) -> tuple[dict | None, list[tuple[str, str]]]:
+    """Independently verify paired comparison artifact and recompute verdict."""
+    paired, paired_path, load_errors = _load_paired_json(paired_path_arg)
+    if load_errors or paired is None or paired_path is None:
+        return None, load_errors
+
+    rounds_completed = paired.get("rounds_completed")
+    if not _is_exact_int(rounds_completed) or rounds_completed < 3:
+        return None, [("paired.rounds_completed", f"expected integer >= 3, got {rounds_completed!r}")]
+
+    cand_sha, ref_sha, cand_run, env_sha, violations = _check_paired_identity(
+        paired, rounds_completed, current_report, baseline_report
+    )
+    rounds_data = paired.get("rounds")
+    violations.extend(_check_paired_env_file(paired_path, env_sha))
+    violations.extend(_check_paired_timestamps(rounds_data, _expected_paired_order(rounds_completed)))
+    violations.extend(_check_current_matches_last_round(current_report, rounds_data, cand_run))
+    ref_round_metrics, cand_round_metrics, round_violations = _paired_round_metrics(
+        rounds_data, cand_sha, ref_sha, cand_run, rounds_completed
+    )
+    violations.extend(round_violations)
+    if violations:
+        return None, violations
+
+    recomputed = evaluate_paired_rounds(
+        cand_round_metrics, ref_round_metrics, thresholds_cfg
+    )
+    return {
+        "verdict": recomputed["verdict"],
+        "breaches": recomputed["breaches"],
+        "results": recomputed["results"],
+        "rounds_completed": rounds_completed,
+        "execution_order": paired.get("execution_order"),
+        "candidate_commit": cand_sha,
+        "reference_commit": ref_sha,
+        "source_run": cand_run,
+        "environment_sha256": env_sha,
+        "measurement_variability": paired.get("measurement_variability", {}),
+    }, []
 
 
 def _handle_nginx_unavailable(blocking: bool, args: argparse.Namespace) -> int:
@@ -934,8 +1331,8 @@ _LEGACY_091_BASELINE_COMMIT = (
 _LEGACY_091_BASELINE_ARTIFACT = (
     "perf/baselines/module-baseline-091-raw.json"
 )
-_DEFAULT_MODULE_BASELINE_VERSION = "092"
-_SUPPORTED_MODULE_BASELINE_VERSIONS = frozenset({"091", "092"})
+_DEFAULT_MODULE_BASELINE_VERSION = "hey"
+_SUPPORTED_MODULE_BASELINE_VERSIONS = frozenset({"091", "092", "hey"})
 
 
 def _module_baseline_version() -> str:
@@ -2740,6 +3137,20 @@ def _validate_current_evidence(
     return None
 
 
+def _hey_reference_errors() -> list[tuple[str, str]]:
+    """Pin the imported report, including its run identity and raw digest."""
+    path = "perf/baselines/module-baseline-hey.json"
+    if _sha256_file(REPO_ROOT / path) != (
+        "c84842a93bf19eb1c7b9038ccb0f6cf5fbfb3d3d9d12f4b6196475cc4e74801f"
+    ):
+        return [("baseline.digest", "frozen hey reference changed")]
+    errors = validate_probe_artifacts(
+        "perf/baselines/module-baseline-hey-raw-probes",
+        baseline=path, repo_root=REPO_ROOT,
+    )
+    return [("baseline.probes", error) for error in errors]
+
+
 def _validate_baseline_evidence(
     report: dict | None,
     args: argparse.Namespace,
@@ -2747,9 +3158,10 @@ def _validate_baseline_evidence(
     blocking: bool,
 ) -> int | None:
     """Report baseline evidence integrity failures in either gate mode."""
-    if violations := _validate_benchmark_evidence(
-        baseline_report, role="baseline"
-    ):
+    violations = _validate_benchmark_evidence(baseline_report, role="baseline")
+    if _module_baseline_version() == "hey":
+        violations.extend(_hey_reference_errors())
+    if violations:
         return _report_integrity_failure(
             report,
             args,
@@ -3088,6 +3500,79 @@ def _resolve_missing_baseline(
     return {}, False, None
 
 
+def _evaluate_dual_layer(
+    report: dict | None,
+    args: argparse.Namespace,
+    blocking: bool,
+    current_metrics: dict,
+    baseline_metrics: dict,
+    thresholds_cfg: dict,
+    has_baseline: bool,
+) -> int:
+    """Evaluate dual-layer gate: paired regression blocks; frozen tracks drift."""
+    baseline_path = (
+        REPO_ROOT / "perf" / "baselines" / f"module-baseline-{_module_baseline_version()}.json"
+    )
+    baseline_report = json.loads(baseline_path.read_text(encoding="utf-8"))
+    frozen_eval = evaluate_module_level(
+        current_metrics, baseline_metrics, thresholds_cfg, has_baseline=has_baseline
+    )
+    paired_eval, paired_violations = _validate_and_evaluate_paired(
+        args.paired_comparison, report, baseline_report, thresholds_cfg
+    )
+    if paired_violations or paired_eval is None:
+        return _report_integrity_failure(
+            report,
+            args,
+            paired_violations or [("paired", "missing paired evaluation")],
+            (
+                "FAIL: Paired comparison artifact failed validation:"
+                if blocking else
+                "MISSING_EVIDENCE: Paired comparison artifact failed validation:"
+            ),
+            "  Provide a valid 3-round alternating paired-comparison.json from the same run.\n",
+            exit_code=1 if blocking else 0,
+        )
+
+    fallback_breaches = [
+        b for b in frozen_eval.get("breaches", [])
+        if b.get("metric") == "fallback_rate_abs"
+    ]
+    combined_breaches = list(paired_eval["breaches"]) + fallback_breaches
+    verdict = (
+        "GO"
+        if paired_eval["verdict"] == "GO" and not fallback_breaches
+        else "NO_GO"
+    )
+    evidence_pack = _build_evidence_pack(
+        report=report,
+        verdict=verdict,
+        breaches=combined_breaches,
+        results=paired_eval["results"],
+    )
+    evidence_pack["gate_model"] = "dual_layer_paired_and_frozen"
+    evidence_pack["paired_comparison"] = paired_eval
+    evidence_pack["frozen_comparison"] = {
+        "role": "historical_drift_and_absolute_budget",
+        "baseline_commit": baseline_report.get("baseline_policy", {}).get("source_git_commit"),
+        "verdict": frozen_eval["verdict"],
+        "breaches": frozen_eval["breaches"],
+        "results": frozen_eval["results"],
+    }
+    _print_evidence_summary(evidence_pack)
+    _write_output(evidence_pack, args.output)
+    if not blocking:
+        return 0
+    if verdict in ("NO_GO", "MISSING_EVIDENCE"):
+        _stderr(
+            f"BLOCKING: Dual-layer evidence gate verdict is {verdict}.\n"
+            "  Review paired regression breaches or absolute fallback breaches above."
+        )
+        return 1
+    _stderr("Evidence gate: GO — paired regression and absolute budgets pass.")
+    return 0
+
+
 def _evaluate_and_report(
     report: dict | None, args: argparse.Namespace, blocking: bool,
 ) -> int:
@@ -3107,6 +3592,17 @@ def _evaluate_and_report(
     )
     if baseline_rc is not None:
         return baseline_rc
+
+    if getattr(args, "paired_comparison", None):
+        return _evaluate_dual_layer(
+            report,
+            args,
+            blocking,
+            current_metrics,
+            baseline_metrics,
+            thresholds_cfg,
+            has_baseline,
+        )
 
     eval_result = evaluate_module_level(
         current_metrics, baseline_metrics, thresholds_cfg,
