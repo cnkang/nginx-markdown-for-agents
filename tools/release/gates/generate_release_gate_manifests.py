@@ -777,9 +777,9 @@ def _soak_record_passes(path: Path, candidate_sha: str) -> bool:
 
 
 def _paired_comparison_passes(performance_report: dict, candidate_sha: str) -> bool:
-    """Validate the dual-layer paired comparison block when present."""
+    """Require a passing dual-layer paired comparison block."""
     if performance_report.get("gate_model") != "dual_layer_paired_and_frozen":
-        return True
+        return False
     paired = performance_report.get("paired_comparison")
     if not isinstance(paired, dict):
         return False

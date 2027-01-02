@@ -157,7 +157,7 @@ def _metric_stats(values: list[float]) -> dict[str, float | list[float]]:
 
 
 def _aggregate_gating_metrics(samples: list[dict]) -> tuple[dict[str, float], dict]:
-    """Compute per-metric medians and variability across rounds."""
+    """Compute full-precision per-metric medians and variability across rounds."""
     per_round = [gate._extract_evidence_metrics(s) for s in samples]
     common_keys = sorted(set(per_round[0].keys()))
     medians: dict[str, float] = {}
@@ -166,9 +166,10 @@ def _aggregate_gating_metrics(samples: list[dict]) -> tuple[dict[str, float], di
         vals = [row.get(key) for row in per_round]
         if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in vals):
             raise ValueError(f"non-numeric or missing gating metric across rounds: {key}")
-        stats = _metric_stats([float(v) for v in vals])
-        medians[key] = stats["median"]
-        variability[key] = stats
+        numeric = [float(v) for v in vals]
+        # Keep full float precision for threshold evaluation; round only in stats.
+        medians[key] = float(statistics.median(numeric))
+        variability[key] = _metric_stats(numeric)
     return medians, variability
 
 

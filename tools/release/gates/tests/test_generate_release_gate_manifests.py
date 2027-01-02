@@ -232,13 +232,25 @@ def test_final_evidence_accepts_the_verdict_the_perf_gate_writes(
     }
 
     pack = {
-        "type": "perf-evidence-hey", "git_commit": CANDIDATE_SHA,
-        "verdict": pass_verdict, "skipped": False, "breaches": [],
+        "type": "perf-evidence-hey",
+        "gate_model": "dual_layer_paired_and_frozen",
+        "git_commit": CANDIDATE_SHA,
+        "verdict": pass_verdict,
+        "skipped": False,
+        "breaches": [],
+        "paired_comparison": {
+            "verdict": pass_verdict,
+            "breaches": [],
+            "rounds_completed": 3,
+            "reference_commit": "b" * 40,
+            "environment_sha256": "c" * 64,
+        },
     }
     assert _perf_status(tmp_path, monkeypatch, pack) == "pass"
     for invalid in (
         {"type": "perf-evidence-092"}, {"git_commit": "b" * 40},
-        {"skipped": True}, {"breaches": [{"metric": "p50_latency_large_pct"}]},
+        {"gate_model": "frozen_only"}, {"skipped": True},
+        {"breaches": [{"metric": "p50_latency_large_pct"}]},
     ):
         assert _perf_status(tmp_path, monkeypatch, {**pack, **invalid}) == "fail"
 

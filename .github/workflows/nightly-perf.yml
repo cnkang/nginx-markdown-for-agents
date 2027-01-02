@@ -464,6 +464,7 @@ jobs:
           name: module-performance-${{ github.sha }}
           path: |
             perf/reports/module-candidate.json
+            perf/reports/module-candidate-r*
             perf/reports/evidence-hey.json
             perf/reports/module-reference*
             perf/reports/paired-*

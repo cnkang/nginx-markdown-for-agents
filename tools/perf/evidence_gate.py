@@ -759,15 +759,7 @@ def main(argv: list[str] | None = None) -> int:
     return _evaluate_and_report(report, args, blocking)
 
 
-_PAIRED_EXECUTION_ORDER_3 = (
-    "reference",
-    "candidate",
-    "candidate",
-    "reference",
-    "reference",
-    "candidate",
-)
-_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+_PAIRED_ROUNDS_ERROR = "paired.rounds"
 
 
 def _expected_paired_order(rounds: int) -> list[str]:
@@ -788,24 +780,36 @@ def _validate_paired_side(
     expected_sha: str,
     source_run: str,
 ) -> tuple[dict | None, str | None]:
-    """Validate one side of a single paired round entry."""
+    """Validate one side of a single paired round entry against its raw file."""
     side = entry.get(role)
     if not isinstance(side, dict):
         return None, f"round {round_index} missing {role}"
     policy = side.get("policy")
-    metrics = side.get("metrics")
-    if not isinstance(policy, dict) or not isinstance(metrics, dict):
-        return None, f"round {round_index} {role} missing policy/metrics"
+    if not isinstance(policy, dict):
+        return None, f"round {round_index} {role} missing policy"
     digest = str(policy.get("source_artifact_sha256", ""))
-    valid = (
-        policy.get("type") == "verbatim_run"
-        and policy.get("source_git_commit") == expected_sha
-        and policy.get("source_run") == source_run
-        and bool(_HEX64_RE.fullmatch(digest))
-    )
-    if not valid:
+    artifact = str(policy.get("source_artifact", ""))
+    if (
+        policy.get("type") != "verbatim_run"
+        or policy.get("source_git_commit") != expected_sha
+        or policy.get("source_run") != source_run
+        or not artifact
+        or Path(artifact).is_absolute()
+        or not _SHA256_RE.fullmatch(digest)
+    ):
         return None, f"round {round_index} {role} provenance mismatch or invalid raw digest"
-    return metrics, None
+    try:
+        raw_path = validate_read_path(REPO_ROOT / artifact, purpose="paired raw artifact")
+        raw_path.resolve().relative_to(REPO_ROOT.resolve())
+        if _sha256_file(raw_path) != digest:
+            return None, f"round {round_index} {role} raw artifact digest mismatch"
+        raw_report = json.loads(raw_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, f"round {round_index} {role} raw artifact missing or unreadable"
+    raw_mb = raw_report.get("module_benchmark") if isinstance(raw_report, dict) else None
+    if not isinstance(raw_mb, dict) or raw_mb.get("git_commit") != expected_sha:
+        return None, f"round {round_index} {role} raw commit mismatch"
+    return _extract_evidence_metrics(raw_report), None
 
 
 def _paired_round_metrics(
@@ -818,22 +822,22 @@ def _paired_round_metrics(
     """Validate every paired round entry and return per-round metric dicts."""
     violations: list[tuple[str, str]] = []
     if not isinstance(rounds_data, list) or len(rounds_data) != expected_rounds:
-        return [], [], [("paired.rounds", f"expected exactly {expected_rounds} round entries")]
+        return [], [], [(_PAIRED_ROUNDS_ERROR, f"expected exactly {expected_rounds} round entries")]
 
     ref_metrics: list[dict] = []
     cand_metrics: list[dict] = []
     for expected_idx, entry in enumerate(rounds_data, start=1):
         if not isinstance(entry, dict) or entry.get("round") != expected_idx:
-            violations.append(("paired.rounds", f"invalid round index at position {expected_idx}"))
+            violations.append((_PAIRED_ROUNDS_ERROR, f"invalid round index at position {expected_idx}"))
             continue
         ref_m, ref_err = _validate_paired_side(entry, expected_idx, "reference", ref_sha, source_run)
         cand_m, cand_err = _validate_paired_side(entry, expected_idx, "candidate", cand_sha, source_run)
         if ref_err:
-            violations.append(("paired.rounds", ref_err))
+            violations.append((_PAIRED_ROUNDS_ERROR, ref_err))
         else:
             ref_metrics.append(ref_m)
         if cand_err:
-            violations.append(("paired.rounds", cand_err))
+            violations.append((_PAIRED_ROUNDS_ERROR, cand_err))
         else:
             cand_metrics.append(cand_m)
     return ref_metrics, cand_metrics, violations
@@ -867,7 +871,7 @@ def _load_paired_json(paired_path_arg: str) -> tuple[dict | None, list[tuple[str
     try:
         paired_path = validate_read_path(paired_path_arg, purpose="paired comparison")
         paired = json.loads(paired_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         return None, [("paired.file", f"unreadable or invalid paired comparison: {exc}")]
     if not isinstance(paired, dict):
         return None, [("paired.file", "paired comparison JSON must be an object")]
@@ -911,7 +915,7 @@ def _check_paired_identity(
          "candidate and reference commits must differ"),
         ("paired.source_run", bool(cand_run and cand_run == ref_run),
          "candidate and reference must share the same workflow run attempt"),
-        ("paired.environment_sha256", bool(_HEX64_RE.fullmatch(env_sha)),
+        ("paired.environment_sha256", bool(_SHA256_RE.fullmatch(env_sha)),
          "missing or invalid 64-hex environment digest"),
     )
     for label, ok, reason in checks:

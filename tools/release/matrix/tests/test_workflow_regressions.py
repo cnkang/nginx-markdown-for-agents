@@ -1335,6 +1335,8 @@ def test_release_gate_uploads_validated_canonical_performance_evidence() -> None
         "perf/reports/module-candidate-raw.json",
         "perf/reports/module-candidate-raw-probes/",
         "perf/reports/module-candidate.json",
+        "perf/reports/module-candidate-r*",
+        "perf/reports/module-reference*",
         "perf/reports/paired-comparison.json",
         "perf/reports/paired-environment.txt",
         "perf/reports/evidence-hey.json",

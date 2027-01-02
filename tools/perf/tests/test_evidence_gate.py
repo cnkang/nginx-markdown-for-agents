@@ -4845,6 +4845,22 @@ def test_paired_compare_rounds_uses_alternating_order_and_median():
         pair.compare_rounds(cands, bad_order)
 
 
+def _write_paired_raw_files(root: Path, paired: dict, cands: list[dict], refs: list[dict]) -> None:
+    """Materialize raw round files matching paired-comparison.json digests."""
+    import hashlib
+
+    reports = root / "perf" / "reports"
+    reports.mkdir(parents=True, exist_ok=True)
+    for idx, entry in enumerate(paired["rounds"]):
+        for role, sample in (("reference", refs[idx]), ("candidate", cands[idx])):
+            rel = f"perf/reports/module-{role}-r{idx + 1}-raw.json"
+            raw_obj = {k: v for k, v in sample.items() if k != "baseline_policy"}
+            payload = json.dumps(raw_obj).encode("utf-8")
+            (root / rel).write_bytes(payload)
+            entry[role]["policy"]["source_artifact"] = rel
+            entry[role]["policy"]["source_artifact_sha256"] = hashlib.sha256(payload).hexdigest()
+
+
 def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(tmp_path, monkeypatch):
     """Dual-layer mode tolerates cross-runner drift only with a verified GO pair."""
     import compare_module_pair as pair
@@ -4853,9 +4869,13 @@ def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(t
     monkeypatch.setenv("EVIDENCE_GATE_REQUIRE_CANDIDATE_HEAD", "1")
     monkeypatch.setattr(evidence_gate, "_get_git_commit_full", lambda: "c" * 40)
 
-    frozen = json.loads(
-        (evidence_gate.REPO_ROOT / "perf/baselines/module-baseline-hey.json").read_bytes()
-    )
+    frozen_bytes = (evidence_gate.REPO_ROOT / "perf/baselines/module-baseline-hey.json").read_bytes()
+    frozen = json.loads(frozen_bytes)
+    frozen_target = tmp_path / "perf/baselines/module-baseline-hey.json"
+    frozen_target.parent.mkdir(parents=True, exist_ok=True)
+    frozen_target.write_bytes(frozen_bytes)
+    monkeypatch.setattr(evidence_gate, "REPO_ROOT", tmp_path)
+
     ref_sha = frozen["module_benchmark"]["git_commit"]
     cand_sha = "c" * 40
     run = "https://github.com/cnkang/nginx-markdown-for-agents/actions/runs/999/attempts/1"
@@ -4872,6 +4892,7 @@ def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(t
     ]
     paired = pair.compare_rounds(cands, refs)
     paired["environment_sha256"] = "e" * 64
+    _write_paired_raw_files(tmp_path, paired, cands, refs)
     paired_path = tmp_path / "paired-comparison.json"
     paired_path.write_text(json.dumps(paired), encoding="utf-8")
     out_path = tmp_path / "evidence-hey.json"
@@ -4911,12 +4932,26 @@ def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(t
     tampered["verdict"] = "GO"
     tampered["breaches"] = []
     tampered["environment_sha256"] = "e" * 64
+    _write_paired_raw_files(tmp_path, tampered, bad_cands, refs)
+    # Even if paired rounds[*].metrics is edited to look fast, raw files rule.
+    tampered["rounds"][0]["candidate"]["metrics"]["p50_latency_large_pct"] = 100.0
     paired_path.write_text(json.dumps(tampered), encoding="utf-8")
     rc = evidence_gate._evaluate_dual_layer(
         cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
     )
     assert rc == 1
     assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "NO_GO"
+
+    # Corrupted raw file digest MUST fail closed with MISSING_EVIDENCE.
+    _write_paired_raw_files(tmp_path, paired, cands, refs)
+    bad_digest = copy.deepcopy(paired)
+    bad_digest["rounds"][0]["candidate"]["policy"]["source_artifact_sha256"] = "0" * 64
+    paired_path.write_text(json.dumps(bad_digest), encoding="utf-8")
+    rc = evidence_gate._evaluate_dual_layer(
+        cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "MISSING_EVIDENCE"
 
     # Self-comparison in paired file MUST fail closed.
     self_paired = copy.deepcopy(paired)
