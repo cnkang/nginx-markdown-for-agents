@@ -4859,6 +4859,15 @@ def _write_paired_raw_files(root: Path, paired: dict, cands: list[dict], refs: l
             (root / rel).write_bytes(payload)
             entry[role]["policy"]["source_artifact"] = rel
             entry[role]["policy"]["source_artifact_sha256"] = hashlib.sha256(payload).hexdigest()
+    cands[-1]["baseline_policy"]["source_artifact_sha256"] = (
+        paired["rounds"][-1]["candidate"]["policy"]["source_artifact_sha256"]
+    )
+
+
+def _write_paired_env_file(root: Path, paired: dict, content: bytes = b"env=test\n") -> None:
+    env_path = root / "paired-environment.txt"
+    env_path.write_bytes(content)
+    paired["environment_sha256"] = hashlib.sha256(content).hexdigest()
 
 
 def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(tmp_path, monkeypatch):
@@ -4891,7 +4900,7 @@ def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(t
         _make_round_sample(frozen, cand_sha, run, "2027-01-02T01:25:00Z", 139.0, 2.8),
     ]
     paired = pair.compare_rounds(cands, refs)
-    paired["environment_sha256"] = "e" * 64
+    _write_paired_env_file(tmp_path, paired)
     _write_paired_raw_files(tmp_path, paired, cands, refs)
     paired_path = tmp_path / "paired-comparison.json"
     paired_path.write_text(json.dumps(paired), encoding="utf-8")
@@ -4931,16 +4940,31 @@ def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(t
     tampered = pair.compare_rounds(bad_cands, refs)
     tampered["verdict"] = "GO"
     tampered["breaches"] = []
-    tampered["environment_sha256"] = "e" * 64
+    _write_paired_env_file(tmp_path, tampered)
     _write_paired_raw_files(tmp_path, tampered, bad_cands, refs)
     # Even if paired rounds[*].metrics is edited to look fast, raw files rule.
     tampered["rounds"][0]["candidate"]["metrics"]["p50_latency_large_pct"] = 100.0
     paired_path.write_text(json.dumps(tampered), encoding="utf-8")
     rc = evidence_gate._evaluate_dual_layer(
-        cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+        bad_cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
     )
     assert rc == 1
     assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "NO_GO"
+
+    # Failed critical scenario in a raw round MUST fail closed even with matching digest.
+    failed_cands = copy.deepcopy(cands)
+    failed_cands[0]["module_benchmark"]["scenarios"][0]["status"] = "failed"
+    failed_paired = copy.deepcopy(paired)
+    _write_paired_env_file(tmp_path, failed_paired)
+    _write_paired_raw_files(tmp_path, failed_paired, failed_cands, refs)
+    paired_path.write_text(json.dumps(failed_paired), encoding="utf-8")
+    rc = evidence_gate._evaluate_dual_layer(
+        failed_cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    failed_out = json.loads(out_path.read_text(encoding="utf-8"))
+    assert failed_out["verdict"] == "MISSING_EVIDENCE"
+    assert "raw evidence invalid" in failed_out["breaches"][0]["reason"]
 
     # Corrupted raw file digest MUST fail closed with MISSING_EVIDENCE.
     _write_paired_raw_files(tmp_path, paired, cands, refs)
@@ -4949,6 +4973,36 @@ def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(t
     paired_path.write_text(json.dumps(bad_digest), encoding="utf-8")
     rc = evidence_gate._evaluate_dual_layer(
         cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "MISSING_EVIDENCE"
+
+    # Tampered paired-environment.txt MUST fail closed.
+    paired_path.write_text(json.dumps(paired), encoding="utf-8")
+    (tmp_path / "paired-environment.txt").write_bytes(b"env=tampered\n")
+    rc = evidence_gate._evaluate_dual_layer(
+        cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "MISSING_EVIDENCE"
+    _write_paired_env_file(tmp_path, paired)
+
+    # Non-alternating round timestamps MUST fail closed.
+    bad_ts = copy.deepcopy(paired)
+    bad_ts["rounds"][0]["reference"]["policy"]["measurement_timestamp"] = "2027-01-02T01:30:00Z"
+    paired_path.write_text(json.dumps(bad_ts), encoding="utf-8")
+    rc = evidence_gate._evaluate_dual_layer(
+        cands[-1], args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
+    )
+    assert rc == 1
+    assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "MISSING_EVIDENCE"
+
+    # Mismatched finalized current report digest vs final candidate round MUST fail closed.
+    paired_path.write_text(json.dumps(paired), encoding="utf-8")
+    mismatched_cur = copy.deepcopy(cands[-1])
+    mismatched_cur["baseline_policy"]["source_artifact_sha256"] = "f" * 64
+    rc = evidence_gate._evaluate_dual_layer(
+        mismatched_cur, args, True, cur_metrics, base_metrics, evidence_gate._load_thresholds(), True
     )
     assert rc == 1
     assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "MISSING_EVIDENCE"
@@ -4972,6 +5026,42 @@ def test_dual_layer_gate_accepts_drift_with_passing_pair_and_rejects_tampering(t
     )
     assert rc == 1
     assert json.loads(out_path.read_text(encoding="utf-8"))["verdict"] == "NO_GO"
+
+
+def _assert_paired_metric_verdict(cand_vals, base, refs, thresholds, verdict, status):
+    cands = [{**base, "p50_latency_small_pct": v} for v in cand_vals]
+    res = evidence_gate.evaluate_paired_rounds(cands, refs, thresholds)
+    row = next(r for r in res["results"] if r["metric"] == "p50_latency_small_pct")
+    assert res["verdict"] == verdict, cand_vals
+    assert row["status"] == status, cand_vals
+    assert row["actual"] == 10.0
+    assert "actual_unrounded" not in row
+
+
+def test_paired_median_precision_matches_round_majority_for_all_orders():
+    """Unrounded deviations keep paired median aligned with majority round status."""
+    import itertools
+
+    thresholds = {"module_level": {"p50_latency_small_pct": 10}}
+    base = {
+        "p50_latency_small_pct": 100.0,
+        "p95_latency_small_pct": 100.0,
+        "p50_latency_large_pct": 100.0,
+        "ttfb_streaming_large_pct": 100.0,
+        "memory_slope_pct": 100.0,
+        "fallback_rate_abs": 0.0,
+    }
+    refs = [dict(base) for _ in range(3)]
+    for cand_vals in itertools.permutations((110.00001, 109.99999, 110.00002)):
+        _assert_paired_metric_verdict(cand_vals, base, refs, thresholds, "NO_GO", "breach")
+    for cand_vals in itertools.permutations((109.99999, 110.00001, 109.99998)):
+        _assert_paired_metric_verdict(cand_vals, base, refs, thresholds, "GO", "pass")
+    # Even-length 4-round median uses unrounded values across the middle pair.
+    refs_4 = [dict(base) for _ in range(4)]
+    _assert_paired_metric_verdict(
+        (109.99998, 110.00001, 110.00002, 110.00004),
+        base, refs_4, thresholds, "NO_GO", "breach",
+    )
 
 
 def test_within_pair_median_ignores_step_shift_and_enforces_worst_fallback():

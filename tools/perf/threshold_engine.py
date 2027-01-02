@@ -588,7 +588,13 @@ def get_module_level_thresholds(thresholds_cfg):
     return dict(DEFAULT_MODULE_LEVEL_THRESHOLDS)
 
 
-def evaluate_module_level(current_metrics, baseline_metrics, thresholds_cfg, has_baseline=True):
+def evaluate_module_level(
+    current_metrics,
+    baseline_metrics,
+    thresholds_cfg,
+    has_baseline=True,
+    include_unrounded=False,
+):
     """
     Evaluate module-level benchmark metrics against thresholds.
 
@@ -606,6 +612,8 @@ def evaluate_module_level(current_metrics, baseline_metrics, thresholds_cfg, has
         thresholds_cfg (dict): Full thresholds configuration containing the
             optional "module_level" section.
         has_baseline (bool): Whether a valid baseline report is available.
+        include_unrounded (bool): When true, request the unrounded deviation
+            value as ``actual_unrounded`` for paired aggregation.
 
     Returns:
         dict: A verdict report with keys:
@@ -626,9 +634,11 @@ def evaluate_module_level(current_metrics, baseline_metrics, thresholds_cfg, has
         "thresholds": {name: _wire_threshold(value) for name, value in thresholds.items()},
         "has_baseline": bool(has_baseline),
     }
+    if include_unrounded:
+        request["include_unrounded"] = True
     result = _run_module_threshold_cli(request)
     for entry in result["results"] + result["breaches"]:
-        for key in ("threshold", "actual"):
+        for key in ("threshold", "actual", "actual_unrounded"):
             if isinstance(entry.get(key), str):
                 entry[key] = float(entry[key])
     return result

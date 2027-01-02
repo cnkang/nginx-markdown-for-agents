@@ -15,6 +15,8 @@ struct Request {
     baseline: BTreeMap<String, Number>,
     thresholds: BTreeMap<String, Value>,
     has_baseline: bool,
+    #[serde(default)]
+    include_unrounded: bool,
 }
 
 fn integer(number: &Number) -> Option<BigInt> {
@@ -87,11 +89,13 @@ fn evaluate_metric(request: &Request, metric: &str, threshold: &Value) -> Value 
         }
     };
     if metric == "fallback_rate_abs" {
+        let actual_unrounded = request.include_unrounded.then(|| json!(current));
         return outcome(
             metric,
             numeric_le(current, threshold),
             threshold,
             json!(current),
+            actual_unrounded,
             None,
             current,
         );
@@ -132,7 +136,22 @@ fn evaluate_metric(request: &Request, metric: &str, threshold: &Value) -> Value 
     } else {
         json!(actual.to_string())
     };
-    outcome(metric, passed, threshold, reported, Some(baseline), current)
+    let actual_unrounded = request.include_unrounded.then(|| {
+        if actual.is_finite() {
+            json!(actual)
+        } else {
+            json!(actual.to_string())
+        }
+    });
+    outcome(
+        metric,
+        passed,
+        threshold,
+        reported,
+        actual_unrounded,
+        Some(baseline),
+        current,
+    )
 }
 
 fn nonfinite_le(actual: f64, threshold: &Value) -> bool {
@@ -151,17 +170,22 @@ fn outcome(
     passed: bool,
     threshold: &Value,
     actual: Value,
+    actual_unrounded: Option<Value>,
     baseline: Option<&Number>,
     current: &Number,
 ) -> Value {
-    json!({
+    let mut result = json!({
         "metric": metric,
         "status": if passed { "pass" } else { "breach" },
         "threshold": threshold,
         "actual": actual,
         "baseline": baseline,
         "current": current,
-    })
+    });
+    if let (Some(value), Some(map)) = (actual_unrounded, result.as_object_mut()) {
+        map.insert("actual_unrounded".to_owned(), value);
+    }
+    result
 }
 
 fn missing_current(metric: &str, reason: &str) -> Value {

@@ -61,6 +61,29 @@ def test_module_cli_compares_before_rounding(current, baseline, threshold, statu
     }
     assert report["verdict"] == ("GO" if status == "pass" else "NO_GO")
 
+
+def test_module_cli_include_unrounded_preserves_precision():
+    metric = "p50_latency_small_pct"
+    measurements = dict.fromkeys(DEFAULT_MODULE_LEVEL_THRESHOLDS, 0)
+    default_report = evaluate_module_level(
+        measurements | {metric: 110.00001},
+        measurements | {metric: 100.0},
+        {"module_level": {metric: 10}},
+    )
+    default_entry = next(r for r in default_report["results"] if r["metric"] == metric)
+    assert "actual_unrounded" not in default_entry
+
+    report = evaluate_module_level(
+        measurements | {metric: 110.00001},
+        measurements | {metric: 100.0},
+        {"module_level": {metric: 10}},
+        include_unrounded=True,
+    )
+    entry = next(r for r in report["results"] if r["metric"] == metric)
+    assert entry["actual"] == 10.0
+    assert entry["status"] == "breach"
+    assert entry["actual_unrounded"] > 10.0
+
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
