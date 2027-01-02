@@ -364,45 +364,16 @@ and slow-reader backpressure evidence.
 
 ### Performance Tests
 
-#### Performance Test Suite (`test_decompression_performance.sh`)
+Run the module benchmark from the repository root with `NGINX_BIN` and
+`MODULE_SO` set to the matching NGINX executable and module. Install `hey`
+and the [performance dependencies](PERFORMANCE_GATE.md) first.
 
-**Status:** ✅ Implemented
-
-**Test Scenarios:**
-
-1. **Latency - Small Pages**
-   - Measures latency for small pages (<1KB)
-   - Compares compressed vs uncompressed
-
-2. **Latency - Medium Pages**
-   - Measures latency for medium pages (~10KB)
-   - Compares compressed vs uncompressed
-
-3. **Latency - Large Pages**
-   - Measures latency for large pages (~100KB)
-   - Compares compressed vs uncompressed
-
-4. **Throughput Comparison**
-   - Uses Apache Bench (ab) for load testing
-   - 1000 requests, concurrency 10
-   - Measures requests per second
-
-5. **Memory Usage**
-   - Measures memory before and after load
-   - Generates 100 concurrent requests
-   - Checks memory increase
-
-**How to Run:**
 ```bash
-cd components/nginx-module/tests
-./test_decompression_performance.sh
+tools/perf/run_module_benchmark.sh --output perf/reports/decompression.json
 ```
 
-**Prerequisites:**
-- NGINX compiled with markdown filter module
-- Python 3
-- curl
-- Apache Bench (ab) - optional, for throughput tests
+The eight scenarios include gzip, deflate and Brotli responses. Check the
+response probes and decompression counters before comparing timings.
 
 Use these tests for relative comparison and regression spotting. Persist notable measured results in [PERFORMANCE_BASELINES.md](PERFORMANCE_BASELINES.md) with machine, workload, and concurrency context.
 
@@ -454,7 +425,8 @@ make -C components/nginx-module/tests unit
 ./test_decompression_e2e.sh
 
 # Performance tests
-./test_decompression_performance.sh
+cd ../../..
+tools/perf/run_module_benchmark.sh --output perf/reports/decompression.json
 ```
 
 **Time:** ~5-10 minutes
@@ -510,7 +482,7 @@ This suite is most useful for confirming:
 1. **Unit Tests:** Add to appropriate `test_*.c` file or create new file
 2. **Integration Tests:** Add scenario to `test_decompression_integration.sh`
 3. **E2E Tests:** Add scenario to `test_decompression_e2e.sh`
-4. **Performance Tests:** Add metric to `test_decompression_performance.sh`
+4. **Performance Tests:** Check the affected scenarios in `tools/perf/run_module_benchmark.sh`
 
 ### Updating Tests
 

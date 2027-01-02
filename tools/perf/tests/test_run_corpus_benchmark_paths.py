@@ -52,17 +52,17 @@ def test_approved_executable_rejects_writable_path_entry(monkeypatch, tmp_path):
     assert executable_validation.resolve_approved_executable("git") is None
 
 
-def test_approved_ab_rejects_path_shadowing(monkeypatch, tmp_path):
-    """A PATH-first fake ab must not become the soak load generator."""
-    fake_ab = tmp_path / "ab"
-    fake_ab.write_text("#!/bin/sh\n", encoding="utf-8")
-    fake_ab.chmod(0o755)
+def test_approved_hey_rejects_path_shadowing(monkeypatch, tmp_path):
+    """A PATH-first fake hey must not become the soak load generator."""
+    fake_hey = tmp_path / "hey"
+    fake_hey.write_text("#!/bin/sh\n", encoding="utf-8")
+    fake_hey.chmod(0o755)
     monkeypatch.setenv(
         "PATH",
         os.pathsep.join((str(tmp_path), os.environ.get("PATH", ""))),
     )
 
-    assert executable_validation.resolve_approved_executable("ab") is None
+    assert executable_validation.resolve_approved_executable("hey") is None
 
 
 def test_approved_executable_rejects_symlink_escape(monkeypatch, tmp_path):

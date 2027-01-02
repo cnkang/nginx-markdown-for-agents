@@ -24,6 +24,8 @@ SUBREQUEST_SSI_SCRIPT="${WORKSPACE_ROOT}/tests/e2e/subrequest_ssi_test.sh"
 
 # shellcheck source=tools/lib/nginx_markdown_native_build.sh
 source "${NATIVE_BUILD_HELPER}"
+# shellcheck source=tools/e2e/e2e_common.sh
+source "${SCRIPT_DIR}/e2e_common.sh"
 
 usage() {
     cat >&2 <<EOF
@@ -429,23 +431,19 @@ run_load_tools() {
         echo "RUN_LOAD_TOOLS=1 requires hey" >&2
         return 1
     }
-    command -v ab >/dev/null 2>&1 || {
-        echo "RUN_LOAD_TOOLS=1 requires ab" >&2
-        return 1
-    }
 
-    hey -n 20 -c 4 -H 'Accept: text/markdown' \
-        "${BASE_URL}/markdown" >/dev/null
-    ab -n 20 -c 4 -H 'Accept: text/markdown' \
-        "${BASE_URL}/markdown" >/dev/null
+    # Exercise both connection reuse and a fresh connection per request.
+    e2e_hey_rps "${BASE_URL}/markdown" 20 4 "${BUILDROOT}/hey_reuse.csv" >/dev/null
+    e2e_hey_rps "${BASE_URL}/markdown" 20 4 "${BUILDROOT}/hey_close.csv" \
+        -disable-keepalive >/dev/null
 
     local inflight pending
     inflight="$(runtime_value inflight)"
     pending="$(runtime_value pending_output)"
     if [[ "${inflight}" == "0" && "${pending}" == "0" ]]; then
-        pass "hey and ab load drained inflight and pending output"
+        pass "hey load drained inflight and pending output"
     else
-        fail "hey and ab load left runtime state (inflight=${inflight}, pending_output=${pending})"
+        fail "hey load left runtime state (inflight=${inflight}, pending_output=${pending})"
     fi
     return 0
 }

@@ -495,17 +495,11 @@ if [[ -z "$SCENARIO" || "$SCENARIO" == "brotli-streaming-first" ]]; then
   log "Python Brotli: $BROTLI_VERSION"
 fi
 
-# Determine load generator: prefer 'hey' then 'ab'.  The chosen generator is
-# resolved to an approved absolute path so request generation never runs a
-# PATH-shadowable helper.
-LOAD_GEN=""
+# The 1.0 workload requires HTTP/1.1, including on release candidates.
+LOAD_GEN="hey"
 RESOLVED_LOAD_GEN=""
-if resolve_tool hey RESOLVED_LOAD_GEN; then
-  LOAD_GEN="hey"
-elif resolve_tool ab RESOLVED_LOAD_GEN; then
-  LOAD_GEN="ab"
-else
-  die "No trusted load generator found. Install 'hey' (preferred) or 'ab' (Apache Bench)."
+if ! resolve_tool hey RESOLVED_LOAD_GEN; then
+  die "A trusted hey executable is required for the 1.0 module benchmark."
 fi
 
 log "Load generator: $LOAD_GEN ($RESOLVED_LOAD_GEN)"
@@ -764,24 +758,9 @@ run_load_gen() {
   local raw_output="$4"
   local url="http://127.0.0.1:${NGINX_PORT}${url_path}"
 
-  case "$LOAD_GEN" in
-    hey)
-      "$RESOLVED_LOAD_GEN" -n "$total_requests" -c "$concurrency" \
-        -H "$ACCEPT_MD_HEADER" \
-        -o csv \
-        "$url" > "$raw_output" 2>/dev/null
-      return $?
-      ;;
-    ab)
-      "$RESOLVED_LOAD_GEN" -n "$total_requests" -c "$concurrency" \
-        -H "$ACCEPT_MD_HEADER" \
-        "$url" > "$raw_output" 2>/dev/null
-      return $?
-      ;;
-    *)
-      die "Unknown load generator: $LOAD_GEN"
-      ;;
-  esac
+  "$RESOLVED_LOAD_GEN" -n "$total_requests" -c "$concurrency" \
+    -disable-redirects -H "$ACCEPT_MD_HEADER" -o csv "$url" > "$raw_output" 2>/dev/null
+  return $?
 }
 
 # probe_expectations returns a visible heading and terminal integrity token.
@@ -1034,7 +1013,7 @@ SCENARIOS=(
 ###############################################################################
 # TTFB measurement (supplemental curl-based, Requirement 1.2)
 #
-# ab/hey report TTLB (total request latency) and cannot reliably isolate
+# hey reports TTLB (total request latency) and cannot reliably isolate
 # first-byte latency from transfer time. This supplemental measurement uses
 # curl %{time_starttransfer} which corresponds to CURLINFO_STARTTRANSFER_TIME
 # — the time from request start until the first byte of the response body is

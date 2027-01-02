@@ -3245,7 +3245,7 @@ def test_soak_load_reports_flushed_progress_without_changing_measurement(
         now[0] += seconds
         return {"completed_requests": seconds}
 
-    monkeypatch.setattr(validator, "run_ab_chunk", chunk)
+    monkeypatch.setattr(validator, "run_hey_chunk", chunk)
     rss, metrics = validator.run_load_loop(
         {"small": "small.html"}, -1, 120, now[0], 16, tmp_path,
     )
@@ -3589,13 +3589,47 @@ def test_non_finite_error_rate_is_rejected(value) -> None:
         validator.validate_soak_outcome(record, manifest)
 
 
-def test_parse_ab_report_uses_requests_per_second() -> None:
-    """rps must come from ab's request-rate line, not transfer rate."""
-    report = validator.parse_ab_report(
-        "Transfer rate: 9000.00 [Kbytes/sec] received\n"
-        "Requests per second:    42.50 [#/sec] (mean)\n")
+HEY_SUMMARY = """Summary:
+  Total:        1.0000 secs
+  Slowest:      0.0080 secs
+  Requests/sec: 120.0000
+  Total data:   9000 bytes
+Latency distribution:
+  50% in 0.0014 secs
+  99% in 0.0038 secs
+Status code distribution:
+  [200] 120 responses
+"""
 
-    assert report["rps"] == 42.5
+
+def test_parse_hey_report_uses_seconds_and_response_count() -> None:
+    report = validator.parse_hey_report(HEY_SUMMARY)
+    assert report == {
+        "p50_ms": 1.4, "p99_ms": 3.8, "rps": 120.0,
+        "completed_requests": 120, "failed_requests": 0,
+    }
+
+
+def test_short_hey_sample_uses_observed_max_for_p99() -> None:
+    report = validator.parse_hey_report(
+        HEY_SUMMARY.replace("  99% in 0.0038 secs", "").replace("120", "16")
+    )
+    assert report["p99_ms"] == 8.0
+
+
+@pytest.mark.parametrize("output", [
+    "",
+    HEY_SUMMARY + "Error distribution:\n  [1] connection refused",
+    HEY_SUMMARY + "  [500] 1 responses",
+    HEY_SUMMARY.replace("[200]", "[302]"),
+    HEY_SUMMARY.replace("120 responses", "0 responses"),
+    HEY_SUMMARY.replace("120.0000", "NaN"),
+    HEY_SUMMARY.replace("99% in", "95% in"),
+    HEY_SUMMARY.replace("50% in", "50% in 0.003 secs\n50% in"),
+])
+def test_hey_rejects_failed_or_incomplete_load(output: str) -> None:
+    with pytest.raises(ValueError):
+        validator.parse_hey_report(output)
 
 
 def test_missing_per_request_peak_is_insufficient_data() -> None:
@@ -3802,18 +3836,40 @@ def test_run_peak_gauge_semantics(sample):
 
 def test_load_generator_requests_markdown(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Sustained load must negotiate conversion rather than HTML bypass."""
-    monkeypatch.setattr(validator, 'REPO_ROOT', tmp_path)
-    monkeypatch.setattr(validator, 'resolve_approved_executable', lambda name: '/usr/bin/ab')
-    captured = []
+    monkeypatch.setattr(validator, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(validator, "resolve_approved_executable", {"hey": "/usr/bin/hey"}.get)
+    url = f"http://127.0.0.1:{validator.SOAK_PORT}/small.html"
 
     def run(command, **kwargs):
-        captured.extend(command)
-        return validator.subprocess.CompletedProcess(command, 0, 'Complete requests: 10\nFailed requests: 0\n', '')
+        assert command == [
+            "/usr/bin/hey", "-z", "7s", "-c", "16", "-disable-redirects",
+            "-H", "Accept: text/markdown", url,
+        ]
+        assert kwargs["timeout"] == 28
+        return validator.subprocess.CompletedProcess(command, 0, HEY_SUMMARY, "")
 
-    monkeypatch.setattr(validator.subprocess, 'run', run)
-    result = validator.run_ab_chunk(f'http://127.0.0.1:{validator.SOAK_PORT}/small.html', 16, 1, tmp_path)
-    assert captured[captured.index('-H') + 1] == 'Accept: text/markdown'
-    assert result['completed_requests'] == 10
+    monkeypatch.setattr(validator.subprocess, "run", run)
+    result = validator.run_hey_chunk(url, 16, 7, tmp_path)
+    assert result["completed_requests"] == 120
+
+
+@pytest.mark.parametrize("failure", ["missing", "timeout", "nonzero"])
+def test_hey_process_failure_aborts_load(tmp_path, monkeypatch, failure):
+    monkeypatch.setattr(validator, "REPO_ROOT", tmp_path)
+    tools = {} if failure == "missing" else {"hey": "/usr/bin/hey"}
+    monkeypatch.setattr(validator, "resolve_approved_executable", tools.get)
+
+    def run(command, **kwargs):
+        assert failure != "missing"
+        if failure == "timeout":
+            raise validator.subprocess.TimeoutExpired(command, kwargs["timeout"])
+        return validator.subprocess.CompletedProcess(command, 1, HEY_SUMMARY, "")
+
+    monkeypatch.setattr(validator.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="hey"):
+        validator.run_hey_chunk(
+            f"http://127.0.0.1:{validator.SOAK_PORT}/small.html", 16, 1, tmp_path
+        )
 
 
 def test_peak_memory_request_selects_prometheus(monkeypatch: pytest.MonkeyPatch) -> None:

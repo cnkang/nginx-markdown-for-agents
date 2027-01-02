@@ -259,3 +259,11 @@ def test_docker_desktop_trusts_only_exact_macos_cli(tmp_path, monkeypatch):
     monkeypatch.setattr(module.shutil, "which", lambda name: str(cli))
     monkeypatch.setattr(module.sys, "platform", "linux")
     assert module.resolve_approved_executable("docker") is None
+
+
+def test_load_generator_allowlist_requires_hey(monkeypatch):
+    """Only hey may be resolved for active load tests."""
+    monkeypatch.setattr(module.shutil, "which", lambda name: None)
+    assert module.resolve_approved_executable("hey") is None
+    with pytest.raises(ValueError, match="not approved"):
+        module.resolve_approved_executable("ab")

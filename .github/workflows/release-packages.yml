@@ -2706,6 +2706,7 @@ jobs:
           test -f "${MODULE_SO}"
           docker run --rm --platform linux/amd64 \
             --volume "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" \
+            --mount type=bind,src=/usr/bin/hey,dst=/usr/bin/hey,readonly \
             --workdir "${GITHUB_WORKSPACE}" \
             --env GITHUB_WORKSPACE \
             --env NGINX_BIN \
@@ -2718,7 +2719,7 @@ jobs:
               install_status=0
               while [[ "${attempt}" -le 3 ]]; do
                 dnf clean all
-                if install_output="$(dnf install -y git make httpd-tools procps-ng python3.11 2>&1)"; then
+                if install_output="$(dnf install -y git make procps-ng python3.11 2>&1)"; then
                   printf "%s\\n" "${install_output}"
                   break
                 else
@@ -2737,8 +2738,8 @@ jobs:
                 attempt=$((attempt + 1))
                 delay=$((delay * 2))
               done
-              rpm -q httpd-tools procps-ng python3.11
-              command -v ab
+              rpm -q procps-ng python3.11
+              test -x /usr/bin/hey
               command -v ps
               # The soak validator imports tomllib, which EL9 system Python lacks.
               python3.11 -c "import tomllib"

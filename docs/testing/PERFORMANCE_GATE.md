@@ -85,6 +85,15 @@ prints a text summary to stderr.
 - `make release-gates-check-canonical` runs the blocking performance and contract checks.
 - `make perf-evidence-check` reports the comparison without blocking release work.
 
+For a same-runner comparison, dispatch Nightly Performance with
+`bootstrap_module_baseline=true`. The hosted Ubuntu x64 job builds the
+pinned historical module and the candidate with the same flags. It runs both
+with the same NGINX executable, hey driver and corpus. Inspect
+`paired-environment.txt` and `paired-comparison.json` alongside the raw
+reports and probes. The pair uses the existing thresholds. A passing pair
+cannot override a failed frozen comparison in `evidence-hey.json`.
+The debug artifact retains failed measurements.
+
 For deep analysis, use:
 - `python3 tools/perf/doctor_advice.py`: Analyzes measurement reports and suggests configuration tuning.
 - `tools/perf/run_module_benchmark.sh`: Runs a standalone benchmark of the module.
@@ -93,7 +102,9 @@ The benchmark harness and evidence gate never execute PATH-shadowable helper
 binaries. Every external helper passes through an approved absolute-executable
 resolver. The resolver covers `bash`, `git`, `curl`, `python3`, `ps`, `awk`,
 `cat`, `cp`, `cut`, `head`, `mkdir`, `mktemp`, `rm`, `sleep`, `tr`, `uname`,
-`wc`, and `date`. It also covers the load generator `hey`/`ab`. The resolver
+`wc`, and `date`. All 1.0 load tests, including release candidates,
+require `hey`. Install it before running the benchmark or short soak.
+ApacheBench reports remain readable for historical comparisons. The resolver
 rejects candidates outside trusted system roots. When running as root, it
 also rejects candidates not owned by root or writable by group/other.
 The harness records the resolved

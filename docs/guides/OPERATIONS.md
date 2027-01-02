@@ -676,7 +676,7 @@ location / {
 6. **Monitor for improvement:**
 ```bash
 # Run benchmark
-ab -n 100 -c 10 -H "Accept: text/markdown" http://localhost/test
+hey -n 100 -c 10 -H "Accept: text/markdown" http://localhost/test
 ```
 
 ---

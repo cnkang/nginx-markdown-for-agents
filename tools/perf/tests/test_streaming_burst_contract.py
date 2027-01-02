@@ -1,6 +1,9 @@
 """Contract tests for native streaming smoke budget routing."""
 
 from pathlib import Path
+import subprocess
+
+import pytest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -62,3 +65,38 @@ def test_module_benchmark_declares_compression_ratio_budget():
 
     assert "streaming_buffer=16m" in limits_block
     assert "decompression_ratio=2000" in limits_block
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        ("0.5,200,0\n0.5,200,0.5\n", "2.00"),
+        ("0.5,200,0\n", "request_count_mismatch"),
+        ("0.5,200,0\n0.5,503,0.5\n", "non_2xx_responses_nonzero"),
+    ],
+)
+def test_native_hey_load_verifies_csv_before_reporting_rps(tmp_path, rows, expected):
+    """Exercise the shell adapter with captured CSV and no network requests."""
+    result = subprocess.run(
+        [
+            "bash", "-c", """
+            set -eu
+            WORKSPACE_ROOT="$1"
+            source "$WORKSPACE_ROOT/tools/e2e/e2e_common.sh"
+            e2e_hey_path() { echo fixture_hey; }
+            fixture_hey() { printf 'response-time,status-code,offset\\n%s' "$CSV_ROWS"; }
+            CSV_ROWS="$3"
+            e2e_hey_rps http://127.0.0.1/markdown 2 1 "$2"
+            """, "test-hey", str(REPO_ROOT), str(tmp_path / "hey.csv"), rows,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if expected == "2.00":
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == expected
+    else:
+        assert result.returncode != 0
+        assert expected in result.stderr
+        assert not result.stdout

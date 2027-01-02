@@ -1020,3 +1020,17 @@ def test_harness_security_checks_step_stays_blocking() -> None:
     assert "continue-on-error" not in step, sorted(step)
     run = str(step.get("run", ""))
     assert "|| true" not in run, run
+
+
+def test_paired_measurements_share_host_driver_and_nginx():
+    block = _module_baseline_job(_nightly_perf_text())
+    assert "runs-on: ubuntu-24.04" in block
+    assert 'test "${HOST_KIND}" = github-hosted' in block
+    assert 'test "${RUNNER_OS}/${RUNNER_ARCH}" = Linux/X64' in block
+    assert "refs/tags/perf-baseline/module-baseline-hey^{commit}" in block
+    assert 'build_module "${ref}" "${ref}/nginx"' in block
+    assert 'build_module "${GITHUB_WORKSPACE}" "${NGINX_SRC}"' in block
+    assert 'MODULE_SO="${ref}/nginx/objs/ngx_http_markdown_filter_module.so"' in block
+    assert 'cp tools/perf/run_module_benchmark.sh "${ref}/tools/perf/"' in block
+    assert "python3 tools/perf/compare_module_pair.py" in block
+    assert "perf/reports/paired-*" in block

@@ -10,7 +10,7 @@ from pathlib import Path
 
 _DOCKER_DESKTOP = Path("/Applications/Docker.app/Contents/Resources/bin/docker")
 _APPROVED_EXECUTABLES = frozenset(
-    {"ab", "brotli", "cargo", "docker", "git", "ps", "rustc", "rustfmt"}
+    {"brotli", "cargo", "docker", "git", "hey", "ps", "rustc", "rustfmt"}
 )
 # Homebrew's `opt` directory holds version-alias symlinks (for example
 # `/opt/homebrew/opt/git`) that point into the matching `Cellar` install.

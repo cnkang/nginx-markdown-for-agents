@@ -1251,10 +1251,11 @@ def test_release_gate_runs_candidate_bound_short_soak_before_validation() -> Non
     assert "--env GITHUB_WORKSPACE" in soak["run"]
     assert "--env NGINX_BIN" in soak["run"]
     assert "--env MODULE_SO" in soak["run"]
-    assert "dnf install -y git make httpd-tools procps-ng python3.11" in soak["run"]
-    assert "rpm -q httpd-tools procps-ng python3.11" in soak["run"]
+    assert "dnf install -y git make procps-ng python3.11" in soak["run"]
+    assert "rpm -q procps-ng python3.11" in soak["run"]
     assert 'python3.11 -c "import tomllib"' in soak["run"]
-    assert "command -v ab" in soak["run"]
+    assert "--mount type=bind,src=/usr/bin/hey,dst=/usr/bin/hey,readonly" in soak["run"]
+    assert "test -x /usr/bin/hey" in soak["run"]
     assert "command -v ps" in soak["run"]
     assert (
         'git config --global --add safe.directory "${GITHUB_WORKSPACE}"'

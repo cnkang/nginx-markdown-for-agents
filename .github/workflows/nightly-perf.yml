@@ -43,8 +43,11 @@ jobs:
         with:
           python-version: '3.14.6'
 
-      - name: Install Python test dependencies
-        run: pip install -r requirements-dev.txt
+      - name: Install performance test dependencies
+        run: |
+          bash tools/ci/retry_transient.sh -- sudo apt-get update
+          bash tools/ci/retry_transient.sh -- sudo apt-get install -y --no-install-recommends hey
+          pip install -r requirements-dev.txt
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -202,6 +205,7 @@ jobs:
       contents: read
     env:
       RUST_TARGET: x86_64-unknown-linux-gnu
+      REFERENCE_SHA: 5c2ebf8ccf10787aff2a75ee398e38569940c022
       # The feature list is reviewed source configuration; the release gate
       # validates the corresponding generated manifest before publication.
       RUST_FEATURES: streaming,prune_noise_regions
@@ -297,26 +301,86 @@ jobs:
             >> "${GITHUB_ENV}"
         shell: bash
 
-      - name: Build Rust converter
-        working-directory: components/rust-converter
-        run: |
-          cargo build --release --locked --target "${RUST_TARGET}" \
-            --features "${RUST_FEATURES}" \
-            --config profile.release.lto=false
-        shell: bash
-
       - name: Build module-enabled NGINX
         env:
+          HOST_KIND: ${{ runner.environment }}
           NGX_MARKDOWN_RUST_FEATURES: ${{ env.RUST_FEATURES }}
         run: |
-          cd "${NGINX_SRC}"
-          ./configure \
-            --with-compat \
-            --with-http_auth_request_module \
-            --add-dynamic-module="${GITHUB_WORKSPACE}/components/nginx-module"
-          make -j"$(nproc)" build
-          test -x "${NGINX_SRC}/objs/nginx"
-          test -f "${NGINX_SRC}/objs/ngx_http_markdown_filter_module.so"
+          set -euo pipefail
+          test "${HOST_KIND}" = github-hosted
+          test "${RUNNER_OS}/${RUNNER_ARCH}" = Linux/X64
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          test "$(git rev-parse 'refs/tags/perf-baseline/module-baseline-hey^{commit}')" = "${REFERENCE_SHA}"
+          test "${REFERENCE_SHA}" != "${GITHUB_SHA}"
+          git diff --exit-code "${REFERENCE_SHA}" HEAD -- tests/corpus \
+            tools/perf/upstream_mock.py tools/perf/benchmark_validation.py
+          ref="${RUNNER_TEMP}/perf-reference"
+          git worktree add --detach "${ref}" "${REFERENCE_SHA}"
+          cp -R "${NGINX_SRC}" "${ref}/nginx"
+          mkdir -p perf/reports
+          {
+            echo "run=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}"
+            echo "candidate=${GITHUB_SHA} reference=${REFERENCE_SHA}"
+            echo "runner=${RUNNER_NAME}"
+            printf "image="
+            printenv ImageOS
+            printf "version="
+            printenv ImageVersion
+            echo "target=${RUST_TARGET} features=${RUST_FEATURES} lto=false"
+            uname -a
+            cat /etc/os-release
+            lscpu
+            ldd --version
+            rustc -Vv
+            gcc --version
+            dpkg-query -W hey
+            sha256sum /usr/bin/hey nginx-*.tar.gz tools/perf/run_module_benchmark.sh
+            git rev-parse HEAD:tests/corpus
+          } > perf/reports/paired-environment.txt
+          build_module() (
+            cd "$1/components/rust-converter"
+            cargo build --release --locked --target "${RUST_TARGET}" \
+              --features "${RUST_FEATURES}" --config profile.release.lto=false
+            cd "$2"
+            ./configure --with-compat --with-http_auth_request_module \
+              --add-dynamic-module="$1/components/nginx-module"
+            make -j"$(nproc)" build
+            sha256sum "$2/objs/ngx_http_markdown_filter_module.so" \
+              >> "${GITHUB_WORKSPACE}/perf/reports/paired-environment.txt"
+          )
+          build_module "${ref}" "${ref}/nginx"
+          build_module "${GITHUB_WORKSPACE}" "${NGINX_SRC}"
+          "${NGINX_SRC}/objs/nginx" -V >> perf/reports/paired-environment.txt 2>&1
+          sha256sum "${NGINX_SRC}/objs/nginx" >> perf/reports/paired-environment.txt
+        shell: bash
+
+      - name: Measure independent reference on the candidate runner
+        run: |
+          set -euo pipefail
+          ref="${RUNNER_TEMP}/perf-reference"
+          # Keep the product checkout pinned. Use one driver and one NGINX binary.
+          cp tools/perf/run_module_benchmark.sh "${ref}/tools/perf/"
+          NGINX_BIN="${NGINX_SRC}/objs/nginx" \
+          MODULE_SO="${ref}/nginx/objs/ngx_http_markdown_filter_module.so" \
+            "${ref}/tools/perf/run_module_benchmark.sh" \
+            --output "${GITHUB_WORKSPACE}/perf/reports/module-reference-raw.json"
+          python3 tools/perf/finalize_module_baseline.py \
+            --raw-input perf/reports/module-reference-raw.json \
+            --output perf/reports/module-reference.json \
+            --source-git-commit "${REFERENCE_SHA}" \
+            --source-run "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}"
+          python3 tools/perf/validate_module_probe_artifacts.py \
+            --probe-dir perf/reports/module-reference-raw-probes \
+            --baseline perf/reports/module-reference.json
+        shell: bash
+
+      - name: Remove temporary reference checkout
+        if: always()
+        run: |
+          ref="${RUNNER_TEMP}/perf-reference"
+          if [[ -f "${ref}/.git" ]]; then
+            git worktree remove --force "${ref}"
+          fi
         shell: bash
 
       - name: Generate raw canonical eight-scenario module baseline
@@ -386,6 +450,11 @@ jobs:
           MODULE_SO="${NGINX_SRC}/objs/ngx_http_markdown_filter_module.so" \
             make perf-evidence-check
 
+      - name: Evaluate paired measurements with the unchanged thresholds
+        run: |
+          python3 tools/perf/compare_module_pair.py
+        shell: bash
+
       - name: Run canonical performance and contract gates
         run: |
           # Revalidate the exact finalized candidate measurement after the
@@ -402,6 +471,8 @@ jobs:
           path: |
             perf/reports/module-candidate.json
             perf/reports/evidence-hey.json
+            perf/reports/module-reference*
+            perf/reports/paired-*
             perf/reports/module-candidate-raw.json
             perf/reports/module-candidate-raw-probes/
           if-no-files-found: error

@@ -4755,3 +4755,22 @@ def test_hey_reference_is_independent_and_complete(tmp_path, monkeypatch):
     assert evidence_gate._hey_reference_errors()[0][0] == "baseline.probes"
     target.write_text(json.dumps(historical), encoding="utf-8")
     assert evidence_gate._hey_reference_errors()[0][0] == "baseline.digest"
+
+
+def test_paired_workload_rejects_self_comparison_and_input_drift():
+    import compare_module_pair as pair
+
+    reference = json.loads(
+        (evidence_gate.REPO_ROOT / "perf/baselines/module-baseline-hey.json").read_bytes()
+    )
+    sample = copy.deepcopy(reference)
+    with pytest.raises(ValueError, match="self-comparison"):
+        pair.compare(sample, reference)
+    sample["module_benchmark"]["git_commit"] = "c" * 40
+    assert pair.compare(sample, reference)["verdict"] == "GO"
+    sample["module_benchmark"]["scenarios"][-1]["load_integrity"]["configured_requests"] += 1
+    with pytest.raises(ValueError, match="incompatible"):
+        pair.compare(sample, reference)
+    sample["module_benchmark"]["load_generator"] = "ab"
+    with pytest.raises(ValueError, match="hey"):
+        pair.workload(sample)

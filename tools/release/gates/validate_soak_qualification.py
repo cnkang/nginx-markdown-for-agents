@@ -77,7 +77,7 @@ RECORD_OUTPUT_ROOT = pathlib.Path("artifacts/release") / DEFAULT_RELEASE_VERSION
 RECORD_OUTPUT_LABEL = "soak qualification record"
 SOAK_RUNTIME_ROOT = REPO_ROOT / "build" / "soak-runtime"
 SOAK_PORT = 19200
-# Monotonic counter for raw ab chunk logs so repeated chunks (or
+# Monotonic counter for raw hey chunk logs so repeated chunks (or
 # colliding wall-clock timestamps) never overwrite each other.
 _SOAK_LOG_COUNTER = 0
 SOAK_SCENARIO_FILES = {
@@ -145,7 +145,6 @@ REQUIRED_SCENARIO_FIELDS = (
 )
 
 CANDIDATE_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
-AB_PCT_LINE_RE = re.compile(r"^\s*(?P<pct>\d+)%\s+(?P<ms>[0-9.]+)\s*(?:ms)?$")
 PEAK_MEMORY_METRIC_RE = re.compile(
     r"^nginx_markdown_conversion_peak_memory_bytes\s+(?P<bytes>\d+)$",
     re.ASCII,
@@ -507,35 +506,6 @@ def record_main(args: argparse.Namespace) -> int:
     return 0
 
 
-def _ab_int(line: str, keyword: str) -> int:
-    """Parse an integer value from an ab summary line, or 0."""
-    if keyword not in line or "(" in line:
-        return 0
-    parts = line.split()
-    if len(parts) < 3:
-        return 0
-    try:
-        return int(parts[-1])
-    except ValueError:
-        return 0
-
-
-def _ab_float(line: str, keyword: str, offset: int = 0) -> float:
-    """Parse a float value from an ab summary line, or 0.0."""
-    if keyword not in line:
-        return 0.0
-    numeric_values = []
-    for part in line.split():
-        try:
-            numeric_values.append(float(part))
-        except ValueError:
-            continue
-    index = offset
-    if index >= len(numeric_values):
-        return 0.0
-    return numeric_values[index]
-
-
 def _validated_local_url(url: str) -> str:
     """Allow only the local soak server and its fixed scenario files."""
     parsed = urllib.parse.urlsplit(url)
@@ -608,32 +578,47 @@ def read_module_peak_memory(base_url: str) -> int | None:
     return _parse_peak_memory_metric(text)
 
 
-def parse_ab_report(output: str) -> dict:
-    percentiles = {}
-    failed = 0
-    completed = 0
-    requests_per_second = 0.0
-    for line in output.splitlines():
-        match = AB_PCT_LINE_RE.match(line)
-        if match:
-            percentiles[int(match.group("pct"))] = float(match.group("ms"))
-            continue
-        if "Failed requests" in line:
-            failed = _ab_int(line, "Failed requests")
-        elif "Complete requests" in line:
-            completed = _ab_int(line, "Complete requests")
-        elif "Requests per second" in line:
-            requests_per_second = _ab_float(line, "Requests per second")
+def _hey_metric(summary: str, prefix: str, suffix: str = "") -> float:
+    """Require one finite positive value for a hey summary field."""
+    values = re.findall(
+        rf"^[ \t]*{re.escape(prefix)}[ \t]+([0-9.]+){re.escape(suffix)}[ \t]*$",
+        summary, re.MULTILINE,
+    )
+    if len(values) != 1:
+        raise ValueError(f"missing or duplicate hey metric: {prefix}")
+    value = float(values[0])
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(f"invalid hey metric: {prefix}")
+    return value
+
+
+def parse_hey_report(output: str) -> dict:
+    """Check timed runs using the summary, which exposes transport errors.
+
+    Unlike a fixed request count, a duration gives no expected CSV row count.
+    A failed request can be absent from the CSV even when hey exits zero.
+    """
+    if "Error distribution:" in output:
+        raise ValueError("hey reported transport errors")
+    summary, separator, statuses = output.partition("Status code distribution:")
+    match = re.fullmatch(r"\[200\][ \t]+([1-9][0-9]*) responses", statuses.strip())
+    if not separator or not match:
+        raise ValueError("hey requires a non-empty HTTP 200 distribution")
+    completed = int(match.group(1))
+    # hey omits a percentile for undersized samples. Below 100 requests
+    # the nearest-rank P99 is the maximum. The same holds for P50 at n=1.
+    p50 = "50% in" if completed > 1 else "Slowest:"
+    p99 = "99% in" if completed >= 100 else "Slowest:"
     return {
-        "p50_ms": percentiles.get(50, 0.0),
-        "p99_ms": percentiles.get(99, 0.0),
-        "failed_requests": failed,
+        "p50_ms": _hey_metric(summary, p50, " secs") * 1000,
+        "p99_ms": _hey_metric(summary, p99, " secs") * 1000,
+        "failed_requests": 0,
         "completed_requests": completed,
-        "rps": requests_per_second,
+        "rps": _hey_metric(summary, "Requests/sec:"),
     }
 
 
-def run_ab_chunk(
+def run_hey_chunk(
     url: str,
     concurrency: int,
     seconds: int,
@@ -644,26 +629,18 @@ def run_ab_chunk(
     validated_output_dir = validate_write_path_within_root(
         output_dir, REPO_ROOT, purpose="soak raw logs"
     )
-    ab_path = resolve_approved_executable("ab")
-    if not ab_path:
-        return {
-            "p50_ms": 0.0,
-            "p99_ms": 0.0,
-            "failed_requests": 0,
-            "completed_requests": 0,
-            "rps": 0.0,
-            "_returncode": -1,
-            "_error": "ab executable not found",
-        }
+    hey_path = resolve_approved_executable("hey")
+    if not hey_path:
+        raise RuntimeError("approved hey executable not found")
     try:
-        ab = subprocess.run(
+        result = subprocess.run(
             [
-                ab_path,
-                "-t",
-                str(seconds),
+                hey_path,
+                "-z",
+                f"{seconds}s",
                 "-c",
                 str(concurrency),
-                "-k",
+                "-disable-redirects",
                 "-H",
                 "Accept: text/markdown",
                 validated_url,
@@ -673,25 +650,16 @@ def run_ab_chunk(
             check=False,
             timeout=max(1, seconds * 4),
         )
-    except subprocess.TimeoutExpired as exc:
-        return {
-            "p50_ms": 0.0,
-            "p99_ms": 0.0,
-            "failed_requests": 0,
-            "completed_requests": 0,
-            "rps": 0.0,
-            "_returncode": -1,
-            "_error": f"ab timed out: {exc}",
-        }
-    report = parse_ab_report(ab.stdout or ab.stderr)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(f"hey load failed: {exc}") from exc
     raw_dir = validated_output_dir / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
     # A per-scenario label plus a monotonic chunk counter keeps concurrent
     # or repeated chunk logs from overwriting each other when the wall-clock
-    # timestamp collides; the raw content and report return code are unchanged.
+    # timestamp collides.
     label_token = re.sub(r"[^A-Za-z0-9_-]+", "_", label).strip("_")
     if not label_token:
-        label_token = "ab"
+        label_token = "hey"
     global _SOAK_LOG_COUNTER
     _SOAK_LOG_COUNTER += 1
     raw_log_path = validate_write_path_within_root(
@@ -700,10 +668,11 @@ def run_ab_chunk(
         purpose="soak raw log",
     )
     raw_log_path.write_text(
-        ab.stdout + "\n" + ab.stderr, encoding="utf-8"
+        result.stdout + "\n" + result.stderr, encoding="utf-8"
     )
-    report["_returncode"] = ab.returncode
-    return report
+    if result.returncode != 0:
+        raise RuntimeError(f"hey exited with status {result.returncode}")
+    return parse_hey_report(result.stdout)
 
 
 def read_worker_rss(worker_pid: int) -> int:
@@ -1070,7 +1039,7 @@ def run_load_loop(
                 1, min(60, int(remaining_now / max(1, len(corpus))))
             )
             url = f"http://127.0.0.1:{SOAK_PORT}/{corpus[sid]}"
-            report = run_ab_chunk(url, concurrency, chunk_seconds, runtime_dir, label=sid)
+            report = run_hey_chunk(url, concurrency, chunk_seconds, runtime_dir, label=sid)
             scenario_metrics[sid].append(report)
             print(
                 f"Soak progress: {time.time() - started:.0f}/{duration}s "
@@ -1119,7 +1088,7 @@ def _avg(values: list, default: float = 0.0) -> float:
 
 
 def _scenario_row(sid: str, reports: list) -> dict:
-    """Aggregate one scenario's ab reports into a record row."""
+    """Aggregate one scenario's hey reports into a record row."""
     total_completed = sum(r.get("completed_requests", 0) for r in reports)
     total_failed = sum(r.get("failed_requests", 0) for r in reports)
     error_rate = total_failed / total_completed if total_completed else 1.0
@@ -1138,7 +1107,7 @@ def _scenario_row(sid: str, reports: list) -> dict:
 
 
 def build_scenario_metrics(scenario_metrics: dict) -> list:
-    """Aggregate ab reports per scenario into the qualification record rows."""
+    """Aggregate hey reports per scenario into the qualification record rows."""
     return [_scenario_row(sid, reports)
             for sid, reports in scenario_metrics.items()]
 

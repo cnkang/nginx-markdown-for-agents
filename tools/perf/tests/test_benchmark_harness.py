@@ -1891,3 +1891,20 @@ class TestProbeStagingBehaviour:
         assert not (dest / ".stale.body").exists(), "a stale artifact must go"
         assert (dest / "plain-small.body").read_bytes() == b"fresh"
         assert (out_dir / "module-baseline.json").exists()
+
+
+@requires_bash
+def test_module_benchmark_rejects_untrusted_hey_without_ab_fallback(tmp_path):
+    """A shadowed hey must stop the benchmark even if ab is installed."""
+    shadow = tmp_path / "hey"
+    shadow.write_text("#!/bin/sh\nexit 99\n", encoding="utf-8")
+    shadow.chmod(0o755)
+    result = subprocess.run(
+        [BASH_BIN, str(BENCHMARK_SCRIPT), "--scenario", "plain-small"],
+        env={**os.environ, "PATH": f"{tmp_path}:/usr/bin:/bin:/usr/sbin:/sbin",
+             "NGINX_BIN": BASH_BIN},
+        capture_output=True, text=True, timeout=10, check=False,
+    )
+    assert result.returncode == 1
+    assert "A trusted hey executable is required" in result.stderr
+    assert "resolve_tool ab " not in BENCHMARK_SCRIPT.read_text(encoding="utf-8")
