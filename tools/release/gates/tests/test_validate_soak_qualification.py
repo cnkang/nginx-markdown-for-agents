@@ -3991,3 +3991,12 @@ def test_soak_probe_rejects_incomplete_http_200(payload, monkeypatch):
     monkeypatch.setattr(validator.http.client, "HTTPConnection", lambda *a, **kw: Connection())
     with pytest.raises((ValueError, RuntimeError), match="soak reference"):
         validator._read_soak_probe(f"http://127.0.0.1:{validator.SOAK_PORT}/small.html")
+
+
+def test_soak_delivery_log_rejects_symlink(tmp_path):
+    target = tmp_path / "other.log"
+    target.write_bytes(b"200 OK 60\n")
+    log = tmp_path / "access.log"
+    log.symlink_to(target)
+    with pytest.raises(ValueError, match="symlink"):
+        validator._verified_log_slice(log, 0, 1)

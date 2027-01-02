@@ -644,19 +644,28 @@ def _read_soak_probe(url: str) -> int:
         connection.close()
 
 
+def _read_delivery_row(stream, deadline: float) -> bytes:
+    """Wait for one bounded log line within the batch deadline."""
+    row = stream.readline(64)
+    while not row.endswith(b"\n") and len(row) < 64:
+        if time.monotonic() >= deadline:
+            raise ValueError("missing soak delivery log entry")
+        time.sleep(0.01)
+        row += stream.readline(64 - len(row))
+    return row
+
+
 def _verified_log_slice(log: pathlib.Path, offset: int, count: int,
                         expected: bytes | None = None) -> bytes:
     """Check each unbuffered NGINX log row, allowing the last write to land."""
     deadline = time.monotonic() + 2
-    with log.open("rb") as stream:
+    validated_log = validate_read_path(log, purpose="soak delivery log")
+    if validated_log != log.absolute():
+        raise ValueError("soak delivery log must not use a symlink")
+    with validated_log.open("rb") as stream:
         stream.seek(offset)
         for _ in range(count):
-            row = stream.readline(64)
-            while not row.endswith(b"\n") and len(row) < 64:
-                if time.monotonic() >= deadline:
-                    raise ValueError("missing soak delivery log entry")
-                time.sleep(0.01)
-                row += stream.readline(64 - len(row))
+            row = _read_delivery_row(stream, deadline)
             if expected is None:
                 if not re.fullmatch(rb"200 OK [1-9][0-9]{0,19}\n", row):
                     raise ValueError("invalid soak reference log entry")
@@ -670,7 +679,9 @@ def _verified_log_slice(log: pathlib.Path, offset: int, count: int,
 
 def _soak_reference(url: str, directory: pathlib.Path) -> tuple[pathlib.Path, int, bytes]:
     """Use the probe's wire size, including chunk framing when present."""
-    log = validate_read_path(directory / "logs/access.log", purpose="soak delivery log")
+    log = directory / "logs/access.log"
+    if log.resolve(strict=True) != log.absolute():
+        raise ValueError("soak delivery log must not use a symlink")
     start = log.stat().st_size
     body_size = _read_soak_probe(url)
     row = _verified_log_slice(log, start, 1)
